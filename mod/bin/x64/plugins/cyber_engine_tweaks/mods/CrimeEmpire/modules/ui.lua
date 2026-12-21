@@ -1,0 +1,68 @@
+-- CET overlay window. Draws from a snapshot (Empire.view) and returns the clicked
+-- action, so no game call or error can happen between ImGui.Begin and ImGui.End.
+
+local Config = require("modules/config")
+
+local UI = {}
+
+local function fmt(n)
+    local s = tostring(math.floor(n))
+    local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+    return (out:gsub("^,", ""))
+end
+
+-- Returns nil or { kind = "buy"|"upgrade"|"collect"|"bribe", id = ... }
+function UI.draw(v, status)
+    local action = nil
+    if ImGui.Begin("Crime Empire", ImGuiWindowFlags.AlwaysAutoResize) then
+        if v == nil then
+            ImGui.Text("Load a save to run your empire.")
+        else
+            ImGui.Text(string.format("Eddies: E$%s    Street Cred: %d    Raids so far: %d", fmt(v.money), v.cred, v.raids))
+            ImGui.Text(string.format("Income: E$%s per day    Uncollected: E$%s", fmt(v.perDay), fmt(v.takings)))
+            if ImGui.Button("Collect takings") then action = { kind = "collect" } end
+            ImGui.SameLine()
+            if ImGui.Button(string.format("Bribe NCPD (E$%s)", fmt(v.bribeCost))) then action = { kind = "bribe" } end
+
+            local h = Config.heat
+            ImGui.ProgressBar(v.heat / h.max, 360, 0, string.format("Heat %d / %d", v.heat, h.max))
+            if v.heat >= h.raidThreshold then
+                ImGui.TextColored(1, 0.35, 0.3, 1, "NCPD is watching. Raids possible each day.")
+            end
+
+            ImGui.Separator()
+            for _, row in ipairs(v.businesses) do
+                local b = row.def
+                ImGui.PushID(b.id)
+                if row.level > 0 then
+                    ImGui.TextColored(0.4, 1, 0.6, 1, string.format("%s  [%s]  level %d", b.name, b.district, row.level))
+                    ImGui.Text(string.format("    E$%s per day", fmt(row.income)))
+                    if row.upgradeCost then
+                        ImGui.SameLine()
+                        if ImGui.Button(string.format("Expand (E$%s)", fmt(row.upgradeCost))) then
+                            action = { kind = "upgrade", id = b.id }
+                        end
+                    end
+                else
+                    ImGui.Text(string.format("%s  [%s]", b.name, b.district))
+                    ImGui.Text(string.format("    E$%s per day", fmt(row.income)))
+                    ImGui.SameLine()
+                    if row.locked then
+                        ImGui.TextColored(0.6, 0.6, 0.6, 1, string.format("needs Street Cred %d", b.cred))
+                    elseif ImGui.Button(string.format("Take over (E$%s)", fmt(b.cost))) then
+                        action = { kind = "buy", id = b.id }
+                    end
+                end
+                ImGui.PopID()
+            end
+
+            ImGui.Separator()
+            if status then ImGui.TextColored(1, 0.85, 0.3, 1, status) end
+            for _, line in ipairs(v.log) do ImGui.Text(line) end
+        end
+    end
+    ImGui.End()
+    return action
+end
+
+return UI
