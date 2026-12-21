@@ -29,6 +29,12 @@ Config.heat = {
     raidSeizeShare = 0.25 -- share of uncollected takings NCPD seizes
 }
 
+Config.terminal = {
+    range = 1.5,           -- metres from the spot where the menu appears
+    heightTolerance = 2.0, -- so a spot on one floor does not trigger on the next
+    checkInterval = 0.2    -- real seconds between position checks
+}
+
 Config.bribe = {
     base = 2000,
     perHeat = 100,

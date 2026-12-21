@@ -1,8 +1,14 @@
--- Crime Empire (prototype): run rackets across Night City from the CET overlay.
--- Console helpers: GetMod("CrimeEmpire").advance(3) simulates 3 days; .reset() wipes this save's empire.
+-- Crime Empire: run rackets across Night City.
+-- In game: stand at a terminal spot (placed from the CET overlay) and the empire's
+-- choices appear like any other interaction. The CET overlay window does the same.
+-- Console helpers: GetMod("CrimeEmpire").advance(3) simulates 3 days;
+-- .reset() wipes this save's empire; .placeTerminal() makes V's spot a terminal.
 
 local Config = require("modules/config")
+local G = require("modules/gameapi")
 local Empire = require("modules/empire")
+local Terminals = require("modules/terminals")
+local TerminalMenu = require("modules/terminalmenu")
 local UI = require("modules/ui")
 
 local mod = {
@@ -20,17 +26,50 @@ local function reportError(where, err)
     end
 end
 
+local function placeTerminal()
+    if not G.inSession() then return false, "Load a save first" end
+    local i = Terminals.add(G.player():GetWorldPosition())
+    G.notify("Terminal placed. Close the overlay to use it.")
+    return true, nil, i
+end
+
+local function removeTerminal(i)
+    Terminals.remove(i)
+    TerminalMenu.close()
+    return true
+end
+
+local actions = {
+    buy = Empire.buy,
+    upgrade = Empire.upgrade,
+    collect = Empire.collect,
+    bribe = Empire.bribe,
+    placeTerminal = placeTerminal,
+    removeTerminal = removeTerminal,
+}
+
 registerForEvent("onInit", function()
     pcall(function() math.randomseed(os.time()) end)
-    print("[CrimeEmpire] loaded; open the CET overlay to manage your empire")
+    local ok, err = pcall(Terminals.load)
+    if not ok then reportError("loading terminals", err) end
+    ok, err = pcall(TerminalMenu.init)
+    if not ok then reportError("terminal menu init", err) end
+    print(string.format("[CrimeEmpire] loaded; %d terminal spot(s)", #Terminals.spots))
 end)
 
 registerForEvent("onUpdate", function(delta)
+    local ok, err = pcall(TerminalMenu.update, delta)
+    if not ok then reportError("terminal menu", err) end
+
     mod.timer = mod.timer + delta
     if mod.timer < Config.tickInterval then return end
     mod.timer = 0
-    local ok, err = pcall(Empire.tick)
+    ok, err = pcall(Empire.tick)
     if not ok then reportError("tick", err) end
+end)
+
+registerForEvent("onShutdown", function()
+    pcall(TerminalMenu.close)
 end)
 
 registerForEvent("onOverlayOpen", function() mod.overlayOpen = true end)
@@ -43,9 +82,10 @@ registerForEvent("onDraw", function()
         reportError("view", view)
         view = nil
     end
+    if view then view.terminals = Terminals.spots end
     local action = UI.draw(view, mod.status)
     if action then
-        local fn = Empire[action.kind]
+        local fn = actions[action.kind]
         local ok2, done, reason = pcall(fn, action.id)
         if not ok2 then
             reportError(action.kind, done)
@@ -60,5 +100,6 @@ end)
 
 mod.advance = function(days) Empire.runDays(days or 1) end
 mod.reset = function() Empire.reset() end
+mod.placeTerminal = function() return placeTerminal() end
 
 return mod

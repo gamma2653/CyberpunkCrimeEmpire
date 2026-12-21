@@ -57,6 +57,17 @@ function UI.draw(v, status)
             end
 
             ImGui.Separator()
+            ImGui.Text("Terminals (stand here to run the empire in game)")
+            if ImGui.Button("Make this spot a terminal") then action = { kind = "placeTerminal" } end
+            for i, spot in ipairs(v.terminals or {}) do
+                ImGui.PushID("terminal" .. i)
+                ImGui.Text(string.format("    %s  (%.0f, %.0f, %.0f)", spot.name or ("Terminal " .. i), spot.x, spot.y, spot.z))
+                ImGui.SameLine()
+                if ImGui.Button("Remove") then action = { kind = "removeTerminal", id = i } end
+                ImGui.PopID()
+            end
+
+            ImGui.Separator()
             if status then ImGui.TextColored(1, 0.85, 0.3, 1, status) end
             for _, line in ipairs(v.log) do ImGui.Text(line) end
         end
