@@ -31,6 +31,7 @@ $ErrorActionPreference = 'Stop'
 $Dependencies = @(
     @{ Source = 'Browser Extension\r6\scripts\BrowserExtension';                 Dest = 'BrowserExtension' }
     @{ Source = 'Mod Settings - 2.51 update\red4ext\plugins\mod_settings\*.reds'; Dest = 'ModSettings' }
+    @{ Source = 'Codeware - 2.51 update\red4ext\plugins\Codeware\Scripts\*.reds'; Dest = 'Codeware' }
 )
 
 $repoRoot = Split-Path -Parent $PSScriptRoot

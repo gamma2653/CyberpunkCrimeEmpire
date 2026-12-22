@@ -17,8 +17,10 @@ public class CEBusiness extends IScriptable {
     public let income: Int32;
     public let heat: Int32;
     public let cred: Int32;
+    public let zone: String;      // district record name the game reports, e.g. "Kabuki"
+    public let hackRetake: Bool;  // won back with a hack under fire instead of clearing it out
 
-    public static func Make(id: String, name: String, district: String, gang: String, cost: Int32, income: Int32, heat: Int32, cred: Int32) -> ref<CEBusiness> {
+    public static func Make(id: String, name: String, district: String, gang: String, cost: Int32, income: Int32, heat: Int32, cred: Int32, zone: String, hackRetake: Bool) -> ref<CEBusiness> {
         let b = new CEBusiness();
         b.id = id;
         b.name = name;
@@ -28,6 +30,8 @@ public class CEBusiness extends IScriptable {
         b.income = income;
         b.heat = heat;
         b.cred = cred;
+        b.zone = zone;
+        b.hackRetake = hackRetake;
         return b;
     }
 }
@@ -35,12 +39,36 @@ public class CEBusiness extends IScriptable {
 public class CEGang extends IScriptable {
     public let id: String;
     public let name: String;
+    public let strength: Int32;   // base attack strength in a takeover
 
-    public static func Make(id: String, name: String) -> ref<CEGang> {
+    public static func Make(id: String, name: String, strength: Int32) -> ref<CEGang> {
         let g = new CEGang();
         g.id = id;
         g.name = name;
+        g.strength = strength;
         return g;
+    }
+}
+
+// Something to buy: for one racket (stored as a bit in upg_<racket>) or for the
+// whole empire (a bit in hq).
+public class CEUpgrade extends IScriptable {
+    public let bit: Int32;
+    public let name: String;
+    public let desc: String;
+    public let price: Int32;
+    public let defense: Int32;
+    public let upkeep: Int32;
+
+    public static func Make(bit: Int32, name: String, desc: String, price: Int32, defense: Int32, upkeep: Int32) -> ref<CEUpgrade> {
+        let u = new CEUpgrade();
+        u.bit = bit;
+        u.name = name;
+        u.desc = desc;
+        u.price = price;
+        u.defense = defense;
+        u.upkeep = upkeep;
+        return u;
     }
 }
 
@@ -82,7 +110,7 @@ public class CEJob extends IScriptable {
     public let days: Int32;
 }
 
-// An offer in the Undercity inbox: accept (often for a price) or decline.
+// An offer in the Endersité inbox: accept (often for a price) or decline.
 // Stored as one fact per inbox slot (offer kind and the day it arrived);
 // everything else is worked out from the current state when shown.
 public class CEOffer extends IScriptable {
@@ -103,24 +131,53 @@ public class CEOffer extends IScriptable {
 public abstract class CEConfig {
     public static func Businesses() -> array<ref<CEBusiness>> {
         let list: array<ref<CEBusiness>>;
-        ArrayPush(list, CEBusiness.Make("kabuki_bd", "Kabuki BD den", "Watson", "tyger", 12000, 700, 3, 5));
-        ArrayPush(list, CEBusiness.Make("heywood_chop", "Heywood chop shop", "Heywood", "valentinos", 25000, 1400, 5, 10));
-        ArrayPush(list, CEBusiness.Make("jpt_pachinko", "Japantown pachinko parlour", "Westbrook", "tyger", 40000, 2000, 4, 15));
-        ArrayPush(list, CEBusiness.Make("arroyo_clinic", "Arroyo back-alley clinic", "Santo Domingo", "sixth", 55000, 2700, 5, 20));
-        ArrayPush(list, CEBusiness.Make("pacifica_arms", "Pacifica arms cache", "Pacifica", "animals", 80000, 3800, 8, 30));
-        ArrayPush(list, CEBusiness.Make("cc_databroker", "City Center data broker", "City Center", "voodoo", 120000, 5200, 6, 40));
-        ArrayPush(list, CEBusiness.Make("dogtown_market", "Dogtown black market", "Dogtown", "barghest", 150000, 6500, 9, 45));
+        ArrayPush(list, CEBusiness.Make("kabuki_bd", "Kabuki BD den", "Watson", "tyger", 12000, 700, 3, 5, "Kabuki", false));
+        ArrayPush(list, CEBusiness.Make("heywood_chop", "Heywood chop shop", "Heywood", "valentinos", 25000, 1400, 5, 10, "Heywood", false));
+        ArrayPush(list, CEBusiness.Make("jpt_pachinko", "Japantown pachinko parlour", "Westbrook", "tyger", 40000, 2000, 4, 15, "JapanTown", false));
+        ArrayPush(list, CEBusiness.Make("arroyo_clinic", "Arroyo back-alley clinic", "Santo Domingo", "sixth", 55000, 2700, 5, 20, "Arroyo", true));
+        ArrayPush(list, CEBusiness.Make("pacifica_arms", "Pacifica arms cache", "Pacifica", "animals", 80000, 3800, 8, 30, "Pacifica", false));
+        ArrayPush(list, CEBusiness.Make("cc_databroker", "City Center data broker", "City Center", "voodoo", 120000, 5200, 6, 40, "CityCenter", true));
+        ArrayPush(list, CEBusiness.Make("dogtown_market", "Dogtown black market", "Dogtown", "barghest", 150000, 6500, 9, 45, "Dogtown", true));
         return list;
     }
 
     public static func Gangs() -> array<ref<CEGang>> {
         let list: array<ref<CEGang>>;
-        ArrayPush(list, CEGang.Make("tyger", "Tyger Claws"));
-        ArrayPush(list, CEGang.Make("valentinos", "Valentinos"));
-        ArrayPush(list, CEGang.Make("sixth", "6th Street"));
-        ArrayPush(list, CEGang.Make("animals", "Animals"));
-        ArrayPush(list, CEGang.Make("voodoo", "Voodoo Boys"));
-        ArrayPush(list, CEGang.Make("barghest", "Barghest"));
+        ArrayPush(list, CEGang.Make("tyger", "Tyger Claws", 30));
+        ArrayPush(list, CEGang.Make("valentinos", "Valentinos", 30));
+        ArrayPush(list, CEGang.Make("sixth", "6th Street", 35));
+        ArrayPush(list, CEGang.Make("animals", "Animals", 45));
+        ArrayPush(list, CEGang.Make("voodoo", "Voodoo Boys", 40));
+        ArrayPush(list, CEGang.Make("barghest", "Barghest", 55));
+        return list;
+    }
+
+    // Per-racket upgrades. Bits 0-5 are security, which a gang tears out when it takes the place.
+    public static func RacketUpgrades() -> array<ref<CEUpgrade>> {
+        let list: array<ref<CEUpgrade>>;
+        ArrayPush(list, CEUpgrade.Make(0, "Security cameras", "Defense +10. Gangs need 5 more pressure before they make demands here.", 3000, 10, 0));
+        ArrayPush(list, CEUpgrade.Make(1, "Reinforced doors", "Defense +15.", 6000, 15, 0));
+        ArrayPush(list, CEUpgrade.Make(2, "Lookouts", "Defense +5. A day's extra warning before an attack.", 4000, 5, 0));
+        ArrayPush(list, CEUpgrade.Make(3, "Hired guns", "Defense +20, and two more guards fight beside you. E$250 a day.", 8000, 20, 250));
+        ArrayPush(list, CEUpgrade.Make(4, "Auto-turret", "Defense +25. E$100 a day.", 15000, 25, 100));
+        ArrayPush(list, CEUpgrade.Make(5, "Back-room vault", "Gang hits and NCPD raids here take half as much.", 7000, 0, 0));
+        ArrayPush(list, CEUpgrade.Make(6, "Laundering front", "This racket draws 40% less heat.", 10000, 0, 0));
+        ArrayPush(list, CEUpgrade.Make(7, "Better stock", "Income +15%.", 9000, 0, 0));
+        ArrayPush(list, CEUpgrade.Make(8, "Neon and a fresh fit-out", "Income +10%. It looks like yours now.", 5000, 0, 0));
+        ArrayPush(list, CEUpgrade.Make(9, "Bolt-hole", "Closures here end a day sooner.", 6000, 0, 0));
+        return list;
+    }
+
+    public static func EmpireUpgrades() -> array<ref<CEUpgrade>> {
+        let list: array<ref<CEUpgrade>>;
+        ArrayPush(list, CEUpgrade.Make(0, "Safehouse", "NCPD raids seize half as much.", 20000, 0, 0));
+        ArrayPush(list, CEUpgrade.Make(1, "Police scanner", "Raids are 30% less likely.", 25000, 0, 0));
+        ArrayPush(list, CEUpgrade.Make(2, "Armory", "Every guard +10 defense. Strike-backs +10% odds.", 30000, 10, 0));
+        ArrayPush(list, CEUpgrade.Make(3, "Ripperdoc on call", "Injured crew are back a day sooner.", 20000, 0, 0));
+        ArrayPush(list, CEUpgrade.Make(4, "Getaway fleet", "Shipment and car jobs pay 25% more.", 35000, 0, 0));
+        ArrayPush(list, CEUpgrade.Make(5, "Netrunner den", "Heat falls 1 a day faster. Hack retakes need a shorter upload.", 40000, 0, 0));
+        ArrayPush(list, CEUpgrade.Make(6, "War chest", "Paying off a gang's demand costs 30% less.", 15000, 0, 0));
+        ArrayPush(list, CEUpgrade.Make(7, "Informants", "A day's extra warning before every attack.", 18000, 0, 0));
         return list;
     }
 
@@ -204,6 +261,43 @@ public abstract class CEConfig {
     public static func OfferSlots() -> Int32 { return 3; }
     public static func OfferKinds() -> Int32 { return 8; }
     public static func OfferLifetime() -> Int32 { return 3; }
+    // Offer kinds from here up are a gang's demand about one racket (kind - base = its index).
+    public static func DemandKindBase() -> Int32 { return 20; }
+
+    // Takeovers.
+    public static func TakeoverThreshold() -> Int32 { return 75; }
+    public static func DemandDays() -> Int32 { return 2; }       // from demand to attack
+    public static func SiegeDays() -> Int32 { return 1; }        // to show up once they attack
+    public static func DemandBase() -> Int32 { return 5000; }
+    public static func DemandPerPressure() -> Int32 { return 120; }
+    public static func DemandPaidDrop() -> Int32 { return 50; }
+    public static func DefenseBase() -> Int32 { return 10; }
+    public static func DefensePerLevel() -> Int32 { return 10; }
+    public static func GuardMuscleBonus() -> Int32 { return 20; }
+    public static func WeakDays() -> Int32 { return 3; }
+    public static func WeakDefense() -> Int32 { return 25; }
+    public static func WeakThresholdDrop() -> Int32 { return 15; }
+    public static func HeldPressurePerDay() -> Int32 { return 5; }
+    public static func HeldAttackBonus() -> Int32 { return 10; }
+    public static func HoldDropOnDefend() -> Int32 { return 30; }
+    public static func HoldDropInPerson() -> Int32 { return 50; }
+    public static func RetakePressureDrop() -> Int32 { return 40; }
+    public static func StrikeRisk() -> Int32 { return 40; }
+    public static func StrikePressureDrop() -> Int32 { return 40; }
+    public static func StrikeHeat() -> Int32 { return 12; }
+    public static func FreezeHeat() -> Int32 { return 80; }
+    public static func SecurityMask() -> Int32 { return 63; }   // racket upgrade bits 0-5
+
+    // 2 to the power n, for upgrade bits (n < 31).
+    public static func Bit(n: Int32) -> Int32 {
+        let v = 1;
+        let i = 0;
+        while i < n {
+            v *= 2;
+            i += 1;
+        }
+        return v;
+    }
 }
 
 public abstract class CEFormat {
@@ -237,6 +331,16 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private let m_log: array<String>;
     private let m_lastMessage: String;
     private let m_quiet: Bool;
+    private let m_racketUpgrades: array<ref<CEUpgrade>>;
+    private let m_empireUpgrades: array<ref<CEUpgrade>>;
+    // Self-test only: 0 rolls dice, 1 makes every roll fail, 2 makes every roll succeed.
+    private let m_forceRoll: Int32;
+
+    // True with the given chance (0..1), unless the self-test forces the outcome.
+    private func Roll(chance: Float) -> Bool {
+        if this.m_forceRoll > 0 { return this.m_forceRoll == 2; }
+        return RandF() < chance;
+    }
 
     public static func GetInstance(game: GameInstance) -> ref<CrimeEmpireSystem> {
         return GameInstance.GetScriptableSystemsContainer(game).Get(n"CrimeEmpire.CrimeEmpireSystem") as CrimeEmpireSystem;
@@ -391,10 +495,57 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return null;
     }
 
+    public func GetRacketUpgrades() -> array<ref<CEUpgrade>> {
+        if ArraySize(this.m_racketUpgrades) == 0 {
+            this.m_racketUpgrades = CEConfig.RacketUpgrades();
+        }
+        return this.m_racketUpgrades;
+    }
+
+    public func GetEmpireUpgrades() -> array<ref<CEUpgrade>> {
+        if ArraySize(this.m_empireUpgrades) == 0 {
+            this.m_empireUpgrades = CEConfig.EmpireUpgrades();
+        }
+        return this.m_empireUpgrades;
+    }
+
+    public func BusinessIndex(id: String) -> Int32 {
+        let list = this.GetBusinesses();
+        let i = 0;
+        while i < ArraySize(list) {
+            if Equals(list[i].id, id) { return i; }
+            i += 1;
+        }
+        return -1;
+    }
+
+    public func GangIndex(id: String) -> Int32 {
+        let list = this.GetGangs();
+        let i = 0;
+        while i < ArraySize(list) {
+            if Equals(list[i].id, id) { return i; }
+            i += 1;
+        }
+        return -1;
+    }
+
+    // Rackets V runs: owned and not held by a gang.
+    public func IsOwned(id: String) -> Bool {
+        return this.GetLevel(id) > 0 && !this.IsHeld(id);
+    }
+
     private func OwnedOpen() -> array<ref<CEBusiness>> {
         let list: array<ref<CEBusiness>>;
         for b in this.GetBusinesses() {
-            if this.GetLevel(b.id) > 0 && this.ClosedDays(b.id) == 0 { ArrayPush(list, b); }
+            if this.IsOwned(b.id) && this.ClosedDays(b.id) == 0 { ArrayPush(list, b); }
+        }
+        return list;
+    }
+
+    private func OwnedAll() -> array<ref<CEBusiness>> {
+        let list: array<ref<CEBusiness>>;
+        for b in this.GetBusinesses() {
+            if this.IsOwned(b.id) { ArrayPush(list, b); }
         }
         return list;
     }
@@ -443,11 +594,212 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return this.Price(Cast<Int32>(Cast<Float>(b.cost) * CEConfig.UpgradeCostFactor() * Cast<Float>(level)));
     }
 
-    // What one open racket earns today, with boosts.
-    private func DayIncome(b: ref<CEBusiness>) -> Int32 {
-        let income = this.IncomeFor(b, this.GetLevel(b.id));
-        if this.BoostDays(b.id) > 0 { income += income / 2; }
+    // What one open racket earns today, with boosts and fit-outs.
+    public func DayIncome(b: ref<CEBusiness>) -> Int32 {
+        let base = this.IncomeFor(b, this.GetLevel(b.id));
+        let income = base;
+        if this.BoostDays(b.id) > 0 { income += base / 2; }
+        if this.HasUpgrade(b.id, 7) { income += base * 15 / 100; }
+        if this.HasUpgrade(b.id, 8) { income += base / 10; }
         return income;
+    }
+
+    // Heat one open racket draws today.
+    private func HeatToday(b: ref<CEBusiness>) -> Float {
+        let heat = this.HeatFor(b, this.GetLevel(b.id));
+        if this.HasUpgrade(b.id, 6) { heat *= 0.6; }
+        return heat;
+    }
+
+    // Closes a racket for some days; a bolt-hole shortens it.
+    private func CloseFor(id: String, day: Int32, days: Int32) -> Void {
+        if this.HasUpgrade(id, 9) { days -= 1; }
+        if days > 0 {
+            this.SetFact("closed_" + id, Max(this.GetFact("closed_" + id), day + days + 1));
+        }
+    }
+
+    // ---- upgrades ----------------------------------------------------------
+
+    public func HasUpgrade(id: String, bit: Int32) -> Bool {
+        return (this.GetFact("upg_" + id) & CEConfig.Bit(bit)) != 0;
+    }
+
+    public func HasEmpireUpgrade(bit: Int32) -> Bool {
+        return (this.GetFact("hq") & CEConfig.Bit(bit)) != 0;
+    }
+
+    public func RacketUpgradePrice(b: ref<CEBusiness>, u: ref<CEUpgrade>) -> Int32 {
+        return this.Price(u.price + b.cost / 10);
+    }
+
+    public func EmpireUpgradePrice(u: ref<CEUpgrade>) -> Int32 {
+        return this.Price(u.price);
+    }
+
+    // Daily running costs of upgrades on rackets V holds.
+    public func GetUpkeep() -> Int32 {
+        let total = 0;
+        for b in this.OwnedAll() {
+            for u in this.GetRacketUpgrades() {
+                if u.upkeep > 0 && this.HasUpgrade(b.id, u.bit) { total += this.Percent(u.upkeep, this.GetSettings().wagePercent); }
+            }
+        }
+        return total;
+    }
+
+    // ---- takeovers: read-only ---------------------------------------------
+
+    public func IsHeld(id: String) -> Bool { return this.GetFact("held_" + id) > 0; }
+    public func IsRetaking(id: String) -> Bool { return this.GetFact("retake_" + id) > 0; }
+
+    // Days until a demanded attack comes; 0 when none is pending.
+    public func ThreatDays(id: String) -> Int32 {
+        let code = this.GetFact("threat_" + id);
+        if code <= 0 { return 0; }
+        return Max(code - 1 - this.GetDay(), 0) + 1;
+    }
+
+    public func IsThreatened(id: String) -> Bool { return this.GetFact("threat_" + id) > 0; }
+
+    // Under attack now: V can still get there and fight.
+    public func IsUnderSiege(id: String) -> Bool { return this.GetFact("siege_" + id) > 0; }
+
+    public func IsWeak(id: String) -> Bool { return this.GetFact("weak_" + id) - 1 > this.GetDay(); }
+
+    public func GetCrewPost(crewId: String) -> String {
+        let index = this.GetFact("crewpost_" + crewId) - 1;
+        let list = this.GetBusinesses();
+        return index >= 0 && index < ArraySize(list) ? list[index].id : "";
+    }
+
+    public func GetGuards(id: String) -> array<ref<CECrew>> {
+        let list: array<ref<CECrew>>;
+        for c in this.GetCrew() {
+            if this.IsHired(c.id) && Equals(this.GetCrewPost(c.id), id) && this.GetFact("crewback_" + c.id) <= 0 {
+                ArrayPush(list, c);
+            }
+        }
+        return list;
+    }
+
+    public func GetDefense(id: String) -> Int32 {
+        let defense = CEConfig.DefenseBase() + CEConfig.DefensePerLevel() * this.GetLevel(id);
+        for u in this.GetRacketUpgrades() {
+            if this.HasUpgrade(id, u.bit) { defense += u.defense; }
+        }
+        let guards = this.GetGuards(id);
+        for c in guards {
+            defense += c.skill;
+            if Equals(c.id, "brick") { defense += CEConfig.GuardMuscleBonus(); }
+            if this.HasEmpireUpgrade(2) { defense += 10; }
+        }
+        if this.IsWeak(id) { defense -= CEConfig.WeakDefense(); }
+        return Max(defense, 0);
+    }
+
+    public func HeldCount(gang: String) -> Int32 {
+        let n = 0;
+        for b in this.GetBusinesses() {
+            if Equals(b.gang, gang) && this.IsHeld(b.id) { n += 1; }
+        }
+        return n;
+    }
+
+    public func GetAttack(gang: String) -> Int32 {
+        let g = this.FindGang(gang);
+        if !IsDefined(g) { return 0; }
+        return g.strength + this.GetPressure(gang) / 2 + CEConfig.HeldAttackBonus() * this.HeldCount(gang);
+    }
+
+    // Percent chance the racket holds if nobody shows up.
+    public func HoldChance(id: String) -> Int32 {
+        let b = this.FindBusiness(id);
+        if !IsDefined(b) { return 0; }
+        let defense = this.GetDefense(id);
+        let attack = this.GetAttack(b.gang);
+        return Clamp(100 * defense / Max(defense + attack, 1), 5, 95);
+    }
+
+    // Pressure at which the gang makes a demand on this racket.
+    public func TakeoverThresholdFor(id: String) -> Int32 {
+        let t = CEConfig.TakeoverThreshold();
+        if this.HasUpgrade(id, 0) { t += 5; }
+        if this.IsWeak(id) { t -= CEConfig.WeakThresholdDrop(); }
+        return t;
+    }
+
+    public func GetDemandCost(gang: String) -> Int32 {
+        let cost = this.Price(CEConfig.DemandBase() + CEConfig.DemandPerPressure() * this.GetPressure(gang));
+        if this.HasEmpireUpgrade(6) { cost = cost * 7 / 10; }
+        return cost;
+    }
+
+    public func BuyBackCost(b: ref<CEBusiness>) -> Int32 {
+        return this.PriceOf(b) * (2 + this.GetLevel(b.id)) / 2;
+    }
+
+    public func StrikeChance(crew: ref<CECrew>, gang: String) -> Int32 {
+        let g = this.FindGang(gang);
+        let risk = CEConfig.StrikeRisk() + (IsDefined(g) ? g.strength / 2 : 0);
+        let bonus = this.HasEmpireUpgrade(2) ? 10 : 0;
+        return Clamp(100 - risk + crew.skill + bonus, 10, 90);
+    }
+
+    // Rackets under attack or being won back, for the world layer.
+    public func GetSieges() -> array<String> {
+        let list: array<String>;
+        for b in this.GetBusinesses() {
+            if this.IsUnderSiege(b.id) && this.IsOwned(b.id) { ArrayPush(list, b.id); }
+        }
+        return list;
+    }
+
+    public func GetRetakes() -> array<String> {
+        let list: array<String>;
+        for b in this.GetBusinesses() {
+            if this.IsRetaking(b.id) && this.IsHeld(b.id) { ArrayPush(list, b.id); }
+        }
+        return list;
+    }
+
+    // Gangs turn on V in a district where they hold or are attacking one of V's
+    // rackets. chain: the district record names from the player's district up.
+    public func IsGangHostileIn(gang: String, chain: String) -> Bool {
+        if !this.GetSettings().hostileTurf { return false; }
+        for b in this.GetBusinesses() {
+            if Equals(b.gang, gang) && StrContains(chain, b.zone) && this.GetLevel(b.id) > 0 {
+                if this.IsHeld(b.id) || this.IsUnderSiege(b.id) { return true; }
+            }
+        }
+        return false;
+    }
+
+    // ---- racket locations (where fights happen) ---------------------------
+
+    public func HasLocation(id: String) -> Bool { return this.GetFact("posset_" + id) > 0; }
+
+    public func GetLocation(id: String) -> Vector4 {
+        return new Vector4(Cast<Float>(this.GetFact("posx_" + id)) / 10.0, Cast<Float>(this.GetFact("posy_" + id)) / 10.0, Cast<Float>(this.GetFact("posz_" + id)) / 10.0, 1.0);
+    }
+
+    // The district names from the player's current district up to the top, e.g. "Kabuki Watson ".
+    public func GetPlayerDistrictChain() -> String {
+        let player = this.Player();
+        if !IsDefined(player) { return ""; }
+        let prevention = player.GetPreventionSystem();
+        if !IsDefined(prevention) { return ""; }
+        let district = prevention.GetCurrentDistrict();
+        if !IsDefined(district) { return ""; }
+        let record = district.GetDistrictRecord();
+        let chain = "";
+        let depth = 0;
+        while IsDefined(record) && depth < 5 {
+            chain += record.EnumName() + " ";
+            record = record.ParentDistrict();
+            depth += 1;
+        }
+        return chain;
     }
 
     // Income per day from open rackets, after boosts and the fixer's cut.
@@ -520,7 +872,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func GetTurfCount(gang: String) -> Int32 {
         let n = 0;
         for b in this.GetBusinesses() {
-            if Equals(b.gang, gang) && this.GetLevel(b.id) > 0 { n += 1; }
+            if Equals(b.gang, gang) && this.IsOwned(b.id) { n += 1; }
         }
         return n;
     }
@@ -545,8 +897,18 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return this.GetFact("crewback_" + id) > 0 && this.GetFact("crewjob_" + id) == 0;
     }
 
-    private func IsFree(id: String) -> Bool {
-        return this.IsHired(id) && this.GetFact("crewback_" + id) <= 0;
+    // Free for jobs: hired, at home and not posted as a guard.
+    public func IsFree(id: String) -> Bool {
+        return this.IsHired(id) && this.GetFact("crewback_" + id) <= 0 && this.GetFact("crewpost_" + id) <= 0;
+    }
+
+    // True while out on a strike against a gang rather than a board job.
+    public func IsStriking(id: String) -> Bool {
+        return this.GetFact("strike_" + id) > 0 && this.GetFact("crewback_" + id) > 0;
+    }
+
+    private func InjuryDays() -> Int32 {
+        return CEConfig.InjuryDays() - (this.HasEmpireUpgrade(3) ? 1 : 0);
     }
 
     private func HiredCount() -> Int32 {
@@ -604,6 +966,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         }
         if j.heat > 0 {
             j.heat = Cast<Int32>(Cast<Float>(j.heat) * this.HeatScale());
+        }
+        if (j.kind == 1 || j.kind == 3) && this.HasEmpireUpgrade(4) {
+            j.payout += j.payout / 4;
         }
         return j;
     }
@@ -692,6 +1057,27 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         o.kind = kind;
         o.day = day;
         o.decline = "Pass";
+
+        if kind >= CEConfig.DemandKindBase() {
+            let list = this.GetBusinesses();
+            let index = kind - CEConfig.DemandKindBase();
+            if index >= ArraySize(list) { return null; }
+            let b = list[index];
+            if !this.IsOwned(b.id) || (!this.IsThreatened(b.id) && !this.IsUnderSiege(b.id)) { return null; }
+            let g = this.FindGang(b.gang);
+            o.from = "The " + g.name;
+            o.title = "The " + g.name + " want the " + b.name;
+            if this.IsUnderSiege(b.id) {
+                o.body = "They are storming it now. Pay and they pull out; or get there and fight with your guards. Your guards alone: " + IntToString(this.HoldChance(b.id)) + "% to hold.";
+            } else {
+                o.body = "Pay and they back off (pressure -" + IntToString(CEConfig.DemandPaidDrop()) + "). Otherwise they attack in " + CEFormat.Days(this.ThreatDays(b.id)) + ". Post guards, strike first, or be there when they come.";
+            }
+            o.cost = this.GetDemandCost(b.gang);
+            o.target = b.id;
+            o.accept = "Pay them off";
+            o.decline = "Let them come";
+            return o;
+        }
 
         if kind == 0 {
             let g = this.HottestGang();
@@ -782,11 +1168,45 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             if !this.HasOfferKind(kind) && IsDefined(this.BuildOffer(kind, day)) {
                 this.PutOffer(free, kind, day);
                 let o = this.MakeOffer(free);
-                this.Notify("New offer on Undercity: " + o.title);
+                this.Notify("New offer on Endersité: " + o.title);
                 return;
             }
             i += 1;
         }
+    }
+
+    // A gang's demand always reaches the inbox: it takes a free slot, or the oldest ordinary offer's.
+    private func PushDemand(b: ref<CEBusiness>, day: Int32) -> Void {
+        let kind = CEConfig.DemandKindBase() + this.BusinessIndex(b.id);
+        if this.HasOfferKind(kind) { return; }
+        let target = -1;
+        let oldest = 2147483647;
+        let slot = 0;
+        while slot < CEConfig.OfferSlots() {
+            let code = this.GetFact("offer_" + IntToString(slot));
+            if code <= 0 {
+                if target < 0 || oldest >= 0 { target = slot; oldest = -1; }
+            } else if (code - 1) % 100 < CEConfig.DemandKindBase() && oldest >= 0 && (code - 1) / 100 < oldest {
+                target = slot;
+                oldest = (code - 1) / 100;
+            }
+            slot += 1;
+        }
+        if target >= 0 {
+            this.PutOffer(target, kind, day);
+        }
+    }
+
+    // The inbox slot holding a gang's demand about a racket, or -1.
+    public func DemandSlot(id: String) -> Int32 {
+        let kind = CEConfig.DemandKindBase() + this.BusinessIndex(id);
+        let slot = 0;
+        while slot < CEConfig.OfferSlots() {
+            let code = this.GetFact("offer_" + IntToString(slot));
+            if code > 0 && (code - 1) % 100 == kind { return slot; }
+            slot += 1;
+        }
+        return -1;
     }
 
     private func HasOfferKind(kind: Int32) -> Bool {
@@ -814,7 +1234,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             let code = this.GetFact("offer_" + IntToString(slot));
             if code > 0 {
                 let arrived = (code - 1) / 100;
-                if day - arrived > CEConfig.OfferLifetime() || !IsDefined(this.MakeOffer(slot)) {
+                let demand = (code - 1) % 100 >= CEConfig.DemandKindBase();
+                if (!demand && day - arrived > CEConfig.OfferLifetime()) || !IsDefined(this.MakeOffer(slot)) {
                     this.ClearOffer(slot);
                 }
             }
@@ -831,7 +1252,15 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if !this.TakeMoney(o.cost) { return this.Fail("Not enough eddies"); }
         this.ClearOffer(slot);
 
-        if o.kind == 0 {
+        if o.kind >= CEConfig.DemandKindBase() {
+            let b = this.FindBusiness(o.target);
+            let g = this.FindGang(b.gang);
+            this.SetFact("threat_" + b.id, 0);
+            this.SetFact("siege_" + b.id, 0);
+            this.SetPressure(b.gang, this.GetPressure(b.gang) - CEConfig.DemandPaidDrop());
+            this.AddFact("stat_tribute", o.cost);
+            this.Notify("Paid off the " + g.name + ". The " + b.name + " stays yours.");
+        } else if o.kind == 0 {
             this.SetPressure(o.target, 0);
             this.Notify("Truce with the " + this.FindGang(o.target).name + ": they back off");
         } else if o.kind == 1 {
@@ -849,9 +1278,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         } else if o.kind == 5 {
             let b = this.FindBusiness(o.target);
             this.GiveMoney(o.amount);
-            this.SetFact("lvl_" + b.id, 0);
-            this.SetFact("closed_" + b.id, 0);
-            this.SetFact("boost_" + b.id, 0);
+            this.ClearRacket(b.id);
             this.Notify("Sold the " + b.name + " for E$" + CEFormat.Eddies(o.amount));
         } else if o.kind == 6 {
             for g in this.GetGangs() {
@@ -922,7 +1349,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             let heatGain = 0.0;
             for b in this.OwnedOpen() {
                 income += this.DayIncome(b);
-                heatGain += this.HeatFor(b, this.GetLevel(b.id));
+                heatGain += this.HeatToday(b);
             }
             if this.IsHired("june") {
                 income = Cast<Int32>(Cast<Float>(income) * (1.0 + CEConfig.FixerIncomeBonus()));
@@ -945,31 +1372,62 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 }
             }
 
+            // Upkeep on guns and turrets; unpaid, they are taken out.
+            let upkeep = this.GetUpkeep();
+            if upkeep > 0 {
+                if takings >= upkeep {
+                    takings -= upkeep;
+                } else if this.TakeMoney(upkeep - takings) {
+                    takings = 0;
+                } else {
+                    for b in this.OwnedAll() {
+                        this.SetFact("upg_" + b.id, this.GetFact("upg_" + b.id) & ~(CEConfig.Bit(3) | CEConfig.Bit(4)));
+                    }
+                    this.Notify("Your hired guns and turrets went unpaid. They are gone.");
+                }
+            }
+
             let decay = CEConfig.HeatDecayPerDay();
             if this.IsHired("static") { decay += CEConfig.NetrunnerHeatDecay(); }
+            if this.HasEmpireUpgrade(5) { decay += 1.0; }
             heat = ClampF(heat + heatGain - decay, 0.0, Cast<Float>(CEConfig.HeatMax()));
 
             takings = this.RunGangs(day, takings);
+            if settings.takeoversEnabled {
+                this.RunTakeovers(day);
+            }
 
-            // NCPD raid.
+            // NCPD raid. A raided racket is weak for a few days, and rivals notice.
             let owned = this.OwnedOpen();
             if settings.raidsEnabled && heat >= Cast<Float>(CEConfig.RaidThreshold()) && ArraySize(owned) > 0 {
                 let chance = MinF(CEConfig.RaidMaxChance(), (heat - Cast<Float>(CEConfig.RaidBase())) / 100.0);
-                if RandF() < chance {
+                if this.HasEmpireUpgrade(1) { chance *= 0.7; }
+                if this.Roll(chance) {
                     let target = owned[RandRange(0, ArraySize(owned))];
                     let share = this.IsHired("kenji") ? CEConfig.WheelmanSeizeShare() : CEConfig.RaidSeizeShare();
+                    if this.HasEmpireUpgrade(0) { share /= 2.0; }
+                    if this.HasUpgrade(target.id, 5) { share /= 2.0; }
                     let seized = Cast<Int32>(Cast<Float>(takings) * share);
                     takings -= seized;
+                    let frozen = heat >= Cast<Float>(CEConfig.FreezeHeat());
                     heat = ClampF(heat - Cast<Float>(CEConfig.RaidHeatDrop()), 0.0, Cast<Float>(CEConfig.HeatMax()));
                     this.AddFact("raids", 1);
-                    this.Notify("NCPD raided your " + target.name + " and seized E$" + CEFormat.Eddies(seized));
+                    this.SetFact("weak_" + target.id, day + CEConfig.WeakDays() + 1);
+                    if frozen {
+                        this.CloseFor(target.id, day, 2);
+                        this.Notify("NCPD taped off your " + target.name + " and seized E$" + CEFormat.Eddies(seized) + ". Closed while they dig.");
+                    } else {
+                        this.Notify("NCPD raided your " + target.name + " and seized E$" + CEFormat.Eddies(seized));
+                    }
                 }
             }
 
             // Crew coming back from jobs.
             for c in this.GetCrew() {
                 let back = this.GetFact("crewback_" + c.id);
-                if back > 0 && back - 1 <= day {
+                if back > 0 && back - 1 <= day && this.GetFact("strike_" + c.id) > 0 {
+                    heat = ClampF(heat + Cast<Float>(this.ResolveStrike(c, day)), 0.0, Cast<Float>(CEConfig.HeatMax()));
+                } else if back > 0 && back - 1 <= day {
                     let code = this.GetFact("crewjob_" + c.id);
                     let job: ref<CEJob>;
                     if code > 0 {
@@ -981,7 +1439,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                     this.SetFact("crewbonus_" + c.id, 0);
                     if !IsDefined(job) {
                         this.Notify(c.name + " is back on their feet");
-                    } else if RandF() * 100.0 < Cast<Float>(chance) {
+                    } else if this.Roll(Cast<Float>(chance) / 100.0) {
                         takings += job.payout;
                         earned += job.payout;
                         heat = ClampF(heat + Cast<Float>(job.heat), 0.0, Cast<Float>(CEConfig.HeatMax()));
@@ -993,9 +1451,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                         this.Notify(c.name + " pulled it off: " + job.title + paid);
                     } else {
                         heat = ClampF(heat + Cast<Float>(Max(job.heat, 5)), 0.0, Cast<Float>(CEConfig.HeatMax()));
-                        this.SetFact("crewback_" + c.id, day + CEConfig.InjuryDays() + 1);
+                        this.SetFact("crewback_" + c.id, day + this.InjuryDays() + 1);
                         this.AddFact("stat_jobsbad", 1);
-                        this.Notify(c.name + " botched it (" + job.title + ") and is laid up for " + CEFormat.Days(CEConfig.InjuryDays()));
+                        this.Notify(c.name + " botched it (" + job.title + ") and is laid up for " + CEFormat.Days(this.InjuryDays()));
                     }
                 }
             }
@@ -1029,8 +1487,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             for b in this.GetBusinesses() {
                 let level = this.GetLevel(b.id);
                 if Equals(b.gang, g.id) && level > 0 {
-                    gain += level * CEConfig.PressurePerLevel();
-                    if this.ClosedDays(b.id) == 0 { ArrayPush(turf, b); }
+                    if this.IsHeld(b.id) {
+                        // Holding one of V's old rackets makes them bolder.
+                        gain += CEConfig.HeldPressurePerDay();
+                    } else {
+                        gain += level * CEConfig.PressurePerLevel();
+                        if this.ClosedDays(b.id) == 0 { ArrayPush(turf, b); }
+                    }
                 }
             }
             gain = this.Percent(gain, settings.gangPercent);
@@ -1040,15 +1503,17 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
             if settings.gangHitsEnabled && pressure >= CEConfig.GangHitThreshold() && ArraySize(turf) > 0 {
                 let chance = MinF(CEConfig.GangHitMaxChance(), Cast<Float>(pressure - CEConfig.GangHitBase()) / 100.0);
-                if RandF() < chance {
+                if this.Roll(chance) {
                     let target = turf[RandRange(0, ArraySize(turf))];
                     pressure = Max(pressure - CEConfig.GangHitPressureDrop(), 0);
-                    if brickFree && RandF() < CEConfig.MuscleRepelChance() {
+                    if brickFree && this.Roll(CEConfig.MuscleRepelChance()) {
                         this.Notify("The " + g.name + " hit your " + target.name + ". Brick ran them off.");
                     } else {
-                        let stolen = Cast<Int32>(Cast<Float>(takings) * CEConfig.GangHitStealShare());
+                        let share = CEConfig.GangHitStealShare();
+                        if this.HasUpgrade(target.id, 5) { share /= 2.0; }
+                        let stolen = Cast<Int32>(Cast<Float>(takings) * share);
                         takings -= stolen;
-                        this.SetFact("closed_" + target.id, day + CEConfig.GangHitCloseDays() + 1);
+                        this.CloseFor(target.id, day, CEConfig.GangHitCloseDays());
                         this.AddFact("stat_hits", 1);
                         this.Notify("The " + g.name + " trashed your " + target.name + ", took E$" + CEFormat.Eddies(stolen) + ". Closed " + CEFormat.Days(CEConfig.GangHitCloseDays()) + ".");
                     }
@@ -1057,6 +1522,120 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.SetFact("press_" + g.id, pressure);
         }
         return takings;
+    }
+
+    // One day of takeovers: attacks that ran out of time are settled by the dice,
+    // demands that ran out turn into attacks, and gangs past the line make new demands.
+    private func RunTakeovers(day: Int32) -> Void {
+        for b in this.GetBusinesses() {
+            if !this.IsOwned(b.id) {
+                this.SetFact("threat_" + b.id, 0);
+                this.SetFact("siege_" + b.id, 0);
+            } else if this.IsUnderSiege(b.id) {
+                if this.GetFact("siege_" + b.id) - 1 <= day {
+                    let hold = Cast<Float>(this.HoldChance(b.id)) / 100.0;
+                    this.SettleSiege(b, this.Roll(hold), false);
+                }
+            } else if this.IsThreatened(b.id) && this.GetFact("threat_" + b.id) - 1 <= day {
+                this.SetFact("threat_" + b.id, 0);
+                this.SetFact("siege_" + b.id, day + CEConfig.SiegeDays() + 1);
+                let g = this.FindGang(b.gang);
+                this.Notify("The " + g.name + " are hitting your " + b.name + "! Get there within a day, or it comes down to your guards.");
+            }
+        }
+
+        for g in this.GetGangs() {
+            if !this.GangIsAttacking(g.id) {
+                let target: ref<CEBusiness>;
+                for b in this.OwnedAll() {
+                    if Equals(b.gang, g.id) && this.GetPressure(g.id) >= this.TakeoverThresholdFor(b.id) {
+                        if !IsDefined(target) || this.GetDefense(b.id) < this.GetDefense(target.id) { target = b; }
+                    }
+                }
+                if IsDefined(target) {
+                    let days = CEConfig.DemandDays();
+                    if this.HasUpgrade(target.id, 2) { days += 1; }
+                    if this.HasEmpireUpgrade(7) { days += 1; }
+                    this.SetFact("threat_" + target.id, day + days + 1);
+                    this.PushDemand(target, day);
+                    this.Notify("The " + g.name + " want the " + target.name + ". Pay, fight, or lose it in " + CEFormat.Days(days) + ".");
+                }
+            }
+        }
+    }
+
+    // A gang with a demand out or an attack under way makes no other demand.
+    public func GangIsAttacking(gang: String) -> Bool {
+        for b in this.GetBusinesses() {
+            if Equals(b.gang, gang) && (this.IsThreatened(b.id) || this.IsUnderSiege(b.id)) { return true; }
+        }
+        return false;
+    }
+
+    // The attack is over: held, or lost to the gang.
+    private func SettleSiege(b: ref<CEBusiness>, held: Bool, inPerson: Bool) -> Void {
+        let g = this.FindGang(b.gang);
+        this.SetFact("siege_" + b.id, 0);
+        this.SetFact("threat_" + b.id, 0);
+        if held {
+            let drop = inPerson ? CEConfig.HoldDropInPerson() : CEConfig.HoldDropOnDefend();
+            this.SetPressure(b.gang, this.GetPressure(b.gang) - drop);
+            this.AddFact("stat_defended", 1);
+            this.Notify(inPerson ? "You and your crew broke the " + g.name + " at the " + b.name + "." : "Your guards held the " + b.name + " against the " + g.name + ".");
+        } else {
+            this.LoseRacket(b);
+        }
+    }
+
+    private func LoseRacket(b: ref<CEBusiness>) -> Void {
+        let g = this.FindGang(b.gang);
+        let day = this.GetDay();
+        this.SetFact("held_" + b.id, 1);
+        this.SetFact("retake_" + b.id, 0);
+        this.SetFact("closed_" + b.id, 0);
+        this.SetFact("boost_" + b.id, 0);
+        this.SetFact("weak_" + b.id, 0);
+        this.SetFact("upg_" + b.id, this.GetFact("upg_" + b.id) & ~CEConfig.SecurityMask());
+        for c in this.GetGuards(b.id) {
+            this.SetFact("crewpost_" + c.id, 0);
+            this.SetFact("crewback_" + c.id, day + this.InjuryDays() + 1);
+            this.SetFact("crewjob_" + c.id, 0);
+        }
+        // Posted crew who were already away just lose the post.
+        for c in this.GetCrew() {
+            if Equals(this.GetCrewPost(c.id), b.id) { this.SetFact("crewpost_" + c.id, 0); }
+        }
+        this.AddFact("stat_lost", 1);
+        this.Notify("The " + g.name + " took the " + b.name + ". Their soldiers will shoot on sight in " + b.district + ".");
+    }
+
+    // A crew member back from striking a gang. Returns the heat it drew.
+    private func ResolveStrike(c: ref<CECrew>, day: Int32) -> Int32 {
+        let gangs = this.GetGangs();
+        let index = this.GetFact("strike_" + c.id) - 1;
+        this.SetFact("strike_" + c.id, 0);
+        this.SetFact("crewback_" + c.id, 0);
+        this.SetFact("crewjob_" + c.id, 0);
+        this.SetFact("crewbonus_" + c.id, 0);
+        if index < 0 || index >= ArraySize(gangs) { return 0; }
+        let g = gangs[index];
+        let heat = Cast<Int32>(Cast<Float>(CEConfig.StrikeHeat()) * this.HeatScale());
+        this.AddFact("stat_strikes", 1);
+        if this.Roll(Cast<Float>(this.StrikeChance(c, g.id)) / 100.0) {
+            this.SetPressure(g.id, this.GetPressure(g.id) - CEConfig.StrikePressureDrop());
+            for b in this.GetBusinesses() {
+                if Equals(b.gang, g.id) {
+                    this.SetFact("threat_" + b.id, 0);
+                    this.SetFact("siege_" + b.id, 0);
+                }
+            }
+            this.Notify(c.name + " hit the " + g.name + " where it hurts. They called off their move.");
+            return heat;
+        }
+        this.SetPressure(g.id, this.GetPressure(g.id) + 10);
+        this.SetFact("crewback_" + c.id, day + this.InjuryDays() + 1);
+        this.Notify(c.name + " got caught striking the " + g.name + " and is laid up for " + CEFormat.Days(this.InjuryDays()) + ".");
+        return heat / 2;
     }
 
     private func CheckRank() -> Void {
@@ -1070,6 +1649,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     private func Dismiss(id: String) -> Void {
         this.SetFact("crew_" + id, 0);
+        this.SetFact("crewpost_" + id, 0);
+        this.SetFact("strike_" + id, 0);
         this.SetFact("crewback_" + id, 0);
         this.SetFact("crewjob_" + id, 0);
         this.SetFact("crewbonus_" + id, 0);
@@ -1080,6 +1661,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func Buy(id: String) -> String {
         let b = this.FindBusiness(id);
         if !IsDefined(b) { return this.Fail("Unknown business"); }
+        if this.IsHeld(id) { return this.Fail("The " + this.FindGang(b.gang).name + " hold it. Buy it back or take it back."); }
         if this.GetLevel(id) > 0 { return this.Fail("Already yours"); }
         if !this.MeetsCred(b.cred) { return this.Fail("Needs Street Cred " + IntToString(b.cred)); }
         if !this.TakeMoney(this.PriceOf(b)) { return this.Fail("Not enough eddies"); }
@@ -1092,7 +1674,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let b = this.FindBusiness(id);
         if !IsDefined(b) { return this.Fail("Unknown business"); }
         let level = this.GetLevel(id);
-        if level <= 0 { return this.Fail("Not yours"); }
+        if !this.IsOwned(id) { return this.Fail("Not yours"); }
         if level >= CEConfig.MaxLevel() { return this.Fail("Fully expanded"); }
         if !this.TakeMoney(this.UpgradeCost(b, level)) { return this.Fail("Not enough eddies"); }
         this.SetFact("lvl_" + id, level + 1);
@@ -1155,6 +1737,151 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return "";
     }
 
+    // ---- actions: takeovers and upgrades ----------------------------------
+
+    // Wipes a racket V no longer has any claim to.
+    private func ClearRacket(id: String) -> Void {
+        for key in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "weak_"] {
+            this.SetFact(key + id, 0);
+        }
+        for c in this.GetCrew() {
+            if Equals(this.GetCrewPost(c.id), id) { this.SetFact("crewpost_" + c.id, 0); }
+        }
+    }
+
+    public func BuyRacketUpgrade(id: String, bit: Int32) -> String {
+        let b = this.FindBusiness(id);
+        if !IsDefined(b) || !this.IsOwned(id) { return this.Fail("Not yours"); }
+        let upgrades = this.GetRacketUpgrades();
+        if bit < 0 || bit >= ArraySize(upgrades) { return this.Fail("Unknown upgrade"); }
+        if this.HasUpgrade(id, bit) { return this.Fail("Already installed"); }
+        let u = upgrades[bit];
+        if !this.TakeMoney(this.RacketUpgradePrice(b, u)) { return this.Fail("Not enough eddies"); }
+        this.SetFact("upg_" + id, this.GetFact("upg_" + id) | CEConfig.Bit(bit));
+        this.Notify(u.name + " installed at the " + b.name);
+        return "";
+    }
+
+    public func BuyEmpireUpgrade(bit: Int32) -> String {
+        let upgrades = this.GetEmpireUpgrades();
+        if bit < 0 || bit >= ArraySize(upgrades) { return this.Fail("Unknown upgrade"); }
+        if this.HasEmpireUpgrade(bit) { return this.Fail("Already yours"); }
+        let u = upgrades[bit];
+        if !this.TakeMoney(this.EmpireUpgradePrice(u)) { return this.Fail("Not enough eddies"); }
+        this.SetFact("hq", this.GetFact("hq") | CEConfig.Bit(bit));
+        this.Notify("The empire now has a " + StrLower(u.name));
+        return "";
+    }
+
+    // Posts a crew member at a racket. They guard it until recalled, and do no jobs meanwhile.
+    public func PostGuard(crewId: String, id: String) -> String {
+        let c = this.FindCrew(crewId);
+        let b = this.FindBusiness(id);
+        if !IsDefined(c) || !this.IsHired(crewId) { return this.Fail("Not on the crew"); }
+        if !IsDefined(b) || !this.IsOwned(id) { return this.Fail("Not yours"); }
+        if this.GetFact("crewback_" + crewId) > 0 { return this.Fail(c.name + " is away"); }
+        this.SetFact("crewpost_" + crewId, this.BusinessIndex(id) + 1);
+        this.Notify(c.name + " is guarding the " + b.name);
+        return "";
+    }
+
+    public func Recall(crewId: String) -> String {
+        let c = this.FindCrew(crewId);
+        if !IsDefined(c) || this.GetFact("crewpost_" + crewId) <= 0 { return this.Fail("Not on guard duty"); }
+        this.SetFact("crewpost_" + crewId, 0);
+        this.Notify(c.name + " is back from guard duty");
+        return "";
+    }
+
+    // Sends the best free crew member to hit a gang first. Back the next day.
+    public func StrikeBack(gang: String) -> String {
+        let g = this.FindGang(gang);
+        if !IsDefined(g) { return this.Fail("Unknown gang"); }
+        if this.GetPressure(gang) <= 0 && !this.GangIsAttacking(gang) { return this.Fail("The " + g.name + " have no quarrel with you"); }
+        let crew = this.BestFreeCrew();
+        if !IsDefined(crew) { return this.Fail("No free crew"); }
+        let day = this.GetDay();
+        this.SetFact("strike_" + crew.id, this.GangIndex(gang) + 1);
+        this.SetFact("crewback_" + crew.id, day + 1 + 1);
+        this.SetFact("crewjob_" + crew.id, 0);
+        this.Notify(crew.name + " is going after the " + g.name + " (" + IntToString(this.StrikeChance(crew, gang)) + "%). Back tomorrow.");
+        return "";
+    }
+
+    public func BuyBack(id: String) -> String {
+        let b = this.FindBusiness(id);
+        if !IsDefined(b) || !this.IsHeld(id) { return this.Fail("Nobody is holding it"); }
+        let cost = this.BuyBackCost(b);
+        if !this.TakeMoney(cost) { return this.Fail("Not enough eddies"); }
+        this.SetFact("held_" + id, 0);
+        this.SetFact("retake_" + id, 0);
+        this.SetPressure(b.gang, this.GetPressure(b.gang) - 20);
+        this.AddFact("stat_tribute", cost);
+        this.Notify("The " + this.FindGang(b.gang).name + " sold the " + b.name + " back to you for E$" + CEFormat.Eddies(cost));
+        return "";
+    }
+
+    // Opens the mission to take a held racket back in person.
+    public func StartRetake(id: String) -> String {
+        let b = this.FindBusiness(id);
+        if !IsDefined(b) || !this.IsHeld(id) { return this.Fail("Nobody is holding it"); }
+        if !this.HasLocation(id) { return this.Fail("Mark where the " + b.name + " is first (overlay or console)"); }
+        this.SetFact("retake_" + id, 1);
+        this.Notify(b.district + ": the " + this.FindGang(b.gang).name + " are dug in at the " + b.name + ". " + (b.hackRetake ? "Get to the access point and hold it while the upload runs." : "Clear them all out."));
+        return "";
+    }
+
+    public func CancelRetake(id: String) -> String {
+        if !this.IsRetaking(id) { return this.Fail("No retake under way"); }
+        this.SetFact("retake_" + id, 0);
+        return "";
+    }
+
+    // Reported by the world layer when V clears out the attackers in person.
+    public func ReportDefense(id: String, won: Bool) -> Void {
+        let b = this.FindBusiness(id);
+        if !IsDefined(b) || !this.IsUnderSiege(id) { return; }
+        if won {
+            this.SetFact("heat", Min(this.GetHeat() + Cast<Int32>(5.0 * this.HeatScale()), CEConfig.HeatMax()));
+            this.SettleSiege(b, true, true);
+        }
+    }
+
+    // Reported by the world layer when V wins a racket back.
+    public func ReportRetake(id: String) -> Void {
+        let b = this.FindBusiness(id);
+        if !IsDefined(b) || !this.IsHeld(id) { return; }
+        this.SetFact("held_" + id, 0);
+        this.SetFact("retake_" + id, 0);
+        this.CloseFor(id, this.GetDay(), 1);
+        this.SetPressure(b.gang, this.GetPressure(b.gang) - CEConfig.RetakePressureDrop());
+        this.SetFact("heat", Min(this.GetHeat() + Cast<Int32>(8.0 * this.HeatScale()), CEConfig.HeatMax()));
+        this.AddFact("stat_retaken", 1);
+        this.Notify("The " + b.name + " is yours again. Cleaning up takes a day.");
+    }
+
+    // Marks where a racket is, from V's position. V must be in its district.
+    public func MarkLocation(id: String) -> String {
+        let b = this.FindBusiness(id);
+        let player = this.Player();
+        if !IsDefined(b) || !IsDefined(player) { return this.Fail("Unknown business"); }
+        let chain = this.GetPlayerDistrictChain();
+        if !StrContains(chain, b.zone) && !this.GetSettings().ignoreStreetCred {
+            return this.Fail("You need to be in " + b.zone + " (you are in: " + chain + ")");
+        }
+        let pos = player.GetWorldPosition();
+        this.SetFact("posx_" + id, RoundF(pos.X * 10.0));
+        this.SetFact("posy_" + id, RoundF(pos.Y * 10.0));
+        this.SetFact("posz_" + id, RoundF(pos.Z * 10.0));
+        this.SetFact("posset_" + id, 1);
+        this.Notify("The " + b.name + " is here now");
+        return "";
+    }
+
+    public func ClearLocation(id: String) -> Void {
+        this.SetFact("posset_" + id, 0);
+    }
+
     public func TakeJob(slot: Int32) -> String {
         if slot < 0 || slot >= this.JobsPerDay() { return this.Fail("Unknown job"); }
         if this.IsJobTaken(slot) { return this.Fail("Already taken"); }
@@ -1176,11 +1903,12 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // Every fact the mod uses, without the prefix.
     public func AllFactKeys() -> array<String> {
         let keys: array<String> = ["eday", "lastday", "takings", "heat", "raids", "rank", "jobbonus",
-            "stat_earned", "stat_jobsok", "stat_jobsbad", "stat_hits", "stat_tribute", "stat_bribes"];
+            "stat_earned", "stat_jobsok", "stat_jobsbad", "stat_hits", "stat_tribute", "stat_bribes",
+            "hq", "stat_defended", "stat_lost", "stat_retaken", "stat_strikes"];
         for b in this.GetBusinesses() {
-            ArrayPush(keys, "lvl_" + b.id);
-            ArrayPush(keys, "closed_" + b.id);
-            ArrayPush(keys, "boost_" + b.id);
+            for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "weak_", "posx_", "posy_", "posz_", "posset_"] {
+                ArrayPush(keys, prefix + b.id);
+            }
         }
         for g in this.GetGangs() {
             ArrayPush(keys, "press_" + g.id);
@@ -1190,6 +1918,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPush(keys, "crewback_" + c.id);
             ArrayPush(keys, "crewjob_" + c.id);
             ArrayPush(keys, "crewbonus_" + c.id);
+            ArrayPush(keys, "crewpost_" + c.id);
+            ArrayPush(keys, "strike_" + c.id);
         }
         let slot = 0;
         while slot < CEConfig.MaxJobsPerDay() {
@@ -1216,6 +1946,25 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // Testing: give V eddies.
     public func DebugGiveMoney(amount: Int32) -> Void {
         this.GiveMoney(amount);
+    }
+
+    // Testing: the racket's gang attacks it right now.
+    public func DebugAttack(id: String) -> String {
+        let b = this.FindBusiness(id);
+        if !IsDefined(b) || !this.IsOwned(id) { return this.Fail("Not yours"); }
+        this.SetFact("threat_" + id, 0);
+        this.SetFact("siege_" + id, this.GetDay() + CEConfig.SiegeDays() + 1);
+        this.PushDemand(b, this.GetDay());
+        this.Notify("The " + this.FindGang(b.gang).name + " are hitting your " + b.name + "! (test)");
+        return "";
+    }
+
+    // Testing: the racket's gang takes it right now.
+    public func DebugLose(id: String) -> String {
+        let b = this.FindBusiness(id);
+        if !IsDefined(b) || !this.IsOwned(id) { return this.Fail("Not yours"); }
+        this.LoseRacket(b);
+        return "";
     }
 
     // ---- self-test ---------------------------------------------------------
@@ -1246,7 +1995,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let moneyBefore = this.GetMoney();
         let s = this.GetSettings();
         let savedPercents: array<Int32> = [s.incomePercent, s.pricePercent, s.wagePercent, s.heatPercent, s.gangPercent, s.offerChance];
-        let savedFlags: array<Bool> = [s.raidsEnabled, s.gangHitsEnabled, s.ignoreStreetCred];
+        let savedFlags: array<Bool> = [s.raidsEnabled, s.gangHitsEnabled, s.ignoreStreetCred, s.takeoversEnabled, s.hostileTurf];
 
         // A blank, predictable empire.
         this.m_quiet = true;
@@ -1258,6 +2007,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         s.offerChance = 0;
         s.raidsEnabled = false;
         s.gangHitsEnabled = false;
+        s.takeoversEnabled = false;
+        s.hostileTurf = false;
         s.ignoreStreetCred = true;
         for key in keys {
             this.SetFact(key, 0);
@@ -1368,6 +2119,90 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.ExpireOffers(this.GetDay());
         this.Check(this.GetFact("offer_0") == 0, "old offers expire");
 
+        // Takeovers. Rolls are forced to fail so the dice cannot save the racket.
+        this.m_forceRoll = 1;
+        s.takeoversEnabled = true;
+        s.hostileTurf = true;
+        this.ClearOffer(0);
+        this.ClearOffer(1);
+        this.ClearOffer(2);
+        this.SetFact("eday", 10);
+        this.SetFact("lvl_kabuki_bd", 2);
+        this.SetFact("lvl_jpt_pachinko", 3);
+        this.SetFact("upg_jpt_pachinko", 1);   // cameras: stronger, and needs 80 pressure
+        this.SetFact("press_tyger", 90);
+        this.RunTakeovers(this.GetDay());
+        this.Check(this.IsThreatened("kabuki_bd") && this.ThreatDays("kabuki_bd") == CEConfig.DemandDays(), "Tyger Claws demand their weakest racket at 90 pressure");
+        this.Check(!this.IsThreatened("jpt_pachinko"), "one demand at a time per gang");
+        let slot = this.DemandSlot("kabuki_bd");
+        this.Check(slot >= 0, "the demand lands in the inbox");
+        let demandCost = this.GetDemandCost("tyger");
+        let m3 = this.GetMoney();
+        this.Check(Equals(this.AcceptOffer(slot), "") && !this.IsThreatened("kabuki_bd") && this.GetPressure("tyger") == 90 - CEConfig.DemandPaidDrop() && this.GetMoney() == m3 - demandCost, "paying them off ends the threat");
+
+        this.SetFact("press_tyger", 90);
+        this.RunTakeovers(this.GetDay());
+        this.SetFact("eday", this.GetDay() + CEConfig.DemandDays());
+        this.RunTakeovers(this.GetDay());
+        let sieges = this.GetSieges();
+        this.Check(this.IsUnderSiege("kabuki_bd") && ArraySize(sieges) == 1, "they attack when time runs out");
+        this.Check(this.IsGangHostileIn("tyger", "Kabuki Watson ") && !this.IsGangHostileIn("valentinos", "Kabuki Watson ") && !this.IsGangHostileIn("tyger", "Heywood "), "Tyger Claws turn hostile in Kabuki only");
+        this.ReportDefense("kabuki_bd", true);
+        this.Check(!this.IsUnderSiege("kabuki_bd") && this.IsOwned("kabuki_bd") && this.GetPressure("tyger") == 90 - CEConfig.HoldDropInPerson(), "fighting them off in person keeps the racket");
+
+        this.Check(Equals(this.Hire("brick"), ""), "hire Brick again");
+        let d1 = this.GetDefense("kabuki_bd");
+        this.Check(Equals(this.PostGuard("brick", "kabuki_bd"), "") && this.GetDefense("kabuki_bd") == d1 + brick.skill + CEConfig.GuardMuscleBonus(), "Brick on guard adds his skill and muscle");
+        this.Check(!this.IsFree("brick") && !IsDefined(this.BestFreeCrew()), "a guard takes no jobs");
+
+        this.SetFact("press_tyger", 78);   // past the Kabuki line, short of the guarded-by-cameras parlour
+        this.RunTakeovers(this.GetDay());
+        this.SetFact("eday", this.GetDay() + CEConfig.DemandDays());
+        this.RunTakeovers(this.GetDay());
+        this.SetFact("eday", this.GetDay() + CEConfig.SiegeDays());
+        this.RunTakeovers(this.GetDay());
+        this.Check(this.IsHeld("kabuki_bd") && !this.IsOwned("kabuki_bd") && this.GetPerDay() == this.IncomeFor(this.FindBusiness("jpt_pachinko"), 3), "nobody came and the dice failed: the gang takes it");
+        this.Check(Equals(this.GetCrewPost("brick"), "") && this.CrewDaysLeft("brick") > 0, "the guard is hurt and loses his post");
+        this.Check(this.IsGangHostileIn("tyger", "Kabuki Watson "), "their turf stays hostile while they hold it");
+        this.Check(!Equals(this.Buy("kabuki_bd"), ""), "a held racket cannot be bought outright");
+
+        this.Check(!Equals(this.StartRetake("kabuki_bd"), ""), "a retake needs the racket's location");
+        this.SetFact("posset_kabuki_bd", 1);
+        let started = this.StartRetake("kabuki_bd");
+        let retakes = this.GetRetakes();
+        this.Check(Equals(started, "") && ArraySize(retakes) == 1, "the retake mission opens");
+        this.ReportRetake("kabuki_bd");
+        this.Check(this.IsOwned("kabuki_bd") && this.ClosedDays("kabuki_bd") == 1 && !this.IsGangHostileIn("tyger", "Kabuki Watson "), "winning it back returns it, closed a day");
+
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        let buyBack = this.BuyBackCost(this.FindBusiness("kabuki_bd"));
+        let m4 = this.GetMoney();
+        this.Check(Equals(this.BuyBack("kabuki_bd"), "") && this.IsOwned("kabuki_bd") && this.GetMoney() == m4 - buyBack, "or buy it back at a markup");
+
+        this.SetFact("crewback_brick", 0);
+        this.SetFact("press_tyger", 90);
+        this.RunTakeovers(this.GetDay());
+        this.m_forceRoll = 2;
+        this.Check(Equals(this.StrikeBack("tyger"), "") && this.IsStriking("brick"), "send Brick to strike the Tyger Claws");
+        this.RunDays(1);
+        this.Check(!this.IsThreatened("kabuki_bd") && this.GetPressure("tyger") <= CEConfig.PressureMax() - CEConfig.StrikePressureDrop() && this.IsFree("brick"), "a successful strike calls off their move");
+        this.m_forceRoll = 1;
+
+        let cams = this.GetRacketUpgrades()[0];
+        let m5 = this.GetMoney();
+        this.Check(Equals(this.BuyRacketUpgrade("kabuki_bd", 0), "") && this.HasUpgrade("kabuki_bd", 0) && this.GetMoney() == m5 - this.RacketUpgradePrice(kabuki, cams), "install security cameras");
+        this.Check(!Equals(this.BuyRacketUpgrade("kabuki_bd", 0), ""), "cannot install them twice");
+        this.Check(this.TakeoverThresholdFor("kabuki_bd") == CEConfig.TakeoverThreshold() + 5, "cameras raise the line for demands");
+        this.SetFact("closed_kabuki_bd", 0);
+        let before = this.DayIncome(kabuki);
+        this.Check(Equals(this.BuyRacketUpgrade("kabuki_bd", 7), "") && this.DayIncome(kabuki) == before + this.IncomeFor(kabuki, 2) * 15 / 100, "better stock adds 15% income");
+        this.Check(Equals(this.BuyRacketUpgrade("kabuki_bd", 3), "") && this.GetUpkeep() == 250, "hired guns cost E$250 a day");
+        let fullCost = this.GetDemandCost("tyger");
+        this.Check(Equals(this.BuyEmpireUpgrade(6), "") && this.GetDemandCost("tyger") == fullCost * 7 / 10, "a war chest cuts demands by 30%");
+        this.LoseRacket(kabuki);
+        this.Check(!this.HasUpgrade("kabuki_bd", 0) && !this.HasUpgrade("kabuki_bd", 3) && this.HasUpgrade("kabuki_bd", 7), "losing a racket strips its security, not its stock");
+        this.m_forceRoll = 0;
+
         // Rank.
         this.SetFact("stat_earned", 100000);
         this.Check(this.GetRank() == 2 && this.JobsPerDay() == 4, "rank 2 adds a job slot");
@@ -1393,6 +2228,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         s.raidsEnabled = savedFlags[0];
         s.gangHitsEnabled = savedFlags[1];
         s.ignoreStreetCred = savedFlags[2];
+        s.takeoversEnabled = savedFlags[3];
+        s.hostileTurf = savedFlags[4];
+        this.m_forceRoll = 0;
         this.m_quiet = false;
         this.Check(this.GetMoney() == moneyBefore, "V's eddies restored");
 

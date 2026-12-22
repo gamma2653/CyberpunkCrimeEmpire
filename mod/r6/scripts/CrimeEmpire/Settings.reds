@@ -69,21 +69,45 @@ public class CESettings extends IScriptable {
     public let gangHitsEnabled: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Danger")
+    @runtimeProperty("ModSettings.category.order", "1")
+    @runtimeProperty("ModSettings.displayName", "Gang takeovers")
+    @runtimeProperty("ModSettings.description", "Gangs past 75 pressure demand a racket, then attack it. Turn off to keep them to hits.")
+    public let takeoversEnabled: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Danger")
+    @runtimeProperty("ModSettings.category.order", "1")
+    @runtimeProperty("ModSettings.displayName", "Hostile turf")
+    @runtimeProperty("ModSettings.description", "Gang members turn on V in a district where their gang holds or is attacking one of V's rackets.")
+    public let hostileTurf: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "2")
     @runtimeProperty("ModSettings.displayName", "On-screen notices")
-    @runtimeProperty("ModSettings.description", "Show payouts, raids and crew news as on-screen messages. They are always listed on the Undercity site.")
+    @runtimeProperty("ModSettings.description", "Show payouts, raids and crew news as on-screen messages. They are always listed on the Endersité site.")
     public let notices: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "2")
     @runtimeProperty("ModSettings.displayName", "Offers per day (%)")
-    @runtimeProperty("ModSettings.description", "Chance each day of a new offer arriving in the Undercity inbox.")
+    @runtimeProperty("ModSettings.description", "Chance each day of a new offer arriving in the Endersité inbox.")
     @runtimeProperty("ModSettings.step", "5")
     @runtimeProperty("ModSettings.min", "0")
     @runtimeProperty("ModSettings.max", "100")
     public let offerChance: Int32 = 35;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Messages")
+    @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Site size (%)")
+    @runtimeProperty("ModSettings.description", "How large the Endersité site is drawn. Lower it if the page runs off the edge on smaller in-game screens, like V's laptops. Reopen the site to apply.")
+    @runtimeProperty("ModSettings.step", "10")
+    @runtimeProperty("ModSettings.min", "60")
+    @runtimeProperty("ModSettings.max", "250")
+    public let siteScale: Int32 = 160;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Testing")
