@@ -15,7 +15,23 @@ The mod lives in `mod/`, laid out like the game folder. In Mod Organizer 2, crea
 
 ## Playing
 
-Open the CET overlay (default key `~`) with a save loaded and the "Crime Empire" window appears.
+### In the world (terminals)
+
+Pick where your operation is run from, for example the desk in V's apartment:
+
+1. Stand on the spot, open the CET overlay and press **Make this spot a terminal** in the "Crime Empire" window (or run `GetMod("CrimeEmpire").placeTerminal()` in the CET console).
+2. Close the overlay. Whenever V stands within 1.5 m of the spot, the empire's choices appear like any other interaction: scroll to pick, use key to confirm.
+
+- **Operations** shows income per day and heat, with Collect takings, Pay off NCPD, Rackets and Close.
+- **Rackets** lists every business: take it over, expand it, or see what Street Cred it needs.
+- **Close** hides the menu until V steps away and comes back.
+- The menu steps aside whenever the game shows its own prompt (looking at a door, a computer or a person), so the two never fight over the scroll wheel. Place the spot where nothing else is in reach, a step back from the desk rather than right at the computer.
+
+Terminal spots are saved in `terminals.json` in the mod folder and shared by all saves. Remove them from the overlay window.
+
+### In the CET overlay
+
+Open the CET overlay with a save loaded and the "Crime Empire" window appears. It has every action the terminal has, plus terminal placement.
 
 - **Take over** a business for a one-off price. Each needs some Street Cred.
 - Every in-game day, each business adds its income to your **uncollected takings** and adds **heat**.
@@ -31,6 +47,7 @@ State is stored in quest facts (`crimeempire_*`), which are written into the sav
 ```lua
 GetMod("CrimeEmpire").advance(3)  -- simulate 3 days now
 GetMod("CrimeEmpire").reset()     -- wipe this save's empire
+GetMod("CrimeEmpire").placeTerminal()  -- make V's current spot a terminal
 ```
 
 ## Layout
@@ -42,16 +59,19 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
   modules/gameapi.lua  every call into the game (facts, money, time, Street Cred, messages)
   modules/empire.lua   the rules: daily takings, heat, raids, buy, expand, collect, bribe
   modules/ui.lua       ImGui window; draws a snapshot and returns the clicked action
+  modules/terminals.lua     terminal spots, saved to terminals.json
+  modules/terminalmenu.lua  the Operations and Rackets pages shown at a terminal
+  modules/choicemenu.lua    native-looking choice list driven from Lua
 ```
 
 ## Status
 
-Written 2026-12-20; **not yet run in game**. Game calls it relies on and should be checked first: `QuestsSystem:GetFactStr/SetFactStr`, `TimeSystem:GetGameTimeStamp`, `TransactionSystem:GetItemQuantity/GiveItem/RemoveItem` with `Items.money`, `StatsSystem:GetStatValue(..., gamedataStatType.StreetCred)`, `PlayerPuppet:SetWarningMessage`.
+Prototype written 2026-12-20; terminals added 2026-12-21. **Neither has run in game yet.** The terminal menu adds these game hooks to check: `InteractionUIBase.OnDialogsData` (override), the `UIInteractions` blackboard (`DialogChoiceHubs`, `ActiveChoiceHubID`, `SelectedIndex`), `PlayerPuppet.OnAction` with `ChoiceScrollUp/Down/ChoiceApply`, and `gameinteractionsvisListChoiceHubData` / `ListChoiceData`. Game calls it relies on and should be checked first: `QuestsSystem:GetFactStr/SetFactStr`, `TimeSystem:GetGameTimeStamp`, `TransactionSystem:GetItemQuantity/GiveItem/RemoveItem` with `Items.money`, `StatsSystem:GetStatValue(..., gamedataStatType.StreetCred)`, `PlayerPuppet:SetWarningMessage`.
 
 ## Roadmap
 
 1. **Prototype (this).** Tune numbers until a run from first purchase to the full set feels right.
-2. **In-world terminal.** Open the screen from a computer in V's apartment instead of the CET overlay (Codeware UI or an interaction prompt), and send fixer texts for raids and payouts.
+2. **In-world terminal.** Done as player-placed terminal spots with a native choice menu. Still open: a styled screen (Codeware UI) instead of a choice list, and fixer texts for raids and payouts (needs Phone Extension Framework).
 3. **Turf.** Map pins on owned businesses, crew NPCs guarding them, rival gangs contesting a district (Tyger Claws, Valentinos, Maelstrom and so on), lieutenants with perks.
 4. **Jobs.** Phone-delivered missions tied to the empire. Text only, or reused voice lines.
 
