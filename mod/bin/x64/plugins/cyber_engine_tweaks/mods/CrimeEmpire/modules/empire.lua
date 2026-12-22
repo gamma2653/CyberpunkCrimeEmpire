@@ -100,6 +100,9 @@ function E.view()
         districts = {},
         businesses = {},
     }
+    if s:HasMyJob() then
+        v.job = string.format("Your job: %s, %d day(s) left (on your map)", s:GetMyJob().title, s:MyJobDaysLeft())
+    end
     if s:IsWarOn() then
         v.war = string.format("Gang war: %s against %s, %d day(s) left (pick a side on the Turf page)",
             s:FindGang(s:GetWarA()).name, s:FindGang(s:GetWarB()).name, s:GetWarDays())

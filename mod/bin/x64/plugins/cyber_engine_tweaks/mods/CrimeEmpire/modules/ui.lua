@@ -78,6 +78,7 @@ function UI.draw(v, status)
             end
 
             if v.war then ImGui.TextColored(1, 0.85, 0.3, 1, v.war) end
+            if v.job then ImGui.TextColored(1, 0.85, 0.3, 1, v.job) end
             ImGui.Text("Story: " .. v.story)
 
             ImGui.Separator()

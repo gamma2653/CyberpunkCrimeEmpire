@@ -6,7 +6,9 @@
 //    V's posted crew fighting beside V, and taking a lost racket back (clear
 //    everyone out, or for some places hold an upload point under fire);
 //  - street fights between two gangs at war, the story's lieutenant, and
-//    storming a gang's stronghold in waves.
+//    storming a gang's stronghold in waves;
+//  - jobs V does in person: hit a stash, lean on a witness, or drive a car or
+//    truck to a drop.
 // Spawning uses Codeware's DynamicEntitySystem. CET calls Update() on its tick.
 
 module CrimeEmpire
@@ -140,8 +142,23 @@ public abstract class CEWorldConfig {
         return "Character.bou_kurtz_elite3_gunner3_HMG_mb_elite";
     }
 
+    public static func LeanRange() -> Float { return 5.0; }
+    public static func LeanSeconds() -> Float { return 8.0; }
+    public static func DropRange() -> Float { return 25.0; }
+
+    public static func TruckRecord() -> String { return "Vehicle.v_standard3_thorton_mackinaw_player"; }
+
+    // The car a boost is after; the same one each time for the same job.
+    public static func CarRecord(pick: Int32) -> String {
+        let cars = ["Vehicle.v_sport1_herrera_outlaw_player", "Vehicle.v_sport1_rayfield_caliburn_player", "Vehicle.v_sport2_mizutani_shion_player", "Vehicle.v_standard2_villefort_cortes_player", "Vehicle.v_sport1_quadra_turbo_player"];
+        return cars[pick % ArraySize(cars)];
+    }
+
     // Ordinary armed members of each gang (records from the game's TweakDB).
     public static func GangRecords(gang: String) -> array<String> {
+        if Equals(gang, "corpo") {
+            return ["Character.arasaka_security1_ranged1_kenshin_ma", "Character.arasaka_guard2_ranged1_yukimura_wa", "Character.arasaka_guard2_ranged1_shingen_ma", "Character.security_guard1_ranged1_nue_wa"];
+        }
         if Equals(gang, "tyger") {
             return ["Character.tyger_claws_gangster1_melee1_knife_ma", "Character.tyger_claws_gangster1_ranged1_nue_ma", "Character.tyger_claws_biker1_melee1_baseball_ma", "Character.tyger_claws_gangster2_ranged2_shingen_ma"];
         }
@@ -168,7 +185,8 @@ public abstract class CEWorldConfig {
 @if(ModuleExists("Codeware"))
 public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_kind: Int32;          // 0 none, 1 defending an attack, 2 retake (clear out), 3 retake (upload), 4 wear-down,
-                                        // 5 street fight between gangs, 6 the story's lieutenant, 7 stronghold
+                                        // 5 street fight between gangs, 6 the story's lieutenant, 7 stronghold,
+                                        // 8 a job V is doing in person
     private let m_racket: String;
     private let m_gang: String;
     private let m_enemies: array<EntityID>;
@@ -198,6 +216,17 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_rivalGang: String;
     private let m_wave: Int32;              // stronghold wave now on the street
     private let m_waveSeen: Int32;          // m_seen when that wave was sent
+    private let m_jobKind: Int32;           // as CEJob.kind
+    private let m_jobCode: Int32;           // which job this is, in case V drops it and takes another
+    private let m_witness: EntityID;
+    private let m_witnessSeen: Bool;
+    private let m_lean: Float;              // seconds V has leaned on the witness
+    private let m_ride: EntityID;           // the car or truck to deliver
+    private let m_rideReady: Bool;          // it is in the world and unlocked
+    private let m_driving: Bool;            // V has taken it
+    private let m_ambushed: Bool;
+    private let m_lost: Float;              // seconds V has been away from it
+    private let m_leftBehind: array<EntityID>;
     private let m_log: array<String>;
 
     // Lines for CET's log; the Lua tick prints and clears them (TakeLog).
@@ -229,6 +258,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if this.m_kind == 5 {
             return "Street fight by the " + place + ": " + IntToString(this.Standing(this.m_enemies)) + " " + this.Empire().FindGang(this.m_gang).name + " against " + IntToString(this.Standing(this.m_rivals)) + " " + this.Empire().FindGang(this.m_rivalGang).name;
         }
+        if this.m_kind == 8 {
+            let job = this.Empire().GetMyJob();
+            return IsDefined(job) ? "On the job: " + job.title : "";
+        }
         if this.m_kind == 6 {
             return CEStory.Lieutenant(this.m_gang) + " is at the " + place + ": " + IntToString(this.EnemiesLeft()) + " left";
         }
@@ -257,6 +290,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             this.Log("running");
         }
         this.UpdatePins(empire);
+        this.TidyRides(player);
         if this.m_kind == 0 {
             // No new fight while V is down (the old one just ended on V's death).
             if player.IsDead() || ScriptedPuppet.IsDefeated(player) { return; }
@@ -283,8 +317,11 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if StrLen(lieutenant) > 0 && !ArrayContains(wanted, lieutenant) { ArrayPush(wanted, lieutenant); }
         let warSite = empire.GetWarSite();
         if StrLen(warSite) > 0 && !ArrayContains(wanted, warSite) { ArrayPush(wanted, warSite); }
+        if empire.HasMyJob() { ArrayPush(wanted, "job"); }
         let key = "";
         for id in wanted { key += id + ";"; }
+        // A job's pin moves to the drop once V has the ride.
+        if empire.HasMyJob() { key += IntToString(empire.MyJobCode()) + (this.m_driving ? "drop" : "start"); }
         if Equals(key, this.m_pinKey) { return; }
         this.m_pinKey = key;
         let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
@@ -296,7 +333,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             data.variant = gamedataMappinVariant.CustomPositionVariant;
             data.active = true;
             data.visibleThroughWalls = true;
-            ArrayPush(this.m_pins, mappins.RegisterMappin(data, empire.GetFightLocation(id)));
+            ArrayPush(this.m_pins, mappins.RegisterMappin(data, Equals(id, "job") && this.m_driving ? empire.GetMyJobDrop() : empire.GetFightLocation(id)));
         }
     }
 
@@ -318,7 +355,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         // skipped until it is no longer contested or V has walked away from it.
         if StrLen(this.m_skip) > 0 {
             let contested = ArrayContains(sieges, this.m_skip) || ArrayContains(retakes, this.m_skip) || ArrayContains(wearable, this.m_skip)
-                || Equals(lieutenant, this.m_skip) || (Equals(this.m_skip, "stronghold") && empire.IsStrongholdOpen());
+                || Equals(lieutenant, this.m_skip) || (Equals(this.m_skip, "stronghold") && empire.IsStrongholdOpen()) || (Equals(this.m_skip, "job") && empire.HasMyJob());
             if !contested || (empire.HasFightLocation(this.m_skip) && Vector4.Distance(here, empire.GetFightLocation(this.m_skip)) > CEWorldConfig.WearLeaveRange()) {
                 this.m_skip = "";
             }
@@ -342,6 +379,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         if StrLen(lieutenant) > 0 && this.InReach(empire, lieutenant, here, CEWorldConfig.SkirmishRange()) {
             this.Begin(empire, lieutenant, 6);
+            return;
+        }
+        if empire.HasMyJob() && this.InReach(empire, "job", here, CEWorldConfig.SkirmishRange()) {
+            this.Begin(empire, "job", 8);
             return;
         }
         for id in wearable {
@@ -408,6 +449,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let g = empire.FindGang(this.m_gang);
         let enemies: Int32 = 0;
         this.Log("begin kind " + IntToString(kind) + " at " + id + " (" + FloatToString(center.X) + ", " + FloatToString(center.Y) + ", " + FloatToString(center.Z) + "), Codeware ready " + ToString(GameInstance.GetDynamicEntitySystem().IsReady()));
+        if kind == 8 {
+            this.StartJob(empire, center);
+            return;
+        }
         if kind == 1 {
             enemies = 3 + empire.GetAttack(this.m_gang) / 20;
             let posted = empire.GetGuards(id);
@@ -488,6 +533,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private func RunFight(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {
         if this.m_kind == 5 {
             this.RunSkirmish(empire, player, dt);
+            return;
+        }
+        if this.m_kind == 8 {
+            this.RunJob(empire, player, dt);
             return;
         }
         let place = empire.PlaceName(this.m_racket);
@@ -697,6 +746,291 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         return n;
     }
 
+    // ---- jobs V does in person ---------------------------------------------
+
+    private func StartJob(empire: ref<CrimeEmpireSystem>, center: Vector4) -> Void {
+        let job = empire.GetMyJob();
+        this.m_jobKind = job.kind;
+        this.m_jobCode = empire.MyJobCode();
+        this.m_lean = 0.0;
+        this.m_lost = 0.0;
+        this.m_driving = false;
+        this.m_ambushed = false;
+        this.m_rideReady = false;
+        this.m_witnessSeen = false;
+        let guards = 0;
+        if job.kind == 0 {
+            guards = 5 + empire.FindGang(this.m_gang).strength / 25;
+            this.Say("There's the stash. Clear the " + this.FoeName(empire) + " out and it's yours.");
+        } else if job.kind == 2 {
+            guards = 3;
+            this.m_witness = this.Spawn("Character.CitizenRichMaleCasual", this.Around(center, 0, 4, 3.0), center, n"CrimeEmpire.Enemy");
+            this.Say("The witness has company. Get close and make your point.");
+        } else {
+            let wreck: EntityID;
+            this.m_ride = wreck;
+            if !this.SpawnRide(center, job.kind == 1 ? CEWorldConfig.TruckRecord() : CEWorldConfig.CarRecord(empire.MyJobCode())) {
+                this.GiveUpJob("no room for the car here");
+                return;
+            }
+            guards = job.kind == 3 ? 4 : 0;
+            this.Say(job.kind == 1 ? "The truck is here. Get in and drive it to " + empire.MyJobDropName() + "." : "There's the car. Deal with the guards and take it.");
+        }
+        let n = 0;
+        while n < guards {
+            this.SpawnEnemy(center, n, guards, 9.0);
+            n += 1;
+        }
+    }
+
+    // Could not be staged here: leave it alone until V walks off and comes back.
+    private func GiveUpJob(why: String) -> Void {
+        this.Log("job not staged: " + why);
+        this.Say("Nothing doing here right now. Come back in a while.");
+        this.m_skip = "job";
+        this.End(true);
+    }
+
+    private func RunJob(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {
+        if empire.MyJobCode() != this.m_jobCode || player.IsDead() {
+            this.End(true);
+            return;
+        }
+        if !this.m_driving && Vector4.Distance(player.GetWorldPosition(), empire.GetFightLocation("job")) > CEWorldConfig.AbortRange() {
+            this.Say("You left the job. It's still there if you go back.");
+            this.End(true);
+            return;
+        }
+        this.m_elapsed += dt;
+        this.Wire(player);
+        if !this.m_driving { this.Recycle(player, this.m_centerNav); }
+        if this.m_jobKind == 0 {
+            let left = this.EnemiesLeft();
+            if this.m_seen == 0 {
+                if this.m_elapsed > 16.0 { this.GiveUpJob("nobody appeared"); }
+                return;
+            }
+            if left == 0 { this.WinJob(empire, true); } else { this.Say(IntToString(left) + " " + this.FoeName(empire) + " left"); }
+        } else if this.m_jobKind == 2 {
+            this.RunWitness(empire, player, dt);
+        } else {
+            this.RunRide(empire, player, dt);
+        }
+    }
+
+    private func WinJob(empire: ref<CrimeEmpireSystem>, clean: Bool) -> Void {
+        this.Log("job done, kind " + IntToString(this.m_jobKind));
+        this.m_cleanup = true;
+        this.m_cleanupAt = GetPlayer(this.GetGameInstance()).GetWorldPosition();
+        empire.FinishMyJob(clean);
+        this.End(false);
+    }
+
+    // Stand close to the witness for a few seconds. Knocked out counts; dead
+    // does the job too, but brings heat instead of taking it away.
+    private func RunWitness(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {
+        let npc = GameInstance.GetDynamicEntitySystem().GetEntity(this.m_witness) as ScriptedPuppet;
+        if !IsDefined(npc) {
+            if this.m_witnessSeen || this.m_elapsed > 16.0 { this.GiveUpJob("no witness"); }
+            return;
+        }
+        this.m_witnessSeen = true;
+        if npc.IsDead() {
+            this.WinJob(empire, false);
+            return;
+        }
+        if ScriptedPuppet.IsDefeated(npc) {
+            this.WinJob(empire, true);
+            return;
+        }
+        if Vector4.Distance(player.GetWorldPosition(), npc.GetWorldPosition()) < CEWorldConfig.LeanRange() {
+            this.m_lean += dt;
+            if this.m_lean >= CEWorldConfig.LeanSeconds() {
+                this.WinJob(empire, true);
+                return;
+            }
+            this.Say("They're listening. " + IntToString(RoundF(100.0 * this.m_lean / CEWorldConfig.LeanSeconds())) + "%");
+        } else {
+            this.Say("Get close to the witness. Don't kill them.");
+        }
+    }
+
+    // A car or truck: get in, drive it to the drop, get out. A shipment is
+    // ambushed at the far end.
+    private func RunRide(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {
+        let car = GameInstance.GetDynamicEntitySystem().GetEntity(this.m_ride) as VehicleObject;
+        if !IsDefined(car) {
+            if this.m_rideReady || this.m_elapsed > 16.0 { this.GiveUpJob("no car"); }
+            return;
+        }
+        if !this.m_rideReady {
+            // Attached now, so its doors can be told to open for V.
+            this.m_rideReady = true;
+            car.GetVehiclePS().UnlockAllVehDoors();
+            this.Log("ride in the world");
+        }
+        if car.IsDestroyed() {
+            empire.FailMyJob("It's scrap now.");
+            this.m_cleanup = true;
+            this.m_cleanupAt = player.GetWorldPosition();
+            this.End(false);
+            return;
+        }
+        let mounted = player.GetMountedVehicle();
+        let inside = IsDefined(mounted) && mounted.GetEntityID() == this.m_ride;
+        let left = this.EnemiesLeft();
+        if !this.m_driving {
+            if !inside {
+                this.Say(left > 0 ? IntToString(left) + " guards left. Take the " + this.RideName() + "." : "Get in the " + this.RideName() + ".");
+                return;
+            }
+            // From here on only the ride matters; whoever is left at the start stays there.
+            this.m_driving = true;
+            this.m_leftBehind = this.m_enemies;
+            ArrayClear(this.m_enemies);
+            this.Log("V has the ride");
+        }
+        let drop = empire.GetMyJobDrop();
+        let here = player.GetWorldPosition();
+        let toGo = Vector4.Distance(car.GetWorldPosition(), drop);
+        if ArraySize(this.m_leftBehind) > 0 && Vector4.Distance(here, empire.GetFightLocation("job")) > CEWorldConfig.CleanupRange() {
+            for id in this.m_leftBehind { this.Despawn(id); }
+            ArrayClear(this.m_leftBehind);
+        }
+        if Vector4.Distance(here, car.GetWorldPosition()) > 120.0 {
+            this.m_lost += dt;
+            this.Say("Go back to the " + this.RideName() + ", or the job starts over.");
+            if this.m_lost > 60.0 {
+                this.Log("ride abandoned");
+                this.End(true);
+            }
+            return;
+        }
+        this.m_lost = 0.0;
+        if this.m_jobKind == 1 && !this.m_ambushed && Vector4.Distance(here, drop) < 80.0 {
+            let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+            if nav.IsNavmeshStreamedInLocation(drop, CEWorldConfig.NavmeshRadius()) {
+                this.m_ambushed = true;
+                this.m_centerNav = this.SnapCenter(nav, drop);
+                let n = 0;
+                while n < 4 {
+                    this.SpawnEnemy(this.m_centerNav, n, 4, 10.0);
+                    n += 1;
+                }
+                this.Say("Ambush! The " + this.FoeName(empire) + " want your shipment.");
+                return;
+            }
+        }
+        if toGo > CEWorldConfig.DropRange() {
+            this.Say("Take the " + this.RideName() + " to " + empire.MyJobDropName() + " (" + IntToString(100 * (1 + FloorF(toGo / 100.0))) + " m)");
+        } else if left > 0 {
+            this.Say(IntToString(left) + " " + this.FoeName(empire) + " left");
+        } else if inside {
+            this.Say("This is the place. Get out and leave it here.");
+        } else {
+            this.WinJob(empire, true);
+        }
+    }
+
+    private func RideName() -> String { return this.m_jobKind == 1 ? "truck" : "car"; }
+
+    private func FoeName(empire: ref<CrimeEmpireSystem>) -> String {
+        let g = empire.FindGang(this.m_gang);
+        return IsDefined(g) ? g.name : "guards";
+    }
+
+    private func SpawnRide(center: Vector4, record: String) -> Bool {
+        let id = TDBID.Create(record);
+        if !IsDefined(TweakDBInterface.GetVehicleRecord(id)) {
+            this.Log("no such vehicle record: " + record);
+            return false;
+        }
+        let pos: Vector4;
+        let yaw: Float;
+        if !this.FindParking(center, pos, yaw) { return false; }
+        let spec = new DynamicEntitySpec();
+        spec.recordID = id;
+        spec.position = new Vector4(pos.X, pos.Y, pos.Z + 0.3, 1.0);
+        let angles: EulerAngles;
+        angles.Yaw = yaw;
+        spec.orientation = EulerAngles.ToQuat(angles);
+        spec.persistState = false;
+        spec.persistSpawn = false;
+        spec.alwaysSpawned = true;
+        spec.spawnInView = true;
+        spec.active = true;
+        ArrayPush(spec.tags, n"CrimeEmpire.Ride");
+        this.m_ride = GameInstance.GetDynamicEntitySystem().CreateEntity(spec);
+        this.Log("ride " + record + " at (" + FloatToString(pos.X) + ", " + FloatToString(pos.Y) + ", " + FloatToString(pos.Z) + ") yaw " + FloatToString(yaw));
+        return EntityID.IsDefined(this.m_ride);
+    }
+
+    // Level open ground big enough for a car, as near the centre as it comes:
+    // the corners and sides of its outline must all be walkable.
+    private func FindParking(center: Vector4, out pos: Vector4, out yaw: Float) -> Bool {
+        let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+        let ring = 1;
+        while ring <= 8 {
+            let step = 0;
+            while step < 8 {
+                let angle = 0.7854 * Cast<Float>(step);
+                let r = 3.0 * Cast<Float>(ring);
+                let probe = new Vector4(center.X + CosF(angle) * r, center.Y + SinF(angle) * r, center.Z + 1.0, 1.0);
+                let spot = nav.GetNearestNavmeshPointBelowOnlyHumanNavmesh(probe, 1.0, 5);
+                if !Vector4.IsZero(spot) && AbsF(spot.Z - center.Z) < 3.0 {
+                    let turn = 0;
+                    while turn < 4 {
+                        let heading = 45.0 * Cast<Float>(turn);
+                        if this.RoomForCar(nav, spot, heading) && this.Reachable(nav, spot) {
+                            pos = spot;
+                            yaw = heading;
+                            return true;
+                        }
+                        turn += 1;
+                    }
+                }
+                step += 1;
+            }
+            ring += 1;
+        }
+        return false;
+    }
+
+    private func RoomForCar(nav: ref<NavigationSystem>, spot: Vector4, heading: Float) -> Bool {
+        // A vehicle faces +Y at yaw 0.
+        let rad = Deg2Rad(heading);
+        let along = -1;
+        while along <= 1 {
+            let side = -1;
+            while side <= 1 {
+                let y = 2.9 * Cast<Float>(along);
+                let x = 1.4 * Cast<Float>(side);
+                let probe = new Vector4(spot.X + x * CosF(rad) - y * SinF(rad), spot.Y + x * SinF(rad) + y * CosF(rad), spot.Z + 0.8, 1.0);
+                let ground = nav.GetNearestNavmeshPointBelowOnlyHumanNavmesh(probe, 0.5, 4);
+                if Vector4.IsZero(ground) || AbsF(ground.Z - spot.Z) > 0.5 { return false; }
+                if AbsF(ground.X - probe.X) > 0.5 || AbsF(ground.Y - probe.Y) > 0.5 { return false; }
+                side += 1;
+            }
+            along += 1;
+        }
+        return true;
+    }
+
+    // Finished or abandoned rides go once V is out of them and has moved off.
+    private func TidyRides(player: ref<PlayerPuppet>) -> Void {
+        if this.m_kind == 8 { return; }
+        let des = GameInstance.GetDynamicEntitySystem();
+        if !des.IsReady() { return; }
+        let ids = des.GetTaggedIDs(n"CrimeEmpire.Ride");
+        if ArraySize(ids) == 0 { return; }
+        let mounted = player.GetMountedVehicle();
+        for id in ids {
+            let car = des.GetEntity(id) as VehicleObject;
+            let using = IsDefined(mounted) && mounted.GetEntityID() == id;
+            if !using && (!IsDefined(car) || Vector4.Distance(car.GetWorldPosition(), player.GetWorldPosition()) > 60.0) { this.Despawn(id); }
+        }
+    }
+
     // ---- strongholds -------------------------------------------------------
 
     // The last wave never appeared: send it again rather than give V the win.
@@ -821,6 +1155,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         ArrayClear(this.m_guards);
         ArrayClear(this.m_wired);
         ArrayClear(this.m_corpses);
+        ArrayClear(this.m_leftBehind);
+        this.m_driving = false;
         if despawn { this.m_cleanup = false; }
         this.m_kind = 0;
         this.m_racket = "";
@@ -967,7 +1303,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     // One member of a gang; the story's fights mix in tougher ones.
     private func SpawnGangster(gang: String, center: Vector4, n: Int32, of: Int32, radius: Float) -> EntityID {
-        let elite = this.m_kind >= 6 && RandF() < 0.35;
+        let elite = (this.m_kind == 6 || this.m_kind == 7) && RandF() < 0.35;
         let records = elite ? CEWorldConfig.EliteRecords(gang) : CEWorldConfig.GangRecords(gang);
         return this.Spawn(records[RandRange(0, ArraySize(records))], this.Around(center, n, of, radius), center, n"CrimeEmpire.Enemy");
     }
