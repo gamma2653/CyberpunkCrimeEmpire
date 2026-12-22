@@ -282,6 +282,10 @@ public abstract class CEConfig {
     public static func HoldDropOnDefend() -> Int32 { return 30; }
     public static func HoldDropInPerson() -> Int32 { return 50; }
     public static func RetakePressureDrop() -> Int32 { return 40; }
+    // Wearing a holding gang down: kills needed = base + strength/2 + per other racket they hold.
+    public static func WearBase() -> Int32 { return 30; }
+    public static func WearPerHeld() -> Int32 { return 10; }
+    public static func WearDecayPerDay() -> Int32 { return 3; }
     public static func StrikeRisk() -> Int32 { return 40; }
     public static func StrikePressureDrop() -> Int32 { return 40; }
     public static func StrikeHeat() -> Int32 { return 12; }
@@ -696,6 +700,59 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         }
         if this.IsWeak(id) { defense -= CEConfig.WeakDefense(); }
         return Max(defense, 0);
+    }
+
+    // ---- wearing a holding gang down ---------------------------------------
+
+    public func GetWear(id: String) -> Int32 { return this.GetFact("worn_" + id); }
+
+    // Kills V needs at a held racket before its gang gives it up.
+    public func WearTarget(id: String) -> Int32 {
+        let b = this.FindBusiness(id);
+        if !IsDefined(b) { return 0; }
+        let g = this.FindGang(b.gang);
+        return CEConfig.WearBase() + g.strength / 2 + CEConfig.WearPerHeld() * Max(this.HeldCount(b.gang) - 1, 0);
+    }
+
+    // Held rackets where the gang keeps sending soldiers at V: marked, no retake
+    // mission open, and the setting on.
+    public func GetWearable() -> array<String> {
+        let out: array<String>;
+        if !this.GetSettings().heldFightBack { return out; }
+        for b in this.GetBusinesses() {
+            if this.IsHeld(b.id) && !this.IsRetaking(b.id) && this.HasLocation(b.id) { ArrayPush(out, b.id); }
+        }
+        return out;
+    }
+
+    // Kills V made at a held racket. Returns true when the gang gives it up.
+    public func AddWear(id: String, kills: Int32) -> Bool {
+        let b = this.FindBusiness(id);
+        if !IsDefined(b) || !this.IsHeld(id) || kills <= 0 { return false; }
+        let worn = this.GetWear(id) + kills;
+        if worn < this.WearTarget(id) {
+            this.SetFact("worn_" + id, worn);
+            return false;
+        }
+        this.GiveBack(b, 10, "The " + this.FindGang(b.gang).name + " have had enough and walk away from the " + b.name + ". Cleaning up takes a day.");
+        return true;
+    }
+
+    // A held racket comes back to V (won back in person or worn down).
+    private func GiveBack(b: ref<CEBusiness>, heat: Int32, message: String) -> Void {
+        this.SetFact("held_" + b.id, 0);
+        this.SetFact("retake_" + b.id, 0);
+        this.SetFact("worn_" + b.id, 0);
+        this.CloseFor(b.id, this.GetDay(), 1);
+        this.SetPressure(b.gang, this.GetPressure(b.gang) - CEConfig.RetakePressureDrop());
+        this.SetFact("heat", Min(this.GetHeat() + Cast<Int32>(Cast<Float>(heat) * this.HeatScale()), CEConfig.HeatMax()));
+        this.AddFact("stat_retaken", 1);
+        this.Notify(message);
+    }
+
+    private func DropDemand(id: String) -> Void {
+        let slot = this.DemandSlot(id);
+        if slot >= 0 { this.ClearOffer(slot); }
     }
 
     public func HeldCount(gang: String) -> Int32 {
@@ -1531,6 +1588,12 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // demands that ran out turn into attacks, and gangs past the line make new demands.
     private func RunTakeovers(day: Int32) -> Void {
         for b in this.GetBusinesses() {
+            let worn = this.GetWear(b.id);
+            if worn > 0 {
+                this.SetFact("worn_" + b.id, this.IsHeld(b.id) ? Max(worn - CEConfig.WearDecayPerDay(), 0) : 0);
+            }
+        }
+        for b in this.GetBusinesses() {
             if !this.IsOwned(b.id) {
                 this.SetFact("threat_" + b.id, 0);
                 this.SetFact("siege_" + b.id, 0);
@@ -1580,6 +1643,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let g = this.FindGang(b.gang);
         this.SetFact("siege_" + b.id, 0);
         this.SetFact("threat_" + b.id, 0);
+        this.DropDemand(b.id);
         if held {
             let drop = inPerson ? CEConfig.HoldDropInPerson() : CEConfig.HoldDropOnDefend();
             this.SetPressure(b.gang, this.GetPressure(b.gang) - drop);
@@ -1598,6 +1662,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("closed_" + b.id, 0);
         this.SetFact("boost_" + b.id, 0);
         this.SetFact("weak_" + b.id, 0);
+        this.SetFact("worn_" + b.id, 0);
+        this.DropDemand(b.id);
         this.SetFact("upg_" + b.id, this.GetFact("upg_" + b.id) & ~CEConfig.SecurityMask());
         for c in this.GetGuards(b.id) {
             this.SetFact("crewpost_" + c.id, 0);
@@ -1854,13 +1920,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func ReportRetake(id: String) -> Void {
         let b = this.FindBusiness(id);
         if !IsDefined(b) || !this.IsHeld(id) { return; }
-        this.SetFact("held_" + id, 0);
-        this.SetFact("retake_" + id, 0);
-        this.CloseFor(id, this.GetDay(), 1);
-        this.SetPressure(b.gang, this.GetPressure(b.gang) - CEConfig.RetakePressureDrop());
-        this.SetFact("heat", Min(this.GetHeat() + Cast<Int32>(8.0 * this.HeatScale()), CEConfig.HeatMax()));
-        this.AddFact("stat_retaken", 1);
-        this.Notify("The " + b.name + " is yours again. Cleaning up takes a day.");
+        this.GiveBack(b, 8, "The " + b.name + " is yours again. Cleaning up takes a day.");
     }
 
     // Marks where a racket is, from V's position. V must be in its district.
@@ -1909,7 +1969,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             "stat_earned", "stat_jobsok", "stat_jobsbad", "stat_hits", "stat_tribute", "stat_bribes",
             "hq", "stat_defended", "stat_lost", "stat_retaken", "stat_strikes"];
         for b in this.GetBusinesses() {
-            for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "weak_", "posx_", "posy_", "posz_", "posset_"] {
+            for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "weak_", "worn_", "posx_", "posy_", "posz_", "posset_"] {
                 ArrayPush(keys, prefix + b.id);
             }
         }
@@ -1968,8 +2028,20 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.SetFact("threat_" + b.id, 0);
             this.SetFact("siege_" + b.id, 0);
             this.SetFact("retake_" + b.id, 0);
+            this.DropDemand(b.id);
         }
         this.Notify("Every fight called off (test)");
+    }
+
+    // Testing: the gang hands a held racket straight back.
+    public func DebugRestore(id: String) -> String {
+        let b = this.FindBusiness(id);
+        if !IsDefined(b) || !this.IsHeld(id) { return this.Fail("Nobody is holding it"); }
+        this.SetFact("held_" + id, 0);
+        this.SetFact("retake_" + id, 0);
+        this.SetFact("worn_" + id, 0);
+        this.Notify("The " + b.name + " is yours again (test)");
+        return "";
     }
 
     // Testing: the racket's gang takes it right now.
@@ -2008,7 +2080,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let moneyBefore = this.GetMoney();
         let s = this.GetSettings();
         let savedPercents: array<Int32> = [s.incomePercent, s.pricePercent, s.wagePercent, s.heatPercent, s.gangPercent, s.offerChance];
-        let savedFlags: array<Bool> = [s.raidsEnabled, s.gangHitsEnabled, s.ignoreStreetCred, s.takeoversEnabled, s.hostileTurf];
+        let savedFlags: array<Bool> = [s.raidsEnabled, s.gangHitsEnabled, s.ignoreStreetCred, s.takeoversEnabled, s.hostileTurf, s.heldFightBack];
 
         // A blank, predictable empire.
         this.m_quiet = true;
@@ -2192,6 +2264,24 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let m4 = this.GetMoney();
         this.Check(Equals(this.BuyBack("kabuki_bd"), "") && this.IsOwned("kabuki_bd") && this.GetMoney() == m4 - buyBack, "or buy it back at a markup");
 
+        // Wearing them down: kills at the held racket add up, fade a little each
+        // day, and enough of them win it back.
+        s.heldFightBack = true;
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        let target = this.WearTarget("kabuki_bd");
+        let wearable = this.GetWearable();
+        this.Check(ArraySize(wearable) == 1 && target == CEConfig.WearBase() + this.FindGang("tyger").strength / 2, "a marked held racket keeps sending soldiers (" + IntToString(target) + " to wear down)");
+        this.Check(!this.AddWear("kabuki_bd", 10) && this.GetWear("kabuki_bd") == 10, "kills count toward wearing them down");
+        this.RunTakeovers(this.GetDay());
+        this.Check(this.GetWear("kabuki_bd") == 10 - CEConfig.WearDecayPerDay(), "the tally fades a little each day");
+        this.Check(this.AddWear("kabuki_bd", target) && this.IsOwned("kabuki_bd") && this.GetWear("kabuki_bd") == 0, "enough of them and they give it up");
+        s.heldFightBack = false;
+        let noFight = this.GetWearable();
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        let noFightHeld = this.GetWearable();
+        this.Check(ArraySize(noFight) == 0 && ArraySize(noFightHeld) == 0, "the setting turns it off");
+        this.Check(Equals(this.DebugRestore("kabuki_bd"), "") && this.IsOwned("kabuki_bd"), "test button hands it back");
+
         this.SetFact("crewback_brick", 0);
         this.SetFact("press_tyger", 90);
         this.RunTakeovers(this.GetDay());
@@ -2244,6 +2334,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         s.ignoreStreetCred = savedFlags[2];
         s.takeoversEnabled = savedFlags[3];
         s.hostileTurf = savedFlags[4];
+        s.heldFightBack = savedFlags[5];
         this.m_forceRoll = 0;
         this.m_quiet = false;
         this.Check(this.GetMoney() == moneyBefore, "V's eddies restored");

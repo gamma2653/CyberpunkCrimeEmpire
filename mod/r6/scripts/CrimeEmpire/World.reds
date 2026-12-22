@@ -83,6 +83,9 @@ protected cb func OnGameAttached() -> Bool {
 public abstract class CEWorldConfig {
     public static func StartRange() -> Float { return 120.0; }   // V this close: the fight starts
     public static func AbortRange() -> Float { return 300.0; }   // V this far: it is called off
+    public static func WearRange() -> Float { return 60.0; }
+    public static func WearLeaveRange() -> Float { return 150.0; }
+    public static func CleanupRange() -> Float { return 150.0; }
     public static func UploadRange() -> Float { return 6.0; }
     public static func UploadSeconds() -> Float { return 90.0; }
     public static func WaveSeconds() -> Float { return 25.0; }
@@ -131,6 +134,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_pinKey: String;
     private let m_announced: Bool;
     private let m_wired: array<EntityID>;   // spawned entities whose attitudes are set
+    private let m_corpses: array<EntityID>; // counted kills in a wear-down, oldest first
+    private let m_cleanup: Bool;            // bodies left at m_cleanupAt after a win
+    private let m_cleanupAt: Vector4;
 
     private let m_log: array<String>;
 
@@ -160,6 +166,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     public func GetStatus() -> String {
         if this.m_kind == 0 { return ""; }
         let b = this.Empire().FindBusiness(this.m_racket);
+        if this.m_kind == 4 {
+            return "Wearing down the " + this.Empire().FindGang(this.m_gang).name + " at the " + b.name + ": " + IntToString(this.Empire().GetWear(this.m_racket)) + "/" + IntToString(this.Empire().WearTarget(this.m_racket)) + " taken out";
+        }
         let what = this.m_kind == 1 ? "Defending" : "Taking back";
         let status = what + " the " + b.name + ": " + IntToString(this.EnemiesLeft()) + " " + this.Empire().FindGang(this.m_gang).name + " left";
         if this.m_kind == 3 {
@@ -218,10 +227,21 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     private func LookForFight(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>) -> Void {
         let here = player.GetWorldPosition();
+        if this.m_cleanup && Vector4.Distance(here, this.m_cleanupAt) > CEWorldConfig.CleanupRange() {
+            this.m_cleanup = false;
+            GameInstance.GetDynamicEntitySystem().DeleteTagged(n"CrimeEmpire.Enemy");
+            this.Log("bodies cleared");
+        }
         let sieges = empire.GetSieges();
         let retakes = empire.GetRetakes();
-        if StrLen(this.m_skip) > 0 && !ArrayContains(sieges, this.m_skip) && !ArrayContains(retakes, this.m_skip) {
-            this.m_skip = "";
+        let wearable = empire.GetWearable();
+        // A skipped racket (fight could not be staged, or called off) stays
+        // skipped until it is no longer contested or V has walked away from it.
+        if StrLen(this.m_skip) > 0 {
+            let contested = ArrayContains(sieges, this.m_skip) || ArrayContains(retakes, this.m_skip) || ArrayContains(wearable, this.m_skip);
+            if !contested || (empire.HasLocation(this.m_skip) && Vector4.Distance(here, empire.GetLocation(this.m_skip)) > CEWorldConfig.WearLeaveRange()) {
+                this.m_skip = "";
+            }
         }
         for id in sieges {
             if !Equals(id, this.m_skip) && empire.HasLocation(id) && Vector4.Distance(here, empire.GetLocation(id)) < CEWorldConfig.StartRange() {
@@ -233,6 +253,12 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             if !Equals(id, this.m_skip) && empire.HasLocation(id) && Vector4.Distance(here, empire.GetLocation(id)) < CEWorldConfig.StartRange() {
                 let b = empire.FindBusiness(id);
                 this.Begin(empire, id, b.hackRetake ? 3 : 2);
+                return;
+            }
+        }
+        for id in wearable {
+            if !Equals(id, this.m_skip) && Vector4.Distance(here, empire.GetLocation(id)) < CEWorldConfig.WearRange() {
+                this.Begin(empire, id, 4);
                 return;
             }
         }
@@ -252,6 +278,11 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         ArrayClear(this.m_enemies);
         ArrayClear(this.m_guards);
         ArrayClear(this.m_wired);
+        ArrayClear(this.m_corpses);
+        if this.m_cleanup {
+            this.m_cleanup = false;
+            GameInstance.GetDynamicEntitySystem().DeleteTagged(n"CrimeEmpire.Enemy");
+        }
         if !GameInstance.GetDynamicEntitySystem().IsReady() {
             this.Log("Codeware entity system not ready; waiting");
             this.m_kind = 0;
@@ -273,13 +304,16 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                 i += 1;
             }
             this.Say("The " + g.name + " are at the " + b.name + ". Drive them off!");
+        } else if kind == 4 {
+            enemies = this.WearCap(empire);
+            this.Say("The " + g.name + " hold the " + b.name + ". Take out enough of them and they'll give it up (" + IntToString(empire.GetWear(id)) + "/" + IntToString(empire.WearTarget(id)) + ").");
         } else {
             enemies = 6 + g.strength / 10 + 2 * empire.HeldCount(b.gang);
             this.Say(kind == 3 ? "Get to the access point at the " + b.name + " and hold it until the upload finishes." : "The " + g.name + " are dug in at the " + b.name + ". Clear them all out.");
         }
         let n = 0;
         while n < Min(enemies, 12) {
-            this.SpawnEnemy(center, n, enemies, kind == 1 ? 12.0 : 10.0);
+            this.SpawnEnemy(center, n, enemies, kind == 1 || kind == 4 ? 12.0 : 10.0);
             n += 1;
         }
     }
@@ -287,8 +321,17 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private func RunFight(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {
         let center = empire.GetLocation(this.m_racket);
         let distance = Vector4.Distance(player.GetWorldPosition(), center);
-        let stillOn = this.m_kind == 1 ? empire.IsUnderSiege(this.m_racket) : (empire.IsRetaking(this.m_racket) && empire.IsHeld(this.m_racket));
-        if !stillOn || distance > CEWorldConfig.AbortRange() || player.IsDead() {
+        let stillOn: Bool;
+        if this.m_kind == 1 {
+            stillOn = empire.IsUnderSiege(this.m_racket);
+        } else if this.m_kind == 4 {
+            let wearable = empire.GetWearable();
+            stillOn = ArrayContains(wearable, this.m_racket);
+        } else {
+            stillOn = empire.IsRetaking(this.m_racket) && empire.IsHeld(this.m_racket);
+        }
+        let range = this.m_kind == 4 ? CEWorldConfig.WearLeaveRange() : CEWorldConfig.AbortRange();
+        if !stillOn || distance > range || player.IsDead() {
             if stillOn { this.Say("You left the fight at the " + empire.FindBusiness(this.m_racket).name + "."); }
             this.End(true);
             return;
@@ -320,6 +363,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
 
         let left = this.EnemiesLeft();
+        if this.m_kind == 4 {
+            this.RunWear(empire, center, left, dt);
+            return;
+        }
         if this.m_kind == 3 {
             if distance < CEWorldConfig.UploadRange() {
                 this.m_upload += dt;
@@ -340,6 +387,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
 
         if this.m_seen > 0 && left == 0 {
+            this.Log("won at " + this.m_racket + " (" + IntToString(this.m_seen) + " enemies)");
+            this.m_cleanup = true;
+            this.m_cleanupAt = center;
             if this.m_kind == 1 {
                 empire.ReportDefense(this.m_racket, true);
             } else {
@@ -350,6 +400,57 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         if this.m_seen > 0 {
             this.Say(IntToString(left) + " " + empire.FindGang(this.m_gang).name + " left");
+        }
+    }
+
+    // Soldiers the holding gang keeps on the street at once.
+    private func WearCap(empire: ref<CrimeEmpireSystem>) -> Int32 {
+        let g = empire.FindGang(this.m_gang);
+        return Min(3 + g.strength / 20 + empire.HeldCount(this.m_gang), 8);
+    }
+
+    // Wearing a holding gang down: count the dead, keep the street topped up,
+    // and hand the racket back once enough have fallen.
+    private func RunWear(empire: ref<CrimeEmpireSystem>, center: Vector4, left: Int32, dt: Float) -> Void {
+        let des = GameInstance.GetDynamicEntitySystem();
+        let kills = 0;
+        let alive: array<EntityID>;
+        for id in this.m_enemies {
+            let npc = des.GetEntity(id) as ScriptedPuppet;
+            if IsDefined(npc) && ArrayContains(this.m_wired, id) && (npc.IsDead() || ScriptedPuppet.IsDefeated(npc)) {
+                kills += 1;
+                ArrayPush(this.m_corpses, id);
+            } else {
+                ArrayPush(alive, id);
+            }
+        }
+        this.m_enemies = alive;
+        while ArraySize(this.m_corpses) > 6 {
+            des.DeleteEntity(this.m_corpses[0]);
+            ArrayErase(this.m_corpses, 0);
+        }
+        if kills > 0 {
+            this.Log("wear " + this.m_racket + " +" + IntToString(kills));
+            if empire.AddWear(this.m_racket, kills) {
+                this.Log("worn down at " + this.m_racket);
+                this.m_cleanup = true;
+                this.m_cleanupAt = center;
+                this.End(false);
+                return;
+            }
+        }
+        this.m_waveTimer += dt;
+        let cap = this.WearCap(empire);
+        if this.m_waveTimer >= CEWorldConfig.WaveSeconds() && left < cap {
+            this.m_waveTimer = 0.0;
+            let n = 0;
+            while n < Min(2, cap - left) {
+                this.SpawnEnemy(center, RandRange(0, 8), 8, 14.0);
+                n += 1;
+            }
+        }
+        if this.m_seen > 0 {
+            this.Say(IntToString(empire.GetWear(this.m_racket)) + "/" + IntToString(empire.WearTarget(this.m_racket)) + " " + empire.FindGang(this.m_gang).name + " taken out");
         }
     }
 
@@ -369,6 +470,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         ArrayClear(this.m_enemies);
         ArrayClear(this.m_guards);
         ArrayClear(this.m_wired);
+        ArrayClear(this.m_corpses);
+        if despawn { this.m_cleanup = false; }
         this.m_kind = 0;
         this.m_racket = "";
         this.m_lastNotice = "";
@@ -380,7 +483,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         GameInstance.GetDynamicEntitySystem().DeleteTagged(n"CrimeEmpire.Enemy");
         let empire = this.Empire();
         if IsDefined(empire) { empire.DebugCallOff(); }
-        this.m_skip = "";
+        // Held rackets stay held; do not restart the wear-down until V leaves.
+        this.m_skip = this.m_kind == 4 ? this.m_racket : "";
         this.End(true);
     }
 
@@ -405,12 +509,25 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     // ---- spawning ---------------------------------------------------------
 
+    // A point on walkable ground about radius from the centre. The navmesh query
+    // looks down from a little above the centre's height; a point it cannot place
+    // (wall, drop, other floor) is retried at another angle and nearer in. If all
+    // fail, the mark itself is used, since V stood there when marking it.
     private func Around(center: Vector4, n: Int32, of: Int32, radius: Float) -> Vector4 {
-        let angle = 6.2831 * Cast<Float>(n) / Cast<Float>(Max(of, 1)) + RandRangeF(-0.3, 0.3);
-        let r = radius * RandRangeF(0.7, 1.2);
-        let pos = new Vector4(center.X + CosF(angle) * r, center.Y + SinF(angle) * r, center.Z, 1.0);
-        let snapped = GameInstance.GetNavigationSystem(this.GetGameInstance()).GetNearestNavmeshPointBelowOnlyHumanNavmesh(pos, 1.0, 5);
-        return Vector4.IsZero(snapped) ? pos : snapped;
+        let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+        let attempt = 0;
+        while attempt < 5 {
+            let angle = 6.2831 * Cast<Float>(n) / Cast<Float>(Max(of, 1)) + RandRangeF(-0.3, 0.3) + 1.3 * Cast<Float>(attempt);
+            let r = radius * RandRangeF(0.7, 1.2) * (1.0 - 0.15 * Cast<Float>(attempt));
+            let probe = new Vector4(center.X + CosF(angle) * r, center.Y + SinF(angle) * r, center.Z + 1.5, 1.0);
+            let snapped = nav.GetNearestNavmeshPointBelowOnlyHumanNavmesh(probe, 1.0, 8);
+            if !Vector4.IsZero(snapped) && AbsF(snapped.Z - center.Z) < 4.0 {
+                return snapped;
+            }
+            attempt += 1;
+        }
+        this.Log("no ground found near the mark; using the mark itself");
+        return new Vector4(center.X + RandRangeF(-1.0, 1.0), center.Y + RandRangeF(-1.0, 1.0), center.Z, 1.0);
     }
 
     private func Facing(from: Vector4, to: Vector4) -> Quaternion {

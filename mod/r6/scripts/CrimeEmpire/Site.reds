@@ -227,6 +227,9 @@ public class CrimeEmpirePage extends IScriptable {
             }
             if held {
                 label += "  HELD BY THE " + StrUpper(gang.name);
+                if system.GetWear(b.id) > 0 {
+                    label += " (" + IntToString(system.GetWear(b.id)) + "/" + IntToString(system.WearTarget(b.id)) + " WORN DOWN)";
+                }
             } else if closed > 0 {
                 label += "  CLOSED " + CEFormat.Days(closed);
             }

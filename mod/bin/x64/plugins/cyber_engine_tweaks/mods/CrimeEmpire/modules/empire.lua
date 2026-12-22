@@ -47,6 +47,7 @@ function E.bribe() return result(system():Bribe()) end
 function E.mark(id) return result(system():MarkLocation(id)) end
 function E.attack(id) return result(system():DebugAttack(id)) end
 function E.lose(id) return result(system():DebugLose(id)) end
+function E.restore(id) return result(system():DebugRestore(id)) end
 function E.reset() system():Reset() end
 function E.lastMessage() return system():GetLastMessage() end
 function E.giveMoney(amount) system():DebugGiveMoney(amount) end
@@ -95,7 +96,11 @@ function E.view()
         local upgrade = s:UpgradeCost(b, level)
         local state = nil
         if s:IsHeld(b.id) then
-            state = s:IsRetaking(b.id) and "HELD, retake open" or "HELD by the gang"
+            if s:IsRetaking(b.id) then
+                state = "HELD, retake open"
+            else
+                state = string.format("HELD by the gang (%d/%d worn down)", s:GetWear(b.id), s:WearTarget(b.id))
+            end
         elseif s:IsUnderSiege(b.id) then
             state = "UNDER ATTACK"
         elseif s:IsThreatened(b.id) then

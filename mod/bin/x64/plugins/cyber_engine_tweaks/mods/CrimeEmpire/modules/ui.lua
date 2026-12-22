@@ -94,13 +94,17 @@ function UI.draw(v, status)
                 ImGui.SameLine()
                 if ImGui.Button("Run self-test") then action = { kind = "selfTest" } end
                 ImGui.Text("You are in: " .. (v.district ~= "" and v.district or "(no district reported)"))
-                ImGui.Text("Fights: attack one of your rackets now, or hand it to its gang.")
+                ImGui.Text("Fights: attack one of your rackets now, hand it to its gang, or take a held one back.")
                 for _, row in ipairs(v.businesses) do
                     if row.owned then
                         ImGui.PushID("test" .. row.def.id)
                         if ImGui.Button("Attack " .. row.def.name) then action = { kind = "attack", id = row.def.id } end
                         ImGui.SameLine()
                         if ImGui.Button("Lose it") then action = { kind = "lose", id = row.def.id } end
+                        ImGui.PopID()
+                    elseif row.held then
+                        ImGui.PushID("test" .. row.def.id)
+                        if ImGui.Button("Give back the " .. row.def.name) then action = { kind = "restore", id = row.def.id } end
                         ImGui.PopID()
                     end
                 end

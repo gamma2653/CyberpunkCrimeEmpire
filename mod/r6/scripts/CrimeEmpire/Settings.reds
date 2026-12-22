@@ -83,6 +83,13 @@ public class CESettings extends IScriptable {
     public let hostileTurf: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Danger")
+    @runtimeProperty("ModSettings.category.order", "1")
+    @runtimeProperty("ModSettings.displayName", "Held rackets fight back")
+    @runtimeProperty("ModSettings.description", "While a gang holds one of your marked rackets, its soldiers keep coming at V there. Take out enough of them and they give it up.")
+    public let heldFightBack: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "2")
     @runtimeProperty("ModSettings.displayName", "On-screen notices")
