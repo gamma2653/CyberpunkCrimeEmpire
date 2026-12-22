@@ -33,7 +33,10 @@ function E.tick(dt)
     local s = system()
     if s then s:Tick() end
     local w = world()
-    if w then w:Update(dt or 2.0) end
+    if w then
+        w:Update(dt or 2.0)
+        for _, line in ipairs(w:TakeLog() or {}) do print("[CrimeEmpire] " .. tostring(line)) end
+    end
 end
 
 function E.runDays(days) system():RunDays(days) end

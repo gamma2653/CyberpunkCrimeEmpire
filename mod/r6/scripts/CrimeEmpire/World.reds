@@ -132,9 +132,17 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_announced: Bool;
     private let m_wired: array<EntityID>;   // spawned entities whose attitudes are set
 
+    private let m_log: array<String>;
+
+    // Lines for CET's log; the Lua tick prints and clears them (TakeLog).
     private func Log(text: String) -> Void {
-        let line = "[CrimeEmpire] world: " + text;
-        FTLog(line);
+        if ArraySize(this.m_log) < 200 { ArrayPush(this.m_log, "world: " + text); }
+    }
+
+    public func TakeLog() -> array<String> {
+        let lines = this.m_log;
+        ArrayClear(this.m_log);
+        return lines;
     }
 
     public static func GetInstance(game: GameInstance) -> ref<CrimeEmpireWorld> {
@@ -508,4 +516,5 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     public func GetStatus() -> String { return ""; }
     public func Update(dt: Float) -> Void {}
     public func Abort() -> Void {}
+    public func TakeLog() -> array<String> { let none: array<String>; return none; }
 }
