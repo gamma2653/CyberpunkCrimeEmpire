@@ -1,8 +1,6 @@
 -- CET overlay window. Draws from a snapshot (Empire.view) and returns the clicked
 -- action, so no game call or error can happen between ImGui.Begin and ImGui.End.
 
-local Config = require("modules/config")
-
 local UI = {}
 
 local function fmt(n)
@@ -22,11 +20,14 @@ function UI.draw(v, status)
             ImGui.Text(string.format("Income: E$%s per day    Uncollected: E$%s", fmt(v.perDay), fmt(v.takings)))
             if ImGui.Button("Collect takings") then action = { kind = "collect" } end
             ImGui.SameLine()
-            if ImGui.Button(string.format("Bribe NCPD (E$%s)", fmt(v.bribeCost))) then action = { kind = "bribe" } end
+            if v.heat > 0 then
+                if ImGui.Button(string.format("Bribe NCPD (E$%s)", fmt(v.bribeCost))) then action = { kind = "bribe" } end
+            else
+                ImGui.TextColored(0.6, 0.6, 0.6, 1, "No heat to cool")
+            end
 
-            local h = Config.heat
-            ImGui.ProgressBar(v.heat / h.max, 360, 0, string.format("Heat %d / %d", v.heat, h.max))
-            if v.heat >= h.raidThreshold then
+            ImGui.ProgressBar(v.heat / v.heatMax, 360, 0, string.format("Heat %d / %d", v.heat, v.heatMax))
+            if v.heat >= v.raidThreshold then
                 ImGui.TextColored(1, 0.35, 0.3, 1, "NCPD is watching. Raids possible each day.")
             end
 

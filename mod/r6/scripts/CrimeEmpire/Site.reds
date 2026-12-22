@@ -1,0 +1,344 @@
+// Crime Empire: the dark-net site on V's computer, through Browser Extension.
+// Address NETdir://undercity.net, with two pages: Operations and Rackets.
+// The page is built in code from ink widgets; buttons call CrimeEmpireSystem.
+
+module CrimeEmpire.Site
+
+import CrimeEmpire.*
+
+@if(ModuleExists("BrowserExtension.System"))
+import BrowserExtension.DataStructures.*
+@if(ModuleExists("BrowserExtension.System"))
+import BrowserExtension.Classes.*
+@if(ModuleExists("BrowserExtension.System"))
+import BrowserExtension.System.*
+
+@if(ModuleExists("BrowserExtension.System"))
+public class CrimeEmpireSiteListener extends BrowserEventsListener {
+    private let m_page: ref<CrimeEmpirePage>;
+
+    public func Init(logic: ref<BrowserGameController>) {
+        super.Init(logic);
+        this.m_siteData.address = CrimeEmpirePage.Address();
+        this.m_siteData.shortName = "Undercity";
+        this.m_siteData.iconAtlasPath = r"base\\gameplay\\gui\\world\\internet\\templates\\atlases\\icons_atlas.inkatlas";
+        this.m_siteData.iconTexturePart = n"zetatech1";
+    }
+
+    public func GetWebPage(address: String) -> ref<inkCompoundWidget> {
+        this.m_page = new CrimeEmpirePage();
+        return this.m_page.Build(this.m_deviceLogicController.GetPlayerControlledObject().GetGame());
+    }
+}
+
+@if(!ModuleExists("BrowserExtension.System"))
+public class CrimeEmpireSiteListener {
+    public func Init(logic: ref<BrowserGameController>) {}
+    public func Uninit() {}
+}
+
+@addField(BrowserGameController)
+private let m_crimeEmpireSite: ref<CrimeEmpireSiteListener>;
+
+@wrapMethod(BrowserGameController)
+protected cb func OnInitialize() -> Bool {
+    let result = wrappedMethod();
+    this.m_crimeEmpireSite = new CrimeEmpireSiteListener();
+    this.m_crimeEmpireSite.Init(this);
+    return result;
+}
+
+@wrapMethod(BrowserGameController)
+protected cb func OnUninitialize() -> Bool {
+    let result = wrappedMethod();
+    if IsDefined(this.m_crimeEmpireSite) {
+        this.m_crimeEmpireSite.Uninit();
+        this.m_crimeEmpireSite = null;
+    }
+    return result;
+}
+
+// Rebuilds the page one frame after a click, so the clicked widget is not
+// removed while its own callback is still running.
+public class CrimeEmpireRefreshCallback extends DelayCallback {
+    public let page: wref<CrimeEmpirePage>;
+
+    public func Call() -> Void {
+        if IsDefined(this.page) {
+            this.page.Refresh();
+        }
+    }
+}
+
+public class CrimeEmpirePage extends IScriptable {
+    private let m_game: GameInstance;
+    private let m_root: ref<inkCanvas>;
+    private let m_body: ref<inkVerticalPanel>;
+    private let m_tab: String = "ops";
+
+    public static func Address() -> String { return "NETdir://undercity.net"; }
+
+    // ---- style -----------------------------------------------------------
+
+    private static func Font() -> String { return "base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily"; }
+    private static func Cyan() -> HDRColor { return new HDRColor(0.3686, 0.9647, 1.1888, 1.0); }
+    private static func Red() -> HDRColor { return new HDRColor(1.1761, 0.3809, 0.3476, 1.0); }
+    private static func Yellow() -> HDRColor { return new HDRColor(1.1192, 0.8441, 0.2565, 1.0); }
+    private static func Green() -> HDRColor { return new HDRColor(0.4, 1.1, 0.6, 1.0); }
+    private static func Grey() -> HDRColor { return new HDRColor(0.45, 0.45, 0.5, 1.0); }
+    private static func Dark() -> HDRColor { return new HDRColor(0.02, 0.03, 0.05, 1.0); }
+
+    // ---- building --------------------------------------------------------
+
+    public func Build(game: GameInstance) -> ref<inkCompoundWidget> {
+        this.m_game = game;
+
+        this.m_root = new inkCanvas();
+        this.m_root.SetName(n"CrimeEmpireRoot");
+        this.m_root.SetAnchor(inkEAnchor.Fill);
+
+        let background = new inkRectangle();
+        background.SetAnchor(inkEAnchor.Fill);
+        background.SetTintColor(CrimeEmpirePage.Dark());
+        background.SetOpacity(0.92);
+        background.Reparent(this.m_root);
+
+        this.m_body = new inkVerticalPanel();
+        this.m_body.SetName(n"body");
+        this.m_body.SetAnchor(inkEAnchor.TopLeft);
+        this.m_body.SetMargin(new inkMargin(80.0, 60.0, 80.0, 40.0));
+        this.m_body.Reparent(this.m_root);
+
+        this.Refresh();
+        return this.m_root;
+    }
+
+    public func Refresh() -> Void {
+        if !IsDefined(this.m_body) { return; }
+        this.m_body.RemoveAllChildren();
+
+        let system = CrimeEmpireSystem.GetInstance(this.m_game);
+        if !IsDefined(system) || !system.InSession() {
+            this.AddText(this.m_body, "UNDERCITY", 90, CrimeEmpirePage.Red());
+            this.AddText(this.m_body, "Connection refused.", 44, CrimeEmpirePage.Grey());
+            return;
+        }
+
+        this.AddHeader(system);
+        if Equals(this.m_tab, "rackets") {
+            this.AddRackets(system);
+        } else {
+            this.AddOperations(system);
+        }
+        this.AddFooter(system);
+    }
+
+    private func AddHeader(system: ref<CrimeEmpireSystem>) -> Void {
+        this.AddText(this.m_body, "UNDERCITY", 90, CrimeEmpirePage.Red());
+        this.AddText(this.m_body, "No names. No logs. Eddies only.", 36, CrimeEmpirePage.Grey());
+
+        let nav = new inkHorizontalPanel();
+        nav.SetMargin(new inkMargin(0.0, 20.0, 0.0, 20.0));
+        nav.Reparent(this.m_body);
+        this.AddButton(nav, "OPERATIONS", n"tab:ops", true, Equals(this.m_tab, "ops"), 360.0);
+        this.AddButton(nav, "RACKETS", n"tab:rackets", true, Equals(this.m_tab, "rackets"), 360.0);
+
+        let stats = "Eddies E$" + CEFormat.Eddies(system.GetMoney())
+            + "      Street Cred " + IntToString(system.GetStreetCred())
+            + "      Raids " + IntToString(system.GetRaids());
+        this.AddText(this.m_body, stats, 40, CrimeEmpirePage.Cyan());
+    }
+
+    private func AddOperations(system: ref<CrimeEmpireSystem>) -> Void {
+        let takings = system.GetTakings();
+        let heat = system.GetHeat();
+
+        this.AddText(this.m_body, "Income E$" + CEFormat.Eddies(system.GetPerDay()) + " per day      Uncollected E$" + CEFormat.Eddies(takings), 44, CrimeEmpirePage.Cyan());
+        this.AddHeatBar(heat, system.GetHeatMax());
+        if heat >= system.GetRaidThreshold() {
+            this.AddText(this.m_body, "NCPD is watching. Raids possible every day.", 40, CrimeEmpirePage.Red());
+        }
+
+        this.AddButton(this.m_body, "Collect takings  (E$" + CEFormat.Eddies(takings) + ")", n"collect", takings > 0, false, 900.0);
+        this.AddButton(this.m_body, "Pay off NCPD, heat -" + IntToString(system.GetBribeHeatDrop()) + "  (E$" + CEFormat.Eddies(system.GetBribeCost()) + ")", n"bribe", heat > 0, false, 900.0);
+    }
+
+    private func AddRackets(system: ref<CrimeEmpireSystem>) -> Void {
+        let cred = system.GetStreetCred();
+        for b in system.GetBusinesses() {
+            let level = system.GetLevel(b.id);
+            let row = new inkHorizontalPanel();
+            row.SetMargin(new inkMargin(0.0, 6.0, 0.0, 6.0));
+            row.Reparent(this.m_body);
+
+            let color = level > 0 ? CrimeEmpirePage.Green() : CrimeEmpirePage.Cyan();
+            let label = b.name + "  [" + b.district + "]";
+            if level > 0 {
+                label += "  level " + IntToString(level);
+            }
+            this.AddSizedText(row, label, 40, color, 820.0);
+            this.AddSizedText(row, "E$" + CEFormat.Eddies(system.IncomeFor(b, Max(level, 1))) + "/day", 40, color, 300.0);
+
+            if level > 0 {
+                let upgrade = system.UpgradeCost(b, level);
+                if upgrade >= 0 {
+                    this.AddButton(row, "Expand  (E$" + CEFormat.Eddies(upgrade) + ")", StringToName("up:" + b.id), true, false, 520.0);
+                } else {
+                    this.AddSizedText(row, "Fully expanded", 40, CrimeEmpirePage.Grey(), 520.0);
+                }
+            } else {
+                if cred < b.cred {
+                    this.AddSizedText(row, "Needs Street Cred " + IntToString(b.cred), 40, CrimeEmpirePage.Grey(), 520.0);
+                } else {
+                    this.AddButton(row, "Take over  (E$" + CEFormat.Eddies(b.cost) + ")", StringToName("buy:" + b.id), true, false, 520.0);
+                }
+            }
+        }
+    }
+
+    private func AddFooter(system: ref<CrimeEmpireSystem>) -> Void {
+        let last = system.GetLastMessage();
+        if StrLen(last) > 0 {
+            this.AddText(this.m_body, last, 40, CrimeEmpirePage.Yellow());
+        }
+        for line in system.GetLog() {
+            if !Equals(line, last) {
+                this.AddText(this.m_body, line, 32, CrimeEmpirePage.Grey());
+            }
+        }
+    }
+
+    private func AddHeatBar(heat: Int32, maxHeat: Int32) -> Void {
+        let width = 900.0;
+        let bar = new inkCanvas();
+        bar.SetSize(new Vector2(width, 44.0));
+        bar.SetMargin(new inkMargin(0.0, 12.0, 0.0, 12.0));
+        bar.Reparent(this.m_body);
+
+        let track = new inkRectangle();
+        track.SetAnchor(inkEAnchor.Fill);
+        track.SetTintColor(CrimeEmpirePage.Grey());
+        track.SetOpacity(0.25);
+        track.Reparent(bar);
+
+        let fraction = ClampF(Cast<Float>(heat) / Cast<Float>(Max(maxHeat, 1)), 0.0, 1.0);
+        let fill = new inkRectangle();
+        fill.SetAnchor(inkEAnchor.LeftFillVerticaly);
+        fill.SetSize(new Vector2(width * fraction, 44.0));
+        fill.SetTintColor(CrimeEmpirePage.Red());
+        fill.SetOpacity(0.8);
+        fill.Reparent(bar);
+
+        let label = new inkText();
+        label.SetText("HEAT " + IntToString(heat) + " / " + IntToString(maxHeat));
+        label.SetFontFamily(CrimeEmpirePage.Font());
+        label.SetFontStyle(n"Medium");
+        label.SetFontSize(32);
+        label.SetTintColor(CrimeEmpirePage.Cyan());
+        label.SetAnchor(inkEAnchor.CenterLeft);
+        label.SetAnchorPoint(new Vector2(0.0, 0.5));
+        label.SetMargin(new inkMargin(16.0, 0.0, 0.0, 0.0));
+        label.Reparent(bar);
+    }
+
+    private func AddText(parent: ref<inkCompoundWidget>, text: String, size: Int32, color: HDRColor) -> ref<inkText> {
+        let t = new inkText();
+        t.SetText(text);
+        t.SetFontFamily(CrimeEmpirePage.Font());
+        t.SetFontStyle(n"Medium");
+        t.SetFontSize(size);
+        t.SetTintColor(color);
+        t.SetMargin(new inkMargin(0.0, 4.0, 0.0, 4.0));
+        t.Reparent(parent);
+        return t;
+    }
+
+    private func AddSizedText(parent: ref<inkCompoundWidget>, text: String, size: Int32, color: HDRColor, width: Float) -> ref<inkText> {
+        let t = this.AddText(parent, text, size, color);
+        t.SetSize(new Vector2(width, Cast<Float>(size) + 16.0));
+        t.SetVerticalAlignment(textVerticalAlignment.Center);
+        return t;
+    }
+
+    private func AddButton(parent: ref<inkCompoundWidget>, label: String, action: CName, enabled: Bool, selected: Bool, width: Float) -> ref<inkCanvas> {
+        let button = new inkCanvas();
+        button.SetName(action);
+        button.SetSize(new Vector2(width, 64.0));
+        button.SetMargin(new inkMargin(0.0, 6.0, 16.0, 6.0));
+        button.Reparent(parent);
+
+        let frame = new inkRectangle();
+        frame.SetName(n"bg");
+        frame.SetAnchor(inkEAnchor.Fill);
+        frame.SetTintColor(enabled ? CrimeEmpirePage.Cyan() : CrimeEmpirePage.Grey());
+        frame.SetOpacity(selected ? 0.45 : 0.15);
+        frame.Reparent(button);
+
+        let text = new inkText();
+        text.SetText(label);
+        text.SetFontFamily(CrimeEmpirePage.Font());
+        text.SetFontStyle(n"Semi-Bold");
+        text.SetFontSize(38);
+        text.SetTintColor(enabled ? CrimeEmpirePage.Cyan() : CrimeEmpirePage.Grey());
+        text.SetAnchor(inkEAnchor.CenterLeft);
+        text.SetAnchorPoint(new Vector2(0.0, 0.5));
+        text.SetMargin(new inkMargin(20.0, 0.0, 0.0, 0.0));
+        text.Reparent(button);
+
+        if enabled {
+            button.SetInteractive(true);
+            button.RegisterToCallback(n"OnRelease", this, n"OnButtonRelease");
+            button.RegisterToCallback(n"OnHoverOver", this, n"OnButtonHoverOver");
+            button.RegisterToCallback(n"OnHoverOut", this, n"OnButtonHoverOut");
+        }
+        return button;
+    }
+
+    // ---- input -----------------------------------------------------------
+
+    protected cb func OnButtonHoverOver(e: ref<inkPointerEvent>) -> Bool {
+        let button = e.GetCurrentTarget() as inkCompoundWidget;
+        if IsDefined(button) {
+            let frame = button.GetWidget(n"bg");
+            if IsDefined(frame) { frame.SetOpacity(0.6); }
+        }
+        return false;
+    }
+
+    protected cb func OnButtonHoverOut(e: ref<inkPointerEvent>) -> Bool {
+        let button = e.GetCurrentTarget() as inkCompoundWidget;
+        if IsDefined(button) {
+            let frame = button.GetWidget(n"bg");
+            let selected = Equals(NameToString(button.GetName()), "tab:" + this.m_tab);
+            if IsDefined(frame) { frame.SetOpacity(selected ? 0.45 : 0.15); }
+        }
+        return false;
+    }
+
+    protected cb func OnButtonRelease(e: ref<inkPointerEvent>) -> Bool {
+        if !e.IsAction(n"click") { return false; }
+        let button = e.GetCurrentTarget();
+        if !IsDefined(button) { return false; }
+
+        let action = NameToString(button.GetName());
+        let system = CrimeEmpireSystem.GetInstance(this.m_game);
+        if !IsDefined(system) { return false; }
+
+        if StrBeginsWith(action, "tab:") {
+            this.m_tab = StrAfterFirst(action, "tab:");
+        } else if Equals(action, "collect") {
+            system.Collect();
+        } else if Equals(action, "bribe") {
+            system.Bribe();
+        } else if StrBeginsWith(action, "buy:") {
+            system.Buy(StrAfterFirst(action, "buy:"));
+        } else if StrBeginsWith(action, "up:") {
+            system.Upgrade(StrAfterFirst(action, "up:"));
+        }
+
+        let refresh = new CrimeEmpireRefreshCallback();
+        refresh.page = this;
+        GameInstance.GetDelaySystem(this.m_game).DelayCallback(refresh, 0.05, false);
+        return true;
+    }
+}

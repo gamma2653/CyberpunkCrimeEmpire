@@ -1,0 +1,126 @@
+<#
+.SYNOPSIS
+    Offline compile check of the mod's redscript against the real game script bundle.
+
+.DESCRIPTION
+    Builds a throwaway game layout under $env:TEMP with the vanilla final.redscripts,
+    the dependency mods' scripts and this repo's mod\r6\scripts, then runs the
+    redscript compiler (scc.exe) on it. Prints errors and warnings from the log.
+    Exit code 0 when it compiles, 1 on any error, timeout or nonzero exit.
+
+    This cannot run in CI: it needs the game's copyrighted script bundle.
+
+.EXAMPLE
+    pwsh tools/check-redscript.ps1
+    pwsh tools/check-redscript.ps1 -KeepTemp
+#>
+[CmdletBinding()]
+param(
+    [string]$GameDir = 'E:\Steam\steamapps\common\Cyberpunk 2077',
+    [string]$ModsDir = 'E:\Modlists\PROJECT2077\mods',
+    [string]$Scc = 'E:\Modlists\PROJECT2077\mods\redscript\engine\tools\scc.exe',
+    [int]$TimeoutSeconds = 120,
+    [switch]$KeepTemp
+)
+
+$ErrorActionPreference = 'Stop'
+
+# Dependency scripts copied into game\r6\scripts before ours. Add entries here.
+#   Source: path relative to $ModsDir (a folder or a wildcard of files)
+#   Dest:   subfolder of game\r6\scripts to copy into
+$Dependencies = @(
+    @{ Source = 'Browser Extension\r6\scripts\BrowserExtension';                 Dest = 'BrowserExtension' }
+    @{ Source = 'Mod Settings - 2.51 update\red4ext\plugins\mod_settings\*.reds'; Dest = 'ModSettings' }
+)
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$modScripts = Join-Path $repoRoot 'mod\r6\scripts'
+$bundle = Join-Path $GameDir 'r6\cache\final.redscripts'
+
+foreach ($p in @($bundle, $Scc)) {
+    if (-not (Test-Path -LiteralPath $p)) { Write-Error "Not found: $p"; exit 1 }
+}
+
+$layout = Join-Path $env:TEMP ("crimeempire-scc-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$scriptsDir = Join-Path $layout 'game\r6\scripts'
+$cacheDir = Join-Path $layout 'game\r6\cache'
+$logFile = Join-Path $layout 'game\r6\logs\redscript_rCURRENT.log'
+$failed = $false
+
+try {
+    New-Item -ItemType Directory -Force -Path $scriptsDir, $cacheDir | Out-Null
+    Copy-Item -LiteralPath $bundle -Destination $cacheDir
+
+    foreach ($dep in $Dependencies) {
+        $src = Join-Path $ModsDir $dep.Source
+        $dest = Join-Path $scriptsDir $dep.Dest
+        if (-not (Test-Path -Path $src)) { Write-Error "Dependency not found: $src"; exit 1 }
+        New-Item -ItemType Directory -Force -Path $dest | Out-Null
+        if (Test-Path -Path $src -PathType Container) {
+            Copy-Item -Path (Join-Path $src '*') -Destination $dest -Recurse -Force
+        } else {
+            Copy-Item -Path $src -Destination $dest -Force
+        }
+    }
+
+    $ours = @()
+    if (Test-Path -LiteralPath $modScripts) {
+        Copy-Item -Path (Join-Path $modScripts '*') -Destination $scriptsDir -Recurse -Force
+        $ours = @(Get-ChildItem -LiteralPath $modScripts -Recurse -Filter '*.reds' -File)
+    }
+    Write-Host ("Compiling {0} mod .reds file(s) with {1} dependency set(s)" -f $ours.Count, $Dependencies.Count)
+
+    $stdout = Join-Path $layout 'scc.stdout.txt'
+    $stderr = Join-Path $layout 'scc.stderr.txt'
+    $proc = Start-Process -FilePath $Scc -ArgumentList @('-compile', "`"$scriptsDir`"") `
+        -RedirectStandardOutput $stdout -RedirectStandardError $stderr -NoNewWindow -PassThru
+
+    if (-not $proc.WaitForExit($TimeoutSeconds * 1000)) {
+        try { $proc.Kill($true) } catch { }
+        Write-Host "TIMEOUT: scc did not finish within $TimeoutSeconds s (killed)" -ForegroundColor Red
+        $failed = $true
+    } elseif ($proc.ExitCode -ne 0) {
+        Write-Host "scc exited with code $($proc.ExitCode)" -ForegroundColor Red
+        $failed = $true
+    }
+
+    foreach ($f in @($stdout, $stderr)) {
+        if ((Test-Path $f) -and (Get-Item $f).Length -gt 0) {
+            $text = (Get-Content -Raw $f).Trim()
+            if ($text) { Write-Host "--- $(Split-Path -Leaf $f)"; Write-Host $text }
+        }
+    }
+
+    if (Test-Path -LiteralPath $logFile) {
+        $lines = @(Get-Content -LiteralPath $logFile)
+        $hasError = $false
+        for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match '\[(ERROR|WARN)') {
+                if ($Matches[1] -eq 'ERROR') { $hasError = $true }
+                Write-Host $lines[$i] -ForegroundColor ($(if ($Matches[1] -eq 'ERROR') { 'Red' } else { 'Yellow' }))
+                # Error details span the following lines until the next log entry.
+                $j = $i + 1
+                while ($j -lt $lines.Count -and $lines[$j] -notmatch '^\[') {
+                    Write-Host $lines[$j]
+                    $j++
+                }
+                $i = $j - 1
+            }
+        }
+        if ($hasError) { $failed = $true }
+    } else {
+        Write-Host "No compiler log at $logFile" -ForegroundColor Red
+        $failed = $true
+    }
+}
+finally {
+    if ($KeepTemp) {
+        Write-Host "Kept temp layout: $layout"
+    } else {
+        Remove-Item -LiteralPath $layout -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+if ($failed) { Write-Host 'redscript FAILED' -ForegroundColor Red; exit 1 }
+Write-Host 'redscript OK' -ForegroundColor Green
+exit 0

@@ -1,0 +1,50 @@
+<#
+.SYNOPSIS
+    Zip the contents of mod\ into dist\CrimeEmpire-<version>.zip.
+
+.DESCRIPTION
+    The zip root holds bin\ and r6\ (laid out like the game folder), so it can be
+    installed with MO2 or extracted into the game folder.
+
+.EXAMPLE
+    pwsh tools/package.ps1 -Version 0.1.0
+#>
+[CmdletBinding()]
+param(
+    [string]$Version = 'dev'
+)
+
+$ErrorActionPreference = 'Stop'
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$source = Join-Path $repoRoot 'mod'
+$dist = Join-Path $repoRoot 'dist'
+$zip = Join-Path $dist "CrimeEmpire-$Version.zip"
+
+if (-not (Test-Path -LiteralPath $source -PathType Container)) {
+    Write-Host "Source not found: $source" -ForegroundColor Red
+    exit 1
+}
+
+New-Item -ItemType Directory -Force -Path $dist | Out-Null
+if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+
+# Skip runtime files the mod writes next to itself.
+$exclude = @('terminals.json', '*.log')
+
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$srcFull = [System.IO.Path]::GetFullPath($source).TrimEnd('\') + '\'
+$entries = 0
+$archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+    foreach ($f in Get-ChildItem -LiteralPath $source -Recurse -File -Force) {
+        if ($exclude | Where-Object { $f.Name -like $_ }) { continue }
+        $rel = $f.FullName.Substring($srcFull.Length).Replace('\', '/')
+        [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $archive, $f.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal)
+        $entries++
+    }
+} finally { $archive.Dispose() }
+
+Write-Host ("Wrote {0} ({1} entries, {2:N0} bytes)" -f $zip, $entries, (Get-Item $zip).Length)
+exit 0

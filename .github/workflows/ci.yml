@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lua 5.1 and luacheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.1 lua-check
+
+      - name: Lua syntax (luac5.1 -p)
+        run: |
+          status=0
+          while IFS= read -r -d '' f; do
+            luac5.1 -p "$f" || status=1
+          done < <(find mod -name '*.lua' -print0)
+          exit $status
+
+      - name: luacheck
+        run: luacheck mod/
+
+      # Redscript cannot be compiled here: the compiler needs the game's
+      # copyrighted script bundle (r6/cache/final.redscripts). Compile locally
+      # with tools/check-redscript.ps1. This step only checks the files are
+      # non-empty and valid UTF-8.
+      - name: Redscript files are UTF-8 and non-empty
+        run: |
+          status=0
+          while IFS= read -r -d '' f; do
+            if [ ! -s "$f" ]; then echo "::error file=$f::empty file"; status=1; fi
+            if ! iconv -f UTF-8 -t UTF-8 "$f" > /dev/null 2>&1; then
+              echo "::error file=$f::not valid UTF-8"; status=1
+            fi
+          done < <(find mod -name '*.reds' -print0)
+          exit $status
