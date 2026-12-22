@@ -658,7 +658,10 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return list;
     }
 
-    public func GetOfferCount() -> Int32 { return ArraySize(this.GetOffers()); }
+    public func GetOfferCount() -> Int32 {
+        let offers = this.GetOffers();
+        return ArraySize(offers);
+    }
 
     // The offer in a slot, worked out from the current state; null when the slot
     // is empty or the offer no longer makes sense (then it is dropped).
@@ -1303,7 +1306,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(this.GetPressure("tyger") == 5 + 8 - CEConfig.PressureDecay() - CEConfig.MusclePressureDecay(), "Brick slows gang pressure");
 
         // Jobs.
-        this.Check(ArraySize(this.GetJobs()) == CEConfig.BaseJobsPerDay(), "three jobs on the board");
+        let board = this.GetJobs();
+        this.Check(ArraySize(board) == CEConfig.BaseJobsPerDay(), "three jobs on the board (" + IntToString(ArraySize(board)) + ", rank " + IntToString(this.GetRank()) + ")");
         this.SetFact("jobbonus", 20);
         let job = this.MakeJob(this.GetDay(), 0);
         let odds = this.SuccessChance(job, brick);
