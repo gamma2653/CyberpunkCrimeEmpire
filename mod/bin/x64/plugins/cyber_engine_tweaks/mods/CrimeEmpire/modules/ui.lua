@@ -9,7 +9,7 @@ local function fmt(n)
     return (out:gsub("^,", ""))
 end
 
--- Returns nil or { kind = "buy"|"upgrade"|"collect"|"bribe", id = ... }
+-- Returns nil or { kind = "buy"|"upgrade"|"collect"|"bribe"|..., id = ... }
 function UI.draw(v, status)
     local action = nil
     if ImGui.Begin("Crime Empire", ImGuiWindowFlags.AlwaysAutoResize) then
@@ -17,6 +17,7 @@ function UI.draw(v, status)
             ImGui.Text("Load a save to run your empire.")
         else
             ImGui.Text(string.format("Eddies: E$%s    Street Cred: %d    Raids so far: %d", fmt(v.money), v.cred, v.raids))
+            ImGui.Text(string.format("Rank: %s    Empire day %d    Offers waiting: %d (see the Undercity site)", v.rank, v.day, v.offers))
             ImGui.Text(string.format("Income: E$%s per day    Uncollected: E$%s", fmt(v.perDay), fmt(v.takings)))
             if ImGui.Button("Collect takings") then action = { kind = "collect" } end
             ImGui.SameLine()
@@ -66,6 +67,19 @@ function UI.draw(v, status)
                 ImGui.SameLine()
                 if ImGui.Button("Remove") then action = { kind = "removeTerminal", id = i } end
                 ImGui.PopID()
+            end
+
+            ImGui.Separator()
+            if ImGui.CollapsingHeader("Testing") then
+                ImGui.Text("Simulate days, add eddies, or run the rules self-test (results in the CET console).")
+                if ImGui.Button("Advance 1 day") then action = { kind = "advance", id = 1 } end
+                ImGui.SameLine()
+                if ImGui.Button("Advance 3 days") then action = { kind = "advance", id = 3 } end
+                ImGui.SameLine()
+                if ImGui.Button("Advance 7 days") then action = { kind = "advance", id = 7 } end
+                if ImGui.Button("Give E$50,000") then action = { kind = "giveMoney", id = 50000 } end
+                ImGui.SameLine()
+                if ImGui.Button("Run self-test") then action = { kind = "selfTest" } end
             end
 
             ImGui.Separator()

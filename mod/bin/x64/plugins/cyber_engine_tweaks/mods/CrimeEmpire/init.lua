@@ -2,7 +2,8 @@
 -- In game: stand at a terminal spot (placed from the CET overlay) and the empire's
 -- choices appear like any other interaction. The CET overlay window does the same.
 -- Console helpers: GetMod("CrimeEmpire").advance(3) simulates 3 days;
--- .reset() wipes this save's empire; .placeTerminal() makes V's spot a terminal.
+-- .reset() wipes this save's empire; .placeTerminal() makes V's spot a terminal;
+-- .selftest() checks the rules and prints the result; .money(50000) adds eddies.
 
 local Config = require("modules/config")
 local G = require("modules/gameapi")
@@ -39,7 +40,21 @@ local function removeTerminal(i)
     return true
 end
 
+local function runSelfTest()
+    local lines = Empire.selfTest()
+    for _, line in ipairs(lines) do print("[CrimeEmpire] " .. tostring(line)) end
+    local summary = tostring(lines[1] or "Self-test returned nothing")
+    G.notify(summary)
+    return not summary:find("FAIL"), summary
+end
+
 local actions = {
+    advance = function(days) Empire.runDays(days or 1); return true end,
+    giveMoney = function(amount) Empire.giveMoney(amount or 50000); return true end,
+    selfTest = function()
+        local ok, summary = runSelfTest()
+        return ok, summary
+    end,
     buy = Empire.buy,
     upgrade = Empire.upgrade,
     collect = Empire.collect,
@@ -101,5 +116,7 @@ end)
 mod.advance = function(days) Empire.runDays(days or 1) end
 mod.reset = function() Empire.reset() end
 mod.placeTerminal = function() return placeTerminal() end
+mod.selftest = function() runSelfTest() end
+mod.money = function(amount) Empire.giveMoney(amount or 50000) end
 
 return mod
