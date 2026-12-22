@@ -17,7 +17,7 @@ function UI.draw(v, status)
             ImGui.Text("Load a save to run your empire.")
         else
             ImGui.Text(string.format("Eddies: E$%s    Street Cred: %d    Raids so far: %d", fmt(v.money), v.cred, v.raids))
-            ImGui.Text(string.format("Rank: %s    Empire day %d    Offers waiting: %d (see the Undercity site)", v.rank, v.day, v.offers))
+            ImGui.Text(string.format("Rank: %s    Empire day %d    Offers waiting: %d (see the Endersité site)", v.rank, v.day, v.offers))
             ImGui.Text(string.format("Income: E$%s per day    Uncollected: E$%s", fmt(v.perDay), fmt(v.takings)))
             if ImGui.Button("Collect takings") then action = { kind = "collect" } end
             ImGui.SameLine()
@@ -32,18 +32,31 @@ function UI.draw(v, status)
                 ImGui.TextColored(1, 0.35, 0.3, 1, "NCPD is watching. Raids possible each day.")
             end
 
+            if v.fight ~= "" then
+                ImGui.TextColored(1, 0.35, 0.3, 1, v.fight)
+            end
+
             ImGui.Separator()
             for _, row in ipairs(v.businesses) do
                 local b = row.def
                 ImGui.PushID(b.id)
                 if row.level > 0 then
-                    ImGui.TextColored(0.4, 1, 0.6, 1, string.format("%s  [%s]  level %d", b.name, b.district, row.level))
+                    local title = string.format("%s  [%s]  level %d", b.name, b.district, row.level)
+                    if row.state then
+                        ImGui.TextColored(1, 0.35, 0.3, 1, title .. "  " .. row.state)
+                    else
+                        ImGui.TextColored(0.4, 1, 0.6, 1, title)
+                    end
                     ImGui.Text(string.format("    E$%s per day", fmt(row.income)))
-                    if row.upgradeCost then
+                    if row.upgradeCost and row.owned then
                         ImGui.SameLine()
                         if ImGui.Button(string.format("Expand (E$%s)", fmt(row.upgradeCost))) then
                             action = { kind = "upgrade", id = b.id }
                         end
+                    end
+                    ImGui.SameLine()
+                    if ImGui.Button(row.marked and "Move its spot here" or "Mark its spot here") then
+                        action = { kind = "mark", id = b.id }
                     end
                 else
                     ImGui.Text(string.format("%s  [%s]", b.name, b.district))
@@ -80,6 +93,22 @@ function UI.draw(v, status)
                 if ImGui.Button("Give E$50,000") then action = { kind = "giveMoney", id = 50000 } end
                 ImGui.SameLine()
                 if ImGui.Button("Run self-test") then action = { kind = "selfTest" } end
+                ImGui.Text("You are in: " .. (v.district ~= "" and v.district or "(no district reported)"))
+                ImGui.Text("Fights: attack one of your rackets now, hand it to its gang, or take a held one back.")
+                for _, row in ipairs(v.businesses) do
+                    if row.owned then
+                        ImGui.PushID("test" .. row.def.id)
+                        if ImGui.Button("Attack " .. row.def.name) then action = { kind = "attack", id = row.def.id } end
+                        ImGui.SameLine()
+                        if ImGui.Button("Lose it") then action = { kind = "lose", id = row.def.id } end
+                        ImGui.PopID()
+                    elseif row.held then
+                        ImGui.PushID("test" .. row.def.id)
+                        if ImGui.Button("Give back the " .. row.def.name) then action = { kind = "restore", id = row.def.id } end
+                        ImGui.PopID()
+                    end
+                end
+                if ImGui.Button("Call off the fight and despawn everyone") then action = { kind = "abortFight" } end
             end
 
             ImGui.Separator()

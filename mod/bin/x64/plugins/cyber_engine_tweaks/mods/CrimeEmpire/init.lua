@@ -3,7 +3,8 @@
 -- choices appear like any other interaction. The CET overlay window does the same.
 -- Console helpers: GetMod("CrimeEmpire").advance(3) simulates 3 days;
 -- .reset() wipes this save's empire; .placeTerminal() makes V's spot a terminal;
--- .selftest() checks the rules and prints the result; .money(50000) adds eddies.
+-- .selftest() checks the rules and prints the result; .money(50000) adds eddies;
+-- .district() prints the district names the game reports where V stands.
 
 local Config = require("modules/config")
 local G = require("modules/gameapi")
@@ -59,6 +60,11 @@ local actions = {
     upgrade = Empire.upgrade,
     collect = Empire.collect,
     bribe = Empire.bribe,
+    mark = Empire.mark,
+    attack = Empire.attack,
+    lose = Empire.lose,
+    restore = Empire.restore,
+    abortFight = Empire.abortFight,
     placeTerminal = placeTerminal,
     removeTerminal = removeTerminal,
 }
@@ -78,8 +84,9 @@ registerForEvent("onUpdate", function(delta)
 
     mod.timer = mod.timer + delta
     if mod.timer < Config.tickInterval then return end
+    local elapsed = mod.timer
     mod.timer = 0
-    ok, err = pcall(Empire.tick)
+    ok, err = pcall(Empire.tick, elapsed)
     if not ok then reportError("tick", err) end
 end)
 
@@ -118,5 +125,9 @@ mod.reset = function() Empire.reset() end
 mod.placeTerminal = function() return placeTerminal() end
 mod.selftest = function() runSelfTest() end
 mod.money = function(amount) Empire.giveMoney(amount or 50000) end
+mod.district = function()
+    local v = Empire.view()
+    print("[CrimeEmpire] district: " .. tostring(v and v.district or "no save loaded"))
+end
 
 return mod
