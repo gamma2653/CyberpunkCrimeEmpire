@@ -144,6 +144,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_watchSince: array<Float>; // m_elapsed when each was first seen
     private let m_centerNav: Vector4;       // the mark snapped to walkable ground
     private let m_waitLogged: Bool;
+    private let m_doomed: array<EntityID>;  // to delete once they finish spawning
 
     private let m_log: array<String>;
 
@@ -189,6 +190,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let empire = this.Empire();
         let player = GetPlayer(this.GetGameInstance());
         if !IsDefined(empire) || !IsDefined(player) { return; }
+        this.FinishDespawns();
         if !this.m_announced {
             this.m_announced = true;
             this.Log("running");
@@ -238,7 +240,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let here = player.GetWorldPosition();
         if this.m_cleanup && Vector4.Distance(here, this.m_cleanupAt) > CEWorldConfig.CleanupRange() {
             this.m_cleanup = false;
-            GameInstance.GetDynamicEntitySystem().DeleteTagged(n"CrimeEmpire.Enemy");
+            this.DespawnTagged(n"CrimeEmpire.Enemy");
             this.Log("bodies cleared");
         }
         let sieges = empire.GetSieges();
@@ -290,7 +292,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         ArrayClear(this.m_corpses);
         if this.m_cleanup {
             this.m_cleanup = false;
-            GameInstance.GetDynamicEntitySystem().DeleteTagged(n"CrimeEmpire.Enemy");
+            this.DespawnTagged(n"CrimeEmpire.Enemy");
         }
         if !GameInstance.GetDynamicEntitySystem().IsReady() {
             this.Log("Codeware entity system not ready; waiting");
@@ -369,7 +371,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             if !this.m_retried {
                 this.m_retried = true;
                 this.Log("no enemy appeared after 8 s (" + IntToString(ArraySize(this.m_enemies)) + " requested); retrying around V");
-                GameInstance.GetDynamicEntitySystem().DeleteTagged(n"CrimeEmpire.Enemy");
+                this.DespawnTagged(n"CrimeEmpire.Enemy");
                 ArrayClear(this.m_enemies);
                 let here = player.GetWorldPosition();
                 let n = 0;
@@ -444,7 +446,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             } else if this.m_elapsed - this.m_watchSince[i] > CEWorldConfig.StuckSeconds() {
                 drop = true;
                 this.Log("enemy stuck away from V; replacing it");
-                des.DeleteEntity(id);
+                this.Despawn(id);
                 ArrayRemove(this.m_enemies, id);
                 this.SpawnEnemy(center, RandRange(0, 8), 8, this.m_kind == 2 || this.m_kind == 3 ? 10.0 : 12.0);
             }
@@ -479,7 +481,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         this.m_enemies = alive;
         while ArraySize(this.m_corpses) > 6 {
-            des.DeleteEntity(this.m_corpses[0]);
+            this.Despawn(this.m_corpses[0]);
             ArrayErase(this.m_corpses, 0);
         }
         if kills > 0 {
@@ -517,9 +519,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private func End(despawn: Bool) -> Void {
         let des = GameInstance.GetDynamicEntitySystem();
         if despawn {
-            des.DeleteTagged(n"CrimeEmpire.Enemy");
+            this.DespawnTagged(n"CrimeEmpire.Enemy");
         }
-        des.DeleteTagged(n"CrimeEmpire.Guard");
+        this.DespawnTagged(n"CrimeEmpire.Guard");
         ArrayClear(this.m_enemies);
         ArrayClear(this.m_guards);
         ArrayClear(this.m_wired);
@@ -533,12 +535,41 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     // Debug: call off any fight, remove everyone spawned and cancel test attacks and retakes.
     public func Abort() -> Void {
         this.Log("called off");
-        GameInstance.GetDynamicEntitySystem().DeleteTagged(n"CrimeEmpire.Enemy");
+        this.DespawnTagged(n"CrimeEmpire.Enemy");
         let empire = this.Empire();
         if IsDefined(empire) { empire.DebugCallOff(); }
         // Held rackets stay held; do not restart the wear-down until V leaves.
-        this.m_skip = this.m_kind == 4 ? this.m_racket : "";
+        // A held racket stays held: leave its wear-down off until V walks away.
+        // A second call-off (no fight running) must not clear that.
+        if this.m_kind == 4 { this.m_skip = this.m_racket; }
         this.End(true);
+    }
+
+    // Deleting an entity while it is still spawning is suspected of leaving the
+    // engine (its audio thread, by the 2026-12-22 crash dump) with a dangling
+    // pointer. Such entities are deleted on a later tick, once they are in.
+    private func Despawn(id: EntityID) -> Void {
+        let des = GameInstance.GetDynamicEntitySystem();
+        if des.IsSpawning(id) {
+            if !ArrayContains(this.m_doomed, id) { ArrayPush(this.m_doomed, id); }
+        } else {
+            des.DeleteEntity(id);
+        }
+    }
+
+    private func DespawnTagged(tag: CName) -> Void {
+        let ids = GameInstance.GetDynamicEntitySystem().GetTaggedIDs(tag);
+        for id in ids { this.Despawn(id); }
+    }
+
+    private func FinishDespawns() -> Void {
+        if ArraySize(this.m_doomed) == 0 { return; }
+        let des = GameInstance.GetDynamicEntitySystem();
+        let waiting: array<EntityID>;
+        for id in this.m_doomed {
+            if des.IsSpawning(id) { ArrayPush(waiting, id); } else { des.DeleteEntity(id); }
+        }
+        this.m_doomed = waiting;
     }
 
     private func EnemiesLeft() -> Int32 {
