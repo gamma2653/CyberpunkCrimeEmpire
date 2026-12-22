@@ -19,7 +19,7 @@ The mod lives in `mod/`, laid out like the game folder. In Mod Organizer 2, crea
 
 ### On V's computer
 
-Use any computer with a NET tab (the one in V's apartment works) and open **Undercity** on the browser's home page (`NETdir://undercity.net`). The site has five pages:
+Use any computer with a NET tab (the one in V's apartment works) and open **Undercity** on the browser's home page (`NETdir://undercity.net`). The site has seven pages:
 
 - **Operations**: eddies, Street Cred, income per day, uncollected takings, a heat bar, and buttons to collect takings and pay off NCPD.
 - **Rackets**: every business with its income, district and gang, and a button to take it over or expand it, or the Street Cred it needs. A business hit by a gang shows as closed.
@@ -30,6 +30,16 @@ Use any computer with a NET tab (the one in V's apartment works) and open **Unde
   - Juniper Hale, Fixer: rackets earn 15% more.
 - **Turf**: each gang's pressure on you. Running rackets on a gang's turf raises it every day (more for expanded rackets). From 50 on, the gang may hit one of them: it takes a fifth of the uncollected takings and closes the business for 2 days. Pay tribute to cut pressure by 30.
 - **Jobs**: three contracts a day (stash hits on a gang, shipments, leaning on a witness, car boosts). Send the free crew member with the best odds; they come back in a day or two with the payout added to the takings, or botch it, which adds heat and puts them out for 2 days. A stash hit also cuts that gang's pressure by 30.
+- **Inbox**: offers that turn up as the days go by (35% a day by default, up to three waiting, each expires after 3 days). Accept, often for a price, or pass:
+  - a gang offers a truce (pressure to 0; refusing adds 10)
+  - an NCPD sergeant loses your file (heat -40)
+  - a supplier sells cheap product (one racket earns 50% more for 3 days)
+  - a kid wants in (+20% odds on your next job)
+  - a runner is talking to NCPD (pay them to leave, or take +20 heat)
+  - a corpo fixer wants to buy one of your rackets
+  - a street clinic asks for a donation (every gang -15 pressure, heat -5)
+  - hot Militech cargo needs moving (eddies to the takings, heat +15)
+- **Ledger**: your rank, lifetime earnings and totals for jobs, raids, gang hits, bribes and tribute. Rank rises with lifetime earnings (Street hustler, Corner boss at E$25,000, Block boss at E$100,000, District kingpin at E$300,000, Kingpin of Night City at E$750,000); Block boss and Kingpin of Night City each add a job to the daily board.
 
 Recent events (payouts, raids, purchases) are listed at the bottom.
 
@@ -60,12 +70,28 @@ Open the CET overlay with a save loaded and the "Crime Empire" window appears. I
 
 State is stored in quest facts (`crimeempire_*`), which are written into the save, so each playthrough has its own empire and loading an older save rolls it back with everything else. Days missed while sleeping or skipping time are caught up, up to 14 at once.
 
+### Settings
+
+With Mod Settings installed, **Settings > Mods > Crime Empire** has:
+- **Economy:** racket income, prices and crew wages, as percentages.
+- **Danger:** heat gain and gang aggression as percentages; NCPD raids and gang hits on or off.
+- **Messages:** on-screen notices on or off; the daily chance of a new offer.
+- **Testing:** ignore Street Cred requirements.
+
+### Testing
+
+The CET overlay window has a **Testing** section: advance 1, 3 or 7 days, give E$50,000, and run the self-test.
+
+The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, rank) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
+
 ## Console helpers (CET console)
 
 ```lua
 GetMod("CrimeEmpire").advance(3)  -- simulate 3 days now
 GetMod("CrimeEmpire").reset()     -- wipe this save's empire
 GetMod("CrimeEmpire").placeTerminal()  -- make V's current spot a terminal
+GetMod("CrimeEmpire").selftest()  -- check the rules; results in the console
+GetMod("CrimeEmpire").money(50000)  -- add eddies, for testing
 ```
 
 ## Layout
@@ -74,6 +100,7 @@ GetMod("CrimeEmpire").placeTerminal()  -- make V's current spot a terminal
 mod/r6/scripts/CrimeEmpire/
   Empire.reds          the rules: CrimeEmpireSystem (businesses, takings, heat, raids, buy, expand, collect, bribe)
   Site.reds            the Undercity site for Browser Extension, built from ink widgets
+  Settings.reds        Mod Settings options
 mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
   init.lua             CET events, day clock, overlay
   modules/config.lua   Lua-side settings (tick interval, terminal range)
@@ -89,7 +116,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 
 - 2026-12-20: CET prototype. Overlay confirmed in game on 2026-12-21 (eddies, Street Cred and the business list read correctly).
 - 2026-12-21: standing terminals. Confirmed in game (menu shows, scrolls, switches pages, greys out locked rows).
-- 2026-12-21: crew, gang turf and the jobs board added (Crew, Turf and Jobs pages). Compiles; not yet run in game, and the numbers are first guesses.
+- 2026-12-21: crew, gang turf, the jobs board, inbox offers, ranks, Mod Settings options and an in-game self-test added. Compiles; not yet run in game, and the numbers are first guesses.
 - 2026-12-21: rules moved to redscript and the Undercity computer site added. Both scripts compile against the game's 2.51 scripts with Browser Extension and Mod Settings (`tools/check-redscript.ps1`). The site loaded in game on 2026-12-21 and showed the right numbers, with Collect and Pay off NCPD greyed out at zero takings and heat. **Not yet confirmed**: mouse clicks (tab switching, actions), buying, payouts and raids. After that run the page was scaled up 1.6x and its backdrop made opaque; that change is untested.
 
 ## Development

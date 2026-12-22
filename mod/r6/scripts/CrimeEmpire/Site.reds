@@ -1,5 +1,5 @@
 // Crime Empire: the dark-net site on V's computer, through Browser Extension.
-// Address NETdir://undercity.net, with pages for Operations, Rackets, Crew, Turf and Jobs.
+// Address NETdir://undercity.net, with pages for Operations, Rackets, Crew, Turf, Jobs, Inbox and Ledger.
 // The page is built in code from ink widgets; buttons call CrimeEmpireSystem.
 
 module CrimeEmpire.Site
@@ -136,6 +136,10 @@ public class CrimeEmpirePage extends IScriptable {
             this.AddTurf(system);
         } else if Equals(this.m_tab, "jobs") {
             this.AddJobs(system);
+        } else if Equals(this.m_tab, "inbox") {
+            this.AddInbox(system);
+        } else if Equals(this.m_tab, "ledger") {
+            this.AddLedger(system);
         } else {
             this.AddOperations(system);
         }
@@ -151,13 +155,16 @@ public class CrimeEmpirePage extends IScriptable {
         nav.Reparent(this.m_body);
         this.AddButton(nav, "OPERATIONS", n"tab:ops", true, Equals(this.m_tab, "ops"), 300.0);
         this.AddButton(nav, "RACKETS", n"tab:rackets", true, Equals(this.m_tab, "rackets"), 260.0);
-        this.AddButton(nav, "CREW", n"tab:crew", true, Equals(this.m_tab, "crew"), 220.0);
-        this.AddButton(nav, "TURF", n"tab:turf", true, Equals(this.m_tab, "turf"), 220.0);
-        this.AddButton(nav, "JOBS", n"tab:jobs", true, Equals(this.m_tab, "jobs"), 220.0);
+        this.AddButton(nav, "CREW", n"tab:crew", true, Equals(this.m_tab, "crew"), 200.0);
+        this.AddButton(nav, "TURF", n"tab:turf", true, Equals(this.m_tab, "turf"), 200.0);
+        this.AddButton(nav, "JOBS", n"tab:jobs", true, Equals(this.m_tab, "jobs"), 200.0);
+        let offers = system.GetOfferCount();
+        this.AddButton(nav, offers > 0 ? "INBOX (" + IntToString(offers) + ")" : "INBOX", n"tab:inbox", true, Equals(this.m_tab, "inbox"), 260.0);
+        this.AddButton(nav, "LEDGER", n"tab:ledger", true, Equals(this.m_tab, "ledger"), 240.0);
 
         let stats = "Eddies E$" + CEFormat.Eddies(system.GetMoney())
             + "      Street Cred " + IntToString(system.GetStreetCred())
-            + "      Raids " + IntToString(system.GetRaids());
+            + "      Rank: " + system.GetRankName();
         this.AddText(this.m_body, stats, 40, CrimeEmpirePage.Cyan());
     }
 
@@ -176,7 +183,6 @@ public class CrimeEmpirePage extends IScriptable {
     }
 
     private func AddRackets(system: ref<CrimeEmpireSystem>) -> Void {
-        let cred = system.GetStreetCred();
         for b in system.GetBusinesses() {
             let level = system.GetLevel(b.id);
             let row = new inkHorizontalPanel();
@@ -193,6 +199,10 @@ public class CrimeEmpirePage extends IScriptable {
             if closed > 0 {
                 label += "  CLOSED " + CEFormat.Days(closed);
             }
+            let boost = system.BoostDays(b.id);
+            if level > 0 && boost > 0 {
+                label += "  +50% for " + CEFormat.Days(boost);
+            }
             this.AddSizedText(row, label, 40, color, 820.0);
             this.AddSizedText(row, "E$" + CEFormat.Eddies(system.IncomeFor(b, Max(level, 1))) + "/day", 40, color, 300.0);
 
@@ -204,17 +214,16 @@ public class CrimeEmpirePage extends IScriptable {
                     this.AddSizedText(row, "Fully expanded", 40, CrimeEmpirePage.Grey(), 520.0);
                 }
             } else {
-                if cred < b.cred {
+                if !system.MeetsCred(b.cred) {
                     this.AddSizedText(row, "Needs Street Cred " + IntToString(b.cred), 40, CrimeEmpirePage.Grey(), 520.0);
                 } else {
-                    this.AddButton(row, "Take over  (E$" + CEFormat.Eddies(b.cost) + ")", StringToName("buy:" + b.id), true, false, 520.0);
+                    this.AddButton(row, "Take over  (E$" + CEFormat.Eddies(system.PriceOf(b)) + ")", StringToName("buy:" + b.id), true, false, 520.0);
                 }
             }
         }
     }
 
     private func AddCrew(system: ref<CrimeEmpireSystem>) -> Void {
-        let cred = system.GetStreetCred();
         this.AddText(this.m_body, "Wages come out of the takings each day, then out of your pocket. Unpaid crew walk.", 34, CrimeEmpirePage.Grey());
         for c in system.GetCrew() {
             let hired = system.IsHired(c.id);
@@ -224,7 +233,7 @@ public class CrimeEmpirePage extends IScriptable {
 
             let color = hired ? CrimeEmpirePage.Green() : CrimeEmpirePage.Cyan();
             this.AddSizedText(row, c.name + "  (" + c.role + ")", 40, color, 820.0);
-            this.AddSizedText(row, "E$" + CEFormat.Eddies(c.wage) + "/day", 40, color, 300.0);
+            this.AddSizedText(row, "E$" + CEFormat.Eddies(system.WageOf(c)) + "/day", 40, color, 300.0);
 
             if hired {
                 let away = system.CrewDaysLeft(c.id);
@@ -234,10 +243,10 @@ public class CrimeEmpirePage extends IScriptable {
                 } else {
                     this.AddButton(row, "Let go", StringToName("fire:" + c.id), true, false, 520.0);
                 }
-            } else if cred < c.cred {
+            } else if !system.MeetsCred(c.cred) {
                 this.AddSizedText(row, "Needs Street Cred " + IntToString(c.cred), 40, CrimeEmpirePage.Grey(), 520.0);
             } else {
-                this.AddButton(row, "Hire  (E$" + CEFormat.Eddies(c.hire) + ")", StringToName("hire:" + c.id), true, false, 520.0);
+                this.AddButton(row, "Hire  (E$" + CEFormat.Eddies(system.HireCost(c)) + ")", StringToName("hire:" + c.id), true, false, 520.0);
             }
             this.AddText(this.m_body, "      " + c.perk + "   (job skill +" + IntToString(c.skill) + ")", 32, CrimeEmpirePage.Grey());
         }
@@ -289,6 +298,41 @@ public class CrimeEmpirePage extends IScriptable {
             }
             this.AddText(this.m_body, "      " + CEFormat.Days(job.days) + ", " + effect + ". A botched job adds heat and puts the crew member out for 2 days.", 32, CrimeEmpirePage.Grey());
         }
+    }
+
+    private func AddInbox(system: ref<CrimeEmpireSystem>) -> Void {
+        let offers = system.GetOffers();
+        if ArraySize(offers) == 0 {
+            this.AddText(this.m_body, "Nothing new. Offers arrive as the days go by and expire after a few days.", 36, CrimeEmpirePage.Grey());
+            return;
+        }
+        for o in offers {
+            this.AddText(this.m_body, o.title, 44, CrimeEmpirePage.Yellow());
+            this.AddText(this.m_body, "From: " + o.from, 32, CrimeEmpirePage.Grey());
+            this.AddText(this.m_body, o.body, 36, CrimeEmpirePage.Cyan());
+            let row = new inkHorizontalPanel();
+            row.SetMargin(new inkMargin(0.0, 4.0, 0.0, 18.0));
+            row.Reparent(this.m_body);
+            let label = o.cost > 0 ? o.accept + "  (E$" + CEFormat.Eddies(o.cost) + ")" : o.accept;
+            this.AddButton(row, label, StringToName("accept:" + IntToString(o.slot)), true, false, 820.0);
+            this.AddButton(row, o.decline, StringToName("decline:" + IntToString(o.slot)), true, false, 360.0);
+        }
+    }
+
+    private func AddLedger(system: ref<CrimeEmpireSystem>) -> Void {
+        let next = system.GetNextRankAt();
+        let earned = system.GetStat("earned");
+        this.AddText(this.m_body, "Rank: " + system.GetRankName(), 48, CrimeEmpirePage.Yellow());
+        if next >= 0 {
+            this.AddText(this.m_body, "Next rank at E$" + CEFormat.Eddies(next) + " earned (E$" + CEFormat.Eddies(next - earned) + " to go). Ranks 3 and 5 add a job to the board.", 34, CrimeEmpirePage.Grey());
+        } else {
+            this.AddText(this.m_body, "Night City has no higher rank.", 34, CrimeEmpirePage.Grey());
+        }
+        this.AddText(this.m_body, "Day " + IntToString(system.GetDay()) + " of the empire", 40, CrimeEmpirePage.Cyan());
+        this.AddText(this.m_body, "Earned, all time: E$" + CEFormat.Eddies(earned), 40, CrimeEmpirePage.Cyan());
+        this.AddText(this.m_body, "Jobs pulled off: " + IntToString(system.GetStat("jobsok")) + "      botched: " + IntToString(system.GetStat("jobsbad")), 40, CrimeEmpirePage.Cyan());
+        this.AddText(this.m_body, "NCPD raids: " + IntToString(system.GetRaids()) + "      gang hits: " + IntToString(system.GetStat("hits")), 40, CrimeEmpirePage.Cyan());
+        this.AddText(this.m_body, "Paid to NCPD: E$" + CEFormat.Eddies(system.GetStat("bribes")) + "      to gangs: E$" + CEFormat.Eddies(system.GetStat("tribute")), 40, CrimeEmpirePage.Cyan());
     }
 
     private func AddFooter(system: ref<CrimeEmpireSystem>) -> Void {
@@ -435,6 +479,10 @@ public class CrimeEmpirePage extends IScriptable {
             system.Fire(StrAfterFirst(action, "fire:"));
         } else if StrBeginsWith(action, "tribute:") {
             system.Tribute(StrAfterFirst(action, "tribute:"));
+        } else if StrBeginsWith(action, "accept:") {
+            system.AcceptOffer(StringToInt(StrAfterFirst(action, "accept:")));
+        } else if StrBeginsWith(action, "decline:") {
+            system.DeclineOffer(StringToInt(StrAfterFirst(action, "decline:")));
         } else if StrBeginsWith(action, "job:") {
             system.TakeJob(StringToInt(StrAfterFirst(action, "job:")));
         }

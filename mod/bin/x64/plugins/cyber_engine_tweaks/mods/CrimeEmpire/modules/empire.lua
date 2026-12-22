@@ -36,6 +36,14 @@ function E.collect() return result(system():Collect()) end
 function E.bribe() return result(system():Bribe()) end
 function E.reset() system():Reset() end
 function E.lastMessage() return system():GetLastMessage() end
+function E.giveMoney(amount) system():DebugGiveMoney(amount) end
+
+-- Runs the redscript self-test and returns its lines (summary first).
+function E.selfTest()
+    local s = system()
+    if not s then return { "FAIL  Crime Empire system not found (are the redscript files installed?)" } end
+    return s:SelfTest() or {}
+end
 
 -- Snapshot for the UIs, so drawing never calls the game.
 function E.view()
@@ -49,6 +57,9 @@ function E.view()
         heat = s:GetHeat(),
         takings = s:GetTakings(),
         raids = s:GetRaids(),
+        rank = s:GetRankName(),
+        day = s:GetDay(),
+        offers = s:GetOfferCount(),
         perDay = s:GetPerDay(),
         bribeCost = s:GetBribeCost(),
         heatMax = s:GetHeatMax(),
@@ -61,11 +72,11 @@ function E.view()
         local level = s:GetLevel(b.id)
         local upgrade = s:UpgradeCost(b, level)
         table.insert(v.businesses, {
-            def = { id = b.id, name = b.name, district = b.district, cost = b.cost, cred = b.cred },
+            def = { id = b.id, name = b.name, district = b.district, cost = s:PriceOf(b), cred = b.cred },
             level = level,
             income = s:IncomeFor(b, math.max(level, 1)),
             upgradeCost = upgrade >= 0 and upgrade or nil,
-            locked = v.cred < b.cred,
+            locked = not s:MeetsCred(b.cred),
         })
     end
     return v

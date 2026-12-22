@@ -1,0 +1,118 @@
+// Crime Empire: player settings, shown in the game's Mod Settings menu when the
+// Mod Settings mod is installed. Without it the defaults below apply.
+
+module CrimeEmpire
+
+public class CESettings extends IScriptable {
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Economy")
+    @runtimeProperty("ModSettings.category.order", "0")
+    @runtimeProperty("ModSettings.displayName", "Racket income (%)")
+    @runtimeProperty("ModSettings.description", "Scales what every racket earns per day.")
+    @runtimeProperty("ModSettings.step", "10")
+    @runtimeProperty("ModSettings.min", "10")
+    @runtimeProperty("ModSettings.max", "500")
+    public let incomePercent: Int32 = 100;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Economy")
+    @runtimeProperty("ModSettings.category.order", "0")
+    @runtimeProperty("ModSettings.displayName", "Prices (%)")
+    @runtimeProperty("ModSettings.description", "Scales takeover, expansion and hiring prices.")
+    @runtimeProperty("ModSettings.step", "10")
+    @runtimeProperty("ModSettings.min", "10")
+    @runtimeProperty("ModSettings.max", "300")
+    public let pricePercent: Int32 = 100;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Economy")
+    @runtimeProperty("ModSettings.category.order", "0")
+    @runtimeProperty("ModSettings.displayName", "Crew wages (%)")
+    @runtimeProperty("ModSettings.description", "Scales what the crew costs per day.")
+    @runtimeProperty("ModSettings.step", "10")
+    @runtimeProperty("ModSettings.min", "0")
+    @runtimeProperty("ModSettings.max", "300")
+    public let wagePercent: Int32 = 100;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Danger")
+    @runtimeProperty("ModSettings.category.order", "1")
+    @runtimeProperty("ModSettings.displayName", "Heat gain (%)")
+    @runtimeProperty("ModSettings.description", "Scales how much heat rackets and jobs draw from NCPD.")
+    @runtimeProperty("ModSettings.step", "10")
+    @runtimeProperty("ModSettings.min", "0")
+    @runtimeProperty("ModSettings.max", "300")
+    public let heatPercent: Int32 = 100;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Danger")
+    @runtimeProperty("ModSettings.category.order", "1")
+    @runtimeProperty("ModSettings.displayName", "Gang aggression (%)")
+    @runtimeProperty("ModSettings.description", "Scales how fast gang pressure builds on their turf.")
+    @runtimeProperty("ModSettings.step", "10")
+    @runtimeProperty("ModSettings.min", "0")
+    @runtimeProperty("ModSettings.max", "300")
+    public let gangPercent: Int32 = 100;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Danger")
+    @runtimeProperty("ModSettings.category.order", "1")
+    @runtimeProperty("ModSettings.displayName", "NCPD raids")
+    @runtimeProperty("ModSettings.description", "Turn off to stop NCPD raiding your rackets.")
+    public let raidsEnabled: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Danger")
+    @runtimeProperty("ModSettings.category.order", "1")
+    @runtimeProperty("ModSettings.displayName", "Gang hits")
+    @runtimeProperty("ModSettings.description", "Turn off to stop gangs hitting your rackets. Pressure still builds.")
+    public let gangHitsEnabled: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Messages")
+    @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "On-screen notices")
+    @runtimeProperty("ModSettings.description", "Show payouts, raids and crew news as on-screen messages. They are always listed on the Undercity site.")
+    public let notices: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Messages")
+    @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Offers per day (%)")
+    @runtimeProperty("ModSettings.description", "Chance each day of a new offer arriving in the Undercity inbox.")
+    @runtimeProperty("ModSettings.step", "5")
+    @runtimeProperty("ModSettings.min", "0")
+    @runtimeProperty("ModSettings.max", "100")
+    public let offerChance: Int32 = 35;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Testing")
+    @runtimeProperty("ModSettings.category.order", "3")
+    @runtimeProperty("ModSettings.displayName", "Ignore Street Cred")
+    @runtimeProperty("ModSettings.description", "Unlock every racket and crew member regardless of Street Cred. For testing.")
+    public let ignoreStreetCred: Bool = false;
+
+    public func Register() -> Void {
+        CESettings.Listen(this);
+    }
+
+    public func Unregister() -> Void {
+        CESettings.Unlisten(this);
+    }
+
+    @if(ModuleExists("ModSettingsModule"))
+    private static func Listen(s: ref<CESettings>) -> Void {
+        ModSettings.RegisterListenerToClass(s);
+    }
+
+    @if(!ModuleExists("ModSettingsModule"))
+    private static func Listen(s: ref<CESettings>) -> Void {}
+
+    @if(ModuleExists("ModSettingsModule"))
+    private static func Unlisten(s: ref<CESettings>) -> Void {
+        ModSettings.UnregisterListenerToClass(s);
+    }
+
+    @if(!ModuleExists("ModSettingsModule"))
+    private static func Unlisten(s: ref<CESettings>) -> Void {}
+}
