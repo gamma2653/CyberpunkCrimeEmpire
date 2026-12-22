@@ -99,14 +99,17 @@ public class CrimeEmpirePage extends IScriptable {
 
         let background = new inkRectangle();
         background.SetAnchor(inkEAnchor.Fill);
+        background.SetSize(new Vector2(4000.0, 3000.0));
         background.SetTintColor(CrimeEmpirePage.Dark());
-        background.SetOpacity(0.92);
+        background.SetOpacity(1.0);
         background.Reparent(this.m_root);
 
         this.m_body = new inkVerticalPanel();
         this.m_body.SetName(n"body");
         this.m_body.SetAnchor(inkEAnchor.TopLeft);
         this.m_body.SetMargin(new inkMargin(80.0, 60.0, 80.0, 40.0));
+        // The browser shrinks site content; scale it back up to fill the page.
+        this.m_body.SetScale(new Vector2(1.6, 1.6));
         this.m_body.Reparent(this.m_root);
 
         this.Refresh();
