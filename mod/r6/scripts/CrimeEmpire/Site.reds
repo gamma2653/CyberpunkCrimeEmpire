@@ -431,7 +431,7 @@ public class CrimeEmpirePage extends IScriptable {
     }
 
     private func AddCrew(system: ref<CrimeEmpireSystem>) -> Void {
-        this.AddText(this.m_body, "Wages come out of the takings each day, then out of your pocket. Unpaid crew walk.", 34, CrimeEmpirePage.Grey());
+        this.AddText(this.m_body, "Wages come out of the takings each day, then out of your pocket. Wins, pay and bonuses build loyalty; injuries and missed paydays cost it. Above 80 they get better. Under 30 they steal, or sell you out.", 34, CrimeEmpirePage.Grey());
         for c in system.GetCrew() {
             let hired = system.IsHired(c.id);
             let row = new inkHorizontalPanel();
@@ -458,7 +458,15 @@ public class CrimeEmpirePage extends IScriptable {
             } else {
                 this.AddButton(row, "Hire  (E$" + CEFormat.Eddies(system.HireCost(c)) + ")", StringToName("hire:" + c.id), true, false, 520.0);
             }
-            this.AddText(this.m_body, "      " + c.perk + "   (job skill +" + IntToString(c.skill) + ")", 32, CrimeEmpirePage.Grey());
+            if hired {
+                let mood = system.IsLoyal(c.id) ? "LOYAL" : (system.IsRestless(c.id) ? "RESTLESS" : "steady");
+                let under = new inkHorizontalPanel();
+                under.Reparent(this.m_body);
+                this.AddSizedText(under, "      Loyalty " + IntToString(system.GetLoyalty(c.id)) + ", " + mood + ".  " + c.perk + "  (skill +" + IntToString(system.SkillOf(c)) + ")", 32, system.IsRestless(c.id) ? CrimeEmpirePage.Red() : (system.IsLoyal(c.id) ? CrimeEmpirePage.Green() : CrimeEmpirePage.Grey()), 1120.0);
+                this.AddButton(under, "Bonus  (E$" + CEFormat.Eddies(system.BonusCost(c)) + ")", StringToName("bonus:" + c.id), system.CanBonus(c.id), false, 520.0);
+            } else {
+                this.AddText(this.m_body, "      " + c.perk + "   (job skill +" + IntToString(c.skill) + ")", 32, CrimeEmpirePage.Grey());
+            }
         }
     }
 
@@ -737,6 +745,8 @@ public class CrimeEmpirePage extends IScriptable {
             system.AcceptOffer(StringToInt(StrAfterFirst(action, "accept:")));
         } else if StrBeginsWith(action, "decline:") {
             system.DeclineOffer(StringToInt(StrAfterFirst(action, "decline:")));
+        } else if StrBeginsWith(action, "bonus:") {
+            system.PayBonus(StrAfterFirst(action, "bonus:"));
         } else if Equals(action, "dropjob") {
             system.DropMyJob();
         } else if StrBeginsWith(action, "myjob:") {
