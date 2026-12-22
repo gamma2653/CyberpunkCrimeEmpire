@@ -15,10 +15,9 @@ local TM = {
 
 local fmt = Empire.fmt
 
+-- Successful actions already show their own message (the redscript system does that).
 local function result(ok, reason)
-    if ok then
-        if Empire.log[1] then G.notify(Empire.log[1]) end
-    elseif reason then
+    if not ok and reason then
         G.notify(reason)
     end
 end
@@ -33,13 +32,13 @@ local function buildMain(v)
     add(string.format("Collect takings (E$%s)", fmt(v.takings)), v.takings <= 0, function()
         result(Empire.collect()); TM.render(true)
     end)
-    add(string.format("Pay off NCPD, heat -%d (E$%s)", Config.bribe.heatDrop, fmt(v.bribeCost)), v.heat <= 0, function()
+    add(string.format("Pay off NCPD, heat -%d (E$%s)", v.bribeHeatDrop, fmt(v.bribeCost)), v.heat <= 0, function()
         result(Empire.bribe()); TM.render(true)
     end)
     add("Rackets", false, function() TM.page = "rackets"; TM.render(false) end)
     add("Close", false, function() TM.dismissed = true; Menu.hide() end)
 
-    local title = string.format("Operations   E$%s/day   Heat %d/%d", fmt(v.perDay), v.heat, Config.heat.max)
+    local title = string.format("Operations   E$%s/day   Heat %d/%d", fmt(v.perDay), v.heat, v.heatMax)
     return Menu.createHub(title, choices), cbs
 end
 

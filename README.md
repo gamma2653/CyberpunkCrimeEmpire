@@ -2,18 +2,29 @@
 
 Build a criminal empire in Night City: take over rackets in each district, collect their takings, and keep NCPD heat under control.
 
-This is the tier-1 prototype: a Cyber Engine Tweaks (Lua) mod with its UI in the CET overlay. Its job is to find out whether the loop is fun before investing in redscript, world content or custom UI.
+The rules run in redscript. You run the empire from a dark-net site on V's computer, from a terminal spot you place in the world, or from the CET overlay.
 
 ## Requirements
 
 - Cyberpunk 2077 2.51
-- Cyber Engine Tweaks 1.39 or newer (nothing else)
+- redscript
+- Cyber Engine Tweaks 1.39 or newer (day clock, terminal spots, overlay)
+- Browser Extension (for the computer site; the rest works without it)
 
 ## Install (MO2)
 
 The mod lives in `mod/`, laid out like the game folder. In Mod Organizer 2, create an empty mod (for example "Crime Empire (dev)") and copy the contents of `mod/` into it, or link it there so edits show up without copying. Enable it in the profile you play.
 
 ## Playing
+
+### On V's computer
+
+Use any computer with a NET tab (the one in V's apartment works) and open **Undercity** on the browser's home page (`NETdir://undercity.net`). The site has two pages:
+
+- **Operations**: eddies, Street Cred, income per day, uncollected takings, a heat bar, and buttons to collect takings and pay off NCPD.
+- **Rackets**: every business with its income, and a button to take it over or expand it, or the Street Cred it needs.
+
+Recent events (payouts, raids, purchases) are listed at the bottom.
 
 ### In the world (terminals)
 
@@ -53,11 +64,14 @@ GetMod("CrimeEmpire").placeTerminal()  -- make V's current spot a terminal
 ## Layout
 
 ```
+mod/r6/scripts/CrimeEmpire/
+  Empire.reds          the rules: CrimeEmpireSystem (businesses, takings, heat, raids, buy, expand, collect, bribe)
+  Site.reds            the Undercity site for Browser Extension, built from ink widgets
 mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
-  init.lua             CET events, tick timer, overlay
-  modules/config.lua   businesses and tuning numbers
-  modules/gameapi.lua  every call into the game (facts, money, time, Street Cred, messages)
-  modules/empire.lua   the rules: daily takings, heat, raids, buy, expand, collect, bribe
+  init.lua             CET events, day clock, overlay
+  modules/config.lua   Lua-side settings (tick interval, terminal range)
+  modules/gameapi.lua  player, session check, on-screen messages
+  modules/empire.lua   thin layer over CrimeEmpireSystem for the overlay and terminal
   modules/ui.lua       ImGui window; draws a snapshot and returns the clicked action
   modules/terminals.lua     terminal spots, saved to terminals.json
   modules/terminalmenu.lua  the Operations and Rackets pages shown at a terminal
@@ -66,16 +80,26 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 
 ## Status
 
-Prototype written 2026-12-20; terminals added 2026-12-21. **Neither has run in game yet.** The terminal menu adds these game hooks to check: `InteractionUIBase.OnDialogsData` (override), the `UIInteractions` blackboard (`DialogChoiceHubs`, `ActiveChoiceHubID`, `SelectedIndex`), `PlayerPuppet.OnAction` with `ChoiceScrollUp/Down/ChoiceApply`, and `gameinteractionsvisListChoiceHubData` / `ListChoiceData`. Game calls it relies on and should be checked first: `QuestsSystem:GetFactStr/SetFactStr`, `TimeSystem:GetGameTimeStamp`, `TransactionSystem:GetItemQuantity/GiveItem/RemoveItem` with `Items.money`, `StatsSystem:GetStatValue(..., gamedataStatType.StreetCred)`, `PlayerPuppet:SetWarningMessage`.
+- 2026-12-20: CET prototype. Overlay confirmed in game on 2026-12-21 (eddies, Street Cred and the business list read correctly).
+- 2026-12-21: standing terminals. Confirmed in game (menu shows, scrolls, switches pages, greys out locked rows).
+- 2026-12-21: rules moved to redscript and the Undercity computer site added. Both scripts compile against the game's 2.51 scripts with Browser Extension and Mod Settings (`tools/check-redscript.ps1`). The site loaded in game on 2026-12-21 and showed the right numbers, with Collect and Pay off NCPD greyed out at zero takings and heat. **Not yet confirmed**: mouse clicks (tab switching, actions), buying, payouts and raids. After that run the page was scaled up 1.6x and its backdrop made opaque; that change is untested.
+
+## Development
+
+Scripts in `tools/` run in PowerShell 7 (`pwsh`) on the modding PC. Paths default to this PC's setup; each takes parameters to override them.
+
+- `tools/check-redscript.ps1` compiles `mod/r6/scripts` offline with redscript's `scc.exe`, against the game's own script bundle plus the dependency mods' scripts (Browser Extension, Mod Settings). It prints errors and warnings and exits 1 on failure. Add dependencies to the `$Dependencies` list at the top. `-KeepTemp` keeps the build folder.
+- `tools/deploy.ps1` mirrors `mod/` into the MO2 mod folder `Crime Empire (dev)`. It refuses to run while the game or MO2 is open. It keeps `meta.ini` and `terminals.json` and replaces everything else. `-DryRun` shows what it would do.
+- `tools/package.ps1 -Version 0.1.0` writes `dist/CrimeEmpire-0.1.0.zip` with `bin/` and `r6/` at the root.
+
+CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks Lua syntax with `luac5.1 -p`, runs luacheck (settings in `.luacheckrc`) and checks that `.reds` files are non-empty UTF-8. It cannot compile redscript, because that needs the game's copyrighted scripts; run `tools/check-redscript.ps1` before pushing.
 
 ## Roadmap
 
 1. **Prototype (this).** Tune numbers until a run from first purchase to the full set feels right.
-2. **In-world terminal.** Done as player-placed terminal spots with a native choice menu. Still open: a styled screen (Codeware UI) instead of a choice list, and fixer texts for raids and payouts (needs Phone Extension Framework).
+2. **In-world access.** Done: player-placed terminal spots with a native choice menu, and the Undercity site on V's computer. Still open: fixer texts for raids and payouts (needs Phone Extension Framework).
 3. **Turf.** Map pins on owned businesses, crew NPCs guarding them, rival gangs contesting a district (Tyger Claws, Valentinos, Maelstrom and so on), lieutenants with perks.
 4. **Jobs.** Phone-delivered missions tied to the empire. Text only, or reused voice lines.
-
-Port the rules to redscript at step 2, so state lives in persistent script fields and survives patches without CET.
 
 ## Design questions still open
 
