@@ -84,6 +84,9 @@ public abstract class CEWorldConfig {
     public static func StartRange() -> Float { return 120.0; }   // V this close: the fight starts
     public static func AbortRange() -> Float { return 300.0; }   // V this far: it is called off
     public static func WearRange() -> Float { return 60.0; }
+    public static func NavmeshRadius() -> Float { return 20.0; }
+    public static func StuckRange() -> Float { return 30.0; }
+    public static func StuckSeconds() -> Float { return 60.0; }
     public static func WearLeaveRange() -> Float { return 150.0; }
     public static func CleanupRange() -> Float { return 150.0; }
     public static func UploadRange() -> Float { return 6.0; }
@@ -137,6 +140,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_corpses: array<EntityID>; // counted kills in a wear-down, oldest first
     private let m_cleanup: Bool;            // bodies left at m_cleanupAt after a win
     private let m_cleanupAt: Vector4;
+    private let m_watch: array<EntityID>;   // enemies that have not yet come near V
+    private let m_watchSince: array<Float>; // m_elapsed when each was first seen
+    private let m_centerNav: Vector4;       // the mark snapped to walkable ground
+    private let m_waitLogged: Bool;
 
     private let m_log: array<String>;
 
@@ -188,6 +195,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         this.UpdatePins(empire);
         if this.m_kind == 0 {
+            // No new fight while V is down (the old one just ended on V's death).
+            if player.IsDead() || ScriptedPuppet.IsDefeated(player) { return; }
             this.LookForFight(empire, player);
         } else {
             this.RunFight(empire, player, dt);
@@ -290,6 +299,20 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
 
         let center = empire.GetLocation(id);
+        let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+        if !nav.IsNavmeshStreamedInLocation(center, CEWorldConfig.NavmeshRadius()) {
+            if !this.m_waitLogged {
+                this.m_waitLogged = true;
+                this.Log("walkable ground around " + id + " not loaded yet; waiting");
+            }
+            this.m_kind = 0;
+            return;
+        }
+        this.m_waitLogged = false;
+        let snappedCenter = nav.GetNearestNavmeshPointBelowOnlyHumanNavmesh(new Vector4(center.X, center.Y, center.Z + 0.5, 1.0), 1.0, 5);
+        this.m_centerNav = Vector4.IsZero(snappedCenter) ? center : snappedCenter;
+        ArrayClear(this.m_watch);
+        ArrayClear(this.m_watchSince);
         let g = empire.FindGang(b.gang);
         let enemies: Int32;
         this.Log("begin kind " + IntToString(kind) + " at " + id + " (" + FloatToString(center.X) + ", " + FloatToString(center.Y) + ", " + FloatToString(center.Z) + "), Codeware ready " + ToString(GameInstance.GetDynamicEntitySystem().IsReady()));
@@ -338,6 +361,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
 
         this.Wire(player);
+        this.Recycle(player, center);
 
         // Nobody showed up: try once more right around V, then leave it to the dice.
         this.m_elapsed += dt;
@@ -400,6 +424,35 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         if this.m_seen > 0 {
             this.Say(IntToString(left) + " " + empire.FindGang(this.m_gang).name + " left");
+        }
+    }
+
+    // An enemy that has not come within StuckRange of V for StuckSeconds is
+    // probably shut in somewhere it cannot leave: replace it near the mark.
+    private func Recycle(player: ref<PlayerPuppet>, center: Vector4) -> Void {
+        let des = GameInstance.GetDynamicEntitySystem();
+        let here = player.GetWorldPosition();
+        let i = ArraySize(this.m_watch) - 1;
+        while i >= 0 {
+            let id = this.m_watch[i];
+            let npc = des.GetEntity(id) as ScriptedPuppet;
+            let drop = false;
+            if !IsDefined(npc) || npc.IsDead() || ScriptedPuppet.IsDefeated(npc) {
+                drop = true;
+            } else if Vector4.Distance(npc.GetWorldPosition(), here) < CEWorldConfig.StuckRange() {
+                drop = true;
+            } else if this.m_elapsed - this.m_watchSince[i] > CEWorldConfig.StuckSeconds() {
+                drop = true;
+                this.Log("enemy stuck away from V; replacing it");
+                des.DeleteEntity(id);
+                ArrayRemove(this.m_enemies, id);
+                this.SpawnEnemy(center, RandRange(0, 8), 8, this.m_kind == 2 || this.m_kind == 3 ? 10.0 : 12.0);
+            }
+            if drop {
+                ArrayErase(this.m_watch, i);
+                ArrayErase(this.m_watchSince, i);
+            }
+            i -= 1;
         }
     }
 
@@ -516,18 +569,29 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private func Around(center: Vector4, n: Int32, of: Int32, radius: Float) -> Vector4 {
         let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
         let attempt = 0;
-        while attempt < 5 {
+        while attempt < 8 {
             let angle = 6.2831 * Cast<Float>(n) / Cast<Float>(Max(of, 1)) + RandRangeF(-0.3, 0.3) + 1.3 * Cast<Float>(attempt);
             let r = radius * RandRangeF(0.7, 1.2) * (1.0 - 0.15 * Cast<Float>(attempt));
             let probe = new Vector4(center.X + CosF(angle) * r, center.Y + SinF(angle) * r, center.Z + 1.5, 1.0);
             let snapped = nav.GetNearestNavmeshPointBelowOnlyHumanNavmesh(probe, 1.0, 8);
-            if !Vector4.IsZero(snapped) && AbsF(snapped.Z - center.Z) < 4.0 {
+            if !Vector4.IsZero(snapped) && AbsF(snapped.Z - center.Z) < 4.0 && this.Reachable(nav, snapped) {
                 return snapped;
             }
             attempt += 1;
         }
-        this.Log("no ground found near the mark; using the mark itself");
+        this.Log("no reachable ground found near the mark; using the mark itself");
         return new Vector4(center.X + RandRangeF(-1.0, 1.0), center.Y + RandRangeF(-1.0, 1.0), center.Z, 1.0);
+    }
+
+    // True when a person could walk from the point to the mark: rules out sealed
+    // rooms and ledges whose navmesh is not joined to the street.
+    private func Reachable(nav: ref<NavigationSystem>, point: Vector4) -> Bool {
+        let path = nav.CalculatePathOnlyHumanNavmesh(point, this.m_centerNav, NavGenAgentSize.Human, 1.0);
+        if !IsDefined(path) { return false; }
+        let points = path.path;
+        let n = ArraySize(points);
+        // A partial route that stops short of the mark does not count.
+        return n > 0 && Vector4.Distance(points[n - 1], this.m_centerNav) < 2.5;
     }
 
     private func Facing(from: Vector4, to: Vector4) -> Quaternion {
@@ -608,6 +672,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                 let npc = des.GetEntity(id) as ScriptedPuppet;
                 if IsDefined(npc) {
                     ArrayPush(this.m_wired, id);
+                    ArrayPush(this.m_watch, id);
+                    ArrayPush(this.m_watchSince, this.m_elapsed);
                     this.m_seen += 1;
                     this.Log("enemy in the world (" + IntToString(this.m_seen) + ")");
                     CEWorldUtil.MakeHostile(npc, player, true);
