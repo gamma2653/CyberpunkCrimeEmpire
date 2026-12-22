@@ -195,6 +195,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         this.UpdatePins(empire);
         if this.m_kind == 0 {
+            // No new fight while V is down (the old one just ended on V's death).
+            if player.IsDead() || ScriptedPuppet.IsDefeated(player) { return; }
             this.LookForFight(empire, player);
         } else {
             this.RunFight(empire, player, dt);
