@@ -120,27 +120,30 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_enemies: array<EntityID>;
     private let m_guards: array<EntityID>;
     private let m_spawnedAny: Bool;
+    private let m_seen: Int32;          // enemies that actually appeared in the world
+    private let m_elapsed: Float;
+    private let m_retried: Bool;
+    private let m_skip: String;         // racket whose fight could not be staged; left to the dice
     private let m_upload: Float;
     private let m_waveTimer: Float;
     private let m_lastNotice: String;
     private let m_pins: array<NewMappinID>;
     private let m_pinKey: String;
+    private let m_announced: Bool;
+    private let m_wired: array<EntityID>;   // spawned entities whose attitudes are set
+
+    private func Log(text: String) -> Void {
+        let line = "[CrimeEmpire] world: " + text;
+        FTLog(line);
+    }
 
     public static func GetInstance(game: GameInstance) -> ref<CrimeEmpireWorld> {
         return GameInstance.GetScriptableSystemsContainer(game).Get(n"CrimeEmpire.CrimeEmpireWorld") as CrimeEmpireWorld;
     }
 
-    private func OnAttach() -> Void {
-        let des = GameInstance.GetDynamicEntitySystem();
-        des.RegisterListener(n"CrimeEmpire.Enemy", this, n"OnEnemyEvent");
-        des.RegisterListener(n"CrimeEmpire.Guard", this, n"OnGuardEvent");
-    }
-
-    private func OnDetach() -> Void {
-        let des = GameInstance.GetDynamicEntitySystem();
-        des.UnregisterListeners(n"CrimeEmpire.Enemy");
-        des.UnregisterListeners(n"CrimeEmpire.Guard");
-    }
+    // No Codeware event listeners: RegisterListener silently does nothing until
+    // Codeware's system is ready, which is after scriptable systems attach, and
+    // listeners are dropped on every world detach. The fight polls instead (Wire).
 
     private func Empire() -> ref<CrimeEmpireSystem> {
         return CrimeEmpireSystem.GetInstance(this.GetGameInstance());
@@ -162,6 +165,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let empire = this.Empire();
         let player = GetPlayer(this.GetGameInstance());
         if !IsDefined(empire) || !IsDefined(player) { return; }
+        if !this.m_announced {
+            this.m_announced = true;
+            this.Log("running");
+        }
         this.UpdatePins(empire);
         if this.m_kind == 0 {
             this.LookForFight(empire, player);
@@ -174,10 +181,12 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     private func UpdatePins(empire: ref<CrimeEmpireSystem>) -> Void {
         let wanted: array<String>;
-        for id in empire.GetSieges() {
+        let sieges = empire.GetSieges();
+        let retakes = empire.GetRetakes();
+        for id in sieges {
             if empire.HasLocation(id) { ArrayPush(wanted, id); }
         }
-        for id in empire.GetRetakes() {
+        for id in retakes {
             if empire.HasLocation(id) { ArrayPush(wanted, id); }
         }
         let key = "";
@@ -201,14 +210,19 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     private func LookForFight(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>) -> Void {
         let here = player.GetWorldPosition();
-        for id in empire.GetSieges() {
-            if empire.HasLocation(id) && Vector4.Distance(here, empire.GetLocation(id)) < CEWorldConfig.StartRange() {
+        let sieges = empire.GetSieges();
+        let retakes = empire.GetRetakes();
+        if StrLen(this.m_skip) > 0 && !ArrayContains(sieges, this.m_skip) && !ArrayContains(retakes, this.m_skip) {
+            this.m_skip = "";
+        }
+        for id in sieges {
+            if !Equals(id, this.m_skip) && empire.HasLocation(id) && Vector4.Distance(here, empire.GetLocation(id)) < CEWorldConfig.StartRange() {
                 this.Begin(empire, id, 1);
                 return;
             }
         }
-        for id in empire.GetRetakes() {
-            if empire.HasLocation(id) && Vector4.Distance(here, empire.GetLocation(id)) < CEWorldConfig.StartRange() {
+        for id in retakes {
+            if !Equals(id, this.m_skip) && empire.HasLocation(id) && Vector4.Distance(here, empire.GetLocation(id)) < CEWorldConfig.StartRange() {
                 let b = empire.FindBusiness(id);
                 this.Begin(empire, id, b.hackRetake ? 3 : 2);
                 return;
@@ -222,14 +236,24 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.m_racket = id;
         this.m_gang = b.gang;
         this.m_spawnedAny = false;
+        this.m_seen = 0;
+        this.m_elapsed = 0.0;
+        this.m_retried = false;
         this.m_upload = 0.0;
         this.m_waveTimer = 0.0;
         ArrayClear(this.m_enemies);
         ArrayClear(this.m_guards);
+        ArrayClear(this.m_wired);
+        if !GameInstance.GetDynamicEntitySystem().IsReady() {
+            this.Log("Codeware entity system not ready; waiting");
+            this.m_kind = 0;
+            return;
+        }
 
         let center = empire.GetLocation(id);
         let g = empire.FindGang(b.gang);
         let enemies: Int32;
+        this.Log("begin kind " + IntToString(kind) + " at " + id + " (" + FloatToString(center.X) + ", " + FloatToString(center.Y) + ", " + FloatToString(center.Z) + "), Codeware ready " + ToString(GameInstance.GetDynamicEntitySystem().IsReady()));
         if kind == 1 {
             enemies = 3 + empire.GetAttack(b.gang) / 20;
             let posted = empire.GetGuards(id);
@@ -247,7 +271,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         let n = 0;
         while n < Min(enemies, 12) {
-            this.SpawnEnemy(center, n, enemies, kind == 1 ? 18.0 : 10.0);
+            this.SpawnEnemy(center, n, enemies, kind == 1 ? 12.0 : 10.0);
             n += 1;
         }
     }
@@ -260,6 +284,31 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             if stillOn { this.Say("You left the fight at the " + empire.FindBusiness(this.m_racket).name + "."); }
             this.End(true);
             return;
+        }
+
+        this.Wire(player);
+
+        // Nobody showed up: try once more right around V, then leave it to the dice.
+        this.m_elapsed += dt;
+        if this.m_seen == 0 && this.m_elapsed >= 8.0 {
+            if !this.m_retried {
+                this.m_retried = true;
+                this.Log("no enemy appeared after 8 s (" + IntToString(ArraySize(this.m_enemies)) + " requested); retrying around V");
+                GameInstance.GetDynamicEntitySystem().DeleteTagged(n"CrimeEmpire.Enemy");
+                ArrayClear(this.m_enemies);
+                let here = player.GetWorldPosition();
+                let n = 0;
+                while n < 4 {
+                    this.SpawnEnemy(here, n, 4, 12.0);
+                    n += 1;
+                }
+            } else if this.m_elapsed >= 16.0 {
+                this.Log("still nothing after the retry; giving up on " + this.m_racket);
+                this.Say("The fight at the " + empire.FindBusiness(this.m_racket).name + " could not be staged. Your guards will have to hold it.");
+                this.m_skip = this.m_racket;
+                this.End(true);
+                return;
+            }
         }
 
         let left = this.EnemiesLeft();
@@ -282,7 +331,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             return;
         }
 
-        if this.m_spawnedAny && left == 0 {
+        if this.m_seen > 0 && left == 0 {
             if this.m_kind == 1 {
                 empire.ReportDefense(this.m_racket, true);
             } else {
@@ -291,7 +340,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             this.End(false);
             return;
         }
-        if this.m_spawnedAny {
+        if this.m_seen > 0 {
             this.Say(IntToString(left) + " " + empire.FindGang(this.m_gang).name + " left");
         }
     }
@@ -311,14 +360,19 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         des.DeleteTagged(n"CrimeEmpire.Guard");
         ArrayClear(this.m_enemies);
         ArrayClear(this.m_guards);
+        ArrayClear(this.m_wired);
         this.m_kind = 0;
         this.m_racket = "";
         this.m_lastNotice = "";
     }
 
-    // Debug: call off any fight and remove everyone spawned.
+    // Debug: call off any fight, remove everyone spawned and cancel test attacks and retakes.
     public func Abort() -> Void {
+        this.Log("called off");
         GameInstance.GetDynamicEntitySystem().DeleteTagged(n"CrimeEmpire.Enemy");
+        let empire = this.Empire();
+        if IsDefined(empire) { empire.DebugCallOff(); }
+        this.m_skip = "";
         this.End(true);
     }
 
@@ -358,7 +412,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private func Spawn(record: String, pos: Vector4, center: Vector4, tag: CName) -> EntityID {
         let id = TDBID.Create(record);
         let none: EntityID;
-        if !IsDefined(TweakDBInterface.GetCharacterRecord(id)) { return none; }
+        if !IsDefined(TweakDBInterface.GetCharacterRecord(id)) {
+            this.Log("no such character record: " + record);
+            return none;
+        }
         let spec = new DynamicEntitySpec();
         spec.recordID = id;
         spec.appearanceName = n"random";
@@ -371,7 +428,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         spec.active = true;
         ArrayPush(spec.tags, tag);
         ArrayPush(spec.tags, n"CrimeEmpire.Spawned");
-        return GameInstance.GetDynamicEntitySystem().CreateEntity(spec);
+        let entity = GameInstance.GetDynamicEntitySystem().CreateEntity(spec);
+        this.Log("spawn " + record + " at (" + FloatToString(pos.X) + ", " + FloatToString(pos.Y) + ", " + FloatToString(pos.Z) + ") -> " + (EntityID.IsDefined(entity) ? "requested" : "refused"));
+        return entity;
     }
 
     private func SpawnEnemy(center: Vector4, n: Int32, of: Int32, radius: Float) -> Void {
@@ -393,39 +452,48 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     // ---- once spawned: who fights whom -------------------------------------
 
-    private cb func OnEnemyEvent(event: ref<DynamicEntityEvent>) {
-        if !Equals(event.GetEventType(), DynamicEntityEventType.Spawned) { return; }
+    // Called every tick of a fight: sets attitudes on anyone who has spawned
+    // since the last tick.
+    private func Wire(player: ref<PlayerPuppet>) -> Void {
         let des = GameInstance.GetDynamicEntitySystem();
-        let npc = des.GetEntity(event.GetEntityID()) as ScriptedPuppet;
-        let player = GetPlayer(this.GetGameInstance());
-        if !IsDefined(npc) || !IsDefined(player) { return; }
-        CEWorldUtil.MakeHostile(npc, player, true);
         for id in this.m_guards {
-            let guard = des.GetEntity(id) as ScriptedPuppet;
-            if IsDefined(guard) {
-                CEWorldUtil.MakeHostile(npc, guard, false);
-                CEWorldUtil.MakeHostile(guard, npc, false);
+            if !ArrayContains(this.m_wired, id) && des.IsSpawned(id) {
+                let guard = des.GetEntity(id) as ScriptedPuppet;
+                if IsDefined(guard) {
+                    ArrayPush(this.m_wired, id);
+                    this.Log("guard in the world");
+                    let agent = guard.GetAttitudeAgent();
+                    let mine = player.GetAttitudeAgent();
+                    if IsDefined(agent) && IsDefined(mine) {
+                        agent.SetAttitudeGroup(mine.GetAttitudeGroup());
+                        agent.SetAttitudeTowards(mine, EAIAttitude.AIA_Friendly);
+                    }
+                    for other in this.m_enemies {
+                        let enemy = des.GetEntity(other) as ScriptedPuppet;
+                        if IsDefined(enemy) && ArrayContains(this.m_wired, other) {
+                            CEWorldUtil.MakeHostile(enemy, guard, false);
+                            CEWorldUtil.MakeHostile(guard, enemy, false);
+                        }
+                    }
+                }
             }
         }
-    }
-
-    private cb func OnGuardEvent(event: ref<DynamicEntityEvent>) {
-        if !Equals(event.GetEventType(), DynamicEntityEventType.Spawned) { return; }
-        let des = GameInstance.GetDynamicEntitySystem();
-        let guard = des.GetEntity(event.GetEntityID()) as ScriptedPuppet;
-        let player = GetPlayer(this.GetGameInstance());
-        if !IsDefined(guard) || !IsDefined(player) { return; }
-        let agent = guard.GetAttitudeAgent();
-        let mine = player.GetAttitudeAgent();
-        if IsDefined(agent) && IsDefined(mine) {
-            agent.SetAttitudeGroup(mine.GetAttitudeGroup());
-            agent.SetAttitudeTowards(mine, EAIAttitude.AIA_Friendly);
-        }
         for id in this.m_enemies {
-            let enemy = des.GetEntity(id) as ScriptedPuppet;
-            if IsDefined(enemy) {
-                CEWorldUtil.MakeHostile(enemy, guard, false);
-                CEWorldUtil.MakeHostile(guard, enemy, false);
+            if !ArrayContains(this.m_wired, id) && des.IsSpawned(id) {
+                let npc = des.GetEntity(id) as ScriptedPuppet;
+                if IsDefined(npc) {
+                    ArrayPush(this.m_wired, id);
+                    this.m_seen += 1;
+                    this.Log("enemy in the world (" + IntToString(this.m_seen) + ")");
+                    CEWorldUtil.MakeHostile(npc, player, true);
+                    for other in this.m_guards {
+                        let guard = des.GetEntity(other) as ScriptedPuppet;
+                        if IsDefined(guard) && ArrayContains(this.m_wired, other) {
+                            CEWorldUtil.MakeHostile(npc, guard, false);
+                            CEWorldUtil.MakeHostile(guard, npc, false);
+                        }
+                    }
+                }
             }
         }
     }

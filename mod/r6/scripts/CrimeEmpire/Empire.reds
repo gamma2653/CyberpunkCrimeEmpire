@@ -1962,6 +1962,16 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return "";
     }
 
+    // Testing: cancel every demand, attack and retake.
+    public func DebugCallOff() -> Void {
+        for b in this.GetBusinesses() {
+            this.SetFact("threat_" + b.id, 0);
+            this.SetFact("siege_" + b.id, 0);
+            this.SetFact("retake_" + b.id, 0);
+        }
+        this.Notify("Every fight called off (test)");
+    }
+
     // Testing: the racket's gang takes it right now.
     public func DebugLose(id: String) -> String {
         let b = this.FindBusiness(id);
