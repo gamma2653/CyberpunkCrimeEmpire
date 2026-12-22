@@ -19,10 +19,17 @@ The mod lives in `mod/`, laid out like the game folder. In Mod Organizer 2, crea
 
 ### On V's computer
 
-Use any computer with a NET tab (the one in V's apartment works) and open **Undercity** on the browser's home page (`NETdir://undercity.net`). The site has two pages:
+Use any computer with a NET tab (the one in V's apartment works) and open **Undercity** on the browser's home page (`NETdir://undercity.net`). The site has five pages:
 
 - **Operations**: eddies, Street Cred, income per day, uncollected takings, a heat bar, and buttons to collect takings and pay off NCPD.
-- **Rackets**: every business with its income, and a button to take it over or expand it, or the Street Cred it needs.
+- **Rackets**: every business with its income, district and gang, and a button to take it over or expand it, or the Street Cred it needs. A business hit by a gang shows as closed.
+- **Crew**: four lieutenants to hire, each with a daily wage, a Street Cred requirement and a perk. Wages come out of the takings, then out of V's eddies; crew who go unpaid walk.
+  - Dex "Brick" Alvarez, Muscle: gangs ease off faster, and he may fight off a gang hit while he is free.
+  - Kenji Mori, Wheelman: NCPD raids seize 10% instead of 25%.
+  - Mara "Static" Okafor, Netrunner: heat falls 2 a day faster.
+  - Juniper Hale, Fixer: rackets earn 15% more.
+- **Turf**: each gang's pressure on you. Running rackets on a gang's turf raises it every day (more for expanded rackets). From 50 on, the gang may hit one of them: it takes a fifth of the uncollected takings and closes the business for 2 days. Pay tribute to cut pressure by 30.
+- **Jobs**: three contracts a day (stash hits on a gang, shipments, leaning on a witness, car boosts). Send the free crew member with the best odds; they come back in a day or two with the payout added to the takings, or botch it, which adds heat and puts them out for 2 days. A stash hit also cuts that gang's pressure by 30.
 
 Recent events (payouts, raids, purchases) are listed at the bottom.
 
@@ -82,6 +89,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 
 - 2026-12-20: CET prototype. Overlay confirmed in game on 2026-12-21 (eddies, Street Cred and the business list read correctly).
 - 2026-12-21: standing terminals. Confirmed in game (menu shows, scrolls, switches pages, greys out locked rows).
+- 2026-12-21: crew, gang turf and the jobs board added (Crew, Turf and Jobs pages). Compiles; not yet run in game, and the numbers are first guesses.
 - 2026-12-21: rules moved to redscript and the Undercity computer site added. Both scripts compile against the game's 2.51 scripts with Browser Extension and Mod Settings (`tools/check-redscript.ps1`). The site loaded in game on 2026-12-21 and showed the right numbers, with Collect and Pay off NCPD greyed out at zero takings and heat. **Not yet confirmed**: mouse clicks (tab switching, actions), buying, payouts and raids. After that run the page was scaled up 1.6x and its backdrop made opaque; that change is untested.
 
 ## Development
@@ -98,8 +106,8 @@ CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks L
 
 1. **Prototype (this).** Tune numbers until a run from first purchase to the full set feels right.
 2. **In-world access.** Done: player-placed terminal spots with a native choice menu, and the Undercity site on V's computer. Still open: fixer texts for raids and payouts (needs Phone Extension Framework).
-3. **Turf.** Map pins on owned businesses, crew NPCs guarding them, rival gangs contesting a district (Tyger Claws, Valentinos, Maelstrom and so on), lieutenants with perks.
-4. **Jobs.** Phone-delivered missions tied to the empire. Text only, or reused voice lines.
+3. **Turf.** Done on the site: gang pressure and hits, tribute, lieutenants with perks. Still open: map pins on owned businesses (needs a world position for each) and crew NPCs guarding them.
+4. **Jobs.** Done as a jobs board resolved by crew. Still open: jobs V plays in person, delivered by phone.
 
 ## Design questions still open
 
