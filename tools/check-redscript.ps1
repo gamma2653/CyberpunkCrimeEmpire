@@ -76,7 +76,26 @@ try {
     $proc = Start-Process -FilePath $Scc -ArgumentList @('-compile', "`"$scriptsDir`"") `
         -RedirectStandardOutput $stdout -RedirectStandardError $stderr -NoNewWindow -PassThru
 
-    if (-not $proc.WaitForExit($TimeoutSeconds * 1000)) {
+    # On a compile error scc logs it at once, then waits on a message box ("OK"). Once an
+    # error is in the log and the log has stopped growing, close our scc.
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    $size = -1
+    $quiet = 0
+    $stoppedOnError = $false
+    while (-not $proc.WaitForExit(500) -and (Get-Date) -lt $deadline) {
+        $now = (Get-Item -LiteralPath $stdout -ErrorAction SilentlyContinue).Length
+        if ($now -eq $size) { $quiet++ } else { $quiet = 0; $size = $now }
+        if ($quiet -ge 1 -and (Select-String -LiteralPath $stdout -Pattern '^\[ERROR' -Quiet)) {
+            try { $proc.Kill($true) } catch { }
+            $proc.WaitForExit()
+            $stoppedOnError = $true
+            break
+        }
+    }
+
+    if ($stoppedOnError) {
+        $failed = $true
+    } elseif (-not $proc.HasExited) {
         try { $proc.Kill($true) } catch { }
         Write-Host "TIMEOUT: scc did not finish within $TimeoutSeconds s (killed)" -ForegroundColor Red
         $failed = $true

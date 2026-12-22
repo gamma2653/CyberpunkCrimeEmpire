@@ -20,17 +20,17 @@ The mod lives in `mod/`, laid out like the game folder. In Mod Organizer 2, crea
 
 ### On V's computer
 
-Use any computer with a NET tab (the one in V's apartment works) and open **Endersité** on the browser's home page (`NETdir://endersite.net`). The name is "Undercity" said with an accent. Anything that needs you now (a gang's demand, an attack under way) is listed at the top of every page. The site has eight pages:
+Use any computer with a NET tab (the one in V's apartment works) and open **Endersité** on the browser's home page (`NETdir://endersite.net`). The name is "Undercity" said with an accent. Anything that needs you now (a gang's demand, an attack under way) is listed at the top of every page. The site has nine pages:
 
 - **Operations**: eddies, Street Cred, income per day, uncollected takings, a heat bar, and buttons to collect takings and pay off NCPD.
-- **Rackets**: every business with its income, district and gang, and a button to take it over or expand it, or the Street Cred it needs. A business hit by a gang shows as closed. For each of yours: its defense against its gang, who guards it, a button to post your best free crew member there, and **Mark it where I stand** (where fights happen). A racket a gang took shows as held, with **Buy back** and **Take it back**.
+- **Rackets**: pick a district (each shows how many of its three rackets are yours), then every business there with its income, district and gang, and a button to take it over or expand it, or the Street Cred it needs. A business hit by a gang shows as closed. For each of yours: its defense against its gang, who guards it, a button to post your best free crew member there, and **Mark it where I stand** (where fights happen). A racket a gang took shows as held, with **Buy back** and **Take it back**.
 - **Upgrades**: fit out each racket (cameras, reinforced doors, lookouts, hired guns, an auto-turret, a vault, a laundering front, better stock, a neon fit-out, a bolt-hole) and buy empire-wide upgrades (safehouse, police scanner, armory, ripperdoc on call, getaway fleet, netrunner den, war chest, informants). A gang that takes a racket tears out its security (the first six).
 - **Crew**: four lieutenants to hire, each with a daily wage, a Street Cred requirement and a perk. Wages come out of the takings, then out of V's eddies; crew who go unpaid walk.
   - Dex "Brick" Alvarez, Muscle: gangs ease off faster, and he may fight off a gang hit while he is free.
   - Kenji Mori, Wheelman: NCPD raids seize 10% instead of 25%.
   - Mara "Static" Okafor, Netrunner: heat falls 2 a day faster.
   - Juniper Hale, Fixer: rackets earn 15% more.
-- **Turf**: each gang's pressure on you. Running rackets on a gang's turf raises it every day (more for expanded rackets). From 50 on, the gang may hit one of them: it takes a fifth of the uncollected takings and closes the business for 2 days. Pay tribute to cut pressure by 30, or **Strike first**: send your best free crew member after them (back the next day; success cuts pressure by 40 and calls off any move they are making, but draws heat). What each gang is doing to you (demands, attacks, rackets they hold) is listed under it.
+- **Turf**: each gang's pressure on you. Running rackets on a gang's turf raises it every day (more for expanded rackets). From 50 on, the gang may hit one of them: it takes a fifth of the uncollected takings and closes the business for 2 days. Pay tribute to cut pressure by 30, or **Strike first**: send your best free crew member after them (back the next day; success cuts pressure by 40 and calls off any move they are making, but draws heat). What each gang is doing to you (demands, attacks, rackets they hold) is listed under it. A gang war under way and strongholds you can storm are at the top.
 - **Jobs**: three contracts a day (stash hits on a gang, shipments, leaning on a witness, car boosts). Send the free crew member with the best odds; they come back in a day or two with the payout added to the takings, or botch it, which adds heat and puts them out for 2 days. A stash hit also cuts that gang's pressure by 30.
 - **Inbox**: offers that turn up as the days go by (35% a day by default, up to three waiting, each expires after 3 days). Accept, often for a price, or pass:
   - a gang offers a truce (pressure to 0; refusing adds 10)
@@ -41,6 +41,7 @@ Use any computer with a NET tab (the one in V's apartment works) and open **Ende
   - a corpo fixer wants to buy one of your rackets
   - a street clinic asks for a donation (every gang -15 pressure, heat -5)
   - hot Militech cargo needs moving (eddies to the takings, heat +15)
+- **Story**: the current chapter, its goal and the fixer's message. See [The story](#the-story).
 - **Ledger**: your rank, lifetime earnings and totals for jobs, raids, gang hits, bribes and tribute. Rank rises with lifetime earnings (Street hustler, Corner boss at E$25,000, Block boss at E$100,000, District kingpin at E$300,000, Kingpin of Night City at E$750,000); Block boss and Kingpin of Night City each add a job to the daily board.
 
 Recent events (payouts, raids, purchases) are listed at the bottom.
@@ -58,6 +59,31 @@ From 75 pressure a gang comes to take one of your rackets on its turf (the worst
 Where fighters appear: fights wait until the walkable ground (navmesh) around the mark has loaded. Each spawn point must sit on that ground within 4 m of the mark's height and have a walking route to the mark (`CalculatePathOnlyHumanNavmesh`), which keeps them out of sealed rooms. Anyone who still has not come within 30 m of V after 60 seconds is assumed stuck and replaced; a replaced one does not count as a kill.
 
 NCPD feeds into it: a raid leaves the racket weak for 3 days (rivals need 15 less pressure to come for it), and above 80 heat a raid also closes the place for 2 days.
+
+### Territory
+
+- **Spots.** Every racket gets a place in the world by itself: a fast-travel point in its neighbourhood, taken from the game's own list and map pins (metro stations are skipped). **Mark it where I stand** overrides it; **Use the default spot** goes back. If the neighbourhood has no known point, one elsewhere in the district stands in until there is.
+- **Control.** Each of the seven districts has three rackets. Two make it **yours**: +10% income there, half the gang pressure from it, and the local gangs are neutral to V. All three **lock it down**: +20% income, and they are friendly. That ends while one of them holds or attacks a racket of yours there.
+- **Turf wars.** If a gang attacks a racket in a district you control while V is in it, the fight breaks out at the fast-travel point nearest V instead of at the racket.
+- **Strongholds.** Lock a district down and (from chapter 5) storm its gang's stronghold, at the point farthest from your rackets: three waves, the last with a boss, with any hired crew who are free beside you. Win and that gang is **broken**: no pressure, demands, hits or wars from it again.
+
+### Gang wars
+
+Now and then (10% a day, at least 5 days apart) two neighbouring gangs go to war for 4 days. Both put half the usual pressure on you and make no demands meanwhile. On the Turf page you can:
+- **Back one** (E$8,000): they ease off, the other side leans on you. If they win you get E$15,000 and their pressure drops 40; if they lose, the winners' pressure rises 30.
+- **Arm both**: E$2,500 a day, with a 40% chance at the end that both find out.
+- Stay out of it.
+
+Each war day has one street fight, pinned on your map: five of each gang. Every one who falls moves the war score by one. The losers are weak (attack -20) for 5 days.
+
+### The story
+
+Five chapters from a fixer, Ines Varga, starting after The Heist (or at once, with the setting). Each opens at the next rank:
+1. **A foot in the door**: take over a racket.
+2. **Somebody noticed** (Corner boss): a gang lieutenant comes for you at one of your rackets. Beat them twice.
+3. **Two dogs, one bone** (Block boss): a gang war starts; back the winner. Lose, and another follows.
+4. **Heat wave** (District kingpin): +30 heat and a 7-day crackdown (raids 1.5 times as likely; at 90 heat a raid is MaxTac, taking double and closing the place for 4 days). Get heat under 20 while controlling a district.
+5. **The house always falls** (Kingpin of Night City): lock down a district and storm the stronghold there.
 
 ### In the world (terminals)
 
@@ -90,15 +116,16 @@ State is stored in quest facts (`crimeempire_*`), which are written into the sav
 
 With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 - **Economy:** racket income, prices and crew wages, as percentages.
-- **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf and held rackets fighting back on or off.
+- **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back and gang wars on or off.
+- **Story and territory:** the story on or off, starting it before The Heist, and rackets finding their own spots.
 - **Messages:** on-screen notices on or off; the daily chance of a new offer; the site's size (lower it if the page runs off the edge on V's laptops).
 - **Testing:** ignore Street Cred requirements.
 
 ### Testing
 
-The CET overlay window has a **Testing** section: advance 1, 3 or 7 days, give E$50,000, run the self-test, see the district names the game reports where V stands, make a gang attack one of your rackets now or take it, give back one a gang holds, and call off a fight (despawns everyone it spawned, cancels every demand, attack and retake; a wear-down stays off until V walks away). Each racket also has **Mark its spot here**. Marking checks that V is in the racket's district; with Ignore Street Cred on, it marks anywhere.
+The CET overlay window has a **Testing** section: advance 1, 3 or 7 days, give E$50,000, run the self-test, see the district names the game reports where V stands, make a gang attack one of your rackets now or take it, give back one a gang holds, and call off a fight (despawns everyone it spawned, cancels every demand, attack and retake; a wear-down stays off until V walks away). It can also start or end a gang war, move the story on a step, and open a stronghold in the district V is in. Each racket also has **Mark its spot here**. Marking checks that V is in the racket's district; with Ignore Street Cred on, it marks anywhere.
 
-The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
+The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank, district control, gang wars, the story) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
 
 ## Console helpers (CET console)
 
@@ -118,7 +145,8 @@ mod/r6/scripts/CrimeEmpire/
   Empire.reds          the rules: CrimeEmpireSystem (businesses, takings, heat, raids, buy, expand, collect, bribe)
   Site.reds            the Endersité site for Browser Extension, built from ink widgets
   Settings.reds        Mod Settings options
-  World.reds           hostile turf, and fights at rackets (Codeware spawning, map pins)
+  Territory.reds       fast-travel spots, war and story data and text
+  World.reds           hostile turf, and every street fight (Codeware spawning, map pins)
 mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
   init.lua             CET events, day clock, overlay
   modules/config.lua   Lua-side settings (tick interval, terminal range)
@@ -135,6 +163,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 - 2026-12-20: CET prototype. Overlay confirmed in game on 2026-12-21 (eddies, Street Cred and the business list read correctly).
 - 2026-12-21: standing terminals. Confirmed in game (menu shows, scrolls, switches pages, greys out locked rows).
 - 2026-12-21: crew, gang turf, the jobs board, inbox offers, ranks, Mod Settings options and an in-game self-test added. Compiles; not yet run in game, and the numbers are first guesses.
+- 2026-12-22: territory (21 rackets, spots from fast-travel points, district control, turf wars, strongholds), gang wars and the story. Compiles against 2.51. **Not yet run in game.** Unverified until then: how many fast-travel points report a position (the CET log says), the two gangs actually fighting each other, neutral and friendly gang members on controlled turf, that `q005_done` is set after The Heist, and the balance.
 - 2026-12-22: rival takeovers (demands, attacks, fights at the racket with your guards, held rackets, retakes, buy-backs, striking first), hostile turf, racket and empire upgrades, the site renamed Endersité with an Upgrades page and a size setting. Compiles against 2.51 with Codeware; the rules self-test covers the takeover cycle. **Not yet run in game.** Unverified until then: the district names the game reports for Watson, Westbrook, Santo Domingo and Dogtown (the overlay shows them), the gang and guard character records, guards actually fighting the attackers, and the map pin.
 - 2026-12-21: rules moved to redscript and the Endersité computer site added. Both scripts compile against the game's 2.51 scripts with Browser Extension and Mod Settings (`tools/check-redscript.ps1`). The site loaded in game on 2026-12-21 and showed the right numbers, with Collect and Pay off NCPD greyed out at zero takings and heat. **Not yet confirmed**: mouse clicks (tab switching, actions), buying, payouts and raids. After that run the page was scaled up 1.6x and its backdrop made opaque; that change is untested.
 
@@ -142,7 +171,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 
 Scripts in `tools/` run in PowerShell 7 (`pwsh`) on the modding PC. Paths default to this PC's setup; each takes parameters to override them.
 
-- `tools/check-redscript.ps1` compiles `mod/r6/scripts` offline with redscript's `scc.exe`, against the game's own script bundle plus the dependency mods' scripts (Browser Extension, Mod Settings, Codeware). It prints errors and warnings and exits 1 on failure. Add dependencies to the `$Dependencies` list at the top. `-KeepTemp` keeps the build folder.
+- `tools/check-redscript.ps1` compiles `mod/r6/scripts` offline with redscript's `scc.exe`, against the game's own script bundle plus the dependency mods' scripts (Browser Extension, Mod Settings, Codeware). It prints errors and warnings and exits 1 on failure. On an error scc opens a message box and waits; the script closes its own scc about a second later. Add dependencies to the `$Dependencies` list at the top. `-KeepTemp` keeps the build folder.
 - Redscript quirk, found in game: indexing or counting a function's result directly (`ArraySize(this.GetJobs())`, `this.GetList()[0]`) gives wrong values at runtime even though it compiles. Put the result in a local first.
 - `tools/deploy.ps1` mirrors `mod/` into the MO2 mod folder `Crime Empire (dev)`. It refuses to run while the game or MO2 is open. It keeps `meta.ini` and `terminals.json` and replaces everything else. `-DryRun` shows what it would do.
 - `tools/package.ps1 -Version 0.1.0` writes `dist/CrimeEmpire-0.1.0.zip` with `bin/` and `r6/` at the root.
@@ -153,11 +182,10 @@ CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks L
 
 1. **Prototype (this).** Tune numbers until a run from first purchase to the full set feels right.
 2. **In-world access.** Done: player-placed terminal spots with a native choice menu, and the Endersité site on V's computer. Still open: fixer texts for raids and payouts (needs Phone Extension Framework).
-3. **Turf.** Done: gang pressure and hits, tribute, lieutenants with perks, takeovers with fights at player-marked racket spots, hostile turf, upgrades. Still open: shipped default spots for each racket, crew NPCs standing guard between fights, gangs feuding with each other, crew loyalty.
+3. **Turf.** Done: gang pressure and hits, tribute, lieutenants with perks, takeovers with fights at player-marked racket spots, hostile turf, upgrades. Also done: default spots, district control, gang wars, strongholds, the story. Still open: crew NPCs standing guard between fights, crew loyalty.
 4. **Jobs.** Done as a jobs board resolved by crew. Still open: jobs V plays in person, delivered by phone.
 
 ## Design questions still open
 
 - Is V a kingpin who delegates, or still out running the jobs?
 - What does the money buy once eddies stop mattering by mid-game: upkeep, bribes, cyberware, something unique to the empire?
-- When does it unlock: from the start, or after a story point?

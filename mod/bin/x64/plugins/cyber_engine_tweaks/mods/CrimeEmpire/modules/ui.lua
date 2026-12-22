@@ -9,6 +9,47 @@ local function fmt(n)
     return (out:gsub("^,", ""))
 end
 
+-- The rackets of one district. Returns the clicked action, or nil.
+local function drawRackets(v, district)
+    local action = nil
+    for _, row in ipairs(v.businesses) do
+        local b = row.def
+        if b.district == district then
+            ImGui.PushID(b.id)
+            if row.level > 0 then
+                local title = string.format("%s  [%s]  level %d", b.name, b.district, row.level)
+                if row.state then
+                    ImGui.TextColored(1, 0.35, 0.3, 1, title .. "  " .. row.state)
+                else
+                    ImGui.TextColored(0.4, 1, 0.6, 1, title)
+                end
+                ImGui.Text(string.format("    E$%s per day", fmt(row.income)))
+                if row.upgradeCost and row.owned then
+                    ImGui.SameLine()
+                    if ImGui.Button(string.format("Expand (E$%s)", fmt(row.upgradeCost))) then
+                        action = { kind = "upgrade", id = b.id }
+                    end
+                end
+                ImGui.SameLine()
+                if ImGui.Button(row.marked and "Move its spot here" or "Mark its spot here") then
+                    action = { kind = "mark", id = b.id }
+                end
+            else
+                ImGui.Text(string.format("%s  [%s]", b.name, b.district))
+                ImGui.Text(string.format("    E$%s per day", fmt(row.income)))
+                ImGui.SameLine()
+                if row.locked then
+                    ImGui.TextColored(0.6, 0.6, 0.6, 1, string.format("needs Street Cred %d", b.cred))
+                elseif ImGui.Button(string.format("Take over (E$%s)", fmt(b.cost))) then
+                    action = { kind = "buy", id = b.id }
+                end
+            end
+            ImGui.PopID()
+        end
+    end
+    return action
+end
+
 -- Returns nil or { kind = "buy"|"upgrade"|"collect"|"bribe"|..., id = ... }
 function UI.draw(v, status)
     local action = nil
@@ -36,41 +77,16 @@ function UI.draw(v, status)
                 ImGui.TextColored(1, 0.35, 0.3, 1, v.fight)
             end
 
-            ImGui.Separator()
-            for _, row in ipairs(v.businesses) do
-                local b = row.def
-                ImGui.PushID(b.id)
-                if row.level > 0 then
-                    local title = string.format("%s  [%s]  level %d", b.name, b.district, row.level)
-                    if row.state then
-                        ImGui.TextColored(1, 0.35, 0.3, 1, title .. "  " .. row.state)
-                    else
-                        ImGui.TextColored(0.4, 1, 0.6, 1, title)
-                    end
-                    ImGui.Text(string.format("    E$%s per day", fmt(row.income)))
-                    if row.upgradeCost and row.owned then
-                        ImGui.SameLine()
-                        if ImGui.Button(string.format("Expand (E$%s)", fmt(row.upgradeCost))) then
-                            action = { kind = "upgrade", id = b.id }
-                        end
-                    end
-                    ImGui.SameLine()
-                    if ImGui.Button(row.marked and "Move its spot here" or "Mark its spot here") then
-                        action = { kind = "mark", id = b.id }
-                    end
-                else
-                    ImGui.Text(string.format("%s  [%s]", b.name, b.district))
-                    ImGui.Text(string.format("    E$%s per day", fmt(row.income)))
-                    ImGui.SameLine()
-                    if row.locked then
-                        ImGui.TextColored(0.6, 0.6, 0.6, 1, string.format("needs Street Cred %d", b.cred))
-                    elseif ImGui.Button(string.format("Take over (E$%s)", fmt(b.cost))) then
-                        action = { kind = "buy", id = b.id }
-                    end
-                end
-                ImGui.PopID()
-            end
+            if v.war then ImGui.TextColored(1, 0.85, 0.3, 1, v.war) end
+            ImGui.Text("Story: " .. v.story)
 
+            ImGui.Separator()
+            for _, d in ipairs(v.districts) do
+                -- "###" keeps the header's identity (and open state) when the count changes.
+                if ImGui.CollapsingHeader(string.format("%s  %d/%d###district%s", d.name, d.owned, d.total, d.name)) then
+                    action = drawRackets(v, d.name) or action
+                end
+            end
             ImGui.Separator()
             ImGui.Text("Terminals (stand here to run the empire in game)")
             if ImGui.Button("Make this spot a terminal") then action = { kind = "placeTerminal" } end
@@ -108,6 +124,11 @@ function UI.draw(v, status)
                         ImGui.PopID()
                     end
                 end
+                if ImGui.Button(v.war and "End the gang war today" or "Start a gang war") then action = { kind = "war" } end
+                ImGui.SameLine()
+                if ImGui.Button("Advance the story") then action = { kind = "story" } end
+                ImGui.SameLine()
+                if ImGui.Button("Open a stronghold in this district") then action = { kind = "stronghold" } end
                 if ImGui.Button("Call off the fight and despawn everyone") then action = { kind = "abortFight" } end
             end
 

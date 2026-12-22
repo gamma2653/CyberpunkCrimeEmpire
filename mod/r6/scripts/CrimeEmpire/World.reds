@@ -4,7 +4,9 @@
 //    attacking, one of V's rackets (any NPC of that gang that spawns there);
 //  - fights at a racket's marked location: defending it during an attack, with
 //    V's posted crew fighting beside V, and taking a lost racket back (clear
-//    everyone out, or for some places hold an upload point under fire).
+//    everyone out, or for some places hold an upload point under fire);
+//  - street fights between two gangs at war, the story's lieutenant, and
+//    storming a gang's stronghold in waves.
 // Spawning uses Codeware's DynamicEntitySystem. CET calls Update() on its tick.
 
 module CrimeEmpire
@@ -44,6 +46,21 @@ public abstract class CEWorldUtil {
             AIComponent.SendCommand(npc, command);
         }
     }
+
+    public static func SetStance(npc: ref<ScriptedPuppet>, target: ref<GameObject>, stance: EAIAttitude) -> Void {
+        if !IsDefined(npc) || !IsDefined(target) { return; }
+        let agent = npc.GetAttitudeAgent();
+        let other = target.GetAttitudeAgent();
+        if IsDefined(agent) && IsDefined(other) { agent.SetAttitudeTowards(other, stance); }
+    }
+
+    // Two NPCs at each other: hostile both ways, and each knows about the other.
+    public static func MakeFight(a: ref<ScriptedPuppet>, b: ref<ScriptedPuppet>) -> Void {
+        CEWorldUtil.MakeHostile(a, b, false);
+        CEWorldUtil.MakeHostile(b, a, false);
+        TargetTrackingExtension.InjectThreat(a, b);
+        TargetTrackingExtension.InjectThreat(b, a);
+    }
 }
 
 // Checks a gang member a moment after it appears, once its record is ready.
@@ -61,9 +78,14 @@ public class CEHostileTurfCheck extends DelayCallback {
         let system = CrimeEmpireSystem.GetInstance(game);
         let player = GetPlayer(game);
         if !IsDefined(system) || !IsDefined(player) { return; }
-        if system.IsGangHostileIn(gang, system.GetPlayerDistrictChain()) {
+        let chain = system.GetPlayerDistrictChain();
+        if system.IsGangHostileIn(gang, chain) {
             CEWorldUtil.MakeHostile(npc, player, false);
+            return;
         }
+        // Where V runs the district, the local gang keeps its head down.
+        let respect = system.GangRespectIn(gang, chain);
+        if respect > 0 { CEWorldUtil.SetStance(npc, player, respect > 1 ? EAIAttitude.AIA_Friendly : EAIAttitude.AIA_Neutral); }
     }
 }
 
@@ -93,6 +115,31 @@ public abstract class CEWorldConfig {
     public static func UploadSeconds() -> Float { return 90.0; }
     public static func WaveSeconds() -> Float { return 25.0; }
 
+    public static func SkirmishRange() -> Float { return 80.0; }
+    public static func SkirmishSize() -> Int32 { return 5; }
+    public static func SkirmishSeconds() -> Float { return 240.0; }
+    public static func StrongholdWaves() -> Int32 { return 3; }
+
+    // Tougher members, mixed into the story's fights. Every record here and in
+    // BossRecord was checked against TweakDB by its full ID.
+    public static func EliteRecords(gang: String) -> array<String> {
+        if Equals(gang, "tyger") { return ["Character.tyger_claws_gangster3_ranged3_sidewinder_ma", "Character.tyger_claws_biker3_shotgun2_tactician_wa", "Character.tyger_claws_grunt3_grenadier3_katana_ma_elite"]; }
+        if Equals(gang, "valentinos") { return ["Character.valentinos_grunt2_shotgun3_defender_wa_elite", "Character.valentinos_heavy3_gunner3_kongou_mba_rare", "Character.valentinos_elite2_fmelee3_kenshin_mba_rare"]; }
+        if Equals(gang, "sixth") { return ["Character.sixthstreet_veteran3_ranged2_ajax_ma", "Character.sixthstreet_patrol2_shotgun3_satara_ma_elite"]; }
+        if Equals(gang, "animals") { return ["Character.animals_elite3_shotgun3_carnage_mba_elite", "Character.animals_heavy3_gunner3_unity_mb_rare", "Character.animals_elite2_ranged3_burya_mba_rare"]; }
+        if Equals(gang, "voodoo") { return ["Character.voodooboys_biker3_gunner3_hmg_mba_rare", "Character.voodooboys_grunt1_fmelee2rare_baseball_ma_rare"]; }
+        return ["Character.high_kurtz_biker3_sniper3_nova_mba_rare", "Character.kurtz_biker3_ranged3_omaha_wa_elite"];
+    }
+
+    public static func BossRecord(gang: String) -> String {
+        if Equals(gang, "tyger") { return "Character.tyger_claws_biker3_shotgun3_zhuo_ma_elite"; }
+        if Equals(gang, "valentinos") { return "Character.valentinos_netrunner3_grenadier3_palica_wa_elite"; }
+        if Equals(gang, "sixth") { return "Character.sixthstreet_officer_officer_overture_ma"; }
+        if Equals(gang, "animals") { return "Character.animals_elite3_gunner3_hmg_mba_elite"; }
+        if Equals(gang, "voodoo") { return "Character.voodooboys_veteran3_grenadier3_satara_wa"; }
+        return "Character.bou_kurtz_elite3_gunner3_HMG_mb_elite";
+    }
+
     // Ordinary armed members of each gang (records from the game's TweakDB).
     public static func GangRecords(gang: String) -> array<String> {
         if Equals(gang, "tyger") {
@@ -120,7 +167,8 @@ public abstract class CEWorldConfig {
 
 @if(ModuleExists("Codeware"))
 public class CrimeEmpireWorld extends ScriptableSystem {
-    private let m_kind: Int32;          // 0 none, 1 defending an attack, 2 retake (clear out), 3 retake (upload)
+    private let m_kind: Int32;          // 0 none, 1 defending an attack, 2 retake (clear out), 3 retake (upload), 4 wear-down,
+                                        // 5 street fight between gangs, 6 the story's lieutenant, 7 stronghold
     private let m_racket: String;
     private let m_gang: String;
     private let m_enemies: array<EntityID>;
@@ -146,6 +194,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_waitLogged: Bool;
     private let m_doomed: array<EntityID>;  // to delete once they finish spawning
 
+    private let m_rivals: array<EntityID>;  // street fight: the second gang
+    private let m_rivalGang: String;
+    private let m_wave: Int32;              // stronghold wave now on the street
+    private let m_waveSeen: Int32;          // m_seen when that wave was sent
     private let m_log: array<String>;
 
     // Lines for CET's log; the Lua tick prints and clears them (TakeLog).
@@ -173,12 +225,21 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     public func GetStatus() -> String {
         if this.m_kind == 0 { return ""; }
-        let b = this.Empire().FindBusiness(this.m_racket);
+        let place = this.Empire().PlaceName(this.m_racket);
+        if this.m_kind == 5 {
+            return "Street fight by the " + place + ": " + IntToString(this.Standing(this.m_enemies)) + " " + this.Empire().FindGang(this.m_gang).name + " against " + IntToString(this.Standing(this.m_rivals)) + " " + this.Empire().FindGang(this.m_rivalGang).name;
+        }
+        if this.m_kind == 6 {
+            return CEStory.Lieutenant(this.m_gang) + " is at the " + place + ": " + IntToString(this.EnemiesLeft()) + " left";
+        }
+        if this.m_kind == 7 {
+            return "Storming the " + place + ": wave " + IntToString(this.m_wave) + "/" + IntToString(CEWorldConfig.StrongholdWaves()) + ", " + IntToString(this.EnemiesLeft()) + " left";
+        }
         if this.m_kind == 4 {
-            return "Wearing down the " + this.Empire().FindGang(this.m_gang).name + " at the " + b.name + ": " + IntToString(this.Empire().GetWear(this.m_racket)) + "/" + IntToString(this.Empire().WearTarget(this.m_racket)) + " taken out";
+            return "Wearing down the " + this.Empire().FindGang(this.m_gang).name + " at the " + place + ": " + IntToString(this.Empire().GetWear(this.m_racket)) + "/" + IntToString(this.Empire().WearTarget(this.m_racket)) + " taken out";
         }
         let what = this.m_kind == 1 ? "Defending" : "Taking back";
-        let status = what + " the " + b.name + ": " + IntToString(this.EnemiesLeft()) + " " + this.Empire().FindGang(this.m_gang).name + " left";
+        let status = what + " the " + place + ": " + IntToString(this.EnemiesLeft()) + " " + this.Empire().FindGang(this.m_gang).name + " left";
         if this.m_kind == 3 {
             status += ", upload " + IntToString(RoundF(100.0 * this.m_upload / this.UploadNeeded())) + "%";
         }
@@ -212,11 +273,16 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let sieges = empire.GetSieges();
         let retakes = empire.GetRetakes();
         for id in sieges {
-            if empire.HasLocation(id) { ArrayPush(wanted, id); }
+            if empire.HasFightLocation(id) { ArrayPush(wanted, id); }
         }
         for id in retakes {
             if empire.HasLocation(id) { ArrayPush(wanted, id); }
         }
+        if empire.IsStrongholdOpen() { ArrayPush(wanted, "stronghold"); }
+        let lieutenant = empire.GetLieutenantAt();
+        if StrLen(lieutenant) > 0 && !ArrayContains(wanted, lieutenant) { ArrayPush(wanted, lieutenant); }
+        let warSite = empire.GetWarSite();
+        if StrLen(warSite) > 0 && !ArrayContains(wanted, warSite) { ArrayPush(wanted, warSite); }
         let key = "";
         for id in wanted { key += id + ";"; }
         if Equals(key, this.m_pinKey) { return; }
@@ -230,7 +296,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             data.variant = gamedataMappinVariant.CustomPositionVariant;
             data.active = true;
             data.visibleThroughWalls = true;
-            ArrayPush(this.m_pins, mappins.RegisterMappin(data, empire.GetLocation(id)));
+            ArrayPush(this.m_pins, mappins.RegisterMappin(data, empire.GetFightLocation(id)));
         }
     }
 
@@ -246,40 +312,62 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let sieges = empire.GetSieges();
         let retakes = empire.GetRetakes();
         let wearable = empire.GetWearable();
-        // A skipped racket (fight could not be staged, or called off) stays
+        let lieutenant = empire.GetLieutenantAt();
+        let warSite = empire.GetWarSite();
+        // A skipped place (fight could not be staged, or called off) stays
         // skipped until it is no longer contested or V has walked away from it.
         if StrLen(this.m_skip) > 0 {
-            let contested = ArrayContains(sieges, this.m_skip) || ArrayContains(retakes, this.m_skip) || ArrayContains(wearable, this.m_skip);
-            if !contested || (empire.HasLocation(this.m_skip) && Vector4.Distance(here, empire.GetLocation(this.m_skip)) > CEWorldConfig.WearLeaveRange()) {
+            let contested = ArrayContains(sieges, this.m_skip) || ArrayContains(retakes, this.m_skip) || ArrayContains(wearable, this.m_skip)
+                || Equals(lieutenant, this.m_skip) || (Equals(this.m_skip, "stronghold") && empire.IsStrongholdOpen());
+            if !contested || (empire.HasFightLocation(this.m_skip) && Vector4.Distance(here, empire.GetFightLocation(this.m_skip)) > CEWorldConfig.WearLeaveRange()) {
                 this.m_skip = "";
             }
         }
         for id in sieges {
-            if !Equals(id, this.m_skip) && empire.HasLocation(id) && Vector4.Distance(here, empire.GetLocation(id)) < CEWorldConfig.StartRange() {
+            if this.InReach(empire, id, here, CEWorldConfig.StartRange()) {
                 this.Begin(empire, id, 1);
                 return;
             }
         }
         for id in retakes {
-            if !Equals(id, this.m_skip) && empire.HasLocation(id) && Vector4.Distance(here, empire.GetLocation(id)) < CEWorldConfig.StartRange() {
+            if this.InReach(empire, id, here, CEWorldConfig.StartRange()) {
                 let b = empire.FindBusiness(id);
                 this.Begin(empire, id, b.hackRetake ? 3 : 2);
                 return;
             }
         }
+        if empire.IsStrongholdOpen() && this.InReach(empire, "stronghold", here, CEWorldConfig.SkirmishRange()) {
+            this.Begin(empire, "stronghold", 7);
+            return;
+        }
+        if StrLen(lieutenant) > 0 && this.InReach(empire, lieutenant, here, CEWorldConfig.SkirmishRange()) {
+            this.Begin(empire, lieutenant, 6);
+            return;
+        }
         for id in wearable {
-            if !Equals(id, this.m_skip) && Vector4.Distance(here, empire.GetLocation(id)) < CEWorldConfig.WearRange() {
+            if this.InReach(empire, id, here, CEWorldConfig.WearRange()) {
                 this.Begin(empire, id, 4);
                 return;
             }
         }
+        if StrLen(warSite) > 0 && this.InReach(empire, warSite, here, CEWorldConfig.SkirmishRange()) {
+            this.Begin(empire, warSite, 5);
+        }
+    }
+
+    private func InReach(empire: ref<CrimeEmpireSystem>, id: String, here: Vector4, range: Float) -> Bool {
+        return !Equals(id, this.m_skip) && empire.HasFightLocation(id) && Vector4.Distance(here, empire.GetFightLocation(id)) < range;
     }
 
     private func Begin(empire: ref<CrimeEmpireSystem>, id: String, kind: Int32) -> Void {
-        let b = empire.FindBusiness(id);
+        let place = empire.PlaceName(id);
         this.m_kind = kind;
         this.m_racket = id;
-        this.m_gang = b.gang;
+        this.m_gang = empire.GangAt(id);
+        this.m_rivalGang = "";
+        this.m_wave = 0;
+        this.m_waveSeen = 0;
+        ArrayClear(this.m_rivals);
         this.m_spawnedAny = false;
         this.m_seen = 0;
         this.m_elapsed = 0.0;
@@ -300,7 +388,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             return;
         }
 
-        let center = empire.GetLocation(id);
+        let center = empire.GetFightLocation(id);
         let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
         if !nav.IsNavmeshStreamedInLocation(center, CEWorldConfig.NavmeshRadius()) {
             if !this.m_waitLogged {
@@ -311,15 +399,17 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             return;
         }
         this.m_waitLogged = false;
-        let snappedCenter = nav.GetNearestNavmeshPointBelowOnlyHumanNavmesh(new Vector4(center.X, center.Y, center.Z + 0.5, 1.0), 1.0, 5);
-        this.m_centerNav = Vector4.IsZero(snappedCenter) ? center : snappedCenter;
+        this.m_centerNav = this.SnapCenter(nav, center);
+        // Fast-travel points sit on a terminal or a wall: spawn around the
+        // walkable ground beside it, not around the pin itself.
+        center = this.m_centerNav;
         ArrayClear(this.m_watch);
         ArrayClear(this.m_watchSince);
-        let g = empire.FindGang(b.gang);
-        let enemies: Int32;
+        let g = empire.FindGang(this.m_gang);
+        let enemies: Int32 = 0;
         this.Log("begin kind " + IntToString(kind) + " at " + id + " (" + FloatToString(center.X) + ", " + FloatToString(center.Y) + ", " + FloatToString(center.Z) + "), Codeware ready " + ToString(GameInstance.GetDynamicEntitySystem().IsReady()));
         if kind == 1 {
-            enemies = 3 + empire.GetAttack(b.gang) / 20;
+            enemies = 3 + empire.GetAttack(this.m_gang) / 20;
             let posted = empire.GetGuards(id);
             let guards = ArraySize(posted);
             if empire.HasUpgrade(id, 3) { guards += 2; }
@@ -328,13 +418,29 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                 this.SpawnGuard(center, i, guards);
                 i += 1;
             }
-            this.Say("The " + g.name + " are at the " + b.name + ". Drive them off!");
+            this.Say(empire.IsTurfWar(id) ? "Turf war! Drive the " + g.name + " off your streets, or they take the " + place + "." : "The " + g.name + " are at the " + place + ". Drive them off!");
         } else if kind == 4 {
             enemies = this.WearCap(empire);
-            this.Say("The " + g.name + " hold the " + b.name + ". Take out enough of them and they'll give it up (" + IntToString(empire.GetWear(id)) + "/" + IntToString(empire.WearTarget(id)) + ").");
+            this.Say("The " + g.name + " hold the " + place + ". Take out enough of them and they'll give it up (" + IntToString(empire.GetWear(id)) + "/" + IntToString(empire.WearTarget(id)) + ").");
+        } else if kind == 5 {
+            this.StartSkirmish(empire, center);
+            return;
+        } else if kind == 6 {
+            enemies = 5;
+            this.SpawnBoss(center);
+            this.Say(CEStory.Lieutenant(this.m_gang) + " is waiting at the " + place + ", and not alone.");
+        } else if kind == 7 {
+            let crew = empire.GetReadyCrew();
+            let k = 0;
+            while k < crew {
+                this.SpawnGuard(center, k, crew);
+                k += 1;
+            }
+            this.SpawnWave(empire, center);
+            return;
         } else {
-            enemies = 6 + g.strength / 10 + 2 * empire.HeldCount(b.gang);
-            this.Say(kind == 3 ? "Get to the access point at the " + b.name + " and hold it until the upload finishes." : "The " + g.name + " are dug in at the " + b.name + ". Clear them all out.");
+            enemies = 6 + g.strength / 10 + 2 * empire.HeldCount(this.m_gang);
+            this.Say(kind == 3 ? "Get to the access point at the " + place + " and hold it until the upload finishes." : "The " + g.name + " are dug in at the " + place + ". Clear them all out.");
         }
         let n = 0;
         while n < Min(enemies, 12) {
@@ -343,8 +449,49 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
     }
 
+    // The nearest walkable ground to a fight's centre, within a few steps of it.
+    private func SnapCenter(nav: ref<NavigationSystem>, center: Vector4) -> Vector4 {
+        let ring = 0;
+        while ring < 4 {
+            let step = 0;
+            while step < (ring == 0 ? 1 : 8) {
+                let angle = 0.7854 * Cast<Float>(step);
+                let r = 1.5 * Cast<Float>(ring);
+                let probe = new Vector4(center.X + CosF(angle) * r, center.Y + SinF(angle) * r, center.Z + 0.5, 1.0);
+                let snapped = nav.GetNearestNavmeshPointBelowOnlyHumanNavmesh(probe, 1.0, 5);
+                if !Vector4.IsZero(snapped) && AbsF(snapped.Z - center.Z) < 4.0 { return snapped; }
+                step += 1;
+            }
+            ring += 1;
+        }
+        this.Log("no walkable ground beside the spot");
+        return center;
+    }
+
+    private func StartSkirmish(empire: ref<CrimeEmpireSystem>, center: Vector4) -> Void {
+        empire.MarkSkirmish();
+        this.m_gang = empire.GetWarA();
+        this.m_rivalGang = empire.GetWarB();
+        let each = CEWorldConfig.SkirmishSize();
+        let n = 0;
+        while n < each {
+            // Two arcs facing each other across the centre.
+            let a = this.SpawnGangster(this.m_gang, center, n, each * 2 + 2, 12.0);
+            let b = this.SpawnGangster(this.m_rivalGang, center, n + each + 1, each * 2 + 2, 12.0);
+            if EntityID.IsDefined(a) { ArrayPush(this.m_enemies, a); }
+            if EntityID.IsDefined(b) { ArrayPush(this.m_rivals, b); }
+            n += 1;
+        }
+        this.Say("The " + empire.FindGang(this.m_gang).name + " and the " + empire.FindGang(this.m_rivalGang).name + " are fighting it out here.");
+    }
+
     private func RunFight(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {
-        let center = empire.GetLocation(this.m_racket);
+        if this.m_kind == 5 {
+            this.RunSkirmish(empire, player, dt);
+            return;
+        }
+        let place = empire.PlaceName(this.m_racket);
+        let center = empire.GetFightLocation(this.m_racket);
         let distance = Vector4.Distance(player.GetWorldPosition(), center);
         let stillOn: Bool;
         if this.m_kind == 1 {
@@ -352,18 +499,22 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         } else if this.m_kind == 4 {
             let wearable = empire.GetWearable();
             stillOn = ArrayContains(wearable, this.m_racket);
+        } else if this.m_kind == 6 {
+            stillOn = Equals(empire.GetLieutenantAt(), this.m_racket);
+        } else if this.m_kind == 7 {
+            stillOn = empire.IsStrongholdOpen();
         } else {
             stillOn = empire.IsRetaking(this.m_racket) && empire.IsHeld(this.m_racket);
         }
         let range = this.m_kind == 4 ? CEWorldConfig.WearLeaveRange() : CEWorldConfig.AbortRange();
         if !stillOn || distance > range || player.IsDead() {
-            if stillOn { this.Say("You left the fight at the " + empire.FindBusiness(this.m_racket).name + "."); }
+            if stillOn { this.Say("You left the fight at the " + place + "."); }
             this.End(true);
             return;
         }
 
         this.Wire(player);
-        this.Recycle(player, center);
+        this.Recycle(player, this.m_centerNav);
 
         // Nobody showed up: try once more right around V, then leave it to the dice.
         this.m_elapsed += dt;
@@ -381,7 +532,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                 }
             } else if this.m_elapsed >= 16.0 {
                 this.Log("still nothing after the retry; giving up on " + this.m_racket);
-                this.Say("The fight at the " + empire.FindBusiness(this.m_racket).name + " could not be staged. Your guards will have to hold it.");
+                this.Say("The fight at the " + place + " could not be staged." + (this.m_kind == 1 ? " Your guards will have to hold it." : " Come back later."));
                 this.m_skip = this.m_racket;
                 this.End(true);
                 return;
@@ -390,7 +541,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
         let left = this.EnemiesLeft();
         if this.m_kind == 4 {
-            this.RunWear(empire, center, left, dt);
+            this.RunWear(empire, this.m_centerNav, left, dt);
             return;
         }
         if this.m_kind == 3 {
@@ -400,8 +551,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             this.m_waveTimer += dt;
             if this.m_waveTimer >= CEWorldConfig.WaveSeconds() {
                 this.m_waveTimer = 0.0;
-                this.SpawnEnemy(center, 0, 2, 14.0);
-                this.SpawnEnemy(center, 1, 2, 14.0);
+                this.SpawnEnemy(this.m_centerNav, 0, 2, 14.0);
+                this.SpawnEnemy(this.m_centerNav, 1, 2, 14.0);
             }
             if this.m_upload >= this.UploadNeeded() {
                 empire.ReportRetake(this.m_racket);
@@ -412,12 +563,29 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             return;
         }
 
+        if this.m_kind == 7 {
+            // The next wave comes once this one has shown up and fallen.
+            this.m_waveTimer += dt;
+            if this.m_wave < CEWorldConfig.StrongholdWaves() {
+                if left == 0 && this.m_seen > this.m_waveSeen && this.m_waveTimer > 6.0 { this.SpawnWave(empire, this.m_centerNav); }
+                return;
+            }
+            if this.m_seen == this.m_waveSeen {
+                if left == 0 && this.m_waveTimer > 20.0 { this.SpawnLastAgain(empire); }
+                return;
+            }
+        }
+
         if this.m_seen > 0 && left == 0 {
             this.Log("won at " + this.m_racket + " (" + IntToString(this.m_seen) + " enemies)");
             this.m_cleanup = true;
             this.m_cleanupAt = center;
             if this.m_kind == 1 {
                 empire.ReportDefense(this.m_racket, true);
+            } else if this.m_kind == 6 {
+                empire.ReportLieutenant();
+            } else if this.m_kind == 7 {
+                empire.ReportStronghold();
             } else {
                 empire.ReportRetake(this.m_racket);
             }
@@ -427,6 +595,132 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if this.m_seen > 0 {
             this.Say(IntToString(left) + " " + empire.FindGang(this.m_gang).name + " left");
         }
+    }
+
+    // ---- street fights between gangs --------------------------------------
+
+    // The two gangs fight each other; V may join in. Every body counts toward
+    // the war, whoever dropped it.
+    private func RunSkirmish(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {
+        let center = empire.GetFightLocation(this.m_racket);
+        let away = Vector4.Distance(player.GetWorldPosition(), center) > CEWorldConfig.WearLeaveRange();
+        if !empire.IsAtWar(this.m_gang) || !empire.IsAtWar(this.m_rivalGang) || away || player.IsDead() {
+            this.End(true);
+            return;
+        }
+        this.m_elapsed += dt;
+        this.m_waveTimer += dt;
+        let side = empire.GetWarSide();
+        this.WireSide(player, this.m_enemies, this.m_rivals, side == 1 ? 1 : (side == 2 ? -1 : 0));
+        this.WireSide(player, this.m_rivals, this.m_enemies, side == 2 ? 1 : (side == 1 ? -1 : 0));
+        if this.m_waveTimer > 8.0 {
+            // Keep them at it: a threat fades when they lose sight of each other.
+            this.m_waveTimer = 0.0;
+            this.Provoke(this.m_enemies, this.m_rivals);
+            this.Provoke(this.m_rivals, this.m_enemies);
+        }
+        let lostA = this.CountFallen(this.m_enemies);
+        let lostB = this.CountFallen(this.m_rivals);
+        if lostA != lostB { empire.AddWarScore(lostB - lostA); }
+
+        let leftA = this.Standing(this.m_enemies);
+        let leftB = this.Standing(this.m_rivals);
+        if this.m_seen == 0 {
+            if this.m_elapsed > 16.0 {
+                this.Log("nobody appeared for the street fight at " + this.m_racket);
+                this.End(true);
+            }
+            return;
+        }
+        this.Say(empire.FindGang(this.m_gang).name + " " + IntToString(leftA) + " - " + IntToString(leftB) + " " + empire.FindGang(this.m_rivalGang).name);
+        if (leftA == 0 || leftB == 0) && this.m_elapsed > 8.0 || this.m_elapsed > CEWorldConfig.SkirmishSeconds() {
+            this.Log("street fight over at " + this.m_racket + ", " + IntToString(leftA) + " to " + IntToString(leftB) + ", war score " + IntToString(empire.GetWarScore()));
+            if leftA != leftB {
+                empire.Notify("The " + empire.FindGang(leftA > leftB ? this.m_gang : this.m_rivalGang).name + " won the street by the " + empire.PlaceName(this.m_racket) + ".");
+            }
+            this.m_cleanup = true;
+            this.m_cleanupAt = center;
+            this.End(false);
+        }
+    }
+
+    // stance: 1 on V's side, -1 against V, 0 neither.
+    private func WireSide(player: ref<PlayerPuppet>, side: array<EntityID>, foes: array<EntityID>, stance: Int32) -> Void {
+        let des = GameInstance.GetDynamicEntitySystem();
+        for id in side {
+            if !ArrayContains(this.m_wired, id) && des.IsSpawned(id) {
+                let npc = des.GetEntity(id) as ScriptedPuppet;
+                if IsDefined(npc) {
+                    ArrayPush(this.m_wired, id);
+                    this.m_seen += 1;
+                    if stance < 0 {
+                        CEWorldUtil.MakeHostile(npc, player, true);
+                    } else {
+                        CEWorldUtil.SetStance(npc, player, stance > 0 ? EAIAttitude.AIA_Friendly : EAIAttitude.AIA_Neutral);
+                    }
+                    for other in foes {
+                        let foe = des.GetEntity(other) as ScriptedPuppet;
+                        if IsDefined(foe) && ArrayContains(this.m_wired, other) { CEWorldUtil.MakeFight(npc, foe); }
+                    }
+                }
+            }
+        }
+    }
+
+    private func Provoke(side: array<EntityID>, foes: array<EntityID>) -> Void {
+        let des = GameInstance.GetDynamicEntitySystem();
+        let target: ref<ScriptedPuppet> = null;
+        for id in foes {
+            let foe = des.GetEntity(id) as ScriptedPuppet;
+            if IsDefined(foe) && !foe.IsDead() && !ScriptedPuppet.IsDefeated(foe) { target = foe; }
+        }
+        if !IsDefined(target) { return; }
+        for id in side {
+            let npc = des.GetEntity(id) as ScriptedPuppet;
+            if IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc) { TargetTrackingExtension.InjectThreat(npc, target); }
+        }
+    }
+
+    // Newly dead since the last call.
+    private func CountFallen(side: array<EntityID>) -> Int32 {
+        let des = GameInstance.GetDynamicEntitySystem();
+        let n = 0;
+        for id in side {
+            if ArrayContains(this.m_wired, id) && !ArrayContains(this.m_corpses, id) {
+                let npc = des.GetEntity(id) as ScriptedPuppet;
+                if IsDefined(npc) && (npc.IsDead() || ScriptedPuppet.IsDefeated(npc)) {
+                    ArrayPush(this.m_corpses, id);
+                    n += 1;
+                }
+            }
+        }
+        return n;
+    }
+
+    // ---- strongholds -------------------------------------------------------
+
+    // The last wave never appeared: send it again rather than give V the win.
+    private func SpawnLastAgain(empire: ref<CrimeEmpireSystem>) -> Void {
+        this.Log("last wave never appeared; sending it again");
+        this.m_wave -= 1;
+        this.SpawnWave(empire, this.m_centerNav);
+    }
+
+    private func SpawnWave(empire: ref<CrimeEmpireSystem>, center: Vector4) -> Void {
+        this.m_wave += 1;
+        this.m_waveTimer = 0.0;
+        this.m_waveSeen = this.m_seen;
+        this.m_retried = false;
+        let last = this.m_wave >= CEWorldConfig.StrongholdWaves();
+        let count = 4 + this.m_wave;
+        this.Log("stronghold wave " + IntToString(this.m_wave));
+        let n = 0;
+        while n < count {
+            this.SpawnEnemy(center, n, count, 14.0);
+            n += 1;
+        }
+        if last { this.SpawnBoss(center); }
+        this.Say(last ? "Here comes the boss. Finish this." : "Wave " + IntToString(this.m_wave) + " of " + IntToString(CEWorldConfig.StrongholdWaves()));
     }
 
     // An enemy that has not come within StuckRange of V for StuckSeconds is
@@ -523,6 +817,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         this.DespawnTagged(n"CrimeEmpire.Guard");
         ArrayClear(this.m_enemies);
+        ArrayClear(this.m_rivals);
         ArrayClear(this.m_guards);
         ArrayClear(this.m_wired);
         ArrayClear(this.m_corpses);
@@ -538,10 +833,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.DespawnTagged(n"CrimeEmpire.Enemy");
         let empire = this.Empire();
         if IsDefined(empire) { empire.DebugCallOff(); }
-        // Held rackets stay held; do not restart the wear-down until V leaves.
         // A held racket stays held: leave its wear-down off until V walks away.
         // A second call-off (no fight running) must not clear that.
-        if this.m_kind == 4 { this.m_skip = this.m_racket; }
+        if this.m_kind == 4 || this.m_kind == 6 { this.m_skip = this.m_racket; }
         this.End(true);
     }
 
@@ -572,10 +866,13 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.m_doomed = waiting;
     }
 
-    private func EnemiesLeft() -> Int32 {
+    private func EnemiesLeft() -> Int32 { return this.Standing(this.m_enemies); }
+
+    // How many of a group are alive, or still on their way in.
+    private func Standing(group: array<EntityID>) -> Int32 {
         let des = GameInstance.GetDynamicEntitySystem();
         let left = 0;
-        for id in this.m_enemies {
+        for id in group {
             if des.IsSpawned(id) || des.IsSpawning(id) {
                 let npc = des.GetEntity(id) as ScriptedPuppet;
                 if !IsDefined(npc) || (!npc.IsDead() && !ScriptedPuppet.IsDefeated(npc)) { left += 1; }
@@ -654,12 +951,25 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     }
 
     private func SpawnEnemy(center: Vector4, n: Int32, of: Int32, radius: Float) -> Void {
-        let records = CEWorldConfig.GangRecords(this.m_gang);
-        let id = this.Spawn(records[RandRange(0, ArraySize(records))], this.Around(center, n, of, radius), center, n"CrimeEmpire.Enemy");
+        this.AddEnemy(this.SpawnGangster(this.m_gang, center, n, of, radius));
+    }
+
+    private func SpawnBoss(center: Vector4) -> Void {
+        this.AddEnemy(this.Spawn(CEWorldConfig.BossRecord(this.m_gang), this.Around(center, RandRange(0, 8), 8, 10.0), center, n"CrimeEmpire.Enemy"));
+    }
+
+    private func AddEnemy(id: EntityID) -> Void {
         if EntityID.IsDefined(id) {
             ArrayPush(this.m_enemies, id);
             this.m_spawnedAny = true;
         }
+    }
+
+    // One member of a gang; the story's fights mix in tougher ones.
+    private func SpawnGangster(gang: String, center: Vector4, n: Int32, of: Int32, radius: Float) -> EntityID {
+        let elite = this.m_kind >= 6 && RandF() < 0.35;
+        let records = elite ? CEWorldConfig.EliteRecords(gang) : CEWorldConfig.GangRecords(gang);
+        return this.Spawn(records[RandRange(0, ArraySize(records))], this.Around(center, n, of, radius), center, n"CrimeEmpire.Enemy");
     }
 
     private func SpawnGuard(center: Vector4, n: Int32, of: Int32) -> Void {

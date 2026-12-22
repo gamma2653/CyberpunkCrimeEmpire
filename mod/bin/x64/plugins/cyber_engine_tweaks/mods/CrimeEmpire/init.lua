@@ -65,6 +65,9 @@ local actions = {
     lose = Empire.lose,
     restore = Empire.restore,
     abortFight = Empire.abortFight,
+    war = Empire.war,
+    story = Empire.story,
+    stronghold = Empire.stronghold,
     placeTerminal = placeTerminal,
     removeTerminal = removeTerminal,
 }

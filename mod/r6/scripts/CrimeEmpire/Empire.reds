@@ -138,6 +138,21 @@ public abstract class CEConfig {
         ArrayPush(list, CEBusiness.Make("pacifica_arms", "Pacifica arms cache", "Pacifica", "animals", 80000, 3800, 8, 30, "Pacifica", false));
         ArrayPush(list, CEBusiness.Make("cc_databroker", "City Center data broker", "City Center", "voodoo", 120000, 5200, 6, 40, "CityCenter", true));
         ArrayPush(list, CEBusiness.Make("dogtown_market", "Dogtown black market", "Dogtown", "barghest", 150000, 6500, 9, 45, "Dogtown", true));
+        // Added with territory. Append only: crew posts and inbox demands store the index.
+        ArrayPush(list, CEBusiness.Make("lc_clinic", "Little China chrome clinic", "Watson", "tyger", 18000, 950, 4, 8, "LittleChina", false));
+        ArrayPush(list, CEBusiness.Make("waterfront_skim", "Waterfront container skim", "Watson", "tyger", 30000, 1550, 5, 12, "ArasakaWaterfront", false));
+        ArrayPush(list, CEBusiness.Make("glen_garage", "Glen lowrider garage", "Heywood", "valentinos", 28000, 1500, 4, 12, "Glen", false));
+        ArrayPush(list, CEBusiness.Make("wells_cards", "Wellsprings card room", "Heywood", "valentinos", 32000, 1700, 5, 14, "Wellsprings", false));
+        ArrayPush(list, CEBusiness.Make("jpt_karaoke", "Japantown karaoke lounge", "Westbrook", "tyger", 45000, 2200, 4, 18, "JapanTown", false));
+        ArrayPush(list, CEBusiness.Make("charter_escort", "Charter Hill escort service", "Westbrook", "tyger", 60000, 2900, 5, 22, "CharterHill", false));
+        ArrayPush(list, CEBusiness.Make("arroyo_scrap", "Arroyo scrapyard", "Santo Domingo", "sixth", 48000, 2350, 4, 18, "Arroyo", false));
+        ArrayPush(list, CEBusiness.Make("rancho_guns", "Rancho Coronado gun table", "Santo Domingo", "sixth", 62000, 3000, 6, 24, "RanchoCoronado", false));
+        ArrayPush(list, CEBusiness.Make("coast_pit", "Coastview pit fights", "Pacifica", "animals", 85000, 4000, 7, 32, "Coastview", false));
+        ArrayPush(list, CEBusiness.Make("westwind_lab", "West Wind stim lab", "Pacifica", "voodoo", 95000, 4300, 8, 34, "WestWindEstate", false));
+        ArrayPush(list, CEBusiness.Make("downtown_club", "Downtown members' club", "City Center", "tyger", 110000, 5000, 6, 38, "Downtown", false));
+        ArrayPush(list, CEBusiness.Make("corpo_skim", "Corpo Plaza expense skim", "City Center", "voodoo", 130000, 5600, 5, 42, "CorpoPlaza", true));
+        ArrayPush(list, CEBusiness.Make("dogtown_salvage", "Dogtown airdrop salvage", "Dogtown", "barghest", 140000, 6200, 8, 44, "Dogtown", false));
+        ArrayPush(list, CEBusiness.Make("dogtown_arena", "Dogtown fight arena", "Dogtown", "barghest", 160000, 6900, 9, 48, "Dogtown", false));
         return list;
     }
 
@@ -335,6 +350,10 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private let m_log: array<String>;
     private let m_lastMessage: String;
     private let m_quiet: Bool;
+    private let m_debug: array<String>;
+    private let m_spots: array<ref<CESpot>>;   // fast-travel points, once read
+    private let m_spotCount: Int32;
+    private let m_spotTicks: Int32;
     private let m_racketUpgrades: array<ref<CEUpgrade>>;
     private let m_empireUpgrades: array<ref<CEUpgrade>>;
     // Self-test only: 0 rolls dice, 1 makes every roll fail, 2 makes every roll succeed.
@@ -605,6 +624,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if this.BoostDays(b.id) > 0 { income += base / 2; }
         if this.HasUpgrade(b.id, 7) { income += base * 15 / 100; }
         if this.HasUpgrade(b.id, 8) { income += base / 10; }
+        // The locals pay up where V runs the district.
+        let control = this.GetControl(b.district);
+        if control >= 3 { income += base / 5; } else if control == 2 { income += base / 10; }
         return income;
     }
 
@@ -766,7 +788,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func GetAttack(gang: String) -> Int32 {
         let g = this.FindGang(gang);
         if !IsDefined(g) { return 0; }
-        return g.strength + this.GetPressure(gang) / 2 + CEConfig.HeldAttackBonus() * this.HeldCount(gang);
+        let attack = g.strength + this.GetPressure(gang) / 2 + CEConfig.HeldAttackBonus() * this.HeldCount(gang);
+        if this.IsWeakGang(gang) { attack -= CETerritory.WarWeakAttack(); }
+        return Max(attack, 5);
     }
 
     // Percent chance the racket holds if nobody shows up.
@@ -859,6 +883,632 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return chain;
     }
 
+    // ---- territory ---------------------------------------------------------
+
+    // Diagnostics for CET's log; the Lua tick prints and clears them.
+    private func Debug(text: String) -> Void {
+        if ArraySize(this.m_debug) < 100 { ArrayPush(this.m_debug, "rules: " + text); }
+    }
+
+    public func TakeDebug() -> array<String> {
+        let lines = this.m_debug;
+        ArrayClear(this.m_debug);
+        return lines;
+    }
+
+    private func LoadSpots() -> Void {
+        this.m_spots = CETerritory.Spots(this.GetGameInstance());
+        let count = ArraySize(this.m_spots);
+        if count != this.m_spotCount {
+            this.m_spotCount = count;
+            this.Debug(IntToString(count) + " fast-travel points with a position");
+        }
+    }
+
+    // Gives every racket without a marked spot a fast-travel point in its own
+    // neighbourhood. posset_: 1 marked by V, 2 found here, 3 found, but only in
+    // the wider district (replaced once a closer point turns up).
+    public func AutoLocate() -> Void {
+        if !this.GetSettings().autoSpots { return; }
+        let missing = false;
+        for b in this.GetBusinesses() {
+            let set = this.GetFact("posset_" + b.id);
+            if set == 0 || set == 3 { missing = true; }
+        }
+        if !missing { return; }
+        this.LoadSpots();
+        for b in this.GetBusinesses() {
+            let set = this.GetFact("posset_" + b.id);
+            if (set == 0 || set == 3) && !this.IsUnderSiege(b.id) && !this.IsHeld(b.id) {
+                let near = this.PickSpot(b, b.zone);
+                if IsDefined(near) {
+                    this.SetSpot(b.id, near.pos, 2);
+                    this.Debug(b.id + " is at " + near.name + " (" + near.chain + ")");
+                } else if set == 0 {
+                    let wide = this.PickSpot(b, CETerritory.EnumOf(b.district));
+                    if IsDefined(wide) {
+                        this.SetSpot(b.id, wide.pos, 3);
+                        this.Debug(b.id + " is at " + wide.name + " for now (" + wide.chain + ")");
+                    }
+                }
+            }
+        }
+    }
+
+    // The first point in a zone that no other racket is using.
+    private func PickSpot(b: ref<CEBusiness>, zone: String) -> ref<CESpot> {
+        for spot in this.m_spots {
+            if StrContains(spot.chain, zone) && !this.SpotTaken(b.id, spot.pos) { return spot; }
+        }
+        return null;
+    }
+
+    private func SpotTaken(id: String, pos: Vector4) -> Bool {
+        for other in this.GetBusinesses() {
+            if !Equals(other.id, id) && this.HasLocation(other.id) && Vector4.Distance(this.GetLocation(other.id), pos) < 40.0 { return true; }
+        }
+        return false;
+    }
+
+    private func SetSpot(id: String, pos: Vector4, how: Int32) -> Void {
+        this.SetFact("posx_" + id, RoundF(pos.X * 10.0));
+        this.SetFact("posy_" + id, RoundF(pos.Y * 10.0));
+        this.SetFact("posz_" + id, RoundF(pos.Z * 10.0));
+        this.SetFact("posset_" + id, how);
+    }
+
+    public func IsMarkedByHand(id: String) -> Bool { return this.GetFact("posset_" + id) == 1; }
+
+    // Drops V's own mark and goes back to a fast-travel point.
+    public func UseAutoSpot(id: String) -> String {
+        if !IsDefined(this.FindBusiness(id)) { return this.Fail("Unknown business"); }
+        if this.IsHeld(id) || this.IsUnderSiege(id) { return this.Fail("Not while it is being fought over"); }
+        this.ClearLocation(id);
+        this.AutoLocate();
+        if !this.HasLocation(id) { return this.Fail("No fast-travel point known there yet"); }
+        return "";
+    }
+
+    // The fast-travel point a racket is by, or "" when it is not near one.
+    public func SpotName(id: String) -> String {
+        if !this.HasLocation(id) { return ""; }
+        if ArraySize(this.m_spots) == 0 { this.LoadSpots(); }
+        let at = this.GetLocation(id);
+        let best = 60.0;
+        let name = "";
+        for spot in this.m_spots {
+            let d = Vector4.Distance(spot.pos, at);
+            if d < best {
+                best = d;
+                name = spot.name;
+            }
+        }
+        return name;
+    }
+
+    public func GetDistricts() -> array<String> {
+        let list: array<String>;
+        for b in this.GetBusinesses() {
+            if !ArrayContains(list, b.district) { ArrayPush(list, b.district); }
+        }
+        return list;
+    }
+
+    public func DistrictTotal(district: String) -> Int32 {
+        let n = 0;
+        for b in this.GetBusinesses() {
+            if Equals(b.district, district) { n += 1; }
+        }
+        return n;
+    }
+
+    public func DistrictOwned(district: String) -> Int32 {
+        let n = 0;
+        for b in this.GetBusinesses() {
+            if Equals(b.district, district) && this.IsOwned(b.id) { n += 1; }
+        }
+        return n;
+    }
+
+    // 0 none, 1 foothold, 2 yours (two thirds of its rackets), 3 locked down (all of them).
+    public func GetControl(district: String) -> Int32 {
+        let total = this.DistrictTotal(district);
+        let owned = this.DistrictOwned(district);
+        if owned == 0 { return 0; }
+        if owned == total { return 3; }
+        return owned * 3 >= total * 2 ? 2 : 1;
+    }
+
+    public func BestControl() -> Int32 {
+        let best = 0;
+        for district in this.GetDistricts() {
+            best = Max(best, this.GetControl(district));
+        }
+        return best;
+    }
+
+    // How a gang's people treat V on turf V controls: 0 as usual, 1 neutral, 2 friendly.
+    public func GangRespectIn(gang: String, chain: String) -> Int32 {
+        if !this.GetSettings().hostileTurf || this.IsGangHostileIn(gang, chain) { return 0; }
+        let respect = this.IsBroken(gang) ? 1 : 0;
+        for b in this.GetBusinesses() {
+            if Equals(b.gang, gang) && StrContains(chain, CETerritory.EnumOf(b.district)) {
+                respect = Max(respect, this.GetControl(b.district) - 1);
+            }
+        }
+        return respect;
+    }
+
+    // In a district V controls, an attack is a turf war: it breaks out at the
+    // fast-travel point nearest V there instead of at the racket.
+    private func StageSiege(b: ref<CEBusiness>) -> Void {
+        this.SetFact("turf_" + b.id, 0);
+        let player = this.Player();
+        if this.GetControl(b.district) < 2 || !IsDefined(player) { return; }
+        let zone = CETerritory.EnumOf(b.district);
+        if !StrContains(this.GetPlayerDistrictChain(), zone) { return; }
+        if ArraySize(this.m_spots) == 0 { this.LoadSpots(); }
+        let here = player.GetWorldPosition();
+        let best: ref<CESpot> = null;
+        for spot in this.m_spots {
+            if StrContains(spot.chain, zone) && (!IsDefined(best) || Vector4.Distance(spot.pos, here) < Vector4.Distance(best.pos, here)) { best = spot; }
+        }
+        if !IsDefined(best) { return; }
+        this.SetFact("turfx_" + b.id, RoundF(best.pos.X * 10.0));
+        this.SetFact("turfy_" + b.id, RoundF(best.pos.Y * 10.0));
+        this.SetFact("turfz_" + b.id, RoundF(best.pos.Z * 10.0));
+        this.SetFact("turf_" + b.id, 1);
+    }
+
+    public func IsTurfWar(id: String) -> Bool { return this.IsUnderSiege(id) && this.GetFact("turf_" + id) > 0; }
+
+    // Where a fight takes place: the racket, a turf war's street, or a stronghold.
+    public func HasFightLocation(id: String) -> Bool {
+        if Equals(id, "stronghold") { return this.IsStrongholdOpen(); }
+        return this.IsTurfWar(id) || this.HasLocation(id);
+    }
+
+    public func GetFightLocation(id: String) -> Vector4 {
+        if Equals(id, "stronghold") { return this.PosFrom("holdx", "holdy", "holdz"); }
+        if this.IsTurfWar(id) { return this.PosFrom("turfx_" + id, "turfy_" + id, "turfz_" + id); }
+        return this.GetLocation(id);
+    }
+
+    private func PosFrom(x: String, y: String, z: String) -> Vector4 {
+        return new Vector4(Cast<Float>(this.GetFact(x)) / 10.0, Cast<Float>(this.GetFact(y)) / 10.0, Cast<Float>(this.GetFact(z)) / 10.0, 1.0);
+    }
+
+    public func PlaceName(id: String) -> String {
+        if Equals(id, "stronghold") { return this.FindGang(this.GetStrongholdGang()).name + " stronghold"; }
+        let b = this.FindBusiness(id);
+        return IsDefined(b) ? b.name : id;
+    }
+
+    public func GangAt(id: String) -> String {
+        if Equals(id, "stronghold") { return this.GetStrongholdGang(); }
+        let b = this.FindBusiness(id);
+        return IsDefined(b) ? b.gang : "";
+    }
+
+    // ---- strongholds -------------------------------------------------------
+
+    // A broken gang never bothers V again.
+    public func IsBroken(gang: String) -> Bool { return this.GetFact("broken_" + gang) > 0; }
+
+    private func GangFrom(fact: String) -> String {
+        let list = this.GetGangs();
+        let index = this.GetFact(fact) - 1;
+        return index >= 0 && index < ArraySize(list) ? list[index].id : "";
+    }
+
+    public func IsStrongholdOpen() -> Bool { return this.GetFact("hold_g") > 0; }
+    public func GetStrongholdGang() -> String { return this.GangFrom("hold_g"); }
+
+    // The gang V could finish off in a district: locked down, and not broken yet.
+    public func StrongholdTarget(district: String) -> String {
+        if this.GetControl(district) < 3 { return ""; }
+        if this.GetSettings().storyEnabled && (this.GetChapter() < 5 || (this.GetChapter() == 5 && !this.IsChapterOpen())) { return ""; }
+        for b in this.GetBusinesses() {
+            if Equals(b.district, district) && !this.IsBroken(b.gang) { return b.gang; }
+        }
+        return "";
+    }
+
+    public func StartStronghold(district: String) -> String {
+        if this.IsStrongholdOpen() { return this.Fail("One house at a time"); }
+        let gang = this.StrongholdTarget(district);
+        if StrLen(gang) == 0 { return this.Fail("Lock " + district + " down first"); }
+        return this.OpenStronghold(gang, district);
+    }
+
+    // The house is the point in the district farthest from V's rackets there.
+    private func OpenStronghold(gang: String, district: String) -> String {
+        this.LoadSpots();
+        let zone = CETerritory.EnumOf(district);
+        let best: ref<CESpot> = null;
+        let bestGap = -1.0;
+        for spot in this.m_spots {
+            if StrContains(spot.chain, zone) {
+                let gap = 100000.0;
+                for b in this.GetBusinesses() {
+                    if this.HasLocation(b.id) { gap = MinF(gap, Vector4.Distance(this.GetLocation(b.id), spot.pos)); }
+                }
+                if gap > bestGap {
+                    bestGap = gap;
+                    best = spot;
+                }
+            }
+        }
+        if !IsDefined(best) { return this.Fail("No fast-travel point known in " + district + " yet"); }
+        this.SetFact("holdx", RoundF(best.pos.X * 10.0));
+        this.SetFact("holdy", RoundF(best.pos.Y * 10.0));
+        this.SetFact("holdz", RoundF(best.pos.Z * 10.0));
+        this.SetFact("hold_g", this.GangIndex(gang) + 1);
+        this.Notify("The " + this.FindGang(gang).name + " stronghold is by " + best.name + ". It's on your map. Bring everything.");
+        return "";
+    }
+
+    public func CancelStronghold() -> String {
+        if !this.IsStrongholdOpen() { return this.Fail("No assault under way"); }
+        this.SetFact("hold_g", 0);
+        return "";
+    }
+
+    // Reported by the world layer when the last of them falls.
+    public func ReportStronghold() -> Void {
+        let gang = this.GetStrongholdGang();
+        if StrLen(gang) == 0 { return; }
+        this.SetFact("hold_g", 0);
+        this.BreakGang(gang);
+    }
+
+    private func BreakGang(gang: String) -> Void {
+        this.SetFact("broken_" + gang, 1);
+        this.SetPressure(gang, 0);
+        for b in this.GetBusinesses() {
+            if Equals(b.gang, gang) {
+                this.SetFact("threat_" + b.id, 0);
+                this.SetFact("siege_" + b.id, 0);
+                this.SetFact("held_" + b.id, 0);
+                this.SetFact("retake_" + b.id, 0);
+                this.SetFact("worn_" + b.id, 0);
+                this.DropDemand(b.id);
+            }
+        }
+        if this.IsAtWar(gang) { this.StopWar(); }
+        this.AddFact("stat_broken", 1);
+        this.Notify("The " + this.FindGang(gang).name + " are finished. They will never come for your rackets again.");
+    }
+
+    // ---- gang wars ---------------------------------------------------------
+
+    // One war at a time. war_score leans toward gang A when positive.
+    public func IsWarOn() -> Bool { return this.GetFact("war_a") > 0; }
+    public func GetWarA() -> String { return this.GangFrom("war_a"); }
+    public func GetWarB() -> String { return this.GangFrom("war_b"); }
+    public func GetWarScore() -> Int32 { return this.GetFact("war_score"); }
+    public func GetWarDays() -> Int32 { return Max(this.GetFact("war_end") - 1 - this.GetDay(), 0); }
+
+    // Who V is with: 0 nobody, 1 gang A, 2 gang B, 3 arming both.
+    public func GetWarSide() -> Int32 { return this.GetFact("war_side"); }
+
+    public func IsAtWar(gang: String) -> Bool {
+        return this.IsWarOn() && (Equals(this.GetWarA(), gang) || Equals(this.GetWarB(), gang));
+    }
+
+    public func IsWeakGang(gang: String) -> Bool { return this.GetFact("gweak_" + gang) - 1 > this.GetDay(); }
+
+    // Starts a war between two neighbours, one of which must be mustInvolve when given.
+    private func StartWar(mustInvolve: String) -> Bool {
+        if this.IsWarOn() { return false; }
+        let pairs: array<String>;
+        for pair in CETerritory.Borders() {
+            let a = StrBeforeFirst(pair, ":");
+            let b = StrAfterFirst(pair, ":");
+            let involved = StrLen(mustInvolve) == 0 || Equals(a, mustInvolve) || Equals(b, mustInvolve);
+            if involved && !this.IsBroken(a) && !this.IsBroken(b) { ArrayPush(pairs, pair); }
+        }
+        if ArraySize(pairs) == 0 { return false; }
+        let chosen = pairs[RandRange(0, ArraySize(pairs))];
+        let first = StrBeforeFirst(chosen, ":");
+        let second = StrAfterFirst(chosen, ":");
+        this.SetFact("war_a", this.GangIndex(first) + 1);
+        this.SetFact("war_b", this.GangIndex(second) + 1);
+        this.SetFact("war_end", this.GetDay() + CETerritory.WarDays() + 1);
+        this.SetFact("war_score", 0);
+        this.SetFact("war_side", 0);
+        this.SetFact("war_skirm", 0);
+        this.Notify("WAR: the " + this.FindGang(first).name + " and the " + this.FindGang(second).name + " are at each other's throats. Pick a side on Endersité, or arm both.");
+        return true;
+    }
+
+    private func StopWar() -> Void {
+        this.SetFact("war_a", 0);
+        this.SetFact("war_b", 0);
+        this.SetFact("war_end", 0);
+        this.SetFact("war_score", 0);
+        this.SetFact("war_side", 0);
+        this.SetFact("war_skirm", 0);
+        this.SetFact("war_cool", this.GetDay() + CETerritory.WarCooldown() + 1);
+    }
+
+    public func AddWarScore(delta: Int32) -> Void {
+        if this.IsWarOn() { this.AddFact("war_score", delta); }
+    }
+
+    // One day of war. Returns what V earned arming both sides.
+    private func RunWar(day: Int32) -> Int32 {
+        if !this.IsWarOn() {
+            if this.GetSettings().gangWars && day >= this.GetFact("war_cool") - 1 && this.Roll(CETerritory.WarChance()) {
+                this.StartWar("");
+            }
+            return 0;
+        }
+        this.AddWarScore(this.Roll(0.5) ? CETerritory.WarDrift() : -CETerritory.WarDrift());
+        let income = this.GetWarSide() == 3 ? CETerritory.WarArmsPerDay() : 0;
+        if this.GetFact("war_end") - 1 <= day { this.ResolveWar(day); }
+        return income;
+    }
+
+    private func ResolveWar(day: Int32) -> Void {
+        let score = this.GetWarScore();
+        let aWins = score > 0 || (score == 0 && this.Roll(0.5));
+        let winner = aWins ? this.GetWarA() : this.GetWarB();
+        let loser = aWins ? this.GetWarB() : this.GetWarA();
+        let side = this.GetWarSide();
+        let won = this.FindGang(winner).name;
+        let lost = this.FindGang(loser).name;
+        this.StopWar();
+        this.SetPressure(loser, 0);
+        this.SetFact("gweak_" + loser, day + CETerritory.WarWeakDays() + 1);
+        let news = "The " + won + " beat the " + lost + ". The " + lost + " are weak for " + CEFormat.Days(CETerritory.WarWeakDays()) + ".";
+        if side == 3 {
+            if this.Roll(CETerritory.WarCaughtChance()) {
+                this.SetPressure(winner, this.GetPressure(winner) + 30);
+                this.SetPressure(loser, 30);
+                news += " Both found out who armed the other side.";
+            }
+        } else if side > 0 && ((side == 1 && aWins) || (side == 2 && !aWins)) {
+            this.SetPressure(winner, this.GetPressure(winner) - 40);
+            this.GiveMoney(CETerritory.WarReward());
+            this.AddFact("stat_warswon", 1);
+            news += " They remember who stood with them: E$" + CEFormat.Eddies(CETerritory.WarReward()) + ".";
+        } else if side > 0 {
+            this.SetPressure(winner, this.GetPressure(winner) + 30);
+            news += " You backed the wrong side, and the " + won + " know it.";
+        }
+        this.Notify(news);
+    }
+
+    public func GetWarBackCost() -> Int32 { return this.Price(CETerritory.WarBackCost()); }
+
+    public func BackGang(gang: String) -> String {
+        if !this.IsAtWar(gang) { return this.Fail("They are not at war"); }
+        if this.GetWarSide() != 0 { return this.Fail("You already picked your side"); }
+        if !this.TakeMoney(this.GetWarBackCost()) { return this.Fail("Not enough eddies"); }
+        let isA = Equals(this.GetWarA(), gang);
+        let enemy = isA ? this.GetWarB() : this.GetWarA();
+        this.SetFact("war_side", isA ? 1 : 2);
+        this.AddWarScore(isA ? CETerritory.WarBackScore() : -CETerritory.WarBackScore());
+        this.SetPressure(gang, this.GetPressure(gang) - 20);
+        this.SetPressure(enemy, this.GetPressure(enemy) + 15);
+        this.Notify("You are with the " + this.FindGang(gang).name + ". Their fights are on your map: every " + this.FindGang(enemy).name + " who drops helps.");
+        return "";
+    }
+
+    public func ArmBothSides() -> String {
+        if !this.IsWarOn() { return this.Fail("Nobody is at war"); }
+        if this.GetWarSide() != 0 { return this.Fail("You already picked your side"); }
+        this.SetFact("war_side", 3);
+        this.Notify("Both sides are buying from you: E$" + CEFormat.Eddies(CETerritory.WarArmsPerDay()) + " a day while it lasts. Pray they never compare notes.");
+        return "";
+    }
+
+    // Today's street fight: a racket spot on either gang's turf, "" when there is none.
+    public func GetWarSite() -> String {
+        if !this.IsWarOn() || this.GetFact("war_skirm") - 1 >= this.GetDay() { return ""; }
+        let list: array<String>;
+        for b in this.GetBusinesses() {
+            if this.IsAtWar(b.gang) && this.HasLocation(b.id) && !this.IsHeld(b.id) && !this.IsUnderSiege(b.id) && !Equals(this.GetLieutenantAt(), b.id) { ArrayPush(list, b.id); }
+        }
+        let n = ArraySize(list);
+        if n == 0 { return ""; }
+        return list[this.GetDay() % n];
+    }
+
+    // The day's street fight has been staged.
+    public func MarkSkirmish() -> Void { this.SetFact("war_skirm", this.GetDay() + 1); }
+
+    // ---- the story ---------------------------------------------------------
+
+    // 0 before it starts, 1-5 the current chapter, 6 when it is over.
+    public func GetChapter() -> Int32 { return this.GetFact("story"); }
+    // False while the chapter waits for V to reach its rank.
+    public func IsChapterOpen() -> Bool { return this.GetFact("story_step") > 0; }
+
+    // The Heist, or the quest after it, is finished in this save.
+    public func IsHeistDone() -> Bool {
+        let quests = GameInstance.GetQuestsSystem(this.GetGameInstance());
+        return quests.GetFactStr("q005_done") > 0 || quests.GetFactStr("q101_done") > 0;
+    }
+
+    public func GetStoryGang() -> String { return this.GangFrom("story_g"); }
+
+    public func StoryTick() -> Void {
+        if !this.GetSettings().storyEnabled { return; }
+        let chapter = this.GetChapter();
+        if chapter == 0 {
+            if this.GetSettings().storyAnytime || this.IsHeistDone() { this.SetFact("story", 1); }
+            return;
+        }
+        if chapter > CEStory.Chapters() { return; }
+        if !this.IsChapterOpen() {
+            if this.GetRank() >= chapter - 1 { this.OpenChapter(chapter); }
+            return;
+        }
+        if chapter == 3 && !this.IsWarOn() && this.GetStat("warswon") <= this.GetFact("story_mark") && this.GetDay() >= this.GetFact("war_cool") - 1 {
+            this.StartWar(this.TopGang());
+        }
+        if this.IsChapterDone(chapter) { this.FinishChapter(chapter); }
+    }
+
+    // The gang with the most pressure on V, among those whose turf V works.
+    private func TopGang() -> String {
+        let best = "";
+        let most = -1;
+        for g in this.GetGangs() {
+            if this.GetTurfCount(g.id) > 0 && !this.IsBroken(g.id) && this.GetPressure(g.id) > most {
+                most = this.GetPressure(g.id);
+                best = g.id;
+            }
+        }
+        return best;
+    }
+
+    private func OpenChapter(chapter: Int32) -> Void {
+        if chapter == 2 {
+            let gang = this.TopGang();
+            if StrLen(gang) == 0 { return; }   // no racket right now: wait for one
+            this.SetFact("story_g", this.GangIndex(gang) + 1);
+            this.SetFact("story_hits", 0);
+            this.SetFact("story_wait", 0);
+        } else if chapter == 3 {
+            this.SetFact("story_mark", this.GetStat("warswon"));
+            this.SetFact("war_cool", 0);
+        } else if chapter == 4 {
+            this.SetFact("heat", Min(this.GetHeat() + CEStory.CrackdownHeat(), CEConfig.HeatMax()));
+            this.SetFact("crackdown", this.GetDay() + CEStory.CrackdownDays() + 1);
+        } else if chapter == 5 {
+            this.SetFact("story_mark", this.GetStat("broken"));
+        }
+        this.SetFact("story_step", 1);
+        this.Notify(CEStory.Fixer() + ": chapter " + IntToString(chapter) + ", \"" + CEStory.Title(chapter) + "\". Read it on Endersité.");
+    }
+
+    public func IsChapterDone(chapter: Int32) -> Bool {
+        switch chapter {
+            case 1: return this.GetEmpireSize() > 0;
+            case 2: return this.GetFact("story_hits") >= CEStory.LieutenantVisits();
+            case 3: return this.GetStat("warswon") > this.GetFact("story_mark");
+            case 4: return this.GetHeat() < CEStory.CoolHeat() && this.BestControl() >= 2;
+            case 5: return this.GetStat("broken") > this.GetFact("story_mark");
+        }
+        return false;
+    }
+
+    private func FinishChapter(chapter: Int32) -> Void {
+        this.GiveMoney(CEStory.Reward(chapter));
+        if chapter == 2 { this.SetPressure(this.GetStoryGang(), this.GetPressure(this.GetStoryGang()) - 50); }
+        if chapter == 4 { this.SetFact("crackdown", 0); }
+        this.SetFact("story", chapter + 1);
+        this.SetFact("story_step", 0);
+        this.Notify("\"" + CEStory.Title(chapter) + "\" is done. " + CEStory.Fixer() + " wired you E$" + CEFormat.Eddies(CEStory.Reward(chapter)) + "." + (chapter == CEStory.Chapters() ? " Night City is yours." : ""));
+    }
+
+    public func GetEmpireSize() -> Int32 {
+        let owned = this.OwnedAll();
+        return ArraySize(owned);
+    }
+
+    // What the current chapter asks for, in one line.
+    public func GetStoryGoal() -> String {
+        let chapter = this.GetChapter();
+        if chapter == 0 { return "The story starts after The Heist."; }
+        if chapter > CEStory.Chapters() { return "The story is over. The city is yours."; }
+        if !this.IsChapterOpen() {
+            let names = CEConfig.RankNames();
+            let need = names[chapter - 1];
+            return this.GetRank() >= chapter - 1 ? "Run a racket to hear more." : "Reach the rank of " + need + " to hear more.";
+        }
+        switch chapter {
+            case 1: return "Take over any racket.";
+            case 2:
+                let at = this.GetLieutenantAt();
+                let who = CEStory.Lieutenant(this.GetStoryGang());
+                let tally = " (" + IntToString(this.GetFact("story_hits")) + "/" + IntToString(CEStory.LieutenantVisits()) + ")";
+                if StrLen(at) > 0 { return "Beat " + who + " and crew at the " + this.PlaceName(at) + tally + ". It's on your map."; }
+                if this.GetFact("story_wait") - 1 > this.GetDay() { return who + " is licking their wounds" + tally + ". They'll be back in " + CEFormat.Days(this.GetFact("story_wait") - 1 - this.GetDay()) + "."; }
+                return who + " is looking for one of your rackets that has a spot on the map" + tally + ".";
+            case 3:
+                if !this.IsWarOn() { return "Wait for the next gang war, back a side and win it."; }
+                return this.GetWarSide() == 0 ? "Pick a side in the war (Turf page)." : "See your side through the war. Their fights are on your map.";
+            case 4: return "Get heat under " + IntToString(CEStory.CoolHeat()) + " (now " + IntToString(this.GetHeat()) + ") while running most of a district.";
+        }
+        if this.IsStrongholdOpen() { return "Storm the " + this.PlaceName("stronghold") + "."; }
+        return this.BestControl() >= 3 ? "Open the assault on the stronghold (Turf page)." : "Run every racket in one district, then storm the gang's stronghold there.";
+    }
+
+    // The racket where chapter 2's lieutenant is waiting for V, "" when nowhere.
+    public func GetLieutenantAt() -> String {
+        if !this.GetSettings().storyEnabled || this.GetChapter() != 2 || !this.IsChapterOpen() { return ""; }
+        if this.GetFact("story_hits") >= CEStory.LieutenantVisits() || this.GetFact("story_wait") - 1 > this.GetDay() { return ""; }
+        let any = "";
+        for b in this.OwnedAll() {
+            if this.HasLocation(b.id) && !this.IsUnderSiege(b.id) {
+                if Equals(b.gang, this.GetStoryGang()) { return b.id; }
+                if StrLen(any) == 0 { any = b.id; }
+            }
+        }
+        return any;
+    }
+
+    // Reported by the world layer when the lieutenant and crew are down.
+    public func ReportLieutenant() -> Void {
+        if this.GetChapter() != 2 || !this.IsChapterOpen() { return; }
+        this.AddFact("story_hits", 1);
+        if this.GetFact("story_hits") < CEStory.LieutenantVisits() {
+            this.SetFact("story_wait", this.GetDay() + CEStory.LieutenantRestDays() + 1);
+            this.Notify("A ripperdoc owes " + CEStory.Lieutenant(this.GetStoryGang()) + " a favour. They'll be back.");
+        } else {
+            this.Notify(CEStory.Lieutenant(this.GetStoryGang()) + " won't be coming back.");
+        }
+        this.StoryTick();
+    }
+
+    public func IsCrackdown() -> Bool { return this.GetFact("crackdown") - 1 > this.GetDay(); }
+
+    // Hired crew who could come along to an assault.
+    public func GetReadyCrew() -> Int32 {
+        let n = 0;
+        for c in this.GetCrew() {
+            if this.IsHired(c.id) && this.GetFact("crewback_" + c.id) <= 0 { n += 1; }
+        }
+        return n;
+    }
+
+    // Testing: start a war now, or end the one under way today.
+    public func DebugWar() -> String {
+        if this.IsWarOn() {
+            this.ResolveWar(this.GetDay());
+            return "";
+        }
+        return this.StartWar("") ? "" : this.Fail("No two gangs left to fight");
+    }
+
+    // Testing: complete the current chapter, whatever its goal or rank.
+    public func DebugStory() -> String {
+        let chapter = this.GetChapter();
+        if chapter > CEStory.Chapters() { return this.Fail("The story is over"); }
+        if chapter == 0 {
+            this.SetFact("story", 1);
+        } else if !this.IsChapterOpen() {
+            this.OpenChapter(chapter);
+            if !this.IsChapterOpen() { return this.Fail("Run a racket first"); }
+        } else {
+            this.FinishChapter(chapter);
+        }
+        return "";
+    }
+
+    // Testing: open a stronghold in the district V is in.
+    public func DebugStronghold() -> String {
+        let chain = this.GetPlayerDistrictChain();
+        for b in this.GetBusinesses() {
+            if StrContains(chain, CETerritory.EnumOf(b.district)) && !this.IsBroken(b.gang) { return this.OpenStronghold(b.gang, b.district); }
+        }
+        return this.Fail("No gang to storm here");
+    }
+
     // Income per day from open rackets, after boosts and the fixer's cut.
     public func GetPerDay() -> Int32 {
         let total = 0;
@@ -938,6 +1588,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     }
 
     private func SetPressure(gang: String, value: Int32) -> Void {
+        if this.IsBroken(gang) { value = 0; }
         this.SetFact("press_" + gang, Clamp(value, 0, CEConfig.PressureMax()));
     }
 
@@ -1375,6 +2026,10 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // Called every few seconds (from CET). The last processed game day is stored as day + 1, so 0 means never.
     public func Tick() -> Void {
         if !this.InSession() { return; }
+        // Rackets without a spot get one soon after loading, then every half minute.
+        if this.m_spotTicks % 15 == 2 { this.AutoLocate(); }
+        this.m_spotTicks += 1;
+        this.StoryTick();
         let today = this.GameDay();
         let stored = this.GetFact("lastday");
         if stored == 0 {
@@ -1453,6 +2108,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             heat = ClampF(heat + heatGain - decay, 0.0, Cast<Float>(CEConfig.HeatMax()));
 
             takings = this.RunGangs(day, takings);
+            let arms = this.RunWar(day);
+            takings += arms;
+            earned += arms;
             if settings.takeoversEnabled {
                 this.RunTakeovers(day);
             }
@@ -1462,18 +2120,25 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             if settings.raidsEnabled && heat >= Cast<Float>(CEConfig.RaidThreshold()) && ArraySize(owned) > 0 {
                 let chance = MinF(CEConfig.RaidMaxChance(), (heat - Cast<Float>(CEConfig.RaidBase())) / 100.0);
                 if this.HasEmpireUpgrade(1) { chance *= 0.7; }
+                if this.IsCrackdown() { chance *= 1.5; }
+                if this.GetChapter() > 4 { chance *= 0.8; }   // friends on the force after chapter 4
                 if this.Roll(chance) {
                     let target = owned[RandRange(0, ArraySize(owned))];
                     let share = this.IsHired("kenji") ? CEConfig.WheelmanSeizeShare() : CEConfig.RaidSeizeShare();
                     if this.HasEmpireUpgrade(0) { share /= 2.0; }
                     if this.HasUpgrade(target.id, 5) { share /= 2.0; }
+                    let maxtac = this.IsCrackdown() && heat >= Cast<Float>(CEStory.MaxTacHeat());
+                    if maxtac { share = MinF(share * 2.0, 1.0); }
                     let seized = Cast<Int32>(Cast<Float>(takings) * share);
                     takings -= seized;
                     let frozen = heat >= Cast<Float>(CEConfig.FreezeHeat());
                     heat = ClampF(heat - Cast<Float>(CEConfig.RaidHeatDrop()), 0.0, Cast<Float>(CEConfig.HeatMax()));
                     this.AddFact("raids", 1);
                     this.SetFact("weak_" + target.id, day + CEConfig.WeakDays() + 1);
-                    if frozen {
+                    if maxtac {
+                        this.CloseFor(target.id, day, 4);
+                        this.Notify("MaxTac went through your " + target.name + ". E$" + CEFormat.Eddies(seized) + " gone, and nobody is opening that door for days.");
+                    } else if frozen {
                         this.CloseFor(target.id, day, 2);
                         this.Notify("NCPD taped off your " + target.name + " and seized E$" + CEFormat.Eddies(seized) + ". Closed while they dig.");
                     } else {
@@ -1535,6 +2200,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.Notify("Your rackets brought in E$" + CEFormat.Eddies(earned) + " (" + CEFormat.Days(days) + ")");
         }
         this.CheckRank();
+        this.StoryTick();
     }
 
     // One day of gang pressure and gang hits. Returns the takings left.
@@ -1544,6 +2210,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         for g in this.GetGangs() {
             let turf: array<ref<CEBusiness>>;
             let gain = 0;
+            let calm = true;   // every open racket on their turf is in a district V controls
+            ArrayClear(turf);
             for b in this.GetBusinesses() {
                 let level = this.GetLevel(b.id);
                 if Equals(b.gang, g.id) && level > 0 {
@@ -1551,18 +2219,25 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                         // Holding one of V's old rackets makes them bolder.
                         gain += CEConfig.HeldPressurePerDay();
                     } else {
-                        gain += level * CEConfig.PressurePerLevel();
-                        if this.ClosedDays(b.id) == 0 { ArrayPush(turf, b); }
+                        let push = level * CEConfig.PressurePerLevel();
+                        gain += this.GetControl(b.district) >= 2 ? push / 2 : push;
+                        if this.ClosedDays(b.id) == 0 {
+                            ArrayPush(turf, b);
+                            if this.GetControl(b.district) < 2 { calm = false; }
+                        }
                     }
                 }
             }
             gain = this.Percent(gain, settings.gangPercent);
+            if this.IsAtWar(g.id) { gain /= 2; }   // busy with each other
             let decay = CEConfig.PressureDecay();
             if this.IsHired("brick") { decay += CEConfig.MusclePressureDecay(); }
             let pressure = Clamp(this.GetPressure(g.id) + gain - decay, 0, CEConfig.PressureMax());
+            if this.IsBroken(g.id) { pressure = 0; }
 
             if settings.gangHitsEnabled && pressure >= CEConfig.GangHitThreshold() && ArraySize(turf) > 0 {
                 let chance = MinF(CEConfig.GangHitMaxChance(), Cast<Float>(pressure - CEConfig.GangHitBase()) / 100.0);
+                if calm { chance /= 2.0; }
                 if this.Roll(chance) {
                     let target = turf[RandRange(0, ArraySize(turf))];
                     pressure = Max(pressure - CEConfig.GangHitPressureDrop(), 0);
@@ -1605,14 +2280,19 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             } else if this.IsThreatened(b.id) && this.GetFact("threat_" + b.id) - 1 <= day {
                 this.SetFact("threat_" + b.id, 0);
                 this.SetFact("siege_" + b.id, day + CEConfig.SiegeDays() + 1);
+                this.StageSiege(b);
                 let g = this.FindGang(b.gang);
-                this.Notify("The " + g.name + " are hitting your " + b.name + "! Get there within a day, or it comes down to your guards.");
+                if this.IsTurfWar(b.id) {
+                    this.Notify("Turf war! The " + g.name + " are in the street near you, and the " + b.name + " is the prize. Settle it within a day.");
+                } else {
+                    this.Notify("The " + g.name + " are hitting your " + b.name + "! Get there within a day, or it comes down to your guards.");
+                }
             }
         }
 
         for g in this.GetGangs() {
-            if !this.GangIsAttacking(g.id) {
-                let target: ref<CEBusiness>;
+            if !this.GangIsAttacking(g.id) && !this.IsAtWar(g.id) {
+                let target: ref<CEBusiness> = null;
                 for b in this.OwnedAll() {
                     if Equals(b.gang, g.id) && this.GetPressure(g.id) >= this.TakeoverThresholdFor(b.id) {
                         if !IsDefined(target) || this.GetDefense(b.id) < this.GetDefense(target.id) { target = b; }
@@ -1933,10 +2613,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             return this.Fail("You need to be in " + b.zone + " (you are in: " + chain + ")");
         }
         let pos = player.GetWorldPosition();
-        this.SetFact("posx_" + id, RoundF(pos.X * 10.0));
-        this.SetFact("posy_" + id, RoundF(pos.Y * 10.0));
-        this.SetFact("posz_" + id, RoundF(pos.Z * 10.0));
-        this.SetFact("posset_" + id, 1);
+        this.SetSpot(id, pos, 1);
         this.Notify("The " + b.name + " is here now");
         return "";
     }
@@ -1967,14 +2644,19 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func AllFactKeys() -> array<String> {
         let keys: array<String> = ["eday", "lastday", "takings", "heat", "raids", "rank", "jobbonus",
             "stat_earned", "stat_jobsok", "stat_jobsbad", "stat_hits", "stat_tribute", "stat_bribes",
-            "hq", "stat_defended", "stat_lost", "stat_retaken", "stat_strikes"];
+            "hq", "stat_defended", "stat_lost", "stat_retaken", "stat_strikes",
+            "stat_warswon", "stat_broken", "war_a", "war_b", "war_end", "war_score", "war_side", "war_skirm", "war_cool",
+            "story", "story_step", "story_g", "story_hits", "story_wait", "story_mark", "crackdown",
+            "hold_g", "holdx", "holdy", "holdz"];
         for b in this.GetBusinesses() {
-            for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "weak_", "worn_", "posx_", "posy_", "posz_", "posset_"] {
+            for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "weak_", "worn_", "posx_", "posy_", "posz_", "posset_", "turf_", "turfx_", "turfy_", "turfz_"] {
                 ArrayPush(keys, prefix + b.id);
             }
         }
         for g in this.GetGangs() {
             ArrayPush(keys, "press_" + g.id);
+            ArrayPush(keys, "gweak_" + g.id);
+            ArrayPush(keys, "broken_" + g.id);
         }
         for c in this.GetCrew() {
             ArrayPush(keys, "crew_" + c.id);
@@ -2017,6 +2699,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if !IsDefined(b) || !this.IsOwned(id) { return this.Fail("Not yours"); }
         this.SetFact("threat_" + id, 0);
         this.SetFact("siege_" + id, this.GetDay() + CEConfig.SiegeDays() + 1);
+        this.StageSiege(b);
         this.PushDemand(b, this.GetDay());
         this.Notify("The " + this.FindGang(b.gang).name + " are hitting your " + b.name + "! (test)");
         return "";
@@ -2030,6 +2713,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.SetFact("retake_" + b.id, 0);
             this.DropDemand(b.id);
         }
+        this.SetFact("hold_g", 0);
         this.Notify("Every fight called off (test)");
     }
 
@@ -2080,7 +2764,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let moneyBefore = this.GetMoney();
         let s = this.GetSettings();
         let savedPercents: array<Int32> = [s.incomePercent, s.pricePercent, s.wagePercent, s.heatPercent, s.gangPercent, s.offerChance];
-        let savedFlags: array<Bool> = [s.raidsEnabled, s.gangHitsEnabled, s.ignoreStreetCred, s.takeoversEnabled, s.hostileTurf, s.heldFightBack];
+        let savedFlags: array<Bool> = [s.raidsEnabled, s.gangHitsEnabled, s.ignoreStreetCred, s.takeoversEnabled, s.hostileTurf, s.heldFightBack, s.gangWars, s.storyEnabled, s.storyAnytime];
 
         // A blank, predictable empire.
         this.m_quiet = true;
@@ -2094,6 +2778,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         s.gangHitsEnabled = false;
         s.takeoversEnabled = false;
         s.hostileTurf = false;
+        s.gangWars = false;
+        s.storyEnabled = false;
         s.ignoreStreetCred = true;
         for key in keys {
             this.SetFact(key, 0);
@@ -2311,6 +2997,115 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("stat_earned", 100000);
         this.Check(this.GetRank() == 2 && this.JobsPerDay() == 4, "rank 2 adds a job slot");
 
+        // Territory.
+        for key in keys { this.SetFact(key, 0); }
+        s.takeoversEnabled = true;
+        s.hostileTurf = true;
+        let ids: array<String>;
+        for b in this.GetBusinesses() {
+            this.Check(!ArrayContains(ids, b.id) && IsDefined(this.FindGang(b.gang)), "racket " + b.id + " is sound");
+            ArrayPush(ids, b.id);
+        }
+        let districts = this.GetDistricts();
+        this.Check(ArraySize(districts) == 7 && this.DistrictTotal("Watson") == 3, "three rackets in each of seven districts");
+        this.SetFact("lvl_kabuki_bd", 1);
+        let alone = this.DayIncome(kabuki);
+        this.Check(this.GetControl("Watson") == 1 && this.GangRespectIn("tyger", "Kabuki Watson ") == 0, "one racket is a foothold");
+        this.SetFact("lvl_lc_clinic", 1);
+        this.Check(this.GetControl("Watson") == 2 && this.DayIncome(kabuki) == alone + alone / 10, "two of three make it yours, +10% income");
+        this.Check(this.GangRespectIn("tyger", "Kabuki Watson ") == 1 && this.GangRespectIn("tyger", "Heywood ") == 0, "the local gang turns neutral there only");
+        this.SetFact("lvl_waterfront_skim", 1);
+        this.Check(this.GetControl("Watson") == 3 && this.DayIncome(kabuki) == alone + alone / 5 && this.GangRespectIn("tyger", "Kabuki Watson ") == 2, "all three lock it down");
+        this.SetFact("siege_kabuki_bd", 5);
+        this.Check(this.GangRespectIn("tyger", "Kabuki Watson ") == 0, "respect ends while they attack");
+        this.SetFact("turf_kabuki_bd", 1);
+        this.SetFact("turfx_kabuki_bd", -1250);
+        let street = this.GetFightLocation("kabuki_bd");
+        this.Check(this.IsTurfWar("kabuki_bd") && AbsF(street.X + 125.0) < 0.01, "an attack on controlled turf is fought in the street");
+        this.SetFact("siege_kabuki_bd", 0);
+        this.Check(!this.IsTurfWar("kabuki_bd"), "the turf war ends with the attack");
+
+        // Gang wars. Rolls fail, so the drift goes against gang A.
+        this.m_forceRoll = 1;
+        this.SetFact("press_tyger", 50);
+        this.Check(this.StartWar("tyger") && this.IsAtWar("tyger") && this.IsWarOn(), "a war breaks out");
+        this.Check(!this.StartWar(""), "one war at a time");
+        let ally = this.GetWarA();
+        let enemy = this.GetWarB();
+        let m6 = this.GetMoney();
+        this.Check(Equals(this.BackGang(ally), "") && this.GetWarScore() == CETerritory.WarBackScore() && this.GetMoney() == m6 - this.GetWarBackCost(), "back the " + ally);
+        this.Check(!Equals(this.BackGang(enemy), "") && !Equals(this.ArmBothSides(), ""), "no switching sides");
+        this.SetFact("posset_kabuki_bd", 1);
+        this.Check(Equals(this.GetWarSite(), "kabuki_bd"), "today's street fight has a place");
+        this.MarkSkirmish();
+        this.Check(Equals(this.GetWarSite(), ""), "one street fight a day");
+        this.AddWarScore(50);
+        let m7 = this.GetMoney();
+        let warDay = 1;
+        while warDay <= CETerritory.WarDays() {
+            this.RunWar(warDay);
+            warDay += 1;
+        }
+        this.Check(!this.IsWarOn() && this.GetStat("warswon") == 1 && this.GetMoney() == m7 + CETerritory.WarReward(), "V's side wins and pays");
+        this.Check(this.IsWeakGang(enemy) && this.GetPressure(enemy) == 0 && !this.IsWeakGang(ally), "the losers are weak for a while");
+        this.Check(this.StartWar("tyger") && Equals(this.ArmBothSides(), "") && this.RunWar(1) == CETerritory.WarArmsPerDay(), "arming both sides pays daily");
+        this.StopWar();
+
+        // The story.
+        s.storyEnabled = true;
+        s.storyAnytime = true;
+        for key in keys { this.SetFact(key, 0); }
+        this.StoryTick();
+        this.StoryTick();
+        this.Check(this.GetChapter() == 1 && this.IsChapterOpen(), "chapter 1 opens");
+        this.SetFact("lvl_kabuki_bd", 1);
+        this.SetFact("posset_kabuki_bd", 1);
+        let m8 = this.GetMoney();
+        this.StoryTick();
+        this.Check(this.GetChapter() == 2 && this.GetMoney() == m8 + CEStory.Reward(1), "a racket finishes it and the fixer pays");
+        this.StoryTick();
+        this.Check(!this.IsChapterOpen() && Equals(this.GetLieutenantAt(), ""), "chapter 2 waits for Corner boss");
+        this.SetFact("stat_earned", 25000);
+        this.StoryTick();
+        this.Check(Equals(this.GetStoryGang(), "tyger") && Equals(this.GetLieutenantAt(), "kabuki_bd"), "the lieutenant turns up at your racket");
+        this.ReportLieutenant();
+        this.Check(this.GetChapter() == 2 && Equals(this.GetLieutenantAt(), ""), "beaten once, they rest");
+        this.SetFact("eday", CEStory.LieutenantRestDays() + 1);
+        this.Check(Equals(this.GetLieutenantAt(), "kabuki_bd"), "and come back");
+        this.ReportLieutenant();
+        this.Check(this.GetChapter() == 3, "beaten twice, chapter 2 is done");
+        this.SetFact("stat_earned", 100000);
+        this.StoryTick();
+        this.StoryTick();
+        this.Check(this.IsAtWar("tyger"), "chapter 3 brings a war");
+        this.SetFact("stat_warswon", 1);
+        this.StoryTick();
+        this.StopWar();
+        this.Check(this.GetChapter() == 4, "winning it finishes chapter 3");
+        this.SetFact("stat_earned", 300000);
+        this.StoryTick();
+        this.Check(this.IsCrackdown() && this.GetHeat() == CEStory.CrackdownHeat(), "chapter 4 is a crackdown");
+        this.SetFact("heat", 0);
+        this.StoryTick();
+        this.Check(this.GetChapter() == 4, "low heat alone is not enough");
+        this.SetFact("lvl_lc_clinic", 1);
+        this.StoryTick();
+        this.Check(this.GetChapter() == 5 && !this.IsCrackdown(), "with a district in hand it ends");
+        this.SetFact("stat_earned", 750000);
+        this.SetFact("lvl_waterfront_skim", 1);
+        this.Check(Equals(this.StrongholdTarget("Watson"), ""), "no assault before chapter 5 opens");
+        this.StoryTick();
+        this.Check(Equals(this.StrongholdTarget("Watson"), "tyger") && Equals(this.StrongholdTarget("Heywood"), ""), "a locked-down district exposes its gang");
+        this.SetFact("hold_g", this.GangIndex("tyger") + 1);
+        this.SetFact("held_jpt_pachinko", 1);
+        this.ReportStronghold();
+        this.StoryTick();
+        this.Check(this.IsBroken("tyger") && !this.IsStrongholdOpen() && !this.IsHeld("jpt_pachinko") && this.GetChapter() == 6, "taking the house breaks the gang and ends the story");
+        this.RunGangs(this.GetDay(), 0);
+        this.SetPressure("tyger", 90);
+        this.Check(this.GetPressure("tyger") == 0, "a broken gang builds no pressure");
+        this.m_forceRoll = 0;
+
         // Put everything back.
         let i = 0;
         while i < ArraySize(keys) {
@@ -2335,6 +3130,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         s.takeoversEnabled = savedFlags[3];
         s.hostileTurf = savedFlags[4];
         s.heldFightBack = savedFlags[5];
+        s.gangWars = savedFlags[6];
+        s.storyEnabled = savedFlags[7];
+        s.storyAnytime = savedFlags[8];
         this.m_forceRoll = 0;
         this.m_quiet = false;
         this.Check(this.GetMoney() == moneyBefore, "V's eddies restored");
