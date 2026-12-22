@@ -140,6 +140,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 Scripts in `tools/` run in PowerShell 7 (`pwsh`) on the modding PC. Paths default to this PC's setup; each takes parameters to override them.
 
 - `tools/check-redscript.ps1` compiles `mod/r6/scripts` offline with redscript's `scc.exe`, against the game's own script bundle plus the dependency mods' scripts (Browser Extension, Mod Settings, Codeware). It prints errors and warnings and exits 1 on failure. Add dependencies to the `$Dependencies` list at the top. `-KeepTemp` keeps the build folder.
+- Redscript quirk, found in game: indexing or counting a function's result directly (`ArraySize(this.GetJobs())`, `this.GetList()[0]`) gives wrong values at runtime even though it compiles. Put the result in a local first.
 - `tools/deploy.ps1` mirrors `mod/` into the MO2 mod folder `Crime Empire (dev)`. It refuses to run while the game or MO2 is open. It keeps `meta.ini` and `terminals.json` and replaces everything else. `-DryRun` shows what it would do.
 - `tools/package.ps1 -Version 0.1.0` writes `dist/CrimeEmpire-0.1.0.zip` with `bin/` and `r6/` at the root.
 

@@ -232,7 +232,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let enemies: Int32;
         if kind == 1 {
             enemies = 3 + empire.GetAttack(b.gang) / 20;
-            let guards = ArraySize(empire.GetGuards(id));
+            let posted = empire.GetGuards(id);
+            let guards = ArraySize(posted);
             if empire.HasUpgrade(id, 3) { guards += 2; }
             let i = 0;
             while i < guards {

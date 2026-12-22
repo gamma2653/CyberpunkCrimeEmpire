@@ -653,11 +653,11 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func IsHeld(id: String) -> Bool { return this.GetFact("held_" + id) > 0; }
     public func IsRetaking(id: String) -> Bool { return this.GetFact("retake_" + id) > 0; }
 
-    // Days until a demanded attack comes; 0 when none is pending.
+    // Days until a demanded attack comes (at least 1); 0 when none is pending.
     public func ThreatDays(id: String) -> Int32 {
         let code = this.GetFact("threat_" + id);
         if code <= 0 { return 0; }
-        return Max(code - 1 - this.GetDay(), 0) + 1;
+        return Max(code - 1 - this.GetDay(), 1);
     }
 
     public func IsThreatened(id: String) -> Bool { return this.GetFact("threat_" + id) > 0; }
@@ -840,7 +840,10 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return rank;
     }
 
-    public func GetRankName() -> String { return CEConfig.RankNames()[this.GetRank()]; }
+    public func GetRankName() -> String {
+        let names = CEConfig.RankNames();
+        return names[this.GetRank()];
+    }
 
     // Lifetime earnings needed for the next rank; -1 at the top.
     public func GetNextRankAt() -> Int32 {
@@ -2188,7 +2191,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(!this.IsThreatened("kabuki_bd") && this.GetPressure("tyger") <= CEConfig.PressureMax() - CEConfig.StrikePressureDrop() && this.IsFree("brick"), "a successful strike calls off their move");
         this.m_forceRoll = 1;
 
-        let cams = this.GetRacketUpgrades()[0];
+        let catalog = this.GetRacketUpgrades();
+        let cams = catalog[0];
         let m5 = this.GetMoney();
         this.Check(Equals(this.BuyRacketUpgrade("kabuki_bd", 0), "") && this.HasUpgrade("kabuki_bd", 0) && this.GetMoney() == m5 - this.RacketUpgradePrice(kabuki, cams), "install security cameras");
         this.Check(!Equals(this.BuyRacketUpgrade("kabuki_bd", 0), ""), "cannot install them twice");
