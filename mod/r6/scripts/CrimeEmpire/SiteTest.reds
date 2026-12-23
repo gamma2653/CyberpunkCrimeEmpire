@@ -307,7 +307,7 @@ public class CESiteFeature extends CEFeature {
         }
         // Even phases draw a screen, odd ones measure it.
         if t.Phase() % 2 == 1 {
-            if t.Time() < 0.3 { return true; }
+            if t.Time() < 0.1 { return true; }
             if ArraySize(this.m_pages) == 0 {
                 GameInstance.GetInkSystem().GetLayer(n"inkHUDLayer").GetVirtualWindow().RemoveChild(this.m_root);
                 this.m_root = null;
@@ -324,14 +324,14 @@ public class CESiteFeature extends CEFeature {
             t.Enter(t.Phase() + 1);
             return true;
         }
-        if t.Time() < 1.0 { return true; }
+        if t.Time() < 0.5 { return true; }
         let what = this.m_pages[0] + ", part " + IntToString(this.m_screen + 1) + " of " + IntToString(this.m_screens);
         let wrong = this.m_page.Measured();
         t.Say("INFO  site: " + what + ": " + this.m_page.Closest());
         this.m_page.ProbeDone();
         if this.m_screen > 0 { t.Expect(this.m_page.Offset() > 0.0, "site: " + what + " is scrolled"); }
         t.Expect(Equals(wrong, ""), "site: " + what + " is drawn as measured" + wrong);
-        t.Shot("site-" + this.m_pages[0] + IntToString(this.m_screen + 1));
+        t.ShotNow("site-" + this.m_pages[0] + IntToString(this.m_screen + 1));
         this.m_screen += 1;
         if this.m_screen >= this.m_screens {
             this.m_screen = 0;

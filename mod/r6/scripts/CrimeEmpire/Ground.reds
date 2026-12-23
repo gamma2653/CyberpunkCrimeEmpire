@@ -1035,7 +1035,7 @@ public class CEGroundFeature extends CEFeature {
         }
         if t.Phase() == 3 {
             // Someone who has only just spawned has no position yet.
-            if t.Time() < 4.0 { return; }
+            if t.Time() < 2.0 || (t.Nearest(ids, this.m_center) > 200.0 && t.Time() < 10.0) { return; }
             t.Expect(ArraySize(ids) == want && t.CountUp(ids) == want, name + IntToString(want) + " of them appeared");
             t.Expect(t.Grounded(ids), name + "they are on the ground");
             if mode != 0 { t.Expect(t.Nearest(ids, this.m_center) < 6.0, name + "they are at their post"); }
@@ -1086,7 +1086,7 @@ public class CEGroundFeature extends CEFeature {
                 world.Despawn(this.m_testFoe);
             } else {
                 // Long past any warning, right in the middle of them.
-                if t.Time() < 22.0 { return; }
+                if t.Time() < 20.0 { return; }
                 let calm = this.CountStance(t, player, mode == 2 ? EAIAttitude.AIA_Friendly : EAIAttitude.AIA_Neutral);
                 t.Expect(calm == want, name + IntToString(calm) + " of " + IntToString(want) + (mode == 2 ? " friendly" : " neutral") + " after 20 s among them");
                 t.Expect(!this.m_warned && !this.m_provoked, name + "and nobody told V to leave");
@@ -1102,17 +1102,18 @@ public class CEGroundFeature extends CEFeature {
             return;
         }
         if t.Phase() == 7 {
-            if t.Time() < 4.0 { return; }
+            // Long enough for the world to have counted the fallen.
+            if t.Time() < 2.5 { return; }
             t.Expect(CEStanding.Get(sys, this.m_gang) == this.m_testStanding, name + "nothing held against V");
             sys.GetSettings().gangGuards = false;
             this.Remove(world);
             t.Enter(8);
             return;
         }
-        if t.Time() < 8.0 { return; }
         let left = 0;
         let tagged = des.GetTaggedIDs(n"CrimeEmpire.Ground");
         for id in tagged { if des.IsSpawned(id) { left += 1; } }
+        if left > 0 && t.Time() < 8.0 { return; }
         t.Expect(left == 0, name + "sent away, " + IntToString(left) + " are left");
         this.EndTest(t);
     }

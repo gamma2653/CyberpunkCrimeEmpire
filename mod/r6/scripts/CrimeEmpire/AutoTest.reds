@@ -89,7 +89,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         if this.m_wait > 0.0 {
             this.m_wait -= dt;
             this.Aim();
-            if this.m_wait < 2.5 && StrLen(this.m_shot) > 0 {
+            if this.m_wait < 1.5 && StrLen(this.m_shot) > 0 {
                 this.Say("SHOT " + this.m_shot);
                 this.m_shot = "";
             }
@@ -150,7 +150,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         this.m_moving = false;
         this.m_index += 1;
         this.Enter(0);
-        this.m_wait = 5.0;
+        this.m_wait = 3.0;   // the world looks every 2 seconds
     }
 
     // Whoever of these is nearest is in the next picture.
@@ -180,7 +180,13 @@ public class CrimeEmpireTest extends ScriptableSystem {
     // Half a second to turn, then the picture, then time for the script to take it.
     public func Shot(name: String) -> Void {
         this.m_shot = name;
-        this.m_wait = 3.0;
+        this.m_wait = 2.0;
+    }
+
+    // The same without anyone to turn to.
+    public func ShotNow(name: String) -> Void {
+        this.m_shot = name;
+        this.m_wait = 1.4;
     }
 
     public func MoveTo(pos: Vector4) -> Void {
