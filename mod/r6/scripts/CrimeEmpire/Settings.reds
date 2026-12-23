@@ -173,6 +173,20 @@ public class CESettings extends IScriptable {
     public let siteScale: Int32 = 160;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Story and territory")
+    @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "NCPD looks away")
+    @runtimeProperty("ModSettings.description", "What the 'Friends at the precinct' city power does. Turn off to have NCPD react as usual in your districts; you keep the power and go on paying for it.")
+    public let policeLookAway: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Story and territory")
+    @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Shop discounts")
+    @runtimeProperty("ModSettings.description", "What the 'Neighbourhood discount' city power does. Turn off to pay full price; you keep the power and go on paying for it.")
+    public let shopDiscounts: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Testing")
     @runtimeProperty("ModSettings.category.order", "4")
     @runtimeProperty("ModSettings.displayName", "Ignore Street Cred")

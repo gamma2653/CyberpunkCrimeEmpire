@@ -113,6 +113,31 @@ Late-game uses for eddies, on the Money page. Collecting takings in cash works a
   - Councilwoman (E$60,000, then E$5,000): raids 40% less likely, controlled districts earn 5% more.
 - **Headquarters**: one racket in a district you control, in three steps (E$100,000, E$200,000, E$400,000 clean). Each step gives every racket 5% more income and the place 15 more defense; two more people stand outside. Step 2 lets steady pay alone bring crew loyalty to 80; step 3 halves what raids seize. A gang that takes the place wrecks a step, and nothing works until it is yours again.
 
+### City power
+
+Late in the game clean money buys power over the city, on the Money page. Each power has a price and a daily cost, both in clean money only, and takes the rank of District kingpin and at least one district you control (two of its three rackets). A day you can't pay ends that power; it can be bought again. **Drop** gives one up, without a refund. The Prices setting scales the prices, the Crew wages setting the daily costs.
+
+- **Friends at the precinct** (E$150,000, then E$4,000 a day): NCPD does not react to what V does while V stands in a district V controls, and your rackets there draw 20% less heat. The overlay and every site page say so while it applies where V is. It does not call off a chase: while V is wanted, crimes count as usual, there too.
+- **A crew on call** (E$120,000, then E$2,500 a day; needs Codeware, and is not sold without it): three hired guns.
+  - They join V at the start of every Crime Empire fight, except a street fight between two gangs.
+  - **Call the crew** (Operations page, overlay): three come to where V stands, anywhere in the city, once a day. V's friends and enemies are theirs, and they are outlined in green within 40 m (the Guard markers setting). They don't follow V around. They go home after 5 minutes, or once V is more than 150 m away, but see a fight through first. If a Crime Empire fight starts within 60 m of them they join it, and only the missing ones are sent for. Called during one, they fight in it as guards and leave when it ends.
+- **The neighbourhood discount** (E$80,000, then E$1,500 a day): shops and vending machines charge V 15% less in a district V controls, 25% less in one V has locked down. What V gets for selling is unchanged.
+
+Two settings under **Story and territory**, both on by default: **NCPD looks away** and **Shop discounts**. Switched off, that power does nothing (the first also stops the 20% less heat), but you keep it and go on paying for it.
+
+How the two engine effects work. Both hooks call the game's own method first and hand back its answer unless the power is held, its setting is on and V is in a controlled district. The signatures were confirmed by compile probe, and what each method decides by reading its code and its callers in the game's compiled scripts (2.51):
+
+- `PreventionSystem.CanPreventionReactToInput() -> Bool` is the check the handlers for damage, a witnessed crime, a fight with police and a stolen police car make before anything else, and officers' reactions ask it too. It says no while NCPD looks away. A chase asks it before sending reinforcements, so while `IsChasingPlayer()` is true the hook changes nothing.
+- `MarketSystem.GetBuyPrice(wref<GameObject>, ItemID) -> Int32` is the price the vendor screen shows and `Vendor.BuyItemsFromVendor` charges. Selling uses another method (`RPGManager.CalculateSellPrice`).
+
+Left out:
+
+- Wrecked civilian vehicles. Blowing up several in a short time still brings NCPD: `PreventionSystem.OnVehicleExplosion` raises the wanted level without that check, and it returns nothing, so there is no answer to change, only a call to suppress.
+- Wanted levels set by quests. They are set directly, and stay as the game wants them.
+- `SetVendorPriceMultiplierRequest`. It changes the multiplier a vendor keeps, so a discount would have to be undone again; changing the answer to `GetBuyPrice` leaves nothing behind.
+
+Testing: **Grant every city power** and **Call the crew (no limit)** in the overlay's Testing section. The automated scenario `oncall` (part of `features`) calls the crew at a racket, checks that three appear, stand on the ground and are friendly, then has the racket attacked and checks that they fight beside its own guards. The self-test covers rank, district and clean money as requirements, the price and the daily cost, a day that can't be paid, where NCPD looks away and where shops charge less, both settings, the heat of rackets in and out of controlled districts, and one call a day.
+
 ### Loyalty
 
 Each crew member has loyalty from 0 to 100, starting at 50.
@@ -273,6 +298,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 ## Status
 
 - 2026-12-22: the phone (`Phone.reds`): texts from lieutenants and gangs with replies, and a prompt to answer from anywhere. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the on-screen notice, the prompt, and that object fields (rows, buttons) reach the Lua side as expected.
+- 2026-12-22: city power (`Power.reds`): friends at the precinct, a crew on call, the neighbourhood discount. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: that NCPD ignores V, that prices fall on the vendor screen, and that the called crew fights V's enemies outside the mod's own fights. The prices are first guesses.
 - 2026-12-22: plug-in points for features (`Features.reds`): events, number modifiers, rows and buttons on the site, the overlay and the terminal menu, world and automated-test hooks. No feature uses them yet, so play is unchanged. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.**
 - 2026-12-20: CET prototype. Overlay confirmed in game on 2026-12-21 (eddies, Street Cred and the business list read correctly).
 - 2026-12-21: standing terminals. Confirmed in game (menu shows, scrolls, switches pages, greys out locked rows).
