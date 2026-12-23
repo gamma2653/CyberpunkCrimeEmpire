@@ -219,6 +219,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_lastNotice: String;
     private let m_pins: array<NewMappinID>;
     private let m_pinKey: String;
+    private let m_pinsThere: Int32;   // how many of m_pins the game had, last tick
     private let m_announced: Bool;
     private let m_wired: array<EntityID>;   // spawned entities whose attitudes are set
     private let m_corpses: array<EntityID>; // counted kills in a wear-down, oldest first
@@ -341,6 +342,13 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     // ---- map pins on contested rackets ----------------------------------
 
+    private func CountPins() -> Int32 {
+        let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
+        let n = 0;
+        for pin in this.m_pins { if CEPins.IsOurs(mappins.GetMappin(pin)) { n += 1; } }
+        return n;
+    }
+
     private func UpdatePins(empire: ref<CrimeEmpireSystem>) -> Void {
         let wanted: array<String>;
         let sieges = empire.GetSieges();
@@ -367,18 +375,30 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             let at = empire.GetFightLocation("trouble");
             key += FloatToString(at.X) + FloatToString(at.Y);
         }
-        if Equals(key, this.m_pinKey) { return; }
+        // Put back a pin something else took away. Only one that was there to
+        // begin with, so a pin the game never lists is not made over and over.
+        let there = this.CountPins();
+        let lost = there < this.m_pinsThere;
+        this.m_pinsThere = there;
+        if Equals(key, this.m_pinKey) && !lost { return; }
+        if lost && Equals(key, this.m_pinKey) { this.Log("a pin was taken off the map; putting it back"); }
         this.m_pinKey = key;
+        this.m_pinsThere = 0;
         let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
         for pin in this.m_pins { mappins.UnregisterMappin(pin); }
         ArrayClear(this.m_pins);
+        this.Log("pins: " + (StrLen(key) > 0 ? key : "none"));
         for id in wanted {
             let data: MappinData;
             data.mappinType = t"Mappins.QuestDynamicMappinDefinition";
-            data.variant = gamedataMappinVariant.CustomPositionVariant;
+            // Not CustomPositionVariant: that is V's own waypoint, and the map
+            // removes it on a right click. With this one a click sets the route.
+            data.variant = gamedataMappinVariant.Zzz12_WorldEncounterVariant;
             data.active = true;
             data.visibleThroughWalls = true;
-            ArrayPush(this.m_pins, mappins.RegisterMappin(data, Equals(id, "job") && this.m_driving ? empire.GetMyJobDrop() : empire.GetFightLocation(id)));
+            let drop = Equals(id, "job") && this.m_driving;
+            data.debugCaption = CEPins.Caption(CEPins.Title(empire, id), empire.PlaceName(id), CEPins.Picture(empire, id));
+            ArrayPush(this.m_pins, mappins.RegisterMappin(data, drop ? empire.GetMyJobDrop() : CEPins.Aside(empire, id, empire.GetFightLocation(id))));
         }
     }
 
@@ -1030,6 +1050,16 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     }
 
     // ---- read-only, for the automated test (AutoTest.reds) -----------------
+
+    // The game holds a pin of ours with this title.
+    public func TestPinned(title: String) -> Bool {
+        let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
+        for pin in this.m_pins {
+            let parts = CEPins.Parts(mappins.GetMappin(pin));
+            if ArraySize(parts) == 4 && Equals(parts[1], title) { return true; }
+        }
+        return false;
+    }
 
     public func TestKind() -> Int32 { return this.m_kind; }
     public func TestSeen() -> Int32 { return this.m_seen; }

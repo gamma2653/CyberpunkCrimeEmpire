@@ -273,6 +273,11 @@ public abstract class CETrouble {
         CEPhone.Send(sys, CETrouble.Text(kind), CETrouble.About(sys), 0);
     }
 
+    public static func FindHideoutAgain(sys: ref<CrimeEmpireSystem>) -> Void {
+        let g = sys.FindGang(CETrouble.Gang(sys));
+        if IsDefined(g) { CETrouble.FindHideout(sys, g.id); }
+    }
+
     // A fast-travel point in one of the gang's districts, away from V's rackets.
     private static func FindHideout(sys: ref<CrimeEmpireSystem>, gang: String) -> Void {
         sys.SetFact("trouble_set", 0);
@@ -562,8 +567,20 @@ public class CETroubleFeature extends CEFeature {
     private let m_testing: Bool;
     private let m_fighting: Bool;   // V is in the middle of it
     private let m_expected: Int32;
+    private let m_spotsTried: Int32;   // how many points there were at the last look
 
     public func Owner() -> Int32 { return 5; }
+
+    // A kidnapping right after loading finds no hideout, because the fast-travel
+    // points are not there yet. Look again once they are.
+    public func WorldTick(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {
+        if CETrouble.Kind(sys) != 3 || CETrouble.HasSpot(sys) { return; }
+        let count = sys.CountSpots();
+        if count == this.m_spotsTried { return; }
+        this.m_spotsTried = count;
+        CETrouble.FindHideoutAgain(sys);
+        sys.Debug("looked for a hideout again, " + (CETrouble.HasSpot(sys) ? "found one" : "none"));
+    }
 
     public func FactKeys(sys: ref<CrimeEmpireSystem>) -> array<String> {
         let keys: array<String> = ["trouble", "trouble_at", "trouble_gang", "trouble_end", "trouble_who", "trouble_amt", "trouble_go", "trouble_set", "trouble_x", "trouble_y", "trouble_z", "trouble_next", "trouble_cut", "trouble_cutend"];
@@ -1110,7 +1127,18 @@ public class CETroubleFeature extends CEFeature {
             }
             CETrouble.Clear(sys);
             let why = CETrouble.Stage(sys, kind, racket);
-            if StrLen(why) == 0 { why = CETrouble.Reply(sys, 1); }
+            if StrLen(why) == 0 {
+                t.Enter(5);
+                return;
+            }
+            t.Expect(false, name + why);
+            t.Next();
+            return;
+        }
+        // Right after loading there is no hideout yet; it has to turn up by itself.
+        if t.Phase() == 5 {
+            if kind == 3 && !CETrouble.HasSpot(sys) && t.Time() < 90.0 { return; }
+            let why = CETrouble.Reply(sys, 1);
             if StrLen(why) == 0 && !sys.HasFightLocation("trouble") { why = "no place to fight it out"; }
             if StrLen(why) > 0 {
                 t.Expect(false, name + why);
@@ -1133,6 +1161,7 @@ public class CETroubleFeature extends CEFeature {
             }
             t.Expect(world.TestSeen() == this.m_expected, name + IntToString(this.m_expected) + " of them appeared");
             t.Expect(t.Grounded(foes), name + "they are on the ground");
+            t.Expect(world.TestPinned(CEPins.Title(sys, "trouble")), name + "it is pinned on the map under its own name");
             if kind == 1 {
                 let crew = GameInstance.GetDynamicEntitySystem().GetTaggedIDs(n"CrimeEmpire.Crew");
                 let guards = world.Guards();
