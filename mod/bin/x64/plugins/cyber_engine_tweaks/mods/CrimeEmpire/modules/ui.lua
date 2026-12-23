@@ -52,7 +52,7 @@ local function drawRackets(v, district)
         local b = row.def
         if b.district == district then
             ImGui.PushID(b.id)
-            local button = nil
+            local button
             if row.level > 0 then
                 say(string.format("%s, level %d, E$%s a day%s", b.name, row.level, fmt(row.income), row.state and ("  " .. row.state) or ""), row.state and BAD or GOOD)
                 button = line()
