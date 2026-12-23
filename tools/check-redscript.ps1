@@ -8,11 +8,17 @@
     redscript compiler (scc.exe) on it. Prints errors and warnings from the log.
     Exit code 0 when it compiles, 1 on any error, timeout or nonzero exit.
 
+    -Without leaves dependencies out by their Dest name, to compile the
+    @if(!ModuleExists(...)) paths. Browser Extension needs Mod Settings, so leave
+    those two out together.
+
     This cannot run in CI: it needs the game's copyrighted script bundle.
 
 .EXAMPLE
     pwsh tools/check-redscript.ps1
     pwsh tools/check-redscript.ps1 -KeepTemp
+    pwsh tools/check-redscript.ps1 -Without Codeware
+    pwsh tools/check-redscript.ps1 -Without BrowserExtension,ModSettings
 #>
 [CmdletBinding()]
 param(
@@ -20,6 +26,7 @@ param(
     [string]$ModsDir = 'E:\Modlists\PROJECT2077\mods',
     [string]$Scc = 'E:\Modlists\PROJECT2077\mods\redscript\engine\tools\scc.exe',
     [int]$TimeoutSeconds = 120,
+    [string[]]$Without = @(),
     [switch]$KeepTemp
 )
 
@@ -33,6 +40,14 @@ $Dependencies = @(
     @{ Source = 'Mod Settings - 2.51 update\red4ext\plugins\mod_settings\*.reds'; Dest = 'ModSettings' }
     @{ Source = 'Codeware - 2.51 update\red4ext\plugins\Codeware\Scripts\*.reds'; Dest = 'Codeware' }
 )
+
+# pwsh -File hands "a,b" over as one string.
+$Without = @($Without | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+foreach ($name in $Without) {
+    if ($name -notin $Dependencies.Dest) { Write-Error "Unknown dependency: $name (known: $($Dependencies.Dest -join ', '))"; exit 1 }
+}
+$Dependencies = @($Dependencies | Where-Object { $_.Dest -notin $Without })
+if ($Without.Count) { Write-Host "Left out: $($Without -join ', ')" }
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $modScripts = Join-Path $repoRoot 'mod\r6\scripts'

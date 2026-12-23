@@ -92,11 +92,20 @@ public class CEHostileTurfCheck extends DelayCallback {
     }
 }
 
+// In the main menu's world. Asking takes Codeware; without it nobody asks.
+@if(ModuleExists("Codeware"))
+public static func CEIsPreGame() -> Bool {
+    let handler = GameInstance.GetSystemRequestsHandler();
+    return IsDefined(handler) && handler.IsPreGame();
+}
+
+@if(!ModuleExists("Codeware"))
+public static func CEIsPreGame() -> Bool { return false; }
+
 @wrapMethod(NPCPuppet)
 protected cb func OnGameAttached() -> Bool {
     let result = wrappedMethod();
-    let handler = GameInstance.GetSystemRequestsHandler();
-    if IsDefined(handler) && handler.IsPreGame() { return result; }
+    if CEIsPreGame() { return result; }
     let check = new CEHostileTurfCheck();
     check.npc = this;
     GameInstance.GetDelaySystem(this.GetGame()).DelayCallback(check, 1.5, false);
