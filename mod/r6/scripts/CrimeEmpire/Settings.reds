@@ -92,6 +92,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Danger")
     @runtimeProperty("ModSettings.category.order", "1")
+    @runtimeProperty("ModSettings.displayName", "Rival bosses")
+    @runtimeProperty("ModSettings.description", "Each gang's boss texts V, offers truces and holds grudges that make demands dearer and attacks harder. Turn off to leave the gangs faceless.")
+    public let rivalBosses: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Danger")
+    @runtimeProperty("ModSettings.category.order", "1")
     @runtimeProperty("ModSettings.displayName", "Gang wars")
     @runtimeProperty("ModSettings.description", "Neighbouring gangs go to war now and then. Back one, arm both, or stay out of it.")
     public let gangWars: Bool = true;
