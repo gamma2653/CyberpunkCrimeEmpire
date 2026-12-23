@@ -627,6 +627,7 @@ public class CEBossFeature extends CEFeature {
         this.TestVendetta(sys);
         this.TestWar(sys);
         this.TestEnd(sys);
+        this.CheckBlank(sys, "bosses");
         this.m_testing = false;
         s.rivalBosses = bosses;
         s.takeoversEnabled = takeovers;

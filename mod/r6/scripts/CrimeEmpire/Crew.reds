@@ -879,6 +879,7 @@ public class CECrewFeature extends CEFeature {
         this.TestFights(sys);
         this.TestWarning(sys);
         this.TestOff(sys);
+        this.CheckBlank(sys, "crew");
         this.m_testNear = 0;
         s.crewInPerson = on;
     }

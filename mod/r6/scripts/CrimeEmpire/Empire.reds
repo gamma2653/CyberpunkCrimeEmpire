@@ -179,8 +179,8 @@ public abstract class CEConfig {
         ArrayPush(list, CEUpgrade.Make(4, "Auto-turret", "Defense +25. E$100 a day.", 15000, 25, 100));
         ArrayPush(list, CEUpgrade.Make(5, "Back-room vault", "Gang hits and NCPD raids here take half as much.", 7000, 0, 0));
         ArrayPush(list, CEUpgrade.Make(6, "Laundering front", "This racket draws 40% less heat.", 10000, 0, 0));
-        ArrayPush(list, CEUpgrade.Make(7, "Better stock", "Income +15%.", 9000, 0, 0));
-        ArrayPush(list, CEUpgrade.Make(8, "Neon and a fresh fit-out", "Income +10%. It looks like yours now.", 5000, 0, 0));
+        ArrayPush(list, CEUpgrade.Make(7, "Better stock", "Income +15%.", 3800, 0, 0));
+        ArrayPush(list, CEUpgrade.Make(8, "Neon and a fresh fit-out", "Income +10%. It looks like yours now.", 2000, 0, 0));
         ArrayPush(list, CEUpgrade.Make(9, "Bolt-hole", "Closures here end a day sooner.", 6000, 0, 0));
         return list;
     }
@@ -234,14 +234,14 @@ public abstract class CEConfig {
         return 1.0;
     }
 
-    public static func UpgradeCostFactor() -> Float { return 0.75; }
+    public static func UpgradeCostFactor() -> Float { return 0.45; }
 
     public static func HeatMax() -> Int32 { return 100; }
     public static func HeatDecayPerDay() -> Float { return 4.0; }
     public static func HeatCollectBump() -> Int32 { return 2; }
     public static func RaidThreshold() -> Int32 { return 40; }
     public static func RaidBase() -> Int32 { return 30; }
-    public static func RaidMaxChance() -> Float { return 0.6; }
+    public static func RaidMaxChance() -> Float { return 0.3; }
     public static func RaidHeatDrop() -> Int32 { return 25; }
     public static func RaidSeizeShare() -> Float { return 0.25; }
 
@@ -251,7 +251,7 @@ public abstract class CEConfig {
 
     // Gangs: pressure builds while you run rackets on their turf.
     public static func PressureMax() -> Int32 { return 100; }
-    public static func PressurePerLevel() -> Int32 { return 4; }
+    public static func PressurePerLevel() -> Int32 { return 3; }
     public static func PressureDecay() -> Int32 { return 3; }
     public static func GangHitThreshold() -> Int32 { return 50; }
     public static func GangHitBase() -> Int32 { return 40; }
@@ -283,7 +283,7 @@ public abstract class CEConfig {
     public static func WashCap() -> Int32 { return 40000; }
     public static func WashCapPerFront() -> Int32 { return 30000; }
     public static func OfficialUnpaidHeat() -> Int32 { return 15; }
-    public static func BaseCost() -> Int32 { return 100000; }
+    public static func BaseCost() -> Int32 { return 75000; }
 
     // price is the first envelope, upkeep the daily one; both in clean money.
     public static func Officials() -> array<ref<CEUpgrade>> {
@@ -331,8 +331,8 @@ public abstract class CEConfig {
     public static func CrewThreshold() -> Int32 { return 65; }   // from here a gang sends a crew, not a few hotheads
     public static func DemandDays() -> Int32 { return 2; }       // from demand to attack
     public static func SiegeDays() -> Int32 { return 1; }        // to show up once they attack
-    public static func DemandBase() -> Int32 { return 5000; }
-    public static func DemandPerPressure() -> Int32 { return 120; }
+    public static func DemandBase() -> Int32 { return 2500; }
+    public static func DemandPerPressure() -> Int32 { return 100; }
     public static func DemandPaidDrop() -> Int32 { return 50; }
     public static func DefenseBase() -> Int32 { return 10; }
     public static func DefensePerLevel() -> Int32 { return 10; }
@@ -2874,7 +2874,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                         let paid = job.payout > 0 ? ", E$" + CEFormat.Eddies(job.payout) + " to the takings" : "";
                         this.Notify(c.name + " pulled it off: " + job.title + paid);
                     } else {
-                        heat = ClampF(heat + Cast<Float>(Max(job.heat, 5)), 0.0, Cast<Float>(CEConfig.HeatMax()));
+                        heat = ClampF(heat + Cast<Float>(Max(job.heat, CEConfig.FailedJobHeat())), 0.0, Cast<Float>(CEConfig.HeatMax()));
                         this.SetFact("crewback_" + c.id, day + this.InjuryDays() + 1);
                         this.AddFact("stat_jobsbad", 1);
                         this.AddLoyalty(c.id, -CEConfig.LoyaltyHurt());
@@ -3671,10 +3671,11 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         // One day of income.
         this.RunDays(1);
         let lvl2 = this.IncomeFor(kabuki, 2);
+        let push = 2 * CEConfig.PressurePerLevel();
         this.Check(this.GetDay() == 1, "day counter advances");
         this.Check(this.GetTakings() == lvl2, "takings = level 2 income (" + IntToString(this.GetTakings()) + " vs " + IntToString(lvl2) + ")");
         this.Check(this.GetStat("earned") == lvl2, "lifetime earnings recorded");
-        this.Check(this.GetPressure("tyger") == 8 - CEConfig.PressureDecay(), "Tyger Claws pressure builds on their turf");
+        this.Check(this.GetPressure("tyger") == push - CEConfig.PressureDecay(), "Tyger Claws pressure builds on their turf");
         this.Check(this.GetPressure("valentinos") == 0, "no pressure from gangs you avoid");
 
         // Collecting and bribing.
@@ -3693,7 +3694,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(!Equals(this.Hire("brick"), ""), "cannot hire twice");
         this.RunDays(1);
         this.Check(this.GetTakings() == lvl2 - brick.wage, "wage paid from the takings");
-        this.Check(this.GetPressure("tyger") == 5 + 8 - CEConfig.PressureDecay() - CEConfig.MusclePressureDecay(), "Brick slows gang pressure");
+        this.Check(this.GetPressure("tyger") == 2 * (push - CEConfig.PressureDecay()) - CEConfig.MusclePressureDecay(), "Brick slows gang pressure");
 
         // Jobs.
         let board = this.GetJobs();
@@ -4056,12 +4057,12 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(this.HasOfficial(0) && this.GetClean() == 500 && this.GetHeat() == 50 - 3 - RoundF(CEConfig.HeatDecayPerDay()), "he is paid daily and heat falls faster");
         this.RunDays(1);
         this.Check(!this.HasOfficial(0) && this.GetHeat() > 50, "miss a payment and he talks");
-        this.SetFact("clean", 300000);
+        this.SetFact("clean", 3 * CEConfig.BaseCost());
         this.SetFact("lvl_kabuki_bd", 1);
         this.Check(!Equals(this.FoundBase("kabuki_bd"), ""), "no headquarters without a district");
         this.SetFact("lvl_lc_clinic", 1);
         let before = this.GetDefense("kabuki_bd");
-        this.Check(Equals(this.FoundBase("kabuki_bd"), "") && this.BaseLevel() == 1 && this.GetClean() == 200000 && this.GetDefense("kabuki_bd") == before + 15, "found a headquarters");
+        this.Check(Equals(this.FoundBase("kabuki_bd"), "") && this.BaseLevel() == 1 && this.GetClean() == 2 * CEConfig.BaseCost() && this.GetDefense("kabuki_bd") == before + 15, "found a headquarters");
         this.Check(Equals(this.BuildBase(), "") && this.BaseLevel() == 2 && this.GetClean() == 0, "and build it up");
         this.LoseRacket(this.FindBusiness("kabuki_bd"));
         this.Check(this.BaseLevel() == 0 && this.GetBaseSteps() == 1, "a gang in it stops the benefits and costs a step");
