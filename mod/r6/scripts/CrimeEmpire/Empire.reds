@@ -2279,14 +2279,25 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return this.DistrictOwned("Dogtown") > 0 || StrContains(this.GetPlayerDistrictChain(), "Dogtown");
     }
 
-    // A fast-travel point for a job: in the zone ("" for anywhere outside
-    // Dogtown), away from V's rackets and at least minDistance from a point.
-    public func JobSpot(zone: String, away: Vector4, minDistance: Float, pick: Int32) -> ref<CESpot> {
+    // Every fast-travel point in the zone ("" for anywhere outside Dogtown) that
+    // is not at a racket.
+    public func SpotsIn(zone: String) -> array<ref<CESpot>> {
         let fit: array<ref<CESpot>>;
         if ArraySize(this.m_spots) == 0 { this.LoadSpots(); }
         for spot in this.m_spots {
             let there = StrLen(zone) == 0 ? !StrContains(spot.chain, "Dogtown") : StrContains(spot.chain, zone);
-            if there && !this.SpotTaken("", spot.pos) && Vector4.Distance(spot.pos, away) >= minDistance { ArrayPush(fit, spot); }
+            if there && !this.SpotTaken("", spot.pos) { ArrayPush(fit, spot); }
+        }
+        return fit;
+    }
+
+    // A fast-travel point for a job: in the zone ("" for anywhere outside
+    // Dogtown), away from V's rackets and at least minDistance from a point.
+    public func JobSpot(zone: String, away: Vector4, minDistance: Float, pick: Int32) -> ref<CESpot> {
+        let fit: array<ref<CESpot>>;
+        let there = this.SpotsIn(zone);
+        for spot in there {
+            if Vector4.Distance(spot.pos, away) >= minDistance { ArrayPush(fit, spot); }
         }
         if ArraySize(fit) == 0 { return null; }
         return fit[pick % ArraySize(fit)];
