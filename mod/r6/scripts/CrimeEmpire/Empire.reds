@@ -275,6 +275,21 @@ public abstract class CEConfig {
     public static func MaxJobsPerDay() -> Int32 { return 5; }
     public static func InjuryDays() -> Int32 { return 2; }
     public static func MyJobDays() -> Int32 { return 2; }
+
+    // Crew loyalty, 0 to 100.
+    public static func LoyaltyStart() -> Int32 { return 50; }
+    public static func LoyaltyPaidCap() -> Int32 { return 60; }    // steady pay alone gets them this far
+    public static func LoyaltyUnpaid() -> Int32 { return 30; }
+    public static func LoyaltyWalk() -> Int32 { return 20; }       // unpaid and at or below this, they leave
+    public static func LoyaltyRestless() -> Int32 { return 30; }   // below this they skim, and may sell V out
+    public static func LoyaltyLoyal() -> Int32 { return 80; }
+    public static func LoyaltyWin() -> Int32 { return 4; }
+    public static func LoyaltyHurt() -> Int32 { return 8; }
+    public static func LoyaltyBonus() -> Int32 { return 15; }
+    public static func BonusWages() -> Int32 { return 5; }         // a bonus costs this many days' pay
+    public static func SkimShare() -> Float { return 0.05; }
+    public static func BetrayChance() -> Float { return 0.10; }
+    public static func LoyalSkill() -> Int32 { return 10; }
     public static func DeadWitnessHeat() -> Int32 { return 20; }
     public static func FailedJobHeat() -> Int32 { return 5; }
 
@@ -728,7 +743,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         }
         let guards = this.GetGuards(id);
         for c in guards {
-            defense += c.skill;
+            defense += this.SkillOf(c);
             if Equals(c.id, "brick") { defense += CEConfig.GuardMuscleBonus(); }
             if this.HasEmpireUpgrade(2) { defense += 10; }
         }
@@ -836,7 +851,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let g = this.FindGang(gang);
         let risk = CEConfig.StrikeRisk() + (IsDefined(g) ? g.strength / 2 : 0);
         let bonus = this.HasEmpireUpgrade(2) ? 10 : 0;
-        return Clamp(100 - risk + crew.skill + bonus, 10, 90);
+        return Clamp(100 - risk + this.SkillOf(crew) + bonus, 10, 90);
     }
 
     // Rackets under attack or being won back, for the world layer.
@@ -1536,7 +1551,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             total += this.DayIncome(b);
         }
         if this.IsHired("june") {
-            total = Cast<Int32>(Cast<Float>(total) * (1.0 + CEConfig.FixerIncomeBonus()));
+            total = Cast<Int32>(Cast<Float>(total) * (1.0 + CEConfig.FixerIncomeBonus() + (this.IsLoyal("june") ? 0.05 : 0.0)));
         }
         return total;
     }
@@ -1650,6 +1665,66 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return n;
     }
 
+    // ---- loyalty -----------------------------------------------------------
+
+    // loyal_ holds loyalty + 1, so 0 means never set.
+    public func GetLoyalty(id: String) -> Int32 {
+        let stored = this.GetFact("loyal_" + id);
+        return stored > 0 ? stored - 1 : CEConfig.LoyaltyStart();
+    }
+
+    private func AddLoyalty(id: String, delta: Int32) -> Void {
+        this.SetFact("loyal_" + id, Clamp(this.GetLoyalty(id) + delta, 0, 100) + 1);
+    }
+
+    public func IsLoyal(id: String) -> Bool { return this.IsHired(id) && this.GetLoyalty(id) >= CEConfig.LoyaltyLoyal(); }
+    public func IsRestless(id: String) -> Bool { return this.IsHired(id) && this.GetLoyalty(id) < CEConfig.LoyaltyRestless(); }
+
+    // What a crew member brings to a job, a strike or a guard post today.
+    public func SkillOf(c: ref<CECrew>) -> Int32 {
+        if this.IsLoyal(c.id) { return c.skill + CEConfig.LoyalSkill(); }
+        if this.IsRestless(c.id) { return Max(c.skill - CEConfig.LoyalSkill(), 0); }
+        return c.skill;
+    }
+
+    public func BonusCost(c: ref<CECrew>) -> Int32 { return this.WageOf(c) * CEConfig.BonusWages(); }
+    public func CanBonus(id: String) -> Bool { return this.IsHired(id) && this.GetLoyalty(id) < 100 && this.GetFact("bonus_" + id) != this.GetDay() + 1; }
+
+    public func PayBonus(id: String) -> String {
+        let c = this.FindCrew(id);
+        if !IsDefined(c) || !this.IsHired(id) { return this.Fail("Not on the crew"); }
+        if !this.CanBonus(id) { return this.Fail("One bonus a day is plenty"); }
+        if !this.TakeMoney(this.BonusCost(c)) { return this.Fail("Not enough eddies"); }
+        this.SetFact("bonus_" + id, this.GetDay() + 1);
+        this.AddLoyalty(id, CEConfig.LoyaltyBonus());
+        this.Notify(c.name + " won't forget that");
+        return "";
+    }
+
+    // A restless crew member's day: they skim, and now and then sell V out.
+    // Returns the takings left.
+    private func RunRestless(c: ref<CECrew>, day: Int32, takings: Int32) -> Int32 {
+        if !this.IsRestless(c.id) { return takings; }
+        let skim = Cast<Int32>(Cast<Float>(takings) * CEConfig.SkimShare());
+        if this.GetFact("crewback_" + c.id) <= 0 && this.Roll(CEConfig.BetrayChance()) {
+            let worst: ref<CEGang> = null;
+            for g in this.GetGangs() {
+                if !this.IsBroken(g.id) && (!IsDefined(worst) || this.GetPressure(g.id) > this.GetPressure(worst.id)) { worst = g; }
+            }
+            if IsDefined(worst) {
+                for b in this.OwnedAll() {
+                    if Equals(b.gang, worst.id) { this.SetFact("weak_" + b.id, day + CEConfig.WeakDays() + 1); }
+                }
+                this.SetPressure(worst.id, this.GetPressure(worst.id) + 25);
+                this.Dismiss(c.id);
+                this.Notify(c.name + " sold you out to the " + worst.name + ". They know every lock you have.");
+                return takings - skim;
+            }
+        }
+        if skim > 0 { this.Notify("The count is E$" + CEFormat.Eddies(skim) + " short. " + c.name + " won't look at you."); }
+        return takings - skim;
+    }
+
     // Jobs
 
     private func Hash(day: Int32, salt: Int32) -> Int32 {
@@ -1735,14 +1810,14 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if this.GetFact("crewback_" + crew.id) <= 0 {
             bonus = this.GetJobBonus();
         }
-        return Clamp(100 - job.risk + crew.skill + bonus, 10, 95);
+        return Clamp(100 - job.risk + this.SkillOf(crew) + bonus, 10, 95);
     }
 
     // The free crew member with the best odds, or null.
     public func BestFreeCrew() -> ref<CECrew> {
         let best: ref<CECrew>;
         for c in this.GetCrew() {
-            if this.IsFree(c.id) && (!IsDefined(best) || c.skill > best.skill) {
+            if this.IsFree(c.id) && (!IsDefined(best) || this.SkillOf(c) > this.SkillOf(best)) {
                 best = c;
             }
         }
@@ -2243,7 +2318,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 heatGain += this.HeatToday(b);
             }
             if this.IsHired("june") {
-                income = Cast<Int32>(Cast<Float>(income) * (1.0 + CEConfig.FixerIncomeBonus()));
+                income = Cast<Int32>(Cast<Float>(income) * (1.0 + CEConfig.FixerIncomeBonus() + (this.IsLoyal("june") ? 0.05 : 0.0)));
             }
             takings += income;
             earned += income;
@@ -2252,14 +2327,23 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             for c in this.GetCrew() {
                 if this.IsHired(c.id) {
                     let wage = this.WageOf(c);
+                    let paid = true;
                     if takings >= wage {
                         takings -= wage;
                     } else if this.TakeMoney(wage - takings) {
                         takings = 0;
                     } else {
-                        this.Dismiss(c.id);
-                        this.Notify(c.name + " walked: nobody paid them");
+                        paid = false;
+                        this.AddLoyalty(c.id, -CEConfig.LoyaltyUnpaid());
+                        if this.GetLoyalty(c.id) <= CEConfig.LoyaltyWalk() {
+                            this.Dismiss(c.id);
+                            this.Notify(c.name + " walked: nobody paid them");
+                        } else {
+                            this.Notify(c.name + " worked for nothing today, and won't many times more");
+                        }
                     }
+                    if paid && this.GetLoyalty(c.id) < CEConfig.LoyaltyPaidCap() { this.AddLoyalty(c.id, 1); }
+                    takings = this.RunRestless(c, day, takings);
                 }
             }
 
@@ -2279,7 +2363,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             }
 
             let decay = CEConfig.HeatDecayPerDay();
-            if this.IsHired("static") { decay += CEConfig.NetrunnerHeatDecay(); }
+            if this.IsHired("static") { decay += CEConfig.NetrunnerHeatDecay() + (this.IsLoyal("static") ? 1.0 : 0.0); }
             if this.HasEmpireUpgrade(5) { decay += 1.0; }
             heat = ClampF(heat + heatGain - decay, 0.0, Cast<Float>(CEConfig.HeatMax()));
 
@@ -2300,7 +2384,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 if this.GetChapter() > 4 { chance *= 0.8; }   // friends on the force after chapter 4
                 if this.Roll(chance) {
                     let target = owned[RandRange(0, ArraySize(owned))];
-                    let share = this.IsHired("kenji") ? CEConfig.WheelmanSeizeShare() : CEConfig.RaidSeizeShare();
+                    let share = this.IsHired("kenji") ? CEConfig.WheelmanSeizeShare() * (this.IsLoyal("kenji") ? 0.5 : 1.0) : CEConfig.RaidSeizeShare();
                     if this.HasEmpireUpgrade(0) { share /= 2.0; }
                     if this.HasUpgrade(target.id, 5) { share /= 2.0; }
                     let maxtac = this.IsCrackdown() && heat >= Cast<Float>(CEStory.MaxTacHeat());
@@ -2348,12 +2432,14 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                             this.SetPressure(job.gang, this.GetPressure(job.gang) - CEConfig.StashHitPressureDrop());
                         }
                         this.AddFact("stat_jobsok", 1);
+                        this.AddLoyalty(c.id, CEConfig.LoyaltyWin());
                         let paid = job.payout > 0 ? ", E$" + CEFormat.Eddies(job.payout) + " to the takings" : "";
                         this.Notify(c.name + " pulled it off: " + job.title + paid);
                     } else {
                         heat = ClampF(heat + Cast<Float>(Max(job.heat, 5)), 0.0, Cast<Float>(CEConfig.HeatMax()));
                         this.SetFact("crewback_" + c.id, day + this.InjuryDays() + 1);
                         this.AddFact("stat_jobsbad", 1);
+                        this.AddLoyalty(c.id, -CEConfig.LoyaltyHurt());
                         this.Notify(c.name + " botched it (" + job.title + ") and is laid up for " + CEFormat.Days(this.InjuryDays()));
                     }
                 }
@@ -2407,7 +2493,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             gain = this.Percent(gain, settings.gangPercent);
             if this.IsAtWar(g.id) { gain /= 2; }   // busy with each other
             let decay = CEConfig.PressureDecay();
-            if this.IsHired("brick") { decay += CEConfig.MusclePressureDecay(); }
+            if this.IsHired("brick") { decay += CEConfig.MusclePressureDecay() + (this.IsLoyal("brick") ? 2 : 0); }
             let pressure = Clamp(this.GetPressure(g.id) + gain - decay, 0, CEConfig.PressureMax());
             if this.IsBroken(g.id) { pressure = 0; }
 
@@ -2504,6 +2590,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             let drop = inPerson ? CEConfig.HoldDropInPerson() : CEConfig.HoldDropOnDefend();
             this.SetPressure(b.gang, this.GetPressure(b.gang) - drop);
             this.AddFact("stat_defended", 1);
+            let guards = this.GetGuards(b.id);
+            for c in guards { this.AddLoyalty(c.id, inPerson ? 2 * CEConfig.LoyaltyWin() : CEConfig.LoyaltyWin()); }
             this.Notify(inPerson ? "You and your crew broke the " + g.name + " at the " + b.name + "." : "Your guards held the " + b.name + " against the " + g.name + ".");
         } else {
             this.LoseRacket(b);
@@ -2522,6 +2610,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.DropDemand(b.id);
         this.SetFact("upg_" + b.id, this.GetFact("upg_" + b.id) & ~CEConfig.SecurityMask());
         for c in this.GetGuards(b.id) {
+            this.AddLoyalty(c.id, -CEConfig.LoyaltyHurt());
             this.SetFact("crewpost_" + c.id, 0);
             this.SetFact("crewback_" + c.id, day + this.InjuryDays() + 1);
             this.SetFact("crewjob_" + c.id, 0);
@@ -2554,11 +2643,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                     this.SetFact("siege_" + b.id, 0);
                 }
             }
+            this.AddLoyalty(c.id, CEConfig.LoyaltyWin());
             this.Notify(c.name + " hit the " + g.name + " where it hurts. They called off their move.");
             return heat;
         }
         this.SetPressure(g.id, this.GetPressure(g.id) + 10);
         this.SetFact("crewback_" + c.id, day + this.InjuryDays() + 1);
+        this.AddLoyalty(c.id, -CEConfig.LoyaltyHurt());
         this.Notify(c.name + " got caught striking the " + g.name + " and is laid up for " + CEFormat.Days(this.InjuryDays()) + ".");
         return heat / 2;
     }
@@ -2579,6 +2670,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("crewback_" + id, 0);
         this.SetFact("crewjob_" + id, 0);
         this.SetFact("crewbonus_" + id, 0);
+        this.SetFact("loyal_" + id, 0);
+        this.SetFact("bonus_" + id, 0);
     }
 
     // ---- actions: return "" on success, otherwise the reason ---------------
@@ -2842,6 +2935,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPush(keys, "crewbonus_" + c.id);
             ArrayPush(keys, "crewpost_" + c.id);
             ArrayPush(keys, "strike_" + c.id);
+            ArrayPush(keys, "loyal_" + c.id);
+            ArrayPush(keys, "bonus_" + c.id);
         }
         let slot = 0;
         while slot < CEConfig.MaxJobsPerDay() {
@@ -3283,6 +3378,29 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.RunGangs(this.GetDay(), 0);
         this.SetPressure("tyger", 90);
         this.Check(this.GetPressure("tyger") == 0, "a broken gang builds no pressure");
+
+        // Crew loyalty.
+        for key in keys { this.SetFact(key, 0); }
+        this.GiveMoney(100000);
+        this.Check(Equals(this.Hire("static"), "") && this.GetLoyalty("static") == CEConfig.LoyaltyStart(), "new crew start halfway");
+        let mara = this.FindCrew("static");
+        this.Check(Equals(this.PayBonus("static"), "") && this.GetLoyalty("static") == 65 && !Equals(this.PayBonus("static"), ""), "a bonus buys loyalty, once a day");
+        this.AddLoyalty("static", 20);
+        this.Check(this.IsLoyal("static") && this.SkillOf(mara) == mara.skill + CEConfig.LoyalSkill(), "loyal crew are better at everything");
+        let purse = this.GetMoney();
+        this.TakeMoney(purse);
+        this.m_forceRoll = 1;
+        this.RunDays(1);
+        this.Check(this.IsHired("static") && this.GetLoyalty("static") == 85 - CEConfig.LoyaltyUnpaid(), "loyal crew stay through a missed payday");
+        this.GiveMoney(purse);
+        this.SetFact("loyal_static", 11);
+        this.Check(this.RunRestless(mara, this.GetDay(), 1000) == 950 && this.IsHired("static"), "restless crew skim");
+        this.SetFact("lvl_kabuki_bd", 1);
+        this.SetPressure("tyger", 40);
+        this.m_forceRoll = 2;
+        this.RunRestless(mara, this.GetDay(), 0);
+        this.m_forceRoll = 0;
+        this.Check(!this.IsHired("static") && this.GetPressure("tyger") == 65 && this.IsWeak("kabuki_bd"), "or sell you out to the gang leaning hardest");
 
         // Jobs V does in person: find a stash hit and a witness among the coming days.
         for key in keys { this.SetFact(key, 0); }

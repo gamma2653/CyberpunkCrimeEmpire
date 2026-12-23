@@ -25,7 +25,7 @@ Use any computer with a NET tab (the one in V's apartment works) and open **Ende
 - **Operations**: eddies, Street Cred, income per day, uncollected takings, a heat bar, and buttons to collect takings and pay off NCPD.
 - **Rackets**: pick a district (each shows how many of its three rackets are yours), then every business there with its income, district and gang, and a button to take it over or expand it, or the Street Cred it needs. A business hit by a gang shows as closed. For each of yours: its defense against its gang, who guards it, a button to post your best free crew member there, and **Mark it where I stand** (where fights happen). A racket a gang took shows as held, with **Buy back** and **Take it back**.
 - **Upgrades**: fit out each racket (cameras, reinforced doors, lookouts, hired guns, an auto-turret, a vault, a laundering front, better stock, a neon fit-out, a bolt-hole) and buy empire-wide upgrades (safehouse, police scanner, armory, ripperdoc on call, getaway fleet, netrunner den, war chest, informants). A gang that takes a racket tears out its security (the first six).
-- **Crew**: four lieutenants to hire, each with a daily wage, a Street Cred requirement and a perk. Wages come out of the takings, then out of V's eddies; crew who go unpaid walk.
+- **Crew**: four lieutenants to hire, each with a daily wage, a Street Cred requirement and a perk. Wages come out of the takings, then out of V's eddies. See [Loyalty](#loyalty) for what happens when they don't.
   - Dex "Brick" Alvarez, Muscle: gangs ease off faster, and he may fight off a gang hit while he is free.
   - Kenji Mori, Wheelman: NCPD raids seize 10% instead of 25%.
   - Mara "Static" Okafor, Netrunner: heat falls 2 a day faster.
@@ -85,6 +85,15 @@ Five chapters from a fixer, Ines Varga, starting after The Heist (or at once, wi
 4. **Heat wave** (District kingpin): +30 heat and a 7-day crackdown (raids 1.5 times as likely; at 90 heat a raid is MaxTac, taking double and closing the place for 4 days). Get heat under 20 while controlling a district.
 5. **The house always falls** (Kingpin of Night City): lock down a district and storm the stronghold there.
 
+### Loyalty
+
+Each crew member has loyalty from 0 to 100, starting at 50.
+- **Up:** a paid day (+1, to 60 at most), a job or strike pulled off (+4), holding a racket they guard (+4, or +8 with V there), a **Bonus** on the Crew page (+15 for five days' wages, once a day).
+- **Down:** a missed payday (-30), getting hurt on a job, a strike or a lost racket (-8).
+- **80 and up, loyal:** +10 skill, and a better perk (Brick -2 more pressure a day, Kenji halves what raids seize again, Mara -1 more heat a day, Juniper +5% more income).
+- **Under 30, restless:** -10 skill, and they skim 5% of the takings each day. Each day there is a 10% chance they sell you out: the gang leaning on you hardest gains 25 pressure, your rackets on its turf are weak for 3 days, and they are gone.
+- Unpaid and at 20 or less, they walk.
+
 ### Your people on the street
 
 Come within 70 m of a racket you run and its people are outside: a lookout, whoever is posted there, and its hired guns (five at most). They are on V's side. If the place is attacked, or the lieutenant turns up, while they are there, they fight; anyone killed is not replaced until V has been 120 m away. Turn it off with **Guards on the street** in the settings.
@@ -139,7 +148,7 @@ With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 
 The CET overlay window has a **Testing** section: advance 1, 3 or 7 days, give E$50,000, run the self-test, see the district names the game reports where V stands, make a gang attack one of your rackets now or take it, give back one a gang holds, and call off a fight (despawns everyone it spawned, cancels every demand, attack and retake; a wear-down stays off until V walks away). It can also start or end a gang war, move the story on a step, and open a stronghold in the district V is in. Each racket also has **Mark its spot here**. Marking checks that V is in the racket's district; with Ignore Street Cred on, it marks anywhere.
 
-The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank, district control, gang wars, the story, jobs in person) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
+The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank, district control, gang wars, the story, jobs in person, loyalty) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
 
 ## Console helpers (CET console)
 
@@ -177,6 +186,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 - 2026-12-20: CET prototype. Overlay confirmed in game on 2026-12-21 (eddies, Street Cred and the business list read correctly).
 - 2026-12-21: standing terminals. Confirmed in game (menu shows, scrolls, switches pages, greys out locked rows).
 - 2026-12-21: crew, gang turf, the jobs board, inbox offers, ranks, Mod Settings options and an in-game self-test added. Compiles; not yet run in game, and the numbers are first guesses.
+- 2026-12-22: crew loyalty. **Not yet run in game.** The numbers are first guesses.
 - 2026-12-22: guards standing at V's rackets. **Not yet run in game.**
 - 2026-12-22: jobs V does in person. **Not yet run in game.** Unverified: that the car spawns on clear ground and its doors open for V, and how the witness behaves under fire.
 - 2026-12-22: territory (21 rackets, spots from fast-travel points, district control, turf wars, strongholds), gang wars and the story. Compiles against 2.51. **Not yet run in game.** Unverified until then: how many fast-travel points report a position (the CET log says), the two gangs actually fighting each other, neutral and friendly gang members on controlled turf, that `q005_done` is set after The Heist, and the balance.
@@ -198,7 +208,7 @@ CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks L
 
 1. **Prototype (this).** Tune numbers until a run from first purchase to the full set feels right.
 2. **In-world access.** Done: player-placed terminal spots with a native choice menu, and the Endersité site on V's computer. Still open: fixer texts for raids and payouts (needs Phone Extension Framework).
-3. **Turf.** Done: gang pressure and hits, tribute, lieutenants with perks, takeovers with fights at player-marked racket spots, hostile turf, upgrades. Also done: default spots, district control, gang wars, strongholds, the story. Still open: crew loyalty.
+3. **Turf.** Done: gang pressure and hits, tribute, lieutenants with perks, takeovers with fights at player-marked racket spots, hostile turf, upgrades. Also done: default spots, district control, gang wars, strongholds, the story. Also done: crew loyalty.
 4. **Jobs.** Done as a jobs board resolved by crew. Still open: jobs V plays in person, delivered by phone.
 
 ## Design questions still open
