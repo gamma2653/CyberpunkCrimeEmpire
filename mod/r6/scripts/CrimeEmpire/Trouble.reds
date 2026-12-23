@@ -712,20 +712,36 @@ public class CETroubleFeature extends CEFeature {
 
     // ---- self-test ----------------------------------------------------------
 
-    public func SelfTest(sys: ref<CrimeEmpireSystem>) -> Void {
+    public func Tests() -> array<ref<CETest>> {
+        return [
+            CETest.Of("trouble.coming.rules", ""),
+            CETest.Of("trouble.kinds.rules", ""),
+            CETest.Of("trouble.driveby.rules", "phone"),
+            CETest.Of("trouble.sabotage.rules", "phone"),
+            CETest.Of("trouble.kidnap.rules", "phone crew"),
+            CETest.Of("trouble.stash.rules", "phone money"),
+            CETest.Of("trouble.blank.rules", ""),
+            CETest.Of("trouble.driveby.world", "fight crew"),
+            CETest.Of("trouble.sabotage.world", "fight"),
+            CETest.Of("trouble.kidnap.world", "fight crew"),
+            CETest.Of("trouble.stash.world", "fight")
+        ];
+    }
+
+    public func SelfTest(sys: ref<CrimeEmpireSystem>, name: String) -> Void {
         let s = sys.GetSettings();
         let percent = s.troublePercent;
         let fighting = this.m_fighting;
         s.troublePercent = 100;
         this.m_testing = true;
         this.m_fighting = false;
-        this.TestComing(sys);
-        this.TestKinds(sys);
-        this.TestDriveBy(sys);
-        this.TestSabotage(sys);
-        this.TestKidnap(sys);
-        this.TestStash(sys);
-        this.CheckBlank(sys, "trouble");
+        if Equals(name, "trouble.coming.rules") { this.TestComing(sys); }
+        else if Equals(name, "trouble.kinds.rules") { this.TestKinds(sys); }
+        else if Equals(name, "trouble.driveby.rules") { this.TestDriveBy(sys); }
+        else if Equals(name, "trouble.sabotage.rules") { this.TestSabotage(sys); }
+        else if Equals(name, "trouble.kidnap.rules") { this.TestKidnap(sys); }
+        else if Equals(name, "trouble.stash.rules") { this.TestStash(sys); }
+        else if Equals(name, "trouble.blank.rules") { this.CheckBlank(sys, "trouble"); }
         this.m_testing = false;
         this.m_fighting = fighting;
         s.troublePercent = percent;
@@ -1061,13 +1077,12 @@ public class CETroubleFeature extends CEFeature {
 
     // ---- automated test -----------------------------------------------------
 
-    public func AutoTests() -> array<String> { return ["trouble1", "trouble2", "trouble3", "trouble4"]; }
-
     @if(ModuleExists("Codeware"))
     public func AutoTest(t: ref<CrimeEmpireTest>, name: String, player: ref<PlayerPuppet>) -> Bool {
-        let names = this.AutoTests();
-        if !ArrayContains(names, name) { return false; }
-        this.RunTrouble(t, StringToInt(StrAfterFirst(name, "trouble")));
+        let names = ["trouble.driveby.world", "trouble.sabotage.world", "trouble.kidnap.world", "trouble.stash.world"];
+        let kind = ArrayFindFirst(names, name) + 1;
+        if kind == 0 { return false; }
+        this.RunTrouble(t, kind);
         return true;
     }
 

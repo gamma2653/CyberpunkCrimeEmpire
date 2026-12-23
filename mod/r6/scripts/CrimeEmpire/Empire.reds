@@ -3582,7 +3582,6 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // The plug-in points, tried with a feature that exists only in here.
     private func TestPlugIns() -> Void {
-        this.TestBlank();
         this.m_forceRoll = 1;
         this.SetFact("lvl_kabuki_bd", 1);
         this.SetFact("crew_brick", 1);
@@ -3628,10 +3627,93 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             + " " + IntToString(this.TakeoverThresholdFor(b.id)) + " " + IntToString(this.GetDemandCost(b.gang)) + " " + IntToString(this.WageOf(c)) + " " + IntToString(this.SkillOf(c)) + " " + IntToString(this.StreetGuards(b.id));
     }
 
-    // Runs the rules through a fixed script on a blank empire, then puts every
-    // fact, V's eddies and the settings back as they were. Returns one line per
-    // check, with a summary first. Needs a loaded save.
+    // Every test there is, the features' included. tools/autotest.ps1 reads these
+    // lines from the source, so keep the name and the tags of each plain text.
+    // Name: feature.thing.rules (numbers, no fight, at once) or feature.thing.world (played out).
+    public func Tests() -> array<ref<CETest>> {
+        let list: array<ref<CETest>> = [
+            CETest.Of("core.format.rules", ""),
+            CETest.Of("rackets.buy.rules", "money"),
+            CETest.Of("rackets.income.rules", "money"),
+            CETest.Of("rackets.collect.rules", "money heat"),
+            CETest.Of("crew.hire.rules", "money"),
+            CETest.Of("jobs.board.rules", ""),
+            CETest.Of("jobs.send.rules", "crew"),
+            CETest.Of("crew.unpaid.rules", "money"),
+            CETest.Of("gangs.tribute.rules", "money"),
+            CETest.Of("rackets.closed.rules", ""),
+            CETest.Of("offers.accept.rules", "money"),
+            CETest.Of("offers.buyout.rules", "money rackets"),
+            CETest.Of("offers.expire.rules", ""),
+            CETest.Of("takeover.demand.rules", "money"),
+            CETest.Of("takeover.siege.rules", ""),
+            CETest.Of("takeover.strength.rules", ""),
+            CETest.Of("takeover.calm.rules", ""),
+            CETest.Of("takeover.guard.rules", "crew"),
+            CETest.Of("takeover.held.rules", "crew"),
+            CETest.Of("takeover.retake.rules", ""),
+            CETest.Of("takeover.buyback.rules", "money"),
+            CETest.Of("takeover.weardown.rules", ""),
+            CETest.Of("takeover.strike.rules", "crew"),
+            CETest.Of("rackets.upgrades.rules", "money"),
+            CETest.Of("rackets.rank.rules", ""),
+            CETest.Of("rackets.list.rules", ""),
+            CETest.Of("turf.control.rules", "money"),
+            CETest.Of("turf.street.rules", "takeover"),
+            CETest.Of("war.back.rules", "money"),
+            CETest.Of("war.win.rules", "money"),
+            CETest.Of("war.arms.rules", "money"),
+            CETest.Of("story.racket.rules", ""),
+            CETest.Of("story.lieutenant.rules", ""),
+            CETest.Of("story.war.rules", "war"),
+            CETest.Of("story.crackdown.rules", "heat"),
+            CETest.Of("story.stronghold.rules", "gangs"),
+            CETest.Of("crew.loyalty.rules", "money"),
+            CETest.Of("crew.restless.rules", "gangs"),
+            CETest.Of("rackets.spots.rules", ""),
+            CETest.Of("money.wash.rules", ""),
+            CETest.Of("money.officials.rules", "heat"),
+            CETest.Of("money.base.rules", "rackets"),
+            CETest.Of("jobs.stash.rules", "money gangs"),
+            CETest.Of("jobs.witness.rules", "heat"),
+            CETest.Of("jobs.late.rules", ""),
+            CETest.Of("core.plugins.rules", ""),
+            CETest.Of("core.despawn.world", ""),
+            CETest.Of("rackets.guards.world", ""),
+            CETest.Of("rackets.spots.world", ""),
+            CETest.Of("takeover.attack1.world", "fight"),
+            CETest.Of("takeover.attack2.world", "fight"),
+            CETest.Of("takeover.attack3.world", "fight"),
+            CETest.Of("jobs.stash.world", "fight"),
+            CETest.Of("jobs.shipment.world", "fight car"),
+            CETest.Of("jobs.witness.world", "fight"),
+            CETest.Of("jobs.car.world", "fight car"),
+            CETest.Of("war.street.world", "fight")
+        ];
+        let features = this.Features();
+        for f in features {
+            let own = f.Tests();
+            for test in own { ArrayPush(list, test); }
+        }
+        return list;
+    }
+
+    // Every rules test. Returns one line per check, with a summary first. Needs a loaded save.
     public func SelfTest() -> array<String> {
+        let names: array<String>;
+        let list = this.Tests();
+        for test in list {
+            if StrEndsWith(test.name, ".rules") { ArrayPush(names, test.name); }
+        }
+        return this.RunRules(names);
+    }
+
+    // One of them, by its full name.
+    public func SelfTestOf(name: String) -> array<String> { return this.RunRules([name]); }
+
+    // Runs each on its own blank empire, then puts every fact, V's eddies and
+    // the settings back as they were.
+    private func RunRules(names: array<String>) -> array<String> {
         ArrayClear(this.m_testOut);
         if !this.InSession() {
             let out: array<String>;
@@ -3650,478 +3732,17 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let savedPercents: array<Int32> = [s.incomePercent, s.pricePercent, s.wagePercent, s.heatPercent, s.gangPercent, s.offerChance];
         let savedFlags: array<Bool> = [s.raidsEnabled, s.gangHitsEnabled, s.ignoreStreetCred, s.takeoversEnabled, s.hostileTurf, s.heldFightBack, s.gangWars, s.storyEnabled, s.storyAnytime];
 
-        // A blank, predictable empire.
         this.m_quiet = true;
-        this.TestBlank();
-
-        // Formatting.
-        this.Check(Equals(CEFormat.Eddies(1234567), "1,234,567"), "format 1,234,567");
-        this.Check(Equals(CEFormat.Eddies(-1000), "-1,000"), "format -1,000");
-        this.Check(Equals(CEFormat.Eddies(0), "0"), "format 0");
-
-        // Buying and expanding.
-        let kabuki = this.FindBusiness("kabuki_bd");
-        let m0 = this.GetMoney();
-        this.Check(Equals(this.Buy("kabuki_bd"), "") && this.GetLevel("kabuki_bd") == 1, "buy the Kabuki BD den");
-        this.Check(this.GetMoney() == m0 - kabuki.cost, "takeover price taken");
-        this.Check(!Equals(this.Buy("kabuki_bd"), ""), "cannot buy it twice");
-        this.Check(Equals(this.Upgrade("kabuki_bd"), "") && this.GetLevel("kabuki_bd") == 2, "expand to level 2");
-        this.Check(!Equals(this.Buy("no_such_place"), ""), "unknown business refused");
-
-        // One day of income.
-        this.RunDays(1);
-        let lvl2 = this.IncomeFor(kabuki, 2);
-        let push = 2 * CEConfig.PressurePerLevel();
-        this.Check(this.GetDay() == 1, "day counter advances");
-        this.Check(this.GetTakings() == lvl2, "takings = level 2 income (" + IntToString(this.GetTakings()) + " vs " + IntToString(lvl2) + ")");
-        this.Check(this.GetStat("earned") == lvl2, "lifetime earnings recorded");
-        this.Check(this.GetPressure("tyger") == push - CEConfig.PressureDecay(), "Tyger Claws pressure builds on their turf");
-        this.Check(this.GetPressure("valentinos") == 0, "no pressure from gangs you avoid");
-
-        // Collecting and bribing.
-        let m1 = this.GetMoney();
-        let heatBefore = this.GetHeat();
-        this.Check(Equals(this.Collect(), "") && this.GetTakings() == 0, "collect empties the takings");
-        this.Check(this.GetMoney() == m1 + lvl2, "collected eddies reach V");
-        this.Check(this.GetHeat() == heatBefore + CEConfig.HeatCollectBump(), "collecting adds heat");
-        this.Check(!Equals(this.Collect(), ""), "nothing left to collect");
-        this.Check(Equals(this.Bribe(), "") && this.GetHeat() == 0, "bribe cools heat");
-        this.Check(!Equals(this.Bribe(), ""), "no bribe at zero heat");
-
-        // Crew and wages.
-        let brick = this.FindCrew("brick");
-        this.Check(Equals(this.Hire("brick"), "") && this.IsHired("brick"), "hire Brick");
-        this.Check(!Equals(this.Hire("brick"), ""), "cannot hire twice");
-        this.RunDays(1);
-        this.Check(this.GetTakings() == lvl2 - brick.wage, "wage paid from the takings");
-        this.Check(this.GetPressure("tyger") == 2 * (push - CEConfig.PressureDecay()) - CEConfig.MusclePressureDecay(), "Brick slows gang pressure");
-
-        // Jobs.
-        let board = this.GetJobs();
-        this.Check(ArraySize(board) == CEConfig.BaseJobsPerDay(), "three jobs on the board (" + IntToString(ArraySize(board)) + ", rank " + IntToString(this.GetRank()) + ")");
-        this.SetFact("jobbonus", 20);
-        let job = this.MakeJob(this.GetDay(), 0);
-        let odds = this.SuccessChance(job, brick);
-        this.Check(Equals(this.TakeJob(0), "") && this.CrewDaysLeft("brick") > 0, "send Brick on job 0");
-        this.Check(this.GetJobBonus() == 0 && this.GetFact("crewbonus_brick") == 20, "the recruit goes with him");
-        this.Check(this.SuccessChance(job, brick) == odds, "odds keep the recruit's bonus (" + IntToString(odds) + "%)");
-        this.Check(this.IsJobTaken(0) && !Equals(this.TakeJob(0), ""), "job 0 cannot be taken twice");
-        this.Check(!Equals(this.TakeJob(1), ""), "no free crew for job 1");
-        this.Check(!Equals(this.Fire("brick"), ""), "cannot let go crew who are away");
-        this.RunDays(job.days);
-        this.Check(this.GetStat("jobsok") + this.GetStat("jobsbad") == 1, "job resolved when Brick returns");
-        this.SetFact("crewback_brick", 0);
-        this.SetFact("crewjob_brick", 0);
-        this.Check(Equals(this.Fire("brick"), "") && !this.IsHired("brick"), "let Brick go");
-
-        // Unpaid crew walk.
-        this.Check(Equals(this.Hire("kenji"), ""), "hire Kenji");
-        this.SetFact("takings", 0);
-        let wallet = this.GetMoney();
-        this.TakeMoney(wallet);
-        this.SetFact("lvl_kabuki_bd", 0);
-        this.RunDays(1);
-        this.Check(!this.IsHired("kenji"), "unpaid crew walk");
-        this.GiveMoney(wallet);
-        this.SetFact("lvl_kabuki_bd", 2);
-
-        // Gangs.
-        this.SetFact("press_tyger", 60);
-        this.Check(Equals(this.Tribute("tyger"), "") && this.GetPressure("tyger") == 60 - CEConfig.TributeDrop(), "tribute cuts pressure");
-        this.SetFact("press_animals", 0);
-        this.Check(!Equals(this.Tribute("animals"), ""), "no tribute without pressure");
-        this.SetFact("closed_kabuki_bd", this.GetDay() + 2 + 1);
-        this.Check(this.ClosedDays("kabuki_bd") == 2 && this.GetPerDay() == 0, "a closed racket earns nothing");
-        this.SetFact("closed_kabuki_bd", 0);
-
-        // Offers.
-        this.PutOffer(0, 7, this.GetDay());
-        let cargo = this.MakeOffer(0);
-        let t0 = this.GetTakings();
-        this.Check(IsDefined(cargo) && Equals(this.AcceptOffer(0), "") && this.GetTakings() == t0 + cargo.amount, "accept hot cargo");
-        this.Check(!IsDefined(this.MakeOffer(0)), "accepted offer leaves the inbox");
-        this.SetFact("heat", 5);
-        this.PutOffer(1, 1, this.GetDay());
-        this.Check(!IsDefined(this.MakeOffer(1)), "sergeant only shows up with heat 15+");
-        this.SetFact("heat", 30);
-        this.Check(IsDefined(this.MakeOffer(1)) && Equals(this.DeclineOffer(1), "") && this.GetHeat() == 30, "decline the sergeant, nothing happens");
-        this.PutOffer(2, 2, this.GetDay());
-        this.Check(Equals(this.AcceptOffer(2), "") && this.BoostDays("kabuki_bd") == 3, "cheap product boosts the racket for 3 days");
-        this.Check(this.GetPerDay() == lvl2 + lvl2 / 2, "boosted income is +50%");
-        this.PutOffer(0, 5, this.GetDay());
-        let buyout = this.MakeOffer(0);
-        let m2 = this.GetMoney();
-        this.Check(IsDefined(buyout) && Equals(this.AcceptOffer(0), "") && this.GetLevel("kabuki_bd") == 0, "sell the racket to the corpo");
-        this.Check(this.GetMoney() == m2 + buyout.amount, "sale price paid to V");
-        this.PutOffer(0, 0, 0);
-        this.SetFact("eday", CEConfig.OfferLifetime() + 1);
-        this.SetFact("press_tyger", 40);
-        this.ExpireOffers(this.GetDay());
-        this.Check(this.GetFact("offer_0") == 0, "old offers expire");
-
-        // Takeovers. Rolls are forced to fail so the dice cannot save the racket.
-        this.m_forceRoll = 1;
-        s.takeoversEnabled = true;
-        s.hostileTurf = true;
-        this.ClearOffer(0);
-        this.ClearOffer(1);
-        this.ClearOffer(2);
-        this.SetFact("eday", 10);
-        this.SetFact("lvl_kabuki_bd", 2);
-        this.SetFact("lvl_jpt_pachinko", 3);
-        this.SetFact("upg_jpt_pachinko", 1);   // cameras: stronger, and needs 80 pressure
-        this.SetFact("press_tyger", 90);
-        this.RunTakeovers(this.GetDay());
-        this.Check(this.IsThreatened("kabuki_bd") && this.ThreatDays("kabuki_bd") == CEConfig.DemandDays(), "Tyger Claws demand their weakest racket at 90 pressure");
-        this.Check(!this.IsThreatened("jpt_pachinko"), "one demand at a time per gang");
-        let slot = this.DemandSlot("kabuki_bd");
-        this.Check(slot >= 0, "the demand lands in the inbox");
-        let demandCost = this.GetDemandCost("tyger");
-        let m3 = this.GetMoney();
-        this.Check(Equals(this.AcceptOffer(slot), "") && !this.IsThreatened("kabuki_bd") && this.GetPressure("tyger") == 90 - CEConfig.DemandPaidDrop() && this.GetMoney() == m3 - demandCost, "paying them off ends the threat");
-
-        this.SetFact("press_tyger", 90);
-        this.RunTakeovers(this.GetDay());
-        this.SetFact("eday", this.GetDay() + CEConfig.DemandDays());
-        this.RunTakeovers(this.GetDay());
-        let sieges = this.GetSieges();
-        this.Check(this.IsUnderSiege("kabuki_bd") && ArraySize(sieges) == 1, "they attack when time runs out");
-        this.Check(this.IsGangHostileIn("tyger", "Kabuki Watson ") && !this.IsGangHostileIn("valentinos", "Kabuki Watson ") && !this.IsGangHostileIn("tyger", "Heywood "), "Tyger Claws turn hostile in Kabuki only");
-        this.ReportDefense("kabuki_bd", true);
-        this.Check(!this.IsUnderSiege("kabuki_bd") && this.IsOwned("kabuki_bd") && this.GetPressure("tyger") == 90 - CEConfig.HoldDropInPerson(), "fighting them off in person keeps the racket");
-
-        // How angry they are decides how hard they come.
-        let kab = this.FindBusiness("kabuki_bd");
-        this.SetFact("press_tyger", 49);
-        let calm = this.AngerAt("kabuki_bd");
-        this.SetFact("press_tyger", 50);
-        let cross = this.AngerAt("kabuki_bd");
-        this.SetFact("press_tyger", 65);
-        let angry = this.AngerAt("kabuki_bd");
-        this.SetFact("press_tyger", 75);
-        this.Check(calm == 0 && cross == 1 && angry == 2 && this.AngerAt("kabuki_bd") == 3, "below 50 pressure they don't bother; past it they come harder and harder");
-        this.StartSiege(kab, this.GetDay(), 1);
-        let few = this.AttackerCount("kabuki_bd");
-        let light = this.GetAttackOn("kabuki_bd");
-        this.Check(!this.IsGangHostileIn("tyger", "Kabuki Watson "), "a few hotheads don't turn the whole neighbourhood");
-        this.StartSiege(kab, this.GetDay(), 2);
-        let some = this.AttackerCount("kabuki_bd");
-        let medium = this.GetAttackOn("kabuki_bd");
-        this.StartSiege(kab, this.GetDay(), 3);
-        this.Check(few == 2 && some == 3 && this.AttackerCount("kabuki_bd") == 4, "2 hotheads, a crew of 3, 4 in force");
-        this.Check(light < medium && medium < this.GetAttackOn("kabuki_bd"), "lighter attacks are easier on the guards");
-        this.SetFact("press_tyger", 60);
-        let booked = this.GetTakings();
-        this.SetFact("takings", 1000);
-        this.StartSiege(kab, this.GetDay(), 1);
-        this.SettleSiege(kab, false, false);
-        this.Check(this.IsOwned("kabuki_bd") && this.ClosedDays("kabuki_bd") == CEConfig.GangHitCloseDays() && this.GetTakings() == 800 && this.GetPressure("tyger") == 40, "losing a light attack costs takings and two days, not the racket");
-        this.SetFact("closed_kabuki_bd", 0);
-        this.SetFact("takings", booked);
-        this.SetFact("press_tyger", 90);
-        this.RunTakeovers(this.GetDay());
-        this.SetFact("press_tyger", 30);
-        this.SetFact("eday", this.GetDay() + CEConfig.DemandDays());
-        this.RunTakeovers(this.GetDay());
-        this.Check(!this.IsThreatened("kabuki_bd") && !this.IsUnderSiege("kabuki_bd") && this.DemandSlot("kabuki_bd") < 0, "calm them down before they come and they stay home");
-
-        this.Check(Equals(this.Hire("brick"), ""), "hire Brick again");
-        let d1 = this.GetDefense("kabuki_bd");
-        this.Check(Equals(this.PostGuard("brick", "kabuki_bd"), "") && this.GetDefense("kabuki_bd") == d1 + brick.skill + CEConfig.GuardMuscleBonus(), "Brick on guard adds his skill and muscle");
-        this.Check(this.StreetGuards("kabuki_bd") == 2 + (this.HasUpgrade("kabuki_bd", 3) ? 2 : 0) && this.StreetGuards("heywood_chop") == (this.IsOwned("heywood_chop") ? 1 : 0), "a lookout and Brick stand outside");
-        this.Check(!this.IsFree("brick") && !IsDefined(this.BestFreeCrew()), "a guard takes no jobs");
-
-        this.SetFact("press_tyger", 78);   // past the Kabuki line, short of the guarded-by-cameras parlour
-        this.RunTakeovers(this.GetDay());
-        this.SetFact("eday", this.GetDay() + CEConfig.DemandDays());
-        this.RunTakeovers(this.GetDay());
-        this.SetFact("eday", this.GetDay() + CEConfig.SiegeDays());
-        this.RunTakeovers(this.GetDay());
-        this.Check(this.IsHeld("kabuki_bd") && !this.IsOwned("kabuki_bd") && this.GetPerDay() == this.IncomeFor(this.FindBusiness("jpt_pachinko"), 3), "nobody came and the dice failed: the gang takes it");
-        this.Check(Equals(this.GetCrewPost("brick"), "") && this.CrewDaysLeft("brick") > 0, "the guard is hurt and loses his post");
-        this.Check(this.IsGangHostileIn("tyger", "Kabuki Watson "), "their turf stays hostile while they hold it");
-        this.Check(!Equals(this.Buy("kabuki_bd"), ""), "a held racket cannot be bought outright");
-
-        this.Check(!Equals(this.StartRetake("kabuki_bd"), ""), "a retake needs the racket's location");
-        this.SetFact("posset_kabuki_bd", 1);
-        let started = this.StartRetake("kabuki_bd");
-        let retakes = this.GetRetakes();
-        this.Check(Equals(started, "") && ArraySize(retakes) == 1, "the retake mission opens");
-        this.ReportRetake("kabuki_bd");
-        this.Check(this.IsOwned("kabuki_bd") && this.ClosedDays("kabuki_bd") == 1 && !this.IsGangHostileIn("tyger", "Kabuki Watson "), "winning it back returns it, closed a day");
-
-        this.LoseRacket(this.FindBusiness("kabuki_bd"));
-        let buyBack = this.BuyBackCost(this.FindBusiness("kabuki_bd"));
-        let m4 = this.GetMoney();
-        this.Check(Equals(this.BuyBack("kabuki_bd"), "") && this.IsOwned("kabuki_bd") && this.GetMoney() == m4 - buyBack, "or buy it back at a markup");
-
-        // Wearing them down: kills at the held racket add up, fade a little each
-        // day, and enough of them win it back.
-        s.heldFightBack = true;
-        this.LoseRacket(this.FindBusiness("kabuki_bd"));
-        let target = this.WearTarget("kabuki_bd");
-        let wearable = this.GetWearable();
-        this.Check(ArraySize(wearable) == 1 && target == CEConfig.WearBase() + this.FindGang("tyger").strength / 2, "a marked held racket keeps sending soldiers (" + IntToString(target) + " to wear down)");
-        this.Check(!this.AddWear("kabuki_bd", 10) && this.GetWear("kabuki_bd") == 10, "kills count toward wearing them down");
-        this.RunTakeovers(this.GetDay());
-        this.Check(this.GetWear("kabuki_bd") == 10 - CEConfig.WearDecayPerDay(), "the tally fades a little each day");
-        this.Check(this.AddWear("kabuki_bd", target) && this.IsOwned("kabuki_bd") && this.GetWear("kabuki_bd") == 0, "enough of them and they give it up");
-        s.heldFightBack = false;
-        let noFight = this.GetWearable();
-        this.LoseRacket(this.FindBusiness("kabuki_bd"));
-        let noFightHeld = this.GetWearable();
-        this.Check(ArraySize(noFight) == 0 && ArraySize(noFightHeld) == 0, "the setting turns it off");
-        this.Check(Equals(this.DebugRestore("kabuki_bd"), "") && this.IsOwned("kabuki_bd"), "test button hands it back");
-
-        this.SetFact("crewback_brick", 0);
-        this.SetFact("press_tyger", 90);
-        this.RunTakeovers(this.GetDay());
-        this.m_forceRoll = 2;
-        this.Check(Equals(this.StrikeBack("tyger"), "") && this.IsStriking("brick"), "send Brick to strike the Tyger Claws");
-        this.RunDays(1);
-        this.Check(!this.IsThreatened("kabuki_bd") && this.GetPressure("tyger") <= CEConfig.PressureMax() - CEConfig.StrikePressureDrop() && this.IsFree("brick"), "a successful strike calls off their move");
-        this.m_forceRoll = 1;
-
-        let catalog = this.GetRacketUpgrades();
-        let cams = catalog[0];
-        let m5 = this.GetMoney();
-        this.Check(Equals(this.BuyRacketUpgrade("kabuki_bd", 0), "") && this.HasUpgrade("kabuki_bd", 0) && this.GetMoney() == m5 - this.RacketUpgradePrice(kabuki, cams), "install security cameras");
-        this.Check(!Equals(this.BuyRacketUpgrade("kabuki_bd", 0), ""), "cannot install them twice");
-        this.Check(this.TakeoverThresholdFor("kabuki_bd") == CEConfig.TakeoverThreshold() + 5, "cameras raise the line for demands");
-        this.SetFact("closed_kabuki_bd", 0);
-        let before = this.DayIncome(kabuki);
-        this.Check(Equals(this.BuyRacketUpgrade("kabuki_bd", 7), "") && this.DayIncome(kabuki) == before + this.IncomeFor(kabuki, 2) * 15 / 100, "better stock adds 15% income");
-        this.Check(Equals(this.BuyRacketUpgrade("kabuki_bd", 3), "") && this.GetUpkeep() == 250, "hired guns cost E$250 a day");
-        let fullCost = this.GetDemandCost("tyger");
-        this.Check(Equals(this.BuyEmpireUpgrade(6), "") && this.GetDemandCost("tyger") == fullCost * 7 / 10, "a war chest cuts demands by 30%");
-        this.LoseRacket(kabuki);
-        this.Check(!this.HasUpgrade("kabuki_bd", 0) && !this.HasUpgrade("kabuki_bd", 3) && this.HasUpgrade("kabuki_bd", 7), "losing a racket strips its security, not its stock");
-        this.m_forceRoll = 0;
-
-        // Rank.
-        this.SetFact("stat_earned", 100000);
-        this.Check(this.GetRank() == 2 && this.JobsPerDay() == 4, "rank 2 adds a job slot");
-
-        // Territory.
-        for key in keys { this.SetFact(key, 0); }
-        s.takeoversEnabled = true;
-        s.hostileTurf = true;
-        let ids: array<String>;
-        for b in this.GetBusinesses() {
-            this.Check(!ArrayContains(ids, b.id) && IsDefined(this.FindGang(b.gang)), "racket " + b.id + " is sound");
-            ArrayPush(ids, b.id);
-        }
-        let districts = this.GetDistricts();
-        this.Check(ArraySize(districts) == 7 && this.DistrictTotal("Watson") == 3, "three rackets in each of seven districts");
-        this.SetFact("lvl_kabuki_bd", 1);
-        let alone = this.DayIncome(kabuki);
-        this.Check(this.GetControl("Watson") == 1 && this.GangRespectIn("tyger", "Kabuki Watson ") == 0, "one racket is a foothold");
-        this.SetFact("lvl_lc_clinic", 1);
-        this.Check(this.GetControl("Watson") == 2 && this.DayIncome(kabuki) == alone + alone / 10, "two of three make it yours, +10% income");
-        this.Check(this.GangRespectIn("tyger", "Kabuki Watson ") == 1 && this.GangRespectIn("tyger", "Heywood ") == 0, "the local gang turns neutral there only");
-        this.SetFact("lvl_waterfront_skim", 1);
-        this.Check(this.GetControl("Watson") == 3 && this.DayIncome(kabuki) == alone + alone / 5 && this.GangRespectIn("tyger", "Kabuki Watson ") == 2, "all three lock it down");
-        this.SetFact("siege_kabuki_bd", 5);
-        this.Check(this.GangRespectIn("tyger", "Kabuki Watson ") == 0, "respect ends while they attack");
-        this.SetFact("turf_kabuki_bd", 1);
-        this.SetFact("turfx_kabuki_bd", -1250);
-        let street = this.GetFightLocation("kabuki_bd");
-        this.Check(this.IsTurfWar("kabuki_bd") && AbsF(street.X + 125.0) < 0.01, "an attack on controlled turf is fought in the street");
-        this.SetFact("siege_kabuki_bd", 0);
-        this.Check(!this.IsTurfWar("kabuki_bd"), "the turf war ends with the attack");
-
-        // Gang wars. Rolls fail, so the drift goes against gang A.
-        this.m_forceRoll = 1;
-        this.SetFact("press_tyger", 50);
-        this.Check(this.StartWar("tyger") && this.IsAtWar("tyger") && this.IsWarOn(), "a war breaks out");
-        this.Check(!this.StartWar(""), "one war at a time");
-        let ally = this.GetWarA();
-        let enemy = this.GetWarB();
-        let m6 = this.GetMoney();
-        this.Check(Equals(this.BackGang(ally), "") && this.GetWarScore() == CETerritory.WarBackScore() && this.GetMoney() == m6 - this.GetWarBackCost(), "back the " + ally);
-        this.Check(!Equals(this.BackGang(enemy), "") && !Equals(this.ArmBothSides(), ""), "no switching sides");
-        this.SetFact("posset_kabuki_bd", 1);
-        this.Check(Equals(this.GetWarSite(), "kabuki_bd"), "today's street fight has a place");
-        this.MarkSkirmish();
-        this.Check(Equals(this.GetWarSite(), ""), "one street fight a day");
-        this.AddWarScore(50);
-        let m7 = this.GetMoney();
-        let warDay = 1;
-        while warDay <= CETerritory.WarDays() {
-            this.RunWar(warDay);
-            warDay += 1;
-        }
-        this.Check(!this.IsWarOn() && this.GetStat("warswon") == 1 && this.GetMoney() == m7 + CETerritory.WarReward(), "V's side wins and pays");
-        this.Check(this.IsWeakGang(enemy) && this.GetPressure(enemy) == 0 && !this.IsWeakGang(ally), "the losers are weak for a while");
-        this.Check(this.StartWar("tyger") && Equals(this.ArmBothSides(), "") && this.RunWar(1) == CETerritory.WarArmsPerDay(), "arming both sides pays daily");
-        this.StopWar();
-
-        // The story.
-        s.storyEnabled = true;
-        s.storyAnytime = true;
-        for key in keys { this.SetFact(key, 0); }
-        this.StoryTick();
-        this.StoryTick();
-        this.Check(this.GetChapter() == 1 && this.IsChapterOpen(), "chapter 1 opens");
-        this.SetFact("lvl_kabuki_bd", 1);
-        this.SetFact("posset_kabuki_bd", 1);
-        let m8 = this.GetMoney();
-        this.StoryTick();
-        this.Check(this.GetChapter() == 2 && this.GetMoney() == m8 + CEStory.Reward(1), "a racket finishes it and the fixer pays");
-        this.StoryTick();
-        this.Check(!this.IsChapterOpen() && Equals(this.GetLieutenantAt(), ""), "chapter 2 waits for Corner boss");
-        this.SetFact("stat_earned", 25000);
-        this.StoryTick();
-        this.Check(Equals(this.GetStoryGang(), "tyger") && Equals(this.GetLieutenantAt(), "kabuki_bd"), "the lieutenant turns up at your racket");
-        this.ReportLieutenant();
-        this.Check(this.GetChapter() == 2 && Equals(this.GetLieutenantAt(), ""), "beaten once, they rest");
-        this.SetFact("eday", CEStory.LieutenantRestDays() + 1);
-        this.Check(Equals(this.GetLieutenantAt(), "kabuki_bd"), "and come back");
-        this.ReportLieutenant();
-        this.Check(this.GetChapter() == 3, "beaten twice, chapter 2 is done");
-        this.SetFact("stat_earned", 100000);
-        this.StoryTick();
-        this.StoryTick();
-        this.Check(this.IsAtWar("tyger"), "chapter 3 brings a war");
-        this.SetFact("stat_warswon", 1);
-        this.StoryTick();
-        this.StopWar();
-        this.Check(this.GetChapter() == 4, "winning it finishes chapter 3");
-        this.SetFact("stat_earned", 300000);
-        this.StoryTick();
-        this.Check(this.IsCrackdown() && this.GetHeat() == CEStory.CrackdownHeat(), "chapter 4 is a crackdown");
-        this.SetFact("heat", 0);
-        this.StoryTick();
-        this.Check(this.GetChapter() == 4, "low heat alone is not enough");
-        this.SetFact("lvl_lc_clinic", 1);
-        this.StoryTick();
-        this.Check(this.GetChapter() == 5 && !this.IsCrackdown(), "with a district in hand it ends");
-        this.SetFact("stat_earned", 750000);
-        this.SetFact("lvl_waterfront_skim", 1);
-        this.Check(Equals(this.StrongholdTarget("Watson"), ""), "no assault before chapter 5 opens");
-        this.StoryTick();
-        this.Check(Equals(this.StrongholdTarget("Watson"), "tyger") && Equals(this.StrongholdTarget("Heywood"), ""), "a locked-down district exposes its gang");
-        this.SetFact("hold_g", this.GangIndex("tyger") + 1);
-        this.SetFact("held_jpt_pachinko", 1);
-        this.ReportStronghold();
-        this.StoryTick();
-        this.Check(this.IsBroken("tyger") && !this.IsStrongholdOpen() && !this.IsHeld("jpt_pachinko") && this.GetChapter() == 6, "taking the house breaks the gang and ends the story");
-        this.RunGangs(this.GetDay(), 0);
-        this.SetPressure("tyger", 90);
-        this.Check(this.GetPressure("tyger") == 0, "a broken gang builds no pressure");
-
-        // Crew loyalty.
-        for key in keys { this.SetFact(key, 0); }
-        this.GiveMoney(100000);
-        this.Check(Equals(this.Hire("static"), "") && this.GetLoyalty("static") == CEConfig.LoyaltyStart(), "new crew start halfway");
-        let mara = this.FindCrew("static");
-        this.Check(Equals(this.PayBonus("static"), "") && this.GetLoyalty("static") == 65 && !Equals(this.PayBonus("static"), ""), "a bonus buys loyalty, once a day");
-        this.AddLoyalty("static", 20);
-        this.Check(this.IsLoyal("static") && this.SkillOf(mara) == mara.skill + CEConfig.LoyalSkill(), "loyal crew are better at everything");
-        let purse = this.GetMoney();
-        this.TakeMoney(purse);
-        this.m_forceRoll = 1;
-        this.RunDays(1);
-        this.Check(this.IsHired("static") && this.GetLoyalty("static") == 85 - CEConfig.LoyaltyUnpaid(), "loyal crew stay through a missed payday");
-        this.GiveMoney(purse);
-        this.SetFact("loyal_static", 11);
-        this.Check(this.RunRestless(mara, this.GetDay(), 1000) == 950 && this.IsHired("static"), "restless crew skim");
-        this.SetFact("lvl_kabuki_bd", 1);
-        this.SetPressure("tyger", 40);
-        this.m_forceRoll = 2;
-        this.RunRestless(mara, this.GetDay(), 0);
-        this.m_forceRoll = 0;
-        this.Check(!this.IsHired("static") && this.GetPressure("tyger") == 65 && this.IsWeak("kabuki_bd"), "or sell you out to the gang leaning hardest");
-
-        // Default spots.
-        for key in keys { this.SetFact(key, 0); }
-        this.FindPlaces();
-        this.Check(this.IsRealPlace("kabuki_bd") && Vector4.Distance(this.GetLocation("kabuki_bd"), CETerritory.KnownPlace("kabuki_bd")) < 1.0, "the BD den is at its own address");
-        this.SetSpot("kabuki_bd", new Vector4(10.0, 10.0, 10.0, 1.0), 1);
-        this.FindPlaces();
-        this.Check(this.IsMarkedByHand("kabuki_bd") && this.GetFact("posx_kabuki_bd") == 100, "V's own mark is never moved");
-
-        // Clean money, officials and the headquarters.
-        for key in keys { this.SetFact(key, 0); }
-        this.m_forceRoll = 1;
-        this.SetFact("takings", 50000);
-        this.Check(Equals(this.Wash(), "") && this.GetTakings() == 50000 - CEConfig.WashCap() && this.GetWashing() == CEConfig.WashCap() * 3 / 4, "laundering takes its cut, up to the cap");
-        this.Check(!Equals(this.Wash(), "") && this.GetClean() == 0, "one batch at a time");
-        this.RunDays(CEConfig.WashDays());
-        this.Check(this.GetClean() == CEConfig.WashCap() * 3 / 4 && this.GetWashing() == 0, "it comes out clean two days later");
-        this.SetFact("clean", 12000);
-        this.Check(Equals(this.BuyOfficial(0), "") && this.HasOfficial(0) && this.GetClean() == 2000, "the sergeant takes clean money");
-        this.Check(!Equals(this.BuyOfficial(1), "") && !this.HasOfficial(1), "the judge won't come cheap");
-        this.SetFact("heat", 50);
-        this.RunDays(1);
-        this.Check(this.HasOfficial(0) && this.GetClean() == 500 && this.GetHeat() == 50 - 3 - RoundF(CEConfig.HeatDecayPerDay()), "he is paid daily and heat falls faster");
-        this.RunDays(1);
-        this.Check(!this.HasOfficial(0) && this.GetHeat() > 50, "miss a payment and he talks");
-        this.SetFact("clean", 3 * CEConfig.BaseCost());
-        this.SetFact("lvl_kabuki_bd", 1);
-        this.Check(!Equals(this.FoundBase("kabuki_bd"), ""), "no headquarters without a district");
-        this.SetFact("lvl_lc_clinic", 1);
-        let before = this.GetDefense("kabuki_bd");
-        this.Check(Equals(this.FoundBase("kabuki_bd"), "") && this.BaseLevel() == 1 && this.GetClean() == 2 * CEConfig.BaseCost() && this.GetDefense("kabuki_bd") == before + 15, "found a headquarters");
-        this.Check(Equals(this.BuildBase(), "") && this.BaseLevel() == 2 && this.GetClean() == 0, "and build it up");
-        this.LoseRacket(this.FindBusiness("kabuki_bd"));
-        this.Check(this.BaseLevel() == 0 && this.GetBaseSteps() == 1, "a gang in it stops the benefits and costs a step");
-        this.SetFact("held_kabuki_bd", 0);
-        this.Check(this.BaseLevel() == 1, "taking it back restores the rest");
-        this.m_forceRoll = 0;
-
-        // Jobs V does in person: find a stash hit and a witness among the coming days.
-        for key in keys { this.SetFact(key, 0); }
-        let stash = -1;
-        let witness = -1;
-        let at = 0;
-        while at < 60 {
-            let probe = this.MakeJob(at, 0);
-            if probe.kind == 0 && stash < 0 { stash = at; }
-            if probe.kind == 2 && witness < 0 { witness = at; }
-            this.Check(StrLen(probe.district) > 0 && IsDefined(this.FindGang(probe.turf)), "job on day " + IntToString(at) + " has a place");
-            at += 7;
-        }
-        at = 0;
-        while at < 60 && (stash < 0 || witness < 0) {
-            let next = this.MakeJob(at, 0);
-            if next.kind == 0 && stash < 0 { stash = at; }
-            if next.kind == 2 && witness < 0 { witness = at; }
-            at += 1;
-        }
-        this.Check(stash >= 0 && witness >= 0, "the board offers stash hits and witnesses");
-        let spotA = new Vector4(100.0, 200.0, 10.0, 1.0);
-        let spotB = new Vector4(500.0, 200.0, 10.0, 1.0);
-        this.SetFact("eday", stash);
-        this.StartMyJob(0, spotA, spotB, 0);
-        let mine = this.GetMyJob();
-        this.Check(this.HasMyJob() && this.IsJobTaken(0) && mine.kind == 0, "V takes a job off the board");
-        this.Check(Vector4.Distance(this.GetFightLocation("job"), spotA) < 0.2 && Vector4.Distance(this.GetMyJobDrop(), spotB) < 0.2, "its places are remembered");
-        this.SetPressure(mine.gang, 50);
-        let m9 = this.GetMoney();
-        this.FinishMyJob(true);
-        this.Check(this.GetMoney() == m9 + mine.payout + mine.payout / 2, "doing it in person pays half again, in hand");
-        this.Check(this.GetPressure(mine.gang) == 50 - CEConfig.StashHitPressureDrop() && !this.HasMyJob(), "and still sets the gang back");
-        this.SetFact("eday", witness);
-        this.SetFact("heat", 30);
-        this.StartMyJob(0, spotA, spotB, 0);
-        this.FinishMyJob(true);
-        this.Check(this.GetHeat() == 15, "a quiet witness cools things down");
-        this.StartMyJob(0, spotA, spotB, 0);
-        this.FinishMyJob(false);
-        this.Check(this.GetHeat() == 15 + CEConfig.DeadWitnessHeat(), "a dead one does not");
-        this.StartMyJob(0, spotA, spotB, 0);
-        this.m_forceRoll = 1;
-        this.RunDays(CEConfig.MyJobDays());
-        this.Check(!this.HasMyJob(), "a job left too long is gone");
-        this.m_forceRoll = 0;
-
-        // The plug-in points, then each feature's own checks on a blank empire.
-        this.TestPlugIns();
-        let features = this.Features();
-        for f in features {
+        for name in names {
             this.TestBlank();
-            f.SelfTest(this);
+            let before = ArraySize(this.m_testOut);
+            if !this.RunRule(name) {
+                let features = this.Features();
+                for f in features {
+                    if ArraySize(this.m_testOut) == before { f.SelfTest(this, name); }
+                }
+            }
+            if ArraySize(this.m_testOut) == before { this.Check(false, name + " checked nothing"); }
         }
 
         // Put everything back.
@@ -4162,5 +3783,672 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         }
         ArrayInsert(out, 0, failed == 0 ? "Self-test passed: " + IntToString(ArraySize(out)) + " checks" : "Self-test FAILED: " + IntToString(failed) + " of " + IntToString(ArraySize(out)) + " checks");
         return out;
+    }
+    // One of the rules' own tests; false when it belongs to a feature.
+    private func RunRule(name: String) -> Bool {
+        if Equals(name, "core.format.rules") { this.TestFormat(); return true; }
+        if Equals(name, "rackets.buy.rules") { this.TestBuying(); return true; }
+        if Equals(name, "rackets.income.rules") { this.TestIncome(); return true; }
+        if Equals(name, "rackets.collect.rules") { this.TestCollecting(); return true; }
+        if Equals(name, "crew.hire.rules") { this.TestHiring(); return true; }
+        if Equals(name, "jobs.board.rules") { this.TestBoard(); return true; }
+        if Equals(name, "jobs.send.rules") { this.TestSending(); return true; }
+        if Equals(name, "crew.unpaid.rules") { this.TestUnpaid(); return true; }
+        if Equals(name, "gangs.tribute.rules") { this.TestTribute(); return true; }
+        if Equals(name, "rackets.closed.rules") { this.TestClosed(); return true; }
+        if Equals(name, "offers.accept.rules") { this.TestOffers(); return true; }
+        if Equals(name, "offers.buyout.rules") { this.TestBuyout(); return true; }
+        if Equals(name, "offers.expire.rules") { this.TestExpiry(); return true; }
+        if Equals(name, "takeover.demand.rules") { this.TestDemand(); return true; }
+        if Equals(name, "takeover.siege.rules") { this.TestSiege(); return true; }
+        if Equals(name, "takeover.strength.rules") { this.TestStrength(); return true; }
+        if Equals(name, "takeover.calm.rules") { this.TestCalm(); return true; }
+        if Equals(name, "takeover.guard.rules") { this.TestGuarding(); return true; }
+        if Equals(name, "takeover.held.rules") { this.TestHeld(); return true; }
+        if Equals(name, "takeover.retake.rules") { this.TestRetake(); return true; }
+        if Equals(name, "takeover.buyback.rules") { this.TestBuyBack(); return true; }
+        if Equals(name, "takeover.weardown.rules") { this.TestWearDown(); return true; }
+        if Equals(name, "takeover.strike.rules") { this.TestStrike(); return true; }
+        if Equals(name, "rackets.upgrades.rules") { this.TestUpgrades(); return true; }
+        if Equals(name, "rackets.rank.rules") { this.TestRank(); return true; }
+        if Equals(name, "rackets.list.rules") { this.TestList(); return true; }
+        if Equals(name, "turf.control.rules") { this.TestControl(); return true; }
+        if Equals(name, "turf.street.rules") { this.TestStreet(); return true; }
+        if Equals(name, "war.back.rules") { this.TestBacking(); return true; }
+        if Equals(name, "war.win.rules") { this.TestWarWon(); return true; }
+        if Equals(name, "war.arms.rules") { this.TestArms(); return true; }
+        if Equals(name, "story.racket.rules") { this.TestStoryRacket(); return true; }
+        if Equals(name, "story.lieutenant.rules") { this.TestStoryLieutenant(); return true; }
+        if Equals(name, "story.war.rules") { this.TestStoryWar(); return true; }
+        if Equals(name, "story.crackdown.rules") { this.TestStoryCrackdown(); return true; }
+        if Equals(name, "story.stronghold.rules") { this.TestStoryStronghold(); return true; }
+        if Equals(name, "crew.loyalty.rules") { this.TestLoyalty(); return true; }
+        if Equals(name, "crew.restless.rules") { this.TestRestless(); return true; }
+        if Equals(name, "rackets.spots.rules") { this.TestSpots(); return true; }
+        if Equals(name, "money.wash.rules") { this.TestWashing(); return true; }
+        if Equals(name, "money.officials.rules") { this.TestOfficials(); return true; }
+        if Equals(name, "money.base.rules") { this.TestBase(); return true; }
+        if Equals(name, "jobs.stash.rules") { this.TestStashJob(); return true; }
+        if Equals(name, "jobs.witness.rules") { this.TestWitnessJob(); return true; }
+        if Equals(name, "jobs.late.rules") { this.TestLateJob(); return true; }
+        if Equals(name, "core.plugins.rules") { this.TestPlugIns(); return true; }
+        return false;
+    }
+
+    // Two rackets on Tyger Claws turf, the second behind cameras. Rolls fail, so the dice save nothing.
+    private func StageTakeovers() -> Void {
+        this.m_forceRoll = 1;
+        this.GetSettings().takeoversEnabled = true;
+        this.GetSettings().hostileTurf = true;
+        this.SetFact("eday", 10);
+        this.SetFact("lvl_kabuki_bd", 2);
+        this.SetFact("lvl_jpt_pachinko", 3);
+        this.SetFact("upg_jpt_pachinko", 1);   // cameras: stronger, and needs 80 pressure
+    }
+
+    // The story, waiting for this chapter to open.
+    private func StageStory(chapter: Int32) -> Void {
+        this.GetSettings().storyEnabled = true;
+        this.GetSettings().storyAnytime = true;
+        this.m_forceRoll = 1;
+        this.SetFact("story", chapter);
+    }
+
+    // The first day whose first job is of this kind, or -1.
+    private func DayOfJob(kind: Int32) -> Int32 {
+        let day = 0;
+        while day < 60 {
+            let job = this.MakeJob(day, 0);
+            if job.kind == kind { return day; }
+            day += 1;
+        }
+        return -1;
+    }
+
+    private func TestFormat() -> Void {
+        this.Check(Equals(CEFormat.Eddies(1234567), "1,234,567"), "format 1,234,567");
+        this.Check(Equals(CEFormat.Eddies(-1000), "-1,000"), "format -1,000");
+        this.Check(Equals(CEFormat.Eddies(0), "0"), "format 0");
+    }
+
+    private func TestBuying() -> Void {
+        let kabuki = this.FindBusiness("kabuki_bd");
+        let m0 = this.GetMoney();
+        this.Check(Equals(this.Buy("kabuki_bd"), "") && this.GetLevel("kabuki_bd") == 1, "buy the Kabuki BD den");
+        this.Check(this.GetMoney() == m0 - kabuki.cost, "takeover price taken");
+        this.Check(!Equals(this.Buy("kabuki_bd"), ""), "cannot buy it twice");
+        this.Check(Equals(this.Upgrade("kabuki_bd"), "") && this.GetLevel("kabuki_bd") == 2, "expand to level 2");
+        this.Check(!Equals(this.Buy("no_such_place"), ""), "unknown business refused");
+    }
+
+    private func TestIncome() -> Void {
+        let kabuki = this.FindBusiness("kabuki_bd");
+        this.SetFact("lvl_kabuki_bd", 2);
+        this.RunDays(1);
+        let lvl2 = this.IncomeFor(kabuki, 2);
+        let push = 2 * CEConfig.PressurePerLevel();
+        this.Check(this.GetDay() == 1, "day counter advances");
+        this.Check(this.GetTakings() == lvl2, "takings = level 2 income (" + IntToString(this.GetTakings()) + " vs " + IntToString(lvl2) + ")");
+        this.Check(this.GetStat("earned") == lvl2, "lifetime earnings recorded");
+        this.Check(this.GetPressure("tyger") == push - CEConfig.PressureDecay(), "Tyger Claws pressure builds on their turf");
+        this.Check(this.GetPressure("valentinos") == 0, "no pressure from gangs you avoid");
+    }
+
+    private func TestCollecting() -> Void {
+        let lvl2 = 3000;
+        this.SetFact("takings", lvl2);
+        let m1 = this.GetMoney();
+        let heatBefore = this.GetHeat();
+        this.Check(Equals(this.Collect(), "") && this.GetTakings() == 0, "collect empties the takings");
+        this.Check(this.GetMoney() == m1 + lvl2, "collected eddies reach V");
+        this.Check(this.GetHeat() == heatBefore + CEConfig.HeatCollectBump(), "collecting adds heat");
+        this.Check(!Equals(this.Collect(), ""), "nothing left to collect");
+        this.Check(Equals(this.Bribe(), "") && this.GetHeat() == 0, "bribe cools heat");
+        this.Check(!Equals(this.Bribe(), ""), "no bribe at zero heat");
+    }
+
+    private func TestHiring() -> Void {
+        let kabuki = this.FindBusiness("kabuki_bd");
+        let lvl2 = this.IncomeFor(kabuki, 2);
+        let push = 2 * CEConfig.PressurePerLevel();
+        this.SetFact("lvl_kabuki_bd", 2);
+        this.RunDays(1);
+        this.SetFact("takings", 0);
+        let brick = this.FindCrew("brick");
+        this.Check(Equals(this.Hire("brick"), "") && this.IsHired("brick"), "hire Brick");
+        this.Check(!Equals(this.Hire("brick"), ""), "cannot hire twice");
+        this.RunDays(1);
+        this.Check(this.GetTakings() == lvl2 - brick.wage, "wage paid from the takings");
+        this.Check(this.GetPressure("tyger") == 2 * (push - CEConfig.PressureDecay()) - CEConfig.MusclePressureDecay(), "Brick slows gang pressure");
+    }
+
+    private func TestBoard() -> Void {
+        this.SetFact("eday", 2);
+        let board = this.GetJobs();
+        this.Check(ArraySize(board) == CEConfig.BaseJobsPerDay(), "three jobs on the board (" + IntToString(ArraySize(board)) + ", rank " + IntToString(this.GetRank()) + ")");
+        let at = 0;
+        while at < 60 {
+            let probe = this.MakeJob(at, 0);
+            this.Check(StrLen(probe.district) > 0 && IsDefined(this.FindGang(probe.turf)), "job on day " + IntToString(at) + " has a place");
+            at += 7;
+        }
+        this.Check(this.DayOfJob(0) >= 0 && this.DayOfJob(2) >= 0, "the board offers stash hits and witnesses");
+    }
+
+    private func TestSending() -> Void {
+        let brick = this.FindCrew("brick");
+        this.SetFact("lvl_kabuki_bd", 2);
+        this.SetFact("crew_brick", 1);
+        this.SetFact("eday", 2);
+        this.SetFact("jobbonus", 20);
+        let job = this.MakeJob(this.GetDay(), 0);
+        let odds = this.SuccessChance(job, brick);
+        this.Check(Equals(this.TakeJob(0), "") && this.CrewDaysLeft("brick") > 0, "send Brick on job 0");
+        this.Check(this.GetJobBonus() == 0 && this.GetFact("crewbonus_brick") == 20, "the recruit goes with him");
+        this.Check(this.SuccessChance(job, brick) == odds, "odds keep the recruit's bonus (" + IntToString(odds) + "%)");
+        this.Check(this.IsJobTaken(0) && !Equals(this.TakeJob(0), ""), "job 0 cannot be taken twice");
+        this.Check(!Equals(this.TakeJob(1), ""), "no free crew for job 1");
+        this.Check(!Equals(this.Fire("brick"), ""), "cannot let go crew who are away");
+        this.RunDays(job.days);
+        this.Check(this.GetStat("jobsok") + this.GetStat("jobsbad") == 1, "job resolved when Brick returns");
+        this.SetFact("crewback_brick", 0);
+        this.SetFact("crewjob_brick", 0);
+        this.Check(Equals(this.Fire("brick"), "") && !this.IsHired("brick"), "let Brick go");
+    }
+
+    private func TestUnpaid() -> Void {
+        this.SetFact("lvl_kabuki_bd", 2);
+        this.Check(Equals(this.Hire("kenji"), ""), "hire Kenji");
+        this.SetFact("takings", 0);
+        let wallet = this.GetMoney();
+        this.TakeMoney(wallet);
+        this.SetFact("lvl_kabuki_bd", 0);
+        this.RunDays(1);
+        this.Check(!this.IsHired("kenji"), "unpaid crew walk");
+    }
+
+    private func TestTribute() -> Void {
+        this.SetFact("press_tyger", 60);
+        this.Check(Equals(this.Tribute("tyger"), "") && this.GetPressure("tyger") == 60 - CEConfig.TributeDrop(), "tribute cuts pressure");
+        this.SetFact("press_animals", 0);
+        this.Check(!Equals(this.Tribute("animals"), ""), "no tribute without pressure");
+    }
+
+    private func TestClosed() -> Void {
+        this.SetFact("lvl_kabuki_bd", 2);
+        this.SetFact("closed_kabuki_bd", this.GetDay() + 2 + 1);
+        this.Check(this.ClosedDays("kabuki_bd") == 2 && this.GetPerDay() == 0, "a closed racket earns nothing");
+    }
+
+    private func TestOffers() -> Void {
+        let kabuki = this.FindBusiness("kabuki_bd");
+        let lvl2 = this.IncomeFor(kabuki, 2);
+        this.SetFact("lvl_kabuki_bd", 2);
+        this.SetFact("eday", 2);
+        this.PutOffer(0, 7, this.GetDay());
+        let cargo = this.MakeOffer(0);
+        let t0 = this.GetTakings();
+        this.Check(IsDefined(cargo) && Equals(this.AcceptOffer(0), "") && this.GetTakings() == t0 + cargo.amount, "accept hot cargo");
+        this.Check(!IsDefined(this.MakeOffer(0)), "accepted offer leaves the inbox");
+        this.SetFact("heat", 5);
+        this.PutOffer(1, 1, this.GetDay());
+        this.Check(!IsDefined(this.MakeOffer(1)), "sergeant only shows up with heat 15+");
+        this.SetFact("heat", 30);
+        this.Check(IsDefined(this.MakeOffer(1)) && Equals(this.DeclineOffer(1), "") && this.GetHeat() == 30, "decline the sergeant, nothing happens");
+        this.PutOffer(2, 2, this.GetDay());
+        this.Check(Equals(this.AcceptOffer(2), "") && this.BoostDays("kabuki_bd") == 3, "cheap product boosts the racket for 3 days");
+        this.Check(this.GetPerDay() == lvl2 + lvl2 / 2, "boosted income is +50%");
+    }
+
+    private func TestBuyout() -> Void {
+        this.SetFact("lvl_kabuki_bd", 2);
+        this.SetFact("eday", 2);
+        this.PutOffer(0, 5, this.GetDay());
+        let buyout = this.MakeOffer(0);
+        let m2 = this.GetMoney();
+        this.Check(IsDefined(buyout) && Equals(this.AcceptOffer(0), "") && this.GetLevel("kabuki_bd") == 0, "sell the racket to the corpo");
+        this.Check(this.GetMoney() == m2 + buyout.amount, "sale price paid to V");
+    }
+
+    private func TestExpiry() -> Void {
+        this.PutOffer(0, 0, 0);
+        this.SetFact("eday", CEConfig.OfferLifetime() + 1);
+        this.SetFact("press_tyger", 40);
+        this.ExpireOffers(this.GetDay());
+        this.Check(this.GetFact("offer_0") == 0, "old offers expire");
+    }
+
+    private func TestDemand() -> Void {
+        this.StageTakeovers();
+        this.SetFact("press_tyger", 90);
+        this.RunTakeovers(this.GetDay());
+        this.Check(this.IsThreatened("kabuki_bd") && this.ThreatDays("kabuki_bd") == CEConfig.DemandDays(), "Tyger Claws demand their weakest racket at 90 pressure");
+        this.Check(!this.IsThreatened("jpt_pachinko"), "one demand at a time per gang");
+        let slot = this.DemandSlot("kabuki_bd");
+        this.Check(slot >= 0, "the demand lands in the inbox");
+        let demandCost = this.GetDemandCost("tyger");
+        let m3 = this.GetMoney();
+        this.Check(Equals(this.AcceptOffer(slot), "") && !this.IsThreatened("kabuki_bd") && this.GetPressure("tyger") == 90 - CEConfig.DemandPaidDrop() && this.GetMoney() == m3 - demandCost, "paying them off ends the threat");
+    }
+
+    private func TestSiege() -> Void {
+        this.StageTakeovers();
+        this.SetFact("press_tyger", 90);
+        this.RunTakeovers(this.GetDay());
+        this.SetFact("eday", this.GetDay() + CEConfig.DemandDays());
+        this.RunTakeovers(this.GetDay());
+        let sieges = this.GetSieges();
+        this.Check(this.IsUnderSiege("kabuki_bd") && ArraySize(sieges) == 1, "they attack when time runs out");
+        this.Check(this.IsGangHostileIn("tyger", "Kabuki Watson ") && !this.IsGangHostileIn("valentinos", "Kabuki Watson ") && !this.IsGangHostileIn("tyger", "Heywood "), "Tyger Claws turn hostile in Kabuki only");
+        this.ReportDefense("kabuki_bd", true);
+        this.Check(!this.IsUnderSiege("kabuki_bd") && this.IsOwned("kabuki_bd") && this.GetPressure("tyger") == 90 - CEConfig.HoldDropInPerson(), "fighting them off in person keeps the racket");
+    }
+
+    private func TestStrength() -> Void {
+        this.StageTakeovers();
+        // How angry they are decides how hard they come.
+        let kab = this.FindBusiness("kabuki_bd");
+        this.SetFact("press_tyger", 49);
+        let calm = this.AngerAt("kabuki_bd");
+        this.SetFact("press_tyger", 50);
+        let cross = this.AngerAt("kabuki_bd");
+        this.SetFact("press_tyger", 65);
+        let angry = this.AngerAt("kabuki_bd");
+        this.SetFact("press_tyger", 75);
+        this.Check(calm == 0 && cross == 1 && angry == 2 && this.AngerAt("kabuki_bd") == 3, "below 50 pressure they don't bother; past it they come harder and harder");
+        this.StartSiege(kab, this.GetDay(), 1);
+        let few = this.AttackerCount("kabuki_bd");
+        let light = this.GetAttackOn("kabuki_bd");
+        this.Check(!this.IsGangHostileIn("tyger", "Kabuki Watson "), "a few hotheads don't turn the whole neighbourhood");
+        this.StartSiege(kab, this.GetDay(), 2);
+        let some = this.AttackerCount("kabuki_bd");
+        let medium = this.GetAttackOn("kabuki_bd");
+        this.StartSiege(kab, this.GetDay(), 3);
+        this.Check(few == 2 && some == 3 && this.AttackerCount("kabuki_bd") == 4, "2 hotheads, a crew of 3, 4 in force");
+        this.Check(light < medium && medium < this.GetAttackOn("kabuki_bd"), "lighter attacks are easier on the guards");
+        this.SetFact("press_tyger", 60);
+        this.SetFact("takings", 1000);
+        this.StartSiege(kab, this.GetDay(), 1);
+        this.SettleSiege(kab, false, false);
+        this.Check(this.IsOwned("kabuki_bd") && this.ClosedDays("kabuki_bd") == CEConfig.GangHitCloseDays() && this.GetTakings() == 800 && this.GetPressure("tyger") == 40, "losing a light attack costs takings and two days, not the racket");
+    }
+
+    private func TestCalm() -> Void {
+        this.StageTakeovers();
+        this.SetFact("press_tyger", 90);
+        this.RunTakeovers(this.GetDay());
+        this.SetFact("press_tyger", 30);
+        this.SetFact("eday", this.GetDay() + CEConfig.DemandDays());
+        this.RunTakeovers(this.GetDay());
+        this.Check(!this.IsThreatened("kabuki_bd") && !this.IsUnderSiege("kabuki_bd") && this.DemandSlot("kabuki_bd") < 0, "calm them down before they come and they stay home");
+    }
+
+    private func TestGuarding() -> Void {
+        this.StageTakeovers();
+        let brick = this.FindCrew("brick");
+        this.Check(Equals(this.Hire("brick"), ""), "hire Brick");
+        let d1 = this.GetDefense("kabuki_bd");
+        this.Check(Equals(this.PostGuard("brick", "kabuki_bd"), "") && this.GetDefense("kabuki_bd") == d1 + brick.skill + CEConfig.GuardMuscleBonus(), "Brick on guard adds his skill and muscle");
+        this.Check(this.StreetGuards("kabuki_bd") == 2 + (this.HasUpgrade("kabuki_bd", 3) ? 2 : 0) && this.StreetGuards("heywood_chop") == (this.IsOwned("heywood_chop") ? 1 : 0), "a lookout and Brick stand outside");
+        this.Check(!this.IsFree("brick") && !IsDefined(this.BestFreeCrew()), "a guard takes no jobs");
+    }
+
+    private func TestHeld() -> Void {
+        this.StageTakeovers();
+        this.SetFact("crew_brick", 1);
+        this.PostGuard("brick", "kabuki_bd");
+        this.SetFact("press_tyger", 78);   // past the Kabuki line, short of the guarded-by-cameras parlour
+        this.RunTakeovers(this.GetDay());
+        this.SetFact("eday", this.GetDay() + CEConfig.DemandDays());
+        this.RunTakeovers(this.GetDay());
+        this.SetFact("eday", this.GetDay() + CEConfig.SiegeDays());
+        this.RunTakeovers(this.GetDay());
+        this.Check(this.IsHeld("kabuki_bd") && !this.IsOwned("kabuki_bd") && this.GetPerDay() == this.IncomeFor(this.FindBusiness("jpt_pachinko"), 3), "nobody came and the dice failed: the gang takes it");
+        this.Check(Equals(this.GetCrewPost("brick"), "") && this.CrewDaysLeft("brick") > 0, "the guard is hurt and loses his post");
+        this.Check(this.IsGangHostileIn("tyger", "Kabuki Watson "), "their turf stays hostile while they hold it");
+        this.Check(!Equals(this.Buy("kabuki_bd"), ""), "a held racket cannot be bought outright");
+    }
+
+    private func TestRetake() -> Void {
+        this.StageTakeovers();
+        this.SetFact("press_tyger", 78);
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        this.Check(!Equals(this.StartRetake("kabuki_bd"), ""), "a retake needs the racket's location");
+        this.SetFact("posset_kabuki_bd", 1);
+        let started = this.StartRetake("kabuki_bd");
+        let retakes = this.GetRetakes();
+        this.Check(Equals(started, "") && ArraySize(retakes) == 1, "the retake mission opens");
+        this.ReportRetake("kabuki_bd");
+        this.Check(this.IsOwned("kabuki_bd") && this.ClosedDays("kabuki_bd") == 1 && !this.IsGangHostileIn("tyger", "Kabuki Watson "), "winning it back returns it, closed a day");
+    }
+
+    private func TestBuyBack() -> Void {
+        this.StageTakeovers();
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        let buyBack = this.BuyBackCost(this.FindBusiness("kabuki_bd"));
+        let m4 = this.GetMoney();
+        this.Check(Equals(this.BuyBack("kabuki_bd"), "") && this.IsOwned("kabuki_bd") && this.GetMoney() == m4 - buyBack, "or buy it back at a markup");
+    }
+
+    private func TestWearDown() -> Void {
+        let s = this.GetSettings();
+        this.StageTakeovers();
+        this.SetFact("posset_kabuki_bd", 1);
+        // Wearing them down: kills at the held racket add up, fade a little each
+        // day, and enough of them win it back.
+        s.heldFightBack = true;
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        let target = this.WearTarget("kabuki_bd");
+        let wearable = this.GetWearable();
+        this.Check(ArraySize(wearable) == 1 && target == CEConfig.WearBase() + this.FindGang("tyger").strength / 2, "a marked held racket keeps sending soldiers (" + IntToString(target) + " to wear down)");
+        this.Check(!this.AddWear("kabuki_bd", 10) && this.GetWear("kabuki_bd") == 10, "kills count toward wearing them down");
+        this.RunTakeovers(this.GetDay());
+        this.Check(this.GetWear("kabuki_bd") == 10 - CEConfig.WearDecayPerDay(), "the tally fades a little each day");
+        this.Check(this.AddWear("kabuki_bd", target) && this.IsOwned("kabuki_bd") && this.GetWear("kabuki_bd") == 0, "enough of them and they give it up");
+        s.heldFightBack = false;
+        let noFight = this.GetWearable();
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        let noFightHeld = this.GetWearable();
+        this.Check(ArraySize(noFight) == 0 && ArraySize(noFightHeld) == 0, "the setting turns it off");
+        this.Check(Equals(this.DebugRestore("kabuki_bd"), "") && this.IsOwned("kabuki_bd"), "test button hands it back");
+    }
+
+    private func TestStrike() -> Void {
+        this.StageTakeovers();
+        this.SetFact("crew_brick", 1);
+        this.SetFact("press_tyger", 90);
+        this.RunTakeovers(this.GetDay());
+        this.m_forceRoll = 2;
+        this.Check(Equals(this.StrikeBack("tyger"), "") && this.IsStriking("brick"), "send Brick to strike the Tyger Claws");
+        this.RunDays(1);
+        this.Check(!this.IsThreatened("kabuki_bd") && this.GetPressure("tyger") <= CEConfig.PressureMax() - CEConfig.StrikePressureDrop() && this.IsFree("brick"), "a successful strike calls off their move");
+        this.m_forceRoll = 1;
+    }
+
+    private func TestUpgrades() -> Void {
+        this.m_forceRoll = 1;
+        let kabuki = this.FindBusiness("kabuki_bd");
+        this.SetFact("lvl_kabuki_bd", 2);
+        let catalog = this.GetRacketUpgrades();
+        let cams = catalog[0];
+        let m5 = this.GetMoney();
+        this.Check(Equals(this.BuyRacketUpgrade("kabuki_bd", 0), "") && this.HasUpgrade("kabuki_bd", 0) && this.GetMoney() == m5 - this.RacketUpgradePrice(kabuki, cams), "install security cameras");
+        this.Check(!Equals(this.BuyRacketUpgrade("kabuki_bd", 0), ""), "cannot install them twice");
+        this.Check(this.TakeoverThresholdFor("kabuki_bd") == CEConfig.TakeoverThreshold() + 5, "cameras raise the line for demands");
+        let before = this.DayIncome(kabuki);
+        this.Check(Equals(this.BuyRacketUpgrade("kabuki_bd", 7), "") && this.DayIncome(kabuki) == before + this.IncomeFor(kabuki, 2) * 15 / 100, "better stock adds 15% income");
+        this.Check(Equals(this.BuyRacketUpgrade("kabuki_bd", 3), "") && this.GetUpkeep() == 250, "hired guns cost E$250 a day");
+        let fullCost = this.GetDemandCost("tyger");
+        this.Check(Equals(this.BuyEmpireUpgrade(6), "") && this.GetDemandCost("tyger") == fullCost * 7 / 10, "a war chest cuts demands by 30%");
+        this.LoseRacket(kabuki);
+        this.Check(!this.HasUpgrade("kabuki_bd", 0) && !this.HasUpgrade("kabuki_bd", 3) && this.HasUpgrade("kabuki_bd", 7), "losing a racket strips its security, not its stock");
+    }
+
+    private func TestRank() -> Void {
+        this.SetFact("stat_earned", 100000);
+        this.Check(this.GetRank() == 2 && this.JobsPerDay() == 4, "rank 2 adds a job slot");
+    }
+
+    private func TestList() -> Void {
+        let ids: array<String>;
+        for b in this.GetBusinesses() {
+            this.Check(!ArrayContains(ids, b.id) && IsDefined(this.FindGang(b.gang)), "racket " + b.id + " is sound");
+            ArrayPush(ids, b.id);
+        }
+        let districts = this.GetDistricts();
+        this.Check(ArraySize(districts) == 7 && this.DistrictTotal("Watson") == 3, "three rackets in each of seven districts");
+    }
+
+    private func TestControl() -> Void {
+        this.GetSettings().takeoversEnabled = true;
+        this.GetSettings().hostileTurf = true;
+        let kabuki = this.FindBusiness("kabuki_bd");
+        this.SetFact("lvl_kabuki_bd", 1);
+        let alone = this.DayIncome(kabuki);
+        this.Check(this.GetControl("Watson") == 1 && this.GangRespectIn("tyger", "Kabuki Watson ") == 0, "one racket is a foothold");
+        this.SetFact("lvl_lc_clinic", 1);
+        this.Check(this.GetControl("Watson") == 2 && this.DayIncome(kabuki) == alone + alone / 10, "two of three make it yours, +10% income");
+        this.Check(this.GangRespectIn("tyger", "Kabuki Watson ") == 1 && this.GangRespectIn("tyger", "Heywood ") == 0, "the local gang turns neutral there only");
+        this.SetFact("lvl_waterfront_skim", 1);
+        this.Check(this.GetControl("Watson") == 3 && this.DayIncome(kabuki) == alone + alone / 5 && this.GangRespectIn("tyger", "Kabuki Watson ") == 2, "all three lock it down");
+    }
+
+    private func TestStreet() -> Void {
+        this.GetSettings().takeoversEnabled = true;
+        this.GetSettings().hostileTurf = true;
+        this.SetFact("lvl_kabuki_bd", 1);
+        this.SetFact("lvl_lc_clinic", 1);
+        this.SetFact("lvl_waterfront_skim", 1);
+        this.SetFact("siege_kabuki_bd", 5);
+        this.Check(this.GangRespectIn("tyger", "Kabuki Watson ") == 0, "respect ends while they attack");
+        this.SetFact("turf_kabuki_bd", 1);
+        this.SetFact("turfx_kabuki_bd", -1250);
+        let street = this.GetFightLocation("kabuki_bd");
+        this.Check(this.IsTurfWar("kabuki_bd") && AbsF(street.X + 125.0) < 0.01, "an attack on controlled turf is fought in the street");
+        this.SetFact("siege_kabuki_bd", 0);
+        this.Check(!this.IsTurfWar("kabuki_bd"), "the turf war ends with the attack");
+    }
+
+    private func TestBacking() -> Void {
+        this.m_forceRoll = 1;   // the drift goes against gang A
+        this.SetFact("press_tyger", 50);
+        this.Check(this.StartWar("tyger") && this.IsAtWar("tyger") && this.IsWarOn(), "a war breaks out");
+        this.Check(!this.StartWar(""), "one war at a time");
+        let ally = this.GetWarA();
+        let enemy = this.GetWarB();
+        let m6 = this.GetMoney();
+        this.Check(Equals(this.BackGang(ally), "") && this.GetWarScore() == CETerritory.WarBackScore() && this.GetMoney() == m6 - this.GetWarBackCost(), "back the " + ally);
+        this.Check(!Equals(this.BackGang(enemy), "") && !Equals(this.ArmBothSides(), ""), "no switching sides");
+        this.SetFact("posset_kabuki_bd", 1);
+        this.Check(Equals(this.GetWarSite(), "kabuki_bd"), "today's street fight has a place");
+        this.MarkSkirmish();
+        this.Check(Equals(this.GetWarSite(), ""), "one street fight a day");
+    }
+
+    private func TestWarWon() -> Void {
+        this.m_forceRoll = 1;   // the drift goes against gang A
+        this.StartWar("tyger");
+        let ally = this.GetWarA();
+        let enemy = this.GetWarB();
+        this.BackGang(ally);
+        this.AddWarScore(50);
+        let m7 = this.GetMoney();
+        let warDay = 1;
+        while warDay <= CETerritory.WarDays() {
+            this.RunWar(warDay);
+            warDay += 1;
+        }
+        this.Check(!this.IsWarOn() && this.GetStat("warswon") == 1 && this.GetMoney() == m7 + CETerritory.WarReward(), "V's side wins and pays");
+        this.Check(this.IsWeakGang(enemy) && this.GetPressure(enemy) == 0 && !this.IsWeakGang(ally), "the losers are weak for a while");
+    }
+
+    private func TestArms() -> Void {
+        this.m_forceRoll = 1;   // the drift goes against gang A
+        this.Check(this.StartWar("tyger") && Equals(this.ArmBothSides(), "") && this.RunWar(1) == CETerritory.WarArmsPerDay(), "arming both sides pays daily");
+    }
+
+    private func TestStoryRacket() -> Void {
+        this.StageStory(0);
+        this.StoryTick();
+        this.StoryTick();
+        this.Check(this.GetChapter() == 1 && this.IsChapterOpen(), "chapter 1 opens");
+        this.SetFact("lvl_kabuki_bd", 1);
+        this.SetFact("posset_kabuki_bd", 1);
+        let m8 = this.GetMoney();
+        this.StoryTick();
+        this.Check(this.GetChapter() == 2 && this.GetMoney() == m8 + CEStory.Reward(1), "a racket finishes it and the fixer pays");
+        this.StoryTick();
+        this.Check(!this.IsChapterOpen() && Equals(this.GetLieutenantAt(), ""), "chapter 2 waits for Corner boss");
+    }
+
+    private func TestStoryLieutenant() -> Void {
+        this.StageStory(2);
+        this.SetFact("lvl_kabuki_bd", 1);
+        this.SetFact("posset_kabuki_bd", 1);
+        this.SetFact("stat_earned", 25000);
+        this.StoryTick();
+        this.Check(Equals(this.GetStoryGang(), "tyger") && Equals(this.GetLieutenantAt(), "kabuki_bd"), "the lieutenant turns up at your racket");
+        this.ReportLieutenant();
+        this.Check(this.GetChapter() == 2 && Equals(this.GetLieutenantAt(), ""), "beaten once, they rest");
+        this.SetFact("eday", CEStory.LieutenantRestDays() + 1);
+        this.Check(Equals(this.GetLieutenantAt(), "kabuki_bd"), "and come back");
+        this.ReportLieutenant();
+        this.Check(this.GetChapter() == 3, "beaten twice, chapter 2 is done");
+    }
+
+    private func TestStoryWar() -> Void {
+        this.StageStory(3);
+        this.SetFact("lvl_kabuki_bd", 1);
+        this.SetFact("posset_kabuki_bd", 1);
+        this.SetFact("stat_earned", 100000);
+        this.StoryTick();
+        this.StoryTick();
+        this.Check(this.IsAtWar("tyger"), "chapter 3 brings a war");
+        this.SetFact("stat_warswon", 1);
+        this.StoryTick();
+        this.StopWar();
+        this.Check(this.GetChapter() == 4, "winning it finishes chapter 3");
+    }
+
+    private func TestStoryCrackdown() -> Void {
+        this.StageStory(4);
+        this.SetFact("lvl_kabuki_bd", 1);
+        this.SetFact("posset_kabuki_bd", 1);
+        this.SetFact("stat_earned", 300000);
+        this.StoryTick();
+        this.Check(this.IsCrackdown() && this.GetHeat() == CEStory.CrackdownHeat(), "chapter 4 is a crackdown");
+        this.SetFact("heat", 0);
+        this.StoryTick();
+        this.Check(this.GetChapter() == 4, "low heat alone is not enough");
+        this.SetFact("lvl_lc_clinic", 1);
+        this.StoryTick();
+        this.Check(this.GetChapter() == 5 && !this.IsCrackdown(), "with a district in hand it ends");
+    }
+
+    private func TestStoryStronghold() -> Void {
+        this.StageStory(5);
+        this.SetFact("lvl_kabuki_bd", 1);
+        this.SetFact("posset_kabuki_bd", 1);
+        this.SetFact("lvl_lc_clinic", 1);
+        this.SetFact("stat_earned", 750000);
+        this.SetFact("lvl_waterfront_skim", 1);
+        this.Check(Equals(this.StrongholdTarget("Watson"), ""), "no assault before chapter 5 opens");
+        this.StoryTick();
+        this.Check(Equals(this.StrongholdTarget("Watson"), "tyger") && Equals(this.StrongholdTarget("Heywood"), ""), "a locked-down district exposes its gang");
+        this.SetFact("hold_g", this.GangIndex("tyger") + 1);
+        this.SetFact("held_jpt_pachinko", 1);
+        this.ReportStronghold();
+        this.StoryTick();
+        this.Check(this.IsBroken("tyger") && !this.IsStrongholdOpen() && !this.IsHeld("jpt_pachinko") && this.GetChapter() == 6, "taking the house breaks the gang and ends the story");
+        this.RunGangs(this.GetDay(), 0);
+        this.SetPressure("tyger", 90);
+        this.Check(this.GetPressure("tyger") == 0, "a broken gang builds no pressure");
+    }
+
+    private func TestLoyalty() -> Void {
+        this.Check(Equals(this.Hire("static"), "") && this.GetLoyalty("static") == CEConfig.LoyaltyStart(), "new crew start halfway");
+        let mara = this.FindCrew("static");
+        this.Check(Equals(this.PayBonus("static"), "") && this.GetLoyalty("static") == 65 && !Equals(this.PayBonus("static"), ""), "a bonus buys loyalty, once a day");
+        this.AddLoyalty("static", 20);
+        this.Check(this.IsLoyal("static") && this.SkillOf(mara) == mara.skill + CEConfig.LoyalSkill(), "loyal crew are better at everything");
+        let purse = this.GetMoney();
+        this.TakeMoney(purse);
+        this.m_forceRoll = 1;
+        this.RunDays(1);
+        this.Check(this.IsHired("static") && this.GetLoyalty("static") == 85 - CEConfig.LoyaltyUnpaid(), "loyal crew stay through a missed payday");
+    }
+
+    private func TestRestless() -> Void {
+        let mara = this.FindCrew("static");
+        this.m_forceRoll = 1;
+        this.SetFact("crew_static", 1);
+        this.SetFact("loyal_static", 11);
+        this.Check(this.RunRestless(mara, this.GetDay(), 1000) == 950 && this.IsHired("static"), "restless crew skim");
+        this.SetFact("lvl_kabuki_bd", 1);
+        this.SetPressure("tyger", 40);
+        this.m_forceRoll = 2;
+        this.RunRestless(mara, this.GetDay(), 0);
+        this.Check(!this.IsHired("static") && this.GetPressure("tyger") == 65 && this.IsWeak("kabuki_bd"), "or sell you out to the gang leaning hardest");
+    }
+
+    private func TestSpots() -> Void {
+        this.FindPlaces();
+        this.Check(this.IsRealPlace("kabuki_bd") && Vector4.Distance(this.GetLocation("kabuki_bd"), CETerritory.KnownPlace("kabuki_bd")) < 1.0, "the BD den is at its own address");
+        this.SetSpot("kabuki_bd", new Vector4(10.0, 10.0, 10.0, 1.0), 1);
+        this.FindPlaces();
+        this.Check(this.IsMarkedByHand("kabuki_bd") && this.GetFact("posx_kabuki_bd") == 100, "V's own mark is never moved");
+    }
+
+    private func TestWashing() -> Void {
+        this.m_forceRoll = 1;
+        this.SetFact("takings", 50000);
+        this.Check(Equals(this.Wash(), "") && this.GetTakings() == 50000 - CEConfig.WashCap() && this.GetWashing() == CEConfig.WashCap() * 3 / 4, "laundering takes its cut, up to the cap");
+        this.Check(!Equals(this.Wash(), "") && this.GetClean() == 0, "one batch at a time");
+        this.RunDays(CEConfig.WashDays());
+        this.Check(this.GetClean() == CEConfig.WashCap() * 3 / 4 && this.GetWashing() == 0, "it comes out clean two days later");
+    }
+
+    private func TestOfficials() -> Void {
+        this.m_forceRoll = 1;
+        this.SetFact("clean", 12000);
+        this.Check(Equals(this.BuyOfficial(0), "") && this.HasOfficial(0) && this.GetClean() == 2000, "the sergeant takes clean money");
+        this.Check(!Equals(this.BuyOfficial(1), "") && !this.HasOfficial(1), "the judge won't come cheap");
+        this.SetFact("heat", 50);
+        this.RunDays(1);
+        this.Check(this.HasOfficial(0) && this.GetClean() == 500 && this.GetHeat() == 50 - 3 - RoundF(CEConfig.HeatDecayPerDay()), "he is paid daily and heat falls faster");
+        this.RunDays(1);
+        this.Check(!this.HasOfficial(0) && this.GetHeat() > 50, "miss a payment and he talks");
+    }
+
+    private func TestBase() -> Void {
+        this.m_forceRoll = 1;
+        this.SetFact("clean", 3 * CEConfig.BaseCost());
+        this.SetFact("lvl_kabuki_bd", 1);
+        this.Check(!Equals(this.FoundBase("kabuki_bd"), ""), "no headquarters without a district");
+        this.SetFact("lvl_lc_clinic", 1);
+        let before = this.GetDefense("kabuki_bd");
+        this.Check(Equals(this.FoundBase("kabuki_bd"), "") && this.BaseLevel() == 1 && this.GetClean() == 2 * CEConfig.BaseCost() && this.GetDefense("kabuki_bd") == before + 15, "found a headquarters");
+        this.Check(Equals(this.BuildBase(), "") && this.BaseLevel() == 2 && this.GetClean() == 0, "and build it up");
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        this.Check(this.BaseLevel() == 0 && this.GetBaseSteps() == 1, "a gang in it stops the benefits and costs a step");
+        this.SetFact("held_kabuki_bd", 0);
+        this.Check(this.BaseLevel() == 1, "taking it back restores the rest");
+    }
+
+    private func TestStashJob() -> Void {
+        let spotA = new Vector4(100.0, 200.0, 10.0, 1.0);
+        let spotB = new Vector4(500.0, 200.0, 10.0, 1.0);
+        this.SetFact("eday", this.DayOfJob(0));
+        this.StartMyJob(0, spotA, spotB, 0);
+        let mine = this.GetMyJob();
+        this.Check(this.HasMyJob() && this.IsJobTaken(0) && mine.kind == 0, "V takes a job off the board");
+        this.Check(Vector4.Distance(this.GetFightLocation("job"), spotA) < 0.2 && Vector4.Distance(this.GetMyJobDrop(), spotB) < 0.2, "its places are remembered");
+        this.SetPressure(mine.gang, 50);
+        let m9 = this.GetMoney();
+        this.FinishMyJob(true);
+        this.Check(this.GetMoney() == m9 + mine.payout + mine.payout / 2, "doing it in person pays half again, in hand");
+        this.Check(this.GetPressure(mine.gang) == 50 - CEConfig.StashHitPressureDrop() && !this.HasMyJob(), "and still sets the gang back");
+    }
+
+    private func TestWitnessJob() -> Void {
+        let spotA = new Vector4(100.0, 200.0, 10.0, 1.0);
+        let spotB = new Vector4(500.0, 200.0, 10.0, 1.0);
+        this.SetFact("eday", this.DayOfJob(2));
+        this.SetFact("heat", 30);
+        this.StartMyJob(0, spotA, spotB, 0);
+        this.FinishMyJob(true);
+        this.Check(this.GetHeat() == 15, "a quiet witness cools things down");
+        this.StartMyJob(0, spotA, spotB, 0);
+        this.FinishMyJob(false);
+        this.Check(this.GetHeat() == 15 + CEConfig.DeadWitnessHeat(), "a dead one does not");
+    }
+
+    private func TestLateJob() -> Void {
+        let spotA = new Vector4(100.0, 200.0, 10.0, 1.0);
+        let spotB = new Vector4(500.0, 200.0, 10.0, 1.0);
+        this.StartMyJob(0, spotA, spotB, 0);
+        this.m_forceRoll = 1;
+        this.RunDays(CEConfig.MyJobDays());
+        this.Check(!this.HasMyJob(), "a job left too long is gone");
     }
 }

@@ -612,7 +612,20 @@ public class CEBossFeature extends CEFeature {
 
     // ---- self-test -----------------------------------------------------------
 
-    public func SelfTest(sys: ref<CrimeEmpireSystem>) -> Void {
+    public func Tests() -> array<ref<CETest>> {
+        return [
+            CETest.Of("bosses.grudge.rules", ""),
+            CETest.Of("bosses.numbers.rules", "takeover"),
+            CETest.Of("bosses.taunts.rules", "phone"),
+            CETest.Of("bosses.truce.rules", "phone"),
+            CETest.Of("bosses.vendetta.rules", "phone"),
+            CETest.Of("bosses.war.rules", "phone"),
+            CETest.Of("bosses.end.rules", "phone"),
+            CETest.Of("bosses.blank.rules", "")
+        ];
+    }
+
+    public func SelfTest(sys: ref<CrimeEmpireSystem>, name: String) -> Void {
         let s = sys.GetSettings();
         let bosses = s.rivalBosses;
         let takeovers = s.takeoversEnabled;
@@ -620,14 +633,14 @@ public class CEBossFeature extends CEFeature {
         let wars = s.gangWars;
         s.rivalBosses = true;
         this.m_testing = true;
-        this.TestGrudge(sys);
-        this.TestNumbers(sys);
-        this.TestTaunts(sys);
-        this.TestTruce(sys);
-        this.TestVendetta(sys);
-        this.TestWar(sys);
-        this.TestEnd(sys);
-        this.CheckBlank(sys, "bosses");
+        if Equals(name, "bosses.grudge.rules") { this.TestGrudge(sys); }
+        else if Equals(name, "bosses.numbers.rules") { this.TestNumbers(sys); }
+        else if Equals(name, "bosses.taunts.rules") { this.TestTaunts(sys); }
+        else if Equals(name, "bosses.truce.rules") { this.TestTruce(sys); }
+        else if Equals(name, "bosses.vendetta.rules") { this.TestVendetta(sys); }
+        else if Equals(name, "bosses.war.rules") { this.TestWar(sys); }
+        else if Equals(name, "bosses.end.rules") { this.TestEnd(sys); }
+        else if Equals(name, "bosses.blank.rules") { this.CheckBlank(sys, "bosses"); }
         this.m_testing = false;
         s.rivalBosses = bosses;
         s.takeoversEnabled = takeovers;

@@ -105,7 +105,7 @@ At a racket V can simply turn up: it is on the map until V leaves it to somebody
 
 **Testing buttons:** a drive-by or sabotage at the nearest racket, a kidnapping, a stash raid, and **Settle the open trouble by the dice**. They skip the requirements, but not the need for a racket (with a spot, for the first two) or a lieutenant. Calling off a fight ends the trouble without an outcome, and whoever was held walks free.
 
-**Automated scenarios:** `trouble1` to `trouble4` (part of `features`), one per kind: V says V is coming, the right number appear on the ground, the last two are marked, and winning brings what it should.
+**Automated scenarios:** `trouble.driveby.world`, `trouble.sabotage.world`, `trouble.kidnap.world` and `trouble.stash.world`: V says V is coming, the right number appear on the ground, the last two are marked, and winning brings what it should.
 
 **Self-test:** the setting, the roll, the number of rackets and the quiet days; what each kind needs; one at a time; each text and its replies; the drive-by won, held and failed; sabotage stopped, lost, ignored and left to crew both ways, and the income cut for exactly 3 days; the lieutenant held, paid for, rescued, refused, forgotten and slipping away; the stash held, robbed, and robbed with a vault; clean money untouched; the text and the place gone once it is over; and no fight for V where there should be none.
 
@@ -212,7 +212,7 @@ Left out:
 - Wanted levels set by quests. They are set directly, and stay as the game wants them.
 - `SetVendorPriceMultiplierRequest`. It changes the multiplier a vendor keeps, so a discount would have to be undone again; changing the answer to `GetBuyPrice` leaves nothing behind.
 
-Testing: **Grant every city power** and **Call the crew (no limit)** in the overlay's Testing section. The automated scenario `oncall` (part of `features`) calls the crew at a racket, checks that three appear, stand on the ground and are friendly, then has the racket attacked and checks that they fight beside its own guards. The self-test covers rank, district and clean money as requirements, the price and the daily cost, a day that can't be paid, where NCPD looks away and where shops charge less, both settings, the heat of rackets in and out of controlled districts, and one call a day.
+Testing: **Grant every city power** and **Call the crew (no limit)** in the overlay's Testing section. The automated test `power.oncall.world` calls the crew at a racket, checks that three appear, stand on the ground and are friendly, then has the racket attacked and checks that they fight beside its own guards. The self-test covers rank, district and clean money as requirements, the price and the daily cost, a day that can't be paid, where NCPD looks away and where shops charge less, both settings, the heat of rackets in and out of controlled districts, and one call a day.
 
 ### Loyalty
 
@@ -256,7 +256,7 @@ Turn all of it off with **Lieutenants in person** in the settings (Story and ter
 - *Following* gives them the game's own follower role: `AIHumanComponent.SetCurrentRole` with an `AIFollowerRole` aimed at V, and an `AINoRole` to end it. Names and arguments were confirmed by compiling; how well they keep up is unknown. Nothing depends on it: when a fight begins, one who is not within 25 m is put beside V.
 - *Left out:* one who walks off does not run anywhere; they stop following and are gone six seconds later. Their post is still theirs, but they do not stand there again until V has left the place. One who holds back stops following for the length of the fight; whether they then really keep out of it has to be seen in game.
 
-**Testing:** the overlay's Testing section has **Hire Brick and post him at the nearest racket**, **Brick comes with V**, **Make Brick restless (loyalty 10, warned yesterday)** and **Brick turns on V now** (no warning, no roll). The automated test has two scenarios: `crew` (Brick at his post, on the ground and outlined; he comes along, fights beside V, survives and is more loyal) and `crewturn` (a warned, restless Brick is announced, turns hostile, dies and is off the crew; his red outline is in the picture, not checked).
+**Testing:** the overlay's Testing section has **Hire Brick and post him at the nearest racket**, **Brick comes with V**, **Make Brick restless (loyalty 10, warned yesterday)** and **Brick turns on V now** (no warning, no roll). The automated test has two scenarios: `crew.company.world` (Brick at his post, on the ground and outlined; he comes along, fights beside V, survives and is more loyal) and `crew.betrayal.world` (a warned, restless Brick is announced, turns hostile, dies and is off the crew; his red outline is in the picture, not checked).
 
 **Self-test:** where they are (posted, headquarters, a racket with a spot, nowhere while away); coming and staying, one at a time, not while away, by phone only from two hired; checking in once a day and its cap; what loyal, steady and restless ones do in a fight, with rolls forced both ways; walking off; going down, and a loyal one getting up; winning together; the warning, sent once and forgotten at 50; turning only with low loyalty, a day-old warning and the roll, and not after a bonus; the generic guards they replace; the setting off.
 
@@ -359,13 +359,24 @@ The self-test runs the rules on a blank empire (buying, expanding, income, colle
 
 ### Automated test
 
-`tools/autotest.ps1` launches the game and plays the mod's fights by itself: the self-test, default spots, guards, the three attack levels, the four jobs, a gang war street fight and the scenarios features bring. `features` is in the default list and stands for all of those: `crew` and `crewturn` (crew in person), `oncall` (city power) and `trouble1` to `trouble4` (more trouble); each can also be named by itself. The phone and the rival bosses put nothing in the world and have none. It moves V around, checks who spawned, whether they stand on the ground, are marked and come for V, finishes each fight, takes screenshots and quits. Results go to `test-results/` (not committed).
+`tools/autotest.ps1` launches the game and runs the mod's tests by itself. It moves V around, checks who spawned, whether they stand on the ground, are marked and come for V, finishes each fight, takes screenshots and quits. Results go to `test-results/` (not committed); `summary.txt` there has one line per test.
+
+Every test is named `feature.thing.kind`, and some have tags for the other features they touch:
+
+- `rules` tests check the numbers on a blank empire of their own (the self-test, in pieces). They are over at once.
+- `world` tests are played out in the street, about half a minute each.
 
 ```
-pwsh tools/autotest.ps1 -Setup -FromSave ManualSave-12   # once
-pwsh tools/autotest.ps1                                  # everything
-pwsh tools/autotest.ps1 -Tests guards,attack1            # some of it
+pwsh tools/autotest.ps1 -Setup -FromSave ManualSave-12       # once
+pwsh tools/autotest.ps1 -List                                # what there is; starts nothing
+pwsh tools/autotest.ps1                                      # everything
+pwsh tools/autotest.ps1 -Tests rules                         # one kind
+pwsh tools/autotest.ps1 -Tests trouble                       # one feature
+pwsh tools/autotest.ps1 -Tests trouble.driveby,jobs+world    # one thing, and the jobs in the street
+pwsh tools/autotest.ps1 -Tests fight -Skip car               # by tag, less another
 ```
+
+A word matches a tag or any whole part of a name; `a+b` needs both. A word that matches nothing stops the script before the game starts. After a failure or a crash it prints the command that runs only what failed or was not reached.
 
 - It uses its own save, `ManualSave-900`, in its own MO2 profile, "Crime Empire Test". The profile follows the mod list of "Default Modified" on each run.
 - MO2 only lays a profile's saves over the real ones, so the mod loads the test save by exact name, stops if saving cannot be blocked, and the script backs up the real saves first and compares them by hash afterwards.
@@ -489,6 +500,7 @@ tools/
 
 ## Status
 
+- 2026-12-23: the whole stack (phone, crew in person, rival bosses, city power, more trouble, balance) ran in game: all 98 automated tests passed, 598 checks, no crash. This replaces "not yet run in game" in the lines below. The tests do not cover whether NCPD ignores V, prices on the vendor screen, how the phone notices and pages look, or how hard and how much fun it is.
 - 2026-12-22: balance pass from a simulation (`tools/simulate.py`, see [Balance](#balance)); it replaces the first guesses named below. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Nothing in this stack (phone, crew in person, rival bosses, city power, more trouble, balance) has been run in game.**
 - 2026-12-22: crew in person (`Crew.reds`): lieutenants at your rackets, bringing one along, and loyalty deciding what they do in a fight. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the character records chosen, their looks, following V, and the prompt beside a lieutenant.
 - 2026-12-22: rival bosses (`Bosses.reds`): a named boss per gang with a grudge and a memory, taunts, truces, vendettas and calls for help in wars, all by phone. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game**, the self-test checks included. The numbers are first guesses.
@@ -538,10 +550,11 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 | `Alerts(sys)` | what needs V now: top of every site page, and the overlay |
 | `Command(sys, command)` | a button was pressed: `""`, or why not |
 | `CallOff(sys)` | testing: cancel whatever it has staged |
-| `SelfTest(sys)` | its checks, through `sys.Check()`, each feature on a blank empire (`sys.TestBlank()`, `sys.TestForce()`) |
+| `Tests()` | the names and tags of its tests, `CETest.Of("feature.thing.rules", "tag tag")` |
+| `SelfTest(sys, name)` | runs its rules test of that name, through `sys.Check()`, each feature on a blank empire (`sys.TestBlank()`, `sys.TestForce()`) |
 | `WorldTick(world, sys, player, dt)` | every tick of the world layer, about 2 seconds |
 | `FightBegan`, `FightEnded(world, sys, kind, id, ...)` | a fight at a racket, `"stronghold"` or `"job"`; `kind` as in `CrimeEmpireWorld.m_kind` |
-| `AutoTests()`, `AutoTest(t, name, player)` | scenarios for `tools/autotest.ps1`, one step per call |
+| `AutoTest(t, name, player)` | its world tests for `tools/autotest.ps1`, one step per call |
 
 **Pages** for `Rows`: the site's tabs `ops`, `rackets`, `upgrades`, `crew`, `turf`, `jobs`, `inbox`, `story`, `money`, `ledger`; `testing` (the overlay's Testing section); and `prompt` (offered as a choice prompt wherever V stands, with "Later" to put it off until its text changes). The overlay also shows `ops`, `crew`, `turf`, `jobs`, `inbox` and `money`; a terminal shows `inbox`, `crew`, `turf` and `money`. Build a row with `CERow.Make(text, note, tone).Button(label, command, enabled)`.
 

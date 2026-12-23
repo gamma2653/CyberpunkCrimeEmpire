@@ -38,28 +38,15 @@ public class CrimeEmpireTest extends ScriptableSystem {
     public func Time() -> Float { return this.m_time; }       // seconds in this phase
     public func Racket() -> String { return this.m_racket; }  // the one the tests play at
 
-    // tests: names separated by commas. "features" stands for every feature's own.
+    // tests: full names from CrimeEmpireSystem.Tests(), separated by commas.
+    // Picking them by feature or tag is up to tools/autotest.ps1.
     public func Start(tests: String) -> Void {
-        let names = StrSplit(tests, ",");
-        ArrayClear(this.m_tests);
-        for name in names {
-            if Equals(name, "features") { this.AddFeatureTests(); } else { ArrayPush(this.m_tests, name); }
-        }
+        this.m_tests = StrSplit(tests, ",");
         this.m_index = 0;
         this.m_racket = "kabuki_bd";
         this.Enter(0);
         // Before anything else: nothing done from here on may reach a save.
         SaveLocksManager.RequestSaveLockAdd(this.GetGameInstance(), n"CrimeEmpireTest");
-    }
-
-    private func AddFeatureTests() -> Void {
-        let empire = this.Empire();
-        if !IsDefined(empire) { return; }
-        let features = empire.Features();
-        for f in features {
-            let own = f.AutoTests();
-            for name in own { ArrayPush(this.m_tests, name); }
-        }
     }
 
     // One step of a feature's own scenario. False when no feature knows it.
@@ -118,13 +105,21 @@ public class CrimeEmpireTest extends ScriptableSystem {
         }
         let test = this.m_tests[this.m_index];
         if this.m_phase == 0 { this.Say("INFO  test: " + test); }
-        if Equals(test, "selftest") { this.RunSelfTest(); }
-        else if Equals(test, "spots") { this.RunSpots(); }
-        else if Equals(test, "despawn") { this.RunDespawn(player); }
-        else if Equals(test, "guards") { this.RunGuards(player); }
-        else if StrBeginsWith(test, "attack") { this.RunAttack(player, StringToInt(StrAfterFirst(test, "attack"))); }
-        else if StrBeginsWith(test, "job") { this.RunJobTest(player, StringToInt(StrAfterFirst(test, "job"))); }
-        else if Equals(test, "war") { this.RunWarTest(player); }
+        if StrEndsWith(test, ".rules") {
+            this.RunRules(test);
+            return;
+        }
+        if Equals(test, "core.despawn.world") { this.RunDespawn(player); }
+        else if Equals(test, "rackets.guards.world") { this.RunGuards(player); }
+        else if Equals(test, "rackets.spots.world") { this.RunSpots(); }
+        else if Equals(test, "takeover.attack1.world") { this.RunAttack(player, 1); }
+        else if Equals(test, "takeover.attack2.world") { this.RunAttack(player, 2); }
+        else if Equals(test, "takeover.attack3.world") { this.RunAttack(player, 3); }
+        else if Equals(test, "jobs.stash.world") { this.RunJobTest(player, 0); }
+        else if Equals(test, "jobs.shipment.world") { this.RunJobTest(player, 1); }
+        else if Equals(test, "jobs.witness.world") { this.RunJobTest(player, 2); }
+        else if Equals(test, "jobs.car.world") { this.RunJobTest(player, 3); }
+        else if Equals(test, "war.street.world") { this.RunWarTest(player); }
         else if !this.RunFeatureTest(test, player) {
             this.Expect(false, "unknown test " + test);
             this.Next();
@@ -226,12 +221,15 @@ public class CrimeEmpireTest extends ScriptableSystem {
     }
 
     // Kills all but this many.
+    // Nobody gets the credit: as V's kills they cost V humanity in Wannabe Edgerunner
+    // and set off True Cyberpsychosis, which then plays its episodes over the tests.
+    // The mod itself only looks at who is down, not at who did it.
     public func KillDownTo(ids: array<EntityID>, keep: Int32) -> Void {
         let up = this.CountUp(ids);
         for id in ids {
             let npc = this.Npc(id);
             if this.Up(npc) && up > keep {
-                npc.Kill(GetPlayer(this.GetGameInstance()), false, false);
+                npc.Kill(null, false, false);
                 up -= 1;
             }
         }
@@ -277,13 +275,14 @@ public class CrimeEmpireTest extends ScriptableSystem {
 
     // ---- the tests -----------------------------------------------------------
 
-    private func RunSelfTest() -> Void {
-        let lines = this.Empire().SelfTest();
+    // Over in one go, so the next one can follow at once.
+    private func RunRules(name: String) -> Void {
+        let lines = this.Empire().SelfTestOf(name);
         for line in lines {
-            if StrBeginsWith(line, "FAIL") { this.Say(line); }
+            if StrBeginsWith(line, "PASS") || StrBeginsWith(line, "FAIL") { this.Say(line); }
         }
-        this.Expect(ArraySize(lines) > 0 && StrContains(lines[0], "passed"), "rules: " + (ArraySize(lines) > 0 ? lines[0] : "no result"));
-        this.Next();
+        this.m_index += 1;
+        this.Enter(0);
     }
 
     // Sends for people and thinks better of it in the same tick, which used to

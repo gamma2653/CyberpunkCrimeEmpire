@@ -673,7 +673,19 @@ public class CEPhoneFeature extends CEFeature {
 
     // ---- self-test ---------------------------------------------------------
 
-    public func SelfTest(sys: ref<CrimeEmpireSystem>) -> Void {
+    public func Tests() -> array<ref<CETest>> {
+        return [
+            CETest.Of("phone.messages.rules", ""),
+            CETest.Of("phone.waiting.rules", ""),
+            CETest.Of("phone.full.rules", ""),
+            CETest.Of("phone.demand.rules", "takeover"),
+            CETest.Of("phone.news.rules", "takeover"),
+            CETest.Of("phone.crew.rules", "crew"),
+            CETest.Of("phone.blank.rules", "")
+        ];
+    }
+
+    public func SelfTest(sys: ref<CrimeEmpireSystem>, name: String) -> Void {
         let s = sys.GetSettings();
         let popups = s.phonePopups;
         let anywhere = s.phoneAnywhere;
@@ -681,11 +693,13 @@ public class CEPhoneFeature extends CEFeature {
         s.phoneAnywhere = true;
         this.m_testOver = false;
         this.m_testIgnored = 0;
-        this.TestThreads(sys);
-        this.TestFull(sys);
-        this.TestDemand(sys);
-        this.TestCrewTexts(sys);
-        this.CheckBlank(sys, "phone");
+        if Equals(name, "phone.messages.rules") { this.TestThreads(sys); }
+        else if Equals(name, "phone.waiting.rules") { this.TestWaiting(sys); }
+        else if Equals(name, "phone.full.rules") { this.TestFull(sys); }
+        else if Equals(name, "phone.demand.rules") { this.TestDemand(sys); }
+        else if Equals(name, "phone.news.rules") { this.TestNews(sys); }
+        else if Equals(name, "phone.crew.rules") { this.TestCrewTexts(sys); }
+        else if Equals(name, "phone.blank.rules") { this.CheckBlank(sys, "phone"); }
         this.m_testOver = false;
         s.phonePopups = popups;
         s.phoneAnywhere = anywhere;
@@ -725,12 +739,14 @@ public class CEPhoneFeature extends CEFeature {
         let old = sys.GetFact("msg_seq") * 10;
         why = this.Command(sys, "reply:" + IntToString(first) + ":0:" + IntToString(old));
         sys.Check(!Equals(why, "") && !Equals(why, "Refused"), "phone: a button from an old page does nothing");
+    }
 
-        sys.TestBlank();
+    private func TestWaiting(sys: ref<CrimeEmpireSystem>) -> Void {
+        let test = CEPhoneFeature.Test();
         sys.TestForce(1);
-        first = CEPhone.Send(sys, test, 3, 2);
+        let first = CEPhone.Send(sys, test, 3, 2);
         sys.RunDays(CEPhoneConfig.TestDays() - 1);
-        m = CEPhone.Read(sys, first);
+        let m = CEPhone.Read(sys, first);
         sys.Check(m.answered == 0 && this.m_testIgnored == 0, "phone: it waits its days");
         sys.RunDays(2);
         m = CEPhone.Read(sys, first);
@@ -781,7 +797,6 @@ public class CEPhoneFeature extends CEFeature {
     }
 
     private func TestDemand(sys: ref<CrimeEmpireSystem>) -> Void {
-        let about = sys.BusinessIndex("kabuki_bd");
         let m = this.StageDemand(sys, 0);
         sys.Check(IsDefined(m) && Equals(m.sender, "gang:tyger") && sys.DemandSlot("kabuki_bd") >= 0, "phone: a demand arrives as a text and as an offer");
         if !IsDefined(m) { return; }
@@ -815,11 +830,14 @@ public class CEPhoneFeature extends CEFeature {
         best = sys.BestFreeCrew();
         why = CEPhone.Answer(sys, m.slot, 2);
         sys.Check(Equals(why, "") && sys.IsStriking(best.id), "phone: 'Strike back' sends them out");
+    }
 
-        sys.TestBlank();
+    private func TestNews(sys: ref<CrimeEmpireSystem>) -> Void {
+        let about = sys.BusinessIndex("kabuki_bd");
+        let why = "";
         sys.SetFact("lvl_kabuki_bd", 1);
         sys.DebugAttack("kabuki_bd", 1);
-        m = CEPhone.Find(sys, CEPhoneFeature.Attack(), about);
+        let m = CEPhone.Find(sys, CEPhoneFeature.Attack(), about);
         sys.Check(IsDefined(m) && Equals(m.sender, "lookout") && m.b == 1 && ArraySize(m.replies) == 0, "phone: the lookout reports an attack");
         sys.DebugLose("kabuki_bd");
         m = CEPhone.Find(sys, CEPhoneFeature.Lost(), about);
