@@ -971,7 +971,8 @@ public class CEStandingFeature extends CEFeature {
             return true;
         }
         if t.Phase() == 2 {
-            if t.CountUp(this.m_fighters) < size && t.Time() < 40.0 { return true; }
+            // Someone who has only just spawned has no position yet.
+            if (t.CountUp(this.m_fighters) < size || t.Nearest(this.m_fighters, player.GetWorldPosition()) > 200.0) && t.Time() < 40.0 { return true; }
             this.m_seen = this.m_fighters;
             t.Expect(t.CountUp(this.m_seen) == size, "ally: " + IntToString(t.CountUp(this.m_seen)) + " of " + IntToString(size) + " turned up");
             let guards = world.Guards();

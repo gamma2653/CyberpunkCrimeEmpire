@@ -100,9 +100,9 @@ The back office. Open the NET tab on V's computer, go to `NETdir://endersite.net
 <tr><td width="50%"><img src="docs/img/site-districts.jpg" alt="The Districts page: Watson, Heywood and Westbrook locked down"></td>
 <td width="50%"><img src="docs/img/site-war.jpg" alt="The War page: Tyger Claws against Valentinos, with buttons to back either"></td></tr>
 <tr><td align="center"><em>Who runs what. (You do.)</em></td><td align="center"><em>Pick a side. Or arm both.</em></td></tr>
-<tr><td><img src="docs/img/site-crew.jpg" alt="The Crew page: lieutenants for hire with their wages"></td>
+<tr><td><img src="docs/img/site-crew.jpg" alt="The Crew page: four lieutenants with their wages, and where each one is"></td>
 <td><img src="docs/img/site-gangs.jpg" alt="The Gangs page: each gang's pressure on V"></td></tr>
-<tr><td align="center"><em>Now hiring. No references.</em></td><td align="center"><em>How long until they knock.</em></td></tr>
+<tr><td align="center"><em>The payroll. Never be late.</em></td><td align="center"><em>How long until they knock.</em></td></tr>
 </table>
 
 No computer handy? Answer texts wherever you stand, or make any spot in the city a terminal.
@@ -132,6 +132,6 @@ Too brutal? Too soft? **Settings > Mods > Crime Empire** turns nearly all of it 
 | [**Status and roadmap**](docs/STATUS.md) | What has run in game, what hasn't, and what's next. |
 
 > [!NOTE]
-> This is a prototype. It has its own automated tests that play in the real game, but the newest work is still waiting for its first run. [Status](docs/STATUS.md) says which. Pictures come from those test runs.
+> This is a prototype. It has its own automated tests that play in the real game, but nobody has played it from first racket to last. [Status](docs/STATUS.md) says what is confirmed and what is not. Pictures come from those test runs.
 
 <p align="center"><sub>No names. No logs. Eddies only.<br>An unofficial fan mod, not affiliated with CD PROJEKT RED.</sub></p>

@@ -4,7 +4,7 @@
 
 ## Status
 
-- 2026-12-23: the site scrolls with the mouse wheel, is drawn smaller (140% instead of 160%), and is built on `SiteKit`; guards are kept off the road by looking for kerbs. Compiles with all three dependency sets. **Not yet run in game.** Unverified until then: the wheel on a real laptop, the kerb check, and allied fighters in one of V's fights (`ally.fight.world`). The page does not adapt to each laptop's screen yet: opening it logs the sizes of the browser's frame, which are needed for that.
+- 2026-12-23: the scrolling site (140% instead of 160%, built on `SiteKit`), guards kept off the road by looking for kerbs, and allied fighters in one of V's fights ran in game: 197 checks passed, none failed, no crash. Pictures show whole pages, the header staying put and the scroll bar. **Not confirmed yet:** the mouse wheel on a real laptop, and by eye that guards stand on the pavement (the log shows three places in the road passed over at Kennedy North; the pictures were taken from behind a terminal). The page does not adapt to each laptop's screen yet: opening it logs the sizes of the browser's frame, which are needed for that.
 - 2026-12-23: the lines below dated 2026-12-23 ran in game: 786 checks passed and 2 failed, both in the tests themselves and fixed since, no crash. This replaces "not yet run in game" there. The pictures showed guards standing in a street.
 - 2026-12-23: the site has five tabs with sub-pages, a new look, and formatting tests (`SitePages.reds`, `SiteKit/Layout.reds`, `SiteTest.reds`). **Not yet run in game.**
 - 2026-12-23: a kidnapping's hideout can be in any of the gang's districts and never twice running in the same place. **Not yet run in game.**

@@ -290,6 +290,7 @@ public class CEGroundFeature extends CEFeature {
     private let m_testNear: Bool;   // V may already be there when they appear
     private let m_testLevels: array<Int32>;
     private let m_testStanding: Int32;
+    private let m_testShot: Bool;
     private let m_testFoe: EntityID;
 
     public func Owner() -> Int32 { return 7; }
@@ -1028,6 +1029,7 @@ public class CEGroundFeature extends CEFeature {
                 }
                 return;
             }
+            this.m_testShot = false;
             t.Enter(3);
             return;
         }
@@ -1057,6 +1059,12 @@ public class CEGroundFeature extends CEFeature {
             return;
         }
         if t.Phase() == 5 {
+            // From the fast-travel point its terminal is in the way; from among them the ground they stand on shows.
+            if !this.m_testShot && mode != 0 && mode != 3 && t.Time() > 6.0 {
+                this.m_testShot = true;
+                t.Face(ids);
+                t.Shot("ground" + IntToString(mode) + "post");
+            }
             let hostile = this.CountStance(t, player, EAIAttitude.AIA_Hostile);
             if mode == 0 {
                 let on = this.CountFighting(t);

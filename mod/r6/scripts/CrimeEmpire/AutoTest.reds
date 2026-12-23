@@ -107,7 +107,11 @@ public class CrimeEmpireTest extends ScriptableSystem {
             return;
         }
         let test = this.m_tests[this.m_index];
-        if this.m_phase == 0 { this.Say("INFO  test: " + test); }
+        // Once: a test may stay in its first phase for a while.
+        if this.m_said <= this.m_index {
+            this.m_said = this.m_index + 1;
+            this.Say("INFO  test: " + test);
+        }
         if StrEndsWith(test, ".rules") {
             this.RunRules(test);
             return;
@@ -133,6 +137,8 @@ public class CrimeEmpireTest extends ScriptableSystem {
 
     public func Say(line: String) -> Void { ArrayPush(this.m_out, line); }
     public func Expect(ok: Bool, label: String) -> Void { this.Say((ok ? "PASS  " : "FAIL  ") + label); }
+
+    private let m_said: Int32;   // tests announced
 
     public func Enter(phase: Int32) -> Void {
         this.m_phase = phase;
