@@ -500,6 +500,7 @@ tools/
 
 ## Status
 
+- 2026-12-23: the whole stack (phone, crew in person, rival bosses, city power, more trouble, balance) ran in game: all 98 automated tests passed, 598 checks, no crash. This replaces "not yet run in game" in the lines below. The tests do not cover whether NCPD ignores V, prices on the vendor screen, how the phone notices and pages look, or how hard and how much fun it is.
 - 2026-12-22: balance pass from a simulation (`tools/simulate.py`, see [Balance](#balance)); it replaces the first guesses named below. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Nothing in this stack (phone, crew in person, rival bosses, city power, more trouble, balance) has been run in game.**
 - 2026-12-22: crew in person (`Crew.reds`): lieutenants at your rackets, bringing one along, and loyalty deciding what they do in a fight. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the character records chosen, their looks, following V, and the prompt beside a lieutenant.
 - 2026-12-22: rival bosses (`Bosses.reds`): a named boss per gang with a grudge and a memory, taunts, truces, vendettas and calls for help in wars, all by phone. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game**, the self-test checks included. The numbers are first guesses.
