@@ -10,7 +10,8 @@ jobs and bonuses, heat, raids, pressure, hits, demands, attacks, the chance to h
 headquarters, ranks, the job board, grudges, truces, vendettas, city power, trouble. Settings are at 100 percent.
 Simplified: V acts once a day and collects every day. Fights are not simulated: V wins --fights percent of the attacks
 and troubles, and the dice settle the rest. Crew do one job a day (the one offered by text) and nobody is posted as a
-guard. Every racket has a spot. A greedy V wins a lost racket back in person after RETAKE days.
+guard. Laundering starts once V controls a district and 20 days of it would pay for the first headquarters step; clean money
+is then spent in the fixed order of CLEAN. Every racket has a spot. A greedy V wins a lost racket back in person after RETAKE days.
 Left out: the story and its rewards, gang wars, strongholds, ordinary inbox offers, strikes, buying loyalty past the
 warning, lieutenants in fights, check-ins (one line in the report), what shop discounts save.
 """
@@ -48,8 +49,8 @@ INLINE = ["income += base * 15 / 100;", "income += base / 10;", "income += base 
           "j.payout = 3000 + scale * 1000;", "j.payout = 4000 + scale * 1200;", "j.payout = 5000 + scale * 1400;", "j.payout += j.payout / 4;",
           "(day * 7919 + salt * 6271 + 13) % 100003", "job.payout + job.payout / 2", "this.PriceOf(b) * (2 + this.GetLevel(b.id)) / 2",
           "Clamp(100 * defense / Max(defense + attack, 1), 5, 95)", "Clamp(100 - job.risk + this.SkillOf(crew) + bonus, 10, 95)",
-          "this.GetPressure(worst.id) + 25"]
-JOBS = [(3000, 1000, 6, 45, 1), (4000, 1200, 8, 35, 2), (0, 0, -15, 30, 1), (5000, 1400, 10, 50, 1)]  # MakeJob: pay, step, heat, risk, days
+          "this.GetPressure(worst.id) + 25", "if owned == total { return 3; }", "return owned * 3 >= total * 2 ? 2 : 1;",
+          "Max(job.heat, CEConfig.FailedJobHeat())"]
 
 
 def load():
@@ -89,7 +90,13 @@ def load():
     m = re.search(r"func RankThresholds\(\)[^\n]*\n\s*return \[([\d, ]+)\];", text)
     if not m:
         bad.append("table RankThresholds does not parse")
-    tables = NS(rackets=rows("Businesses", "CEBusiness", "id name district gang cost income heat cred zone hack".split(), 21),
+    # MakeJob, by kind: pay, step, heat, risk, days
+    jobs = [tuple(int(x or 0) for x in row) for row in
+            re.findall(r"j\.payout = (\d+)(?: \+ scale \* (\d+))?;\s*j\.heat = (-?\d+);\s*j\.risk = (\d+);\s*j\.days = (\d+);", text)]
+    if len(jobs) != 4:
+        bad.append(f"table MakeJob: {len(jobs)} of 4 kinds parse")
+        jobs = [(0, 0, 0, 0, 1)] * 4
+    tables = NS(jobs=jobs, rackets=rows("Businesses", "CEBusiness", "id name district gang cost income heat cred zone hack".split(), 21),
                 gangs=rows("Gangs", "CEGang", "id name strength".split(), 6), racket_up=rows("RacketUpgrades", "CEUpgrade", upgrade, 10),
                 empire_up=rows("EmpireUpgrades", "CEUpgrade", upgrade, 8), officials=rows("Officials", "CEUpgrade", upgrade, 3),
                 crew=rows("Crew", "CECrew", "id name role perk hire wage cred skill".split(), 4),
@@ -171,7 +178,7 @@ def demand_cost(pressure, grudge, chest=False):                              # G
 
 def make_job(day, slot, fleet):                                              # Hash, MakeJob
     h = (day * 7919 + slot * 6271 + 13) % 100003
-    pay, step, heat, risk, days = JOBS[h % 4]
+    pay, step, heat, risk, days = T.jobs[h % 4]
     pay += h // 31 % 6 * step
     return NS(kind=h % 4, gang=T.gangs[h // 7 % 6].id if h % 4 == 0 else "", pay=pay + (pay // 4 if fleet and h % 4 in (1, 3) else 0), heat=heat, risk=risk, days=days)
 def board(s):
@@ -326,7 +333,7 @@ def run_jobs(s, rng):                                                        # c
             s.heat = min(max(s.heat + job.heat, 0), C.HeatMax)
             if job.gang: press(s, job.gang, -C.StashHitPressureDrop); move(s, job.gang, B.StashByCrew)
         else:
-            s.heat = min(s.heat + max(job.heat, 5), C.HeatMax)
+            s.heat = min(s.heat + max(job.heat, C.FailedJobHeat), C.HeatMax)
             away(s, c, injury(s)); feel(s, c, -C.LoyaltyHurt)
 
 def run_bosses(s, rng):                                                      # CEBossFeature.RunDay; V answers the same day

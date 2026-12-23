@@ -2874,7 +2874,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                         let paid = job.payout > 0 ? ", E$" + CEFormat.Eddies(job.payout) + " to the takings" : "";
                         this.Notify(c.name + " pulled it off: " + job.title + paid);
                     } else {
-                        heat = ClampF(heat + Cast<Float>(Max(job.heat, 5)), 0.0, Cast<Float>(CEConfig.HeatMax()));
+                        heat = ClampF(heat + Cast<Float>(Max(job.heat, CEConfig.FailedJobHeat())), 0.0, Cast<Float>(CEConfig.HeatMax()));
                         this.SetFact("crewback_" + c.id, day + this.InjuryDays() + 1);
                         this.AddFact("stat_jobsbad", 1);
                         this.AddLoyalty(c.id, -CEConfig.LoyaltyHurt());

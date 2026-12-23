@@ -390,7 +390,7 @@ These are calculated results, not played ones. `tools/simulate.py` reads the num
 | No clean-money purchase needs more than 20 days of full batches | met: 20.0 for the headquarters' third step without a laundering front, 10.7 with one |
 | About two raids a week at most (added in this pass) | met: 9.0 in the worst 30 days |
 
-**Assumptions.** Street Cred starts at 10 and rises by 1 a day (the mod grants none). V starts with E$12,000 and earns nothing outside the empire. Every setting is at 100%. V collects every day. By phone V does no job and no fight in person. Hands-on (`--hands-on`) V does one job a day and wins half of all attacks and troubles in person; that share is an assumption, because fights are not simulated. *Steady* pays demands, truces, blood money and ransoms. *Greedy* never pays a gang and never bribes, and is assumed to win a lost racket back in person after 3 days. The story and its rewards, gang wars, strongholds, strikes, Inbox offers and posted guards are left out.
+**Assumptions.** Street Cred starts at 10 and rises by 1 a day (the mod grants none). V starts with E$12,000 and earns nothing outside the empire. Every setting is at 100%. V collects every day. By phone V does no job and no fight in person. Hands-on (`--hands-on`) V does one job a day and wins half of all attacks and troubles in person; that share is an assumption, because fights are not simulated. V starts laundering on controlling a district, once 20 days of it would pay for the first headquarters step, and buys the clean-money things in a fixed order, so the first clean eddie could come sooner than the table says. *Steady* pays demands, truces, blood money and ransoms. *Greedy* never pays a gang and never bribes, and is assumed to win a lost racket back in person after 3 days. The story and its rewards, gang wars, strongholds, strikes, Inbox offers and posted guards are left out.
 
 **What changed**
 
@@ -426,16 +426,16 @@ Payback in days, after: rackets 17.1-23.2, level 2 12.9-17.4, level 3 22.1-29.9,
 
 Costs as a share of racket income, after:
 
-| Rackets | Strategy | Income a day | Wages | Raids | Hits | Takeovers | Paid to gangs | Trouble |
-|---|---|---|---|---|---|---|---|---|
-| 1-2 | steady | 1,903 | 8.6% | 5.2% | 1.3% | 0.0% | 15.0% | 1.2% |
-| 3-7 | steady | 15,252 | 4.3% | 0.5% | 0.1% | 0.0% | 1.9% | 1.0% |
-| 8-14 | steady | 56,745 | 1.1% | 0.1% | 0.2% | 0.0% | 2.9% | 0.3% |
-| 15-21 | steady | 259,502 | 0.5% | 0.0% | 0.1% | 0.0% | 1.1% | 0.2% |
-| 1-2 | greedy | 1,885 | 9.6% | 5.1% | 2.5% | 1.5% | 0.0% | 0.0% |
-| 3-7 | greedy | 15,740 | 4.1% | 0.5% | 0.2% | 6.3% | 0.0% | 0.3% |
-| 8-14 | greedy | 57,760 | 1.1% | 0.1% | 0.4% | 11.8% | 0.0% | 0.2% |
-| 15-21 | greedy | 252,724 | 0.5% | 0.0% | 0.6% | 6.6% | 0.0% | 0.1% |
+| Rackets | Strategy | Income a day | Wages | Raids | Hits | Takeovers | Paid to gangs | Bribes | Trouble |
+|---|---|---|---|---|---|---|---|---|---|
+| 1-2 | steady | 1,903 | 8.6% | 5.2% | 1.3% | 0.0% | 15.0% | 0.0% | 1.2% |
+| 3-7 | steady | 15,252 | 4.3% | 0.5% | 0.1% | 0.0% | 1.9% | 0.0% | 1.0% |
+| 8-14 | steady | 56,745 | 1.1% | 0.1% | 0.2% | 0.0% | 2.9% | 0.0% | 0.3% |
+| 15-21 | steady | 259,502 | 0.5% | 0.0% | 0.1% | 0.0% | 1.1% | 3.9% | 0.2% |
+| 1-2 | greedy | 1,885 | 9.6% | 5.1% | 2.5% | 1.5% | 0.0% | 0.0% | 0.0% |
+| 3-7 | greedy | 15,740 | 4.1% | 0.5% | 0.2% | 6.3% | 0.0% | 0.0% | 0.3% |
+| 8-14 | greedy | 57,760 | 1.1% | 0.1% | 0.4% | 11.8% | 0.0% | 0.0% | 0.2% |
+| 15-21 | greedy | 252,724 | 0.5% | 0.0% | 0.6% | 6.6% | 0.0% | 0.0% | 0.1% |
 
 Trouble at 50%, 100% and 200% costs a steady V with 3 to 7 rackets E$82, E$157 and E$224 a day. A demand at 75 pressure costs E$10,000 at a grudge of 0, E$12,500 at 50 and E$15,000 at 100.
 
