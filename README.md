@@ -10,7 +10,8 @@ The rules run in redscript. You run the empire from a dark-net site on V's compu
 - redscript
 - Cyber Engine Tweaks 1.39 or newer (day clock, terminal spots, overlay)
 - Browser Extension (for the computer site; the rest works without it)
-- Codeware (for fights at your rackets; without it everything else still works)
+- Codeware (for everything that happens in the street: fights, guards, lieutenants in person and the crew on call; without it everything else still works)
+- Mod Settings (optional, for the settings page; Browser Extension needs it)
 
 ## Install (MO2)
 
@@ -30,8 +31,8 @@ Use any computer with a NET tab (the one in V's apartment works) and open **Ende
   - Kenji Mori, Wheelman: NCPD raids seize 10% instead of 25%.
   - Mara "Static" Okafor, Netrunner: heat falls 2 a day faster.
   - Juniper Hale, Fixer: rackets earn 15% more.
-- **Turf**: each gang's pressure on you. Running rackets on a gang's turf raises it every day (more for expanded rackets). From 50 on, the gang may come for one of them (see [How angry they are](#how-angry-they-are)). Pay tribute to cut pressure by 30, or **Strike first**: send your best free crew member after them (back the next day; success cuts pressure by 40 and calls off any move they are making, but draws heat). What each gang is doing to you (demands, attacks, rackets they hold) is listed under it. A gang war under way and strongholds you can storm are at the top.
-- **Jobs**: three contracts a day (stash hits on a gang, shipments, leaning on a witness, car boosts). **Do it yourself** (see [Jobs in person](#jobs-in-person)), or send the free crew member with the best odds; they come back in a day or two with the payout added to the takings, or botch it, which adds heat and puts them out for 2 days. A stash hit also cuts that gang's pressure by 30.
+- **Turf**: each gang's pressure on you. Running rackets on a gang's turf raises it every day (more for expanded rackets; a single one that was never expanded is beneath their notice). From 50 on, the gang may come for one of them (see [How angry they are](#how-angry-they-are)). Pay tribute to cut pressure by 30, or **Strike first**: send your best free crew member after them (back the next day; success cuts pressure by 40 and calls off any move they are making, but draws heat). What each gang is doing to you (demands, attacks, rackets they hold) is listed under it. A gang war under way and strongholds you can storm are at the top.
+- **Jobs**: three contracts a day (stash hits on a gang, shipments, leaning on a witness, car boosts). **Do it yourself** (see [Jobs in person](#jobs-in-person)), or send the free crew member with the best odds; they come back in a day or two with the payout added to the takings, or botch it, which adds heat and puts them out for 2 days (1 with a ripperdoc on call). A stash hit also cuts that gang's pressure by 30.
 - **Inbox**: offers that turn up as the days go by (35% a day by default, up to three waiting, each expires after 3 days). Accept, often for a price, or pass:
   - a gang offers a truce (pressure to 0; refusing adds 10)
   - an NCPD sergeant loses your file (heat -40)
@@ -186,7 +187,7 @@ Late-game uses for eddies, on the Money page. Collecting takings in cash works a
   - Desk sergeant (E$10,000, then E$1,500): heat falls 3 a day faster.
   - Judge (E$25,000, then E$2,500): raids seize half as much.
   - Councilwoman (E$60,000, then E$5,000): raids 40% less likely, controlled districts earn 5% more.
-- **Headquarters**: one racket in a district you control, in three steps (E$100,000, E$200,000, E$400,000 clean). Each step gives every racket 5% more income and the place 15 more defense; two more people stand outside. Step 2 lets steady pay alone bring crew loyalty to 80; step 3 halves what raids seize. A gang that takes the place wrecks a step, and nothing works until it is yours again.
+- **Headquarters**: one racket in a district you control, in three steps (E$75,000, E$150,000, E$300,000 clean). Each step gives every racket 5% more income and the place 15 more defense; two more people stand outside. Step 2 lets steady pay alone bring crew loyalty to 80; step 3 halves what raids seize. A gang that takes the place wrecks a step, and nothing works until it is yours again.
 
 ### City power
 
@@ -196,7 +197,7 @@ Late in the game clean money buys power over the city, on the Money page. Each p
 - **A crew on call** (E$120,000, then E$2,500 a day; needs Codeware, and is not sold without it): three hired guns.
   - They join V at the start of every Crime Empire fight, except a street fight between two gangs.
   - **Call the crew** (Operations page, overlay): three come to where V stands, anywhere in the city, once a day. V's friends and enemies are theirs, and they are outlined in green within 40 m (the Guard markers setting). They don't follow V around. They go home after 5 minutes, or once V is more than 150 m away, but see a fight through first. If a Crime Empire fight starts within 60 m of them they join it, and only the missing ones are sent for. Called during one, they fight in it as guards and leave when it ends.
-- **The neighbourhood discount** (E$80,000, then E$1,500 a day): shops and vending machines charge V 15% less in a district V controls, 25% less in one V has locked down. What V gets for selling is unchanged.
+- **The neighbourhood discount** (E$80,000, then E$1,200 a day): shops and vending machines charge V 15% less in a district V controls, 25% less in one V has locked down. What V gets for selling is unchanged.
 
 Two settings under **Story and territory**, both on by default: **NCPD looks away** and **Shop discounts**. Switched off, that power does nothing (the first also stops the 20% less heat), but you keep it and go on paying for it.
 
@@ -345,20 +346,20 @@ State is stored in quest facts (`crimeempire_*`), which are written into the sav
 
 With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 - **Economy:** racket income, prices and crew wages, as percentages.
-- **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back and gang wars on or off.
-- **Story and territory:** the story on or off, starting it before The Heist, rackets finding their own spots, and guards on the street.
-- **Messages:** on-screen notices on or off; the daily chance of a new offer; the site's size (lower it if the page runs off the edge on V's laptops).
+- **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back, rival bosses and gang wars on or off; **Trouble (%)**, the chance of the smaller troubles (0 turns them off).
+- **Story and territory:** the story on or off, starting it before The Heist, rackets finding their own spots, guards on the street, **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
+- **Messages:** on-screen notices on or off; **Phone messages on screen** and **Answer texts from anywhere**; the daily chance of a new offer; the site's size (lower it if the page runs off the edge on V's laptops).
 - **Testing:** ignore Street Cred requirements.
 
 ### Testing
 
-The CET overlay window has a **Testing** section: advance 1, 3 or 7 days, give E$50,000, run the self-test, see the district names the game reports where V stands, make a gang attack one of your rackets now (as angry as it is, or as hotheads, a crew or in force) or take it, give back one a gang holds, and call off a fight (despawns everyone it spawned, cancels every demand, attack and retake; a wear-down stays off until V walks away). It can also start or end a gang war, move the story on a step, and open a stronghold in the district V is in. Each racket also has **Mark its spot here**. Marking checks that V is in the racket's district; with Ignore Street Cred on, it marks anywhere.
+The CET overlay window has a **Testing** section: advance 1, 3 or 7 days, give E$50,000, run the self-test, see the district names the game reports where V stands, make a gang attack one of your rackets now (as angry as it is, or as hotheads, a crew or in force) or take it, give back one a gang holds, and call off a fight (despawns everyone it spawned, cancels every demand, attack and retake; a wear-down stays off until V walks away). It can also start or end a gang war, move the story on a step, and open a stronghold in the district V is in. The features add rows of their own: test texts, Brick at a racket, with V, restless or turning, a boss's grudge, truce and taunt, every city power and the crew, and each kind of trouble (each is described in its feature's section). Each racket also has **Mark its spot here**. Marking checks that V is in the racket's district; with Ignore Street Cred on, it marks anywhere.
 
-The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank, district control, gang wars, the story, jobs in person, loyalty, clean money, the headquarters, the plug-in points; each later feature lists its own checks in its own section) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
+The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank, district control, gang wars, the story, jobs in person, loyalty, clean money, the headquarters, the plug-in points; each later feature lists its own checks in its own section, and ends by checking that a blank empire holds none of its facts) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
 
 ### Automated test
 
-`tools/autotest.ps1` launches the game and plays the mod's fights by itself: the self-test, default spots, guards, the three attack levels, the four jobs, a gang war street fight and whatever scenarios features bring (`features`). It moves V around, checks who spawned, whether they stand on the ground, are marked and come for V, finishes each fight, takes screenshots and quits. Results go to `test-results/` (not committed).
+`tools/autotest.ps1` launches the game and plays the mod's fights by itself: the self-test, default spots, guards, the three attack levels, the four jobs, a gang war street fight and the scenarios features bring. `features` is in the default list and stands for all of those: `crew` and `crewturn` (crew in person), `oncall` (city power) and `trouble1` to `trouble4` (more trouble); each can also be named by itself. The phone and the rival bosses put nothing in the world and have none. It moves V around, checks who spawned, whether they stand on the ground, are marked and come for V, finishes each fight, takes screenshots and quits. Results go to `test-results/` (not committed).
 
 ```
 pwsh tools/autotest.ps1 -Setup -FromSave ManualSave-12   # once
@@ -370,6 +371,82 @@ pwsh tools/autotest.ps1 -Tests guards,attack1            # some of it
 - MO2 only lays a profile's saves over the real ones, so the mod loads the test save by exact name, stops if saving cannot be blocked, and the script backs up the real saves first and compares them by hash afterwards.
 - The mod only does any of this when `autotest.json` is in its folder. The script puts it there for one run, in a mod only the test profile enables.
 - It drives nothing: job vehicles are set down at the drop. Feel, balance and the site's pages still need a person.
+
+## Balance
+
+These are calculated results, not played ones. `tools/simulate.py` reads the numbers from the `.reds` files, copies the formulas and plays the economy day by day. Nobody has played these numbers in game yet.
+
+**Targets**
+
+| Target | Result |
+|---|---|
+| A racket, an expansion or an income upgrade pays for itself in 10 to 30 days | met: 12.0 to 29.9 |
+| Wages under a quarter of income once three rackets run | met: 4.3% with 3 to 7 rackets |
+| By phone, paying the gangs: Kingpin of Night City on day 60 to 100 | met in the median: day 93, but 103 in a slow run |
+| First city power 10 to 25 days after the headquarters' first step, its daily cost under a tenth of income | met: 12 days, 8.0% |
+| Trouble at 100% costs under a tenth of income | met: 1.2% at most |
+| 10 loyalty costs less than a week of that lieutenant's wage | met: 3.3 days |
+| A grudge of 100 raises a demand by no more than half | met: exactly half |
+| No clean-money purchase needs more than 20 days of full batches | met: 20.0 for the headquarters' third step without a laundering front, 10.7 with one |
+| About two raids a week at most (added in this pass) | met: 9.0 in the worst 30 days |
+
+**Assumptions.** Street Cred starts at 10 and rises by 1 a day (the mod grants none). V starts with E$12,000 and earns nothing outside the empire. Every setting is at 100%. V collects every day. By phone V does no job and no fight in person. Hands-on (`--hands-on`) V does one job a day and wins half of all attacks and troubles in person; that share is an assumption, because fights are not simulated. *Steady* pays demands, truces, blood money and ransoms. *Greedy* never pays a gang and never bribes, and is assumed to win a lost racket back in person after 3 days. The story and its rewards, gang wars, strongholds, strikes, Inbox offers and posted guards are left out.
+
+**What changed**
+
+| Number | Before | After | Why |
+|---|---|---|---|
+| Expansion price, share of the racket's price per level (`UpgradeCostFactor`) | 0.75 | 0.45 | level 3 took 37 to 50 days to pay back; now 22 to 30 |
+| Better stock | E$9,000 | E$3,800 | up to 61 days on a small racket; now 30 at most |
+| Neon and a fresh fit-out | E$5,000 | E$2,000 | up to 55 days; now 29 at most |
+| Pressure a day per racket level (`PressurePerLevel`) | 4 | 3 | demands came faster than one or two rackets could pay them: in 15 of 100 steady runs a gang ended up holding every racket V had, now in none |
+| Price of a demand (`DemandBase` + `DemandPerPressure` x pressure) | 5,000 + 120 | 2,500 + 100 | at 75 pressure E$14,000 is now E$10,000, about six days of the first racket at level 3 |
+| Highest chance of a raid a day (`RaidMaxChance`) | 60% | 30% | with 3 to 7 rackets heat sits at 85 to 100, and a raid came every other day |
+| Headquarters, first step (`BaseCost`; the others are 2 and 4 times it) | E$100,000 | E$75,000 | the third step needed 26.7 days of full batches; now 20 |
+| Neighbourhood discount, daily (`ShopDaily`) | E$1,500 | E$1,200 | it now comes earlier, when E$1,500 was a full tenth of income |
+
+**Results** (100 runs, seed 1, both columns from the same script; the median day, with the 10th and 90th percentile):
+
+| | Steady, before | Steady, after | Greedy, before | Greedy, after | Hands-on, after |
+|---|---|---|---|---|---|
+| Corner boss | 28 (28-29) | 24 (24-25) | 28 (28-29) | 24 (24-24) | 1 (1-1) |
+| Block boss | 56 (48-never) | 46 (41-54) | 49 (45-53) | 40 (36-45) | 6 (6-6) |
+| District kingpin | 76 (68-never) | 64 (57-74) | 68 (62-73) | 57 (52-62) | 14 (13-15) |
+| Kingpin of Night City | 106 (95-never) | 93 (84-103) | 98 (91-104) | 84 (79-92) | 29 (29-31) |
+| Full set (21 rackets at level 3) | 291 (274-never) | 236 (224-250) | never (292-never) | 237 (229-249) | 121 (119-123) |
+| Everything bought | 291 (274-never) | 236 (224-250) | never (293-never) | 238 (229-249) | 121 (119-123) |
+| First clean eddie | 119 (107-never) | 83 (75-95) | 108 (101-117) | 73 (68-79) | 24 (23-26) |
+| Headquarters, first step | 133 (123-never) | 97 (90-110) | 122 (115-133) | 88 (80-96) | 38 (37-40) |
+| First city power (the discount) | 144 (132-never) | 110 (102-122) | 135 (126-148) | 100 (92-109) | 48 (45-50) |
+| Headquarters, third step | 239 (222-never) | 199 (187-212) | 262 (241-288) | 198 (188-208) | 97 (95-98) |
+
+"Never" means not within 300 days.
+
+Payback in days, after: rackets 17.1-23.2, level 2 12.9-17.4, level 3 22.1-29.9, better stock 12.0-29.8, neon 16.1-28.6 (the last two on a level 2 racket).
+
+Costs as a share of racket income, after:
+
+| Rackets | Strategy | Income a day | Wages | Raids | Hits | Takeovers | Paid to gangs | Trouble |
+|---|---|---|---|---|---|---|---|---|
+| 1-2 | steady | 1,903 | 8.6% | 5.2% | 1.3% | 0.0% | 15.0% | 1.2% |
+| 3-7 | steady | 15,252 | 4.3% | 0.5% | 0.1% | 0.0% | 1.9% | 1.0% |
+| 8-14 | steady | 56,745 | 1.1% | 0.1% | 0.2% | 0.0% | 2.9% | 0.3% |
+| 15-21 | steady | 259,502 | 0.5% | 0.0% | 0.1% | 0.0% | 1.1% | 0.2% |
+| 1-2 | greedy | 1,885 | 9.6% | 5.1% | 2.5% | 1.5% | 0.0% | 0.0% |
+| 3-7 | greedy | 15,740 | 4.1% | 0.5% | 0.2% | 6.3% | 0.0% | 0.3% |
+| 8-14 | greedy | 57,760 | 1.1% | 0.1% | 0.4% | 11.8% | 0.0% | 0.2% |
+| 15-21 | greedy | 252,724 | 0.5% | 0.0% | 0.6% | 6.6% | 0.0% | 0.1% |
+
+Trouble at 50%, 100% and 200% costs a steady V with 3 to 7 rackets E$82, E$157 and E$224 a day. A demand at 75 pressure costs E$10,000 at a grudge of 0, E$12,500 at 50 and E$15,000 at 100.
+
+```
+python tools/simulate.py                      # steady, by phone
+python tools/simulate.py --strategy greedy
+python tools/simulate.py --hands-on
+python tools/simulate.py --check              # are the numbers it reads still there?
+```
+
+`--runs`, `--seed`, `--days`, `--cred-per-day`, `--outside` (eddies a day from elsewhere), `--jobs`, `--fights`, `--trouble` and `--out` change the rest. The same seed gives the same report.
 
 ## Console helpers (CET console)
 
@@ -390,6 +467,11 @@ mod/r6/scripts/CrimeEmpire/
   Site.reds            the Endersité site for Browser Extension, built from ink widgets
   Settings.reds        Mod Settings options
   Features.reds        plug-in points: the base class for a feature in a file of its own
+  Phone.reds           texts with replies, and the prompt to answer from anywhere
+  Crew.reds            lieutenants in person: standing, coming along, turning on V
+  Bosses.reds          rival bosses: grudges, truces, vendettas
+  Power.reds           city power: the precinct, the crew on call, the discount
+  Trouble.reds         drive-bys, sabotage, kidnappings, stash raids
   Territory.reds       fast-travel spots, war and story data and text
   World.reds           hostile turf, and every street fight (Codeware spawning, map pins)
 mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
@@ -401,16 +483,19 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
   modules/terminals.lua     terminal spots, saved to terminals.json
   modules/terminalmenu.lua  the Operations and Rackets pages shown at a terminal
   modules/choicemenu.lua    native-looking choice list driven from Lua
+tools/
+  simulate.py          plays the economy offline with the numbers in the .reds files (see Balance)
 ```
 
 ## Status
 
+- 2026-12-22: balance pass from a simulation (`tools/simulate.py`, see [Balance](#balance)); it replaces the first guesses named below. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Nothing in this stack (phone, crew in person, rival bosses, city power, more trouble, balance) has been run in game.**
 - 2026-12-22: crew in person (`Crew.reds`): lieutenants at your rackets, bringing one along, and loyalty deciding what they do in a fight. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the character records chosen, their looks, following V, and the prompt beside a lieutenant.
 - 2026-12-22: rival bosses (`Bosses.reds`): a named boss per gang with a grudge and a memory, taunts, truces, vendettas and calls for help in wars, all by phone. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game**, the self-test checks included. The numbers are first guesses.
 - 2026-12-22: more trouble (`Trouble.reds`): drive-bys, sabotage, a kidnapped lieutenant and raids on the stash. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the new fight kind in the world, the sabotage clock, the rescue's spot, and the self-test checks. The numbers are first guesses.
 - 2026-12-22: the phone (`Phone.reds`): texts from lieutenants and gangs with replies, and a prompt to answer from anywhere. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the on-screen notice, the prompt, and that object fields (rows, buttons) reach the Lua side as expected.
 - 2026-12-22: city power (`Power.reds`): friends at the precinct, a crew on call, the neighbourhood discount. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: that NCPD ignores V, that prices fall on the vendor screen, and that the called crew fights V's enemies outside the mod's own fights. The prices are first guesses.
-- 2026-12-22: plug-in points for features (`Features.reds`): events, number modifiers, rows and buttons on the site, the overlay and the terminal menu, world and automated-test hooks. No feature uses them yet, so play is unchanged. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.**
+- 2026-12-22: plug-in points for features (`Features.reds`): events, number modifiers, rows and buttons on the site, the overlay and the terminal menu, world and automated-test hooks. They change nothing in play by themselves. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.**
 - 2026-12-20: CET prototype. Overlay confirmed in game on 2026-12-21 (eddies, Street Cred and the business list read correctly).
 - 2026-12-21: standing terminals. Confirmed in game (menu shows, scrolls, switches pages, greys out locked rows).
 - 2026-12-21: crew, gang turf, the jobs board, inbox offers, ranks, Mod Settings options and an in-game self-test added. Compiles; not yet run in game, and the numbers are first guesses.
@@ -429,6 +514,7 @@ Scripts in `tools/` run in PowerShell 7 (`pwsh`) on the modding PC. Paths defaul
 - `tools/check-redscript.ps1` compiles `mod/r6/scripts` offline with redscript's `scc.exe`, against the game's own script bundle plus the dependency mods' scripts (Browser Extension, Mod Settings, Codeware). It prints errors and warnings and exits 1 on failure. On an error scc opens a message box and waits; the script closes its own scc about a second later. Add dependencies to the `$Dependencies` list at the top. `-KeepTemp` keeps the build folder. `-Without Codeware` or `-Without BrowserExtension,ModSettings` leaves dependencies out, to compile the `@if(!ModuleExists(...))` paths (Browser Extension needs Mod Settings, so those two go together).
 - Redscript quirk, found in game: indexing or counting a function's result directly (`ArraySize(this.GetJobs())`, `this.GetList()[0]`) gives wrong values at runtime even though it compiles. Put the result in a local first.
 - `tools/deploy.ps1` mirrors `mod/` into the MO2 mod folder `Crime Empire (dev)`. It refuses to run while the game or MO2 is open. It keeps `meta.ini` and `terminals.json` and replaces everything else. `-DryRun` shows what it would do.
+- `tools/simulate.py` (Python 3, standard library only) calculates how the economy plays out. `python tools/simulate.py --check` lists every number it reads from the `.reds` files and exits 1 when one is missing or a formula it copies has changed; run it before committing a change to a number or a rule. When a formula changes on purpose, change its copy in the script too.
 - `tools/package.ps1 -Version 0.1.0` writes `dist/CrimeEmpire-0.1.0.zip` with `bin/` and `r6/` at the root.
 
 ### Adding a feature
@@ -522,12 +608,17 @@ CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks L
 
 ## Roadmap
 
-1. **Prototype (this).** Tune numbers until a run from first purchase to the full set feels right.
-2. **In-world access.** Done: player-placed terminal spots with a native choice menu, and the Endersité site on V's computer. Still open: fixer texts for raids and payouts (needs Phone Extension Framework).
-3. **Turf.** Done: gang pressure and hits, tribute, lieutenants with perks, takeovers with fights at player-marked racket spots, hostile turf, upgrades. Also done: default spots, district control, gang wars, strongholds, the story. Also done: crew loyalty, laundering, officials, a headquarters.
-4. **Jobs.** Done as a jobs board resolved by crew. Still open: jobs V plays in person, delivered by phone.
+1. **Prototype (this).** Numbers tuned by simulation. Still open: playing it, and tuning by feel from first purchase to the full set.
+2. **In-world access.** Done: player-placed terminal spots with a native choice menu, and the Endersité site on V's computer. Also done, not yet run in game: the phone, with texts for demands, raids, payouts and jobs. The mod keeps its own threads; Phone Extension Framework is not installed here and how it works is unconfirmed, so nothing depends on it.
+3. **Turf.** Done: gang pressure and hits, tribute, lieutenants with perks, takeovers with fights at player-marked racket spots, hostile turf, upgrades. Also done: default spots, district control, gang wars, strongholds, the story. Also done: crew loyalty, laundering, officials, a headquarters. Also done, not yet run in game: crew in person, rival bosses, more trouble, city power.
+4. **Jobs.** Done: a jobs board resolved by crew. Also done, not yet run in game: jobs V plays in person, and jobs offered by phone.
+
+## Design questions, settled
+
+- **Is V a kingpin who delegates, or still out running the jobs?** V starts hands-on and gradually becomes a kingpin who runs things by phone as the crew grows. Going in person always stays possible, and pays better.
+- **What does the money buy once eddies stop mattering?** Power over the city, bought with clean money, and not only more income.
 
 ## Design questions still open
 
-- Is V a kingpin who delegates, or still out running the jobs?
-- What does the money buy once eddies stop mattering by mid-game: upkeep, bribes, cyberware, something unique to the empire?
+- How fast should a hands-on V rise? One job a day in person makes V Kingpin of Night City in about a month in the simulation, three times as fast as by phone (see [Balance](#balance)).
+- Should paying a gang be worth it? In the simulation a V who never pays, and wins every lost racket back in person, does about as well as one who always pays.
