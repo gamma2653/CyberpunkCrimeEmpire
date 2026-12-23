@@ -204,7 +204,7 @@ public abstract class CEWorldConfig {
 public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_kind: Int32;          // 0 none, 1 defending an attack, 2 retake (clear out), 3 retake (upload), 4 wear-down,
                                         // 5 street fight between gangs, 6 the story's lieutenant, 7 stronghold,
-                                        // 8 a job V is doing in person
+                                        // 8 a job V is doing in person, 9 trouble (Trouble.reds)
     private let m_racket: String;
     private let m_gang: String;
     private let m_enemies: array<EntityID>;
@@ -301,6 +301,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if this.m_kind == 4 {
             return "Wearing down the " + this.Empire().FindGang(this.m_gang).name + " at the " + place + ": " + IntToString(this.Empire().GetWear(this.m_racket)) + "/" + IntToString(this.Empire().WearTarget(this.m_racket)) + " taken out";
         }
+        if this.m_kind == 9 {
+            return "Trouble at the " + place + ": " + IntToString(this.EnemiesLeft()) + " " + this.Empire().FindGang(this.m_gang).name + " left" + this.ClockText(this.Empire());
+        }
         let what = this.m_kind == 1 ? "Defending" : "Taking back";
         let status = what + " the " + place + ": " + IntToString(this.EnemiesLeft()) + " " + this.Empire().FindGang(this.m_gang).name + " left";
         if this.m_kind == 3 {
@@ -354,10 +357,16 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let warSite = empire.GetWarSite();
         if StrLen(warSite) > 0 && !ArrayContains(wanted, warSite) { ArrayPush(wanted, warSite); }
         if empire.HasMyJob() { ArrayPush(wanted, "job"); }
+        if empire.HasFightLocation("trouble") { ArrayPush(wanted, "trouble"); }
         let key = "";
         for id in wanted { key += id + ";"; }
         // A job's pin moves to the drop once V has the ride.
         if empire.HasMyJob() { key += IntToString(empire.MyJobCode()) + (this.m_driving ? "drop" : "start"); }
+        // The next trouble is somewhere else under the same name.
+        if empire.HasFightLocation("trouble") {
+            let at = empire.GetFightLocation("trouble");
+            key += FloatToString(at.X) + FloatToString(at.Y);
+        }
         if Equals(key, this.m_pinKey) { return; }
         this.m_pinKey = key;
         let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
@@ -391,7 +400,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         // skipped until it is no longer contested or V has walked away from it.
         if StrLen(this.m_skip) > 0 {
             let contested = ArrayContains(sieges, this.m_skip) || ArrayContains(retakes, this.m_skip) || ArrayContains(wearable, this.m_skip)
-                || Equals(lieutenant, this.m_skip) || (Equals(this.m_skip, "stronghold") && empire.IsStrongholdOpen()) || (Equals(this.m_skip, "job") && empire.HasMyJob());
+                || Equals(lieutenant, this.m_skip) || (Equals(this.m_skip, "stronghold") && empire.IsStrongholdOpen()) || (Equals(this.m_skip, "job") && empire.HasMyJob())
+                || (Equals(this.m_skip, "trouble") && empire.HasFightLocation("trouble"));
             if !contested || (empire.HasFightLocation(this.m_skip) && Vector4.Distance(here, empire.GetFightLocation(this.m_skip)) > CEWorldConfig.WearLeaveRange()) {
                 this.m_skip = "";
             }
@@ -408,6 +418,11 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                 this.Begin(empire, id, b.hackRetake ? 3 : 2);
                 return;
             }
+        }
+        // A rescue starts closer in; the rest are at one of V's rackets.
+        if this.InReach(empire, "trouble", here, CETrouble.Kind(empire) == 3 ? CEWorldConfig.SkirmishRange() : CEWorldConfig.StartRange()) {
+            this.Begin(empire, "trouble", 9);
+            return;
         }
         if empire.IsStrongholdOpen() && this.InReach(empire, "stronghold", here, CEWorldConfig.SkirmishRange()) {
             this.Begin(empire, "stronghold", 7);
@@ -496,19 +511,16 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             let force = empire.GetForce(id);
             enemies = empire.AttackerCount(id);
             this.Log("attack level " + IntToString(force) + ": " + IntToString(enemies) + " attackers, pressure " + IntToString(empire.GetPressure(this.m_gang)));
-            let posted = empire.GetGuards(id);
-            let guards = ArraySize(posted);
-            if empire.HasUpgrade(id, 3) { guards += 2; }
-            // Whoever is already standing here fights; only the rest are sent for.
-            let i = empire.IsTurfWar(id) ? 0 : this.EnlistStanding(id);
-            while i < guards {
-                this.SpawnGuard(center, i, guards);
-                i += 1;
-            }
+            this.CallGuards(empire, id, center);
             this.Say(empire.IsTurfWar(id) ? "Turf war! Drive the " + g.name + " off your streets, or they take the " + place + "." : (force == 1 ? "A few " + g.name + " hotheads are" : (force == 2 ? "A " + g.name + " crew is" : "The " + g.name + " are")) + " at the " + place + ". Drive them off!");
         } else if kind == 4 {
             enemies = this.WearCap(empire);
             this.Say("The " + g.name + " hold the " + place + ". Take out enough of them and they'll give it up (" + IntToString(empire.GetWear(id)) + "/" + IntToString(empire.WearTarget(id)) + ").");
+        } else if kind == 9 {
+            enemies = CETrouble.Count(empire);
+            let what = CETrouble.Kind(empire);
+            if what != 3 { this.CallGuards(empire, CETrouble.Racket(empire), center); }
+            this.Say(what == 2 ? "They're setting charges at the " + place + ". Stop them before it blows!" : (what == 3 ? "This is where they're held. Clear the " + g.name + " out." : "The " + g.name + " are at the " + place + ". Drive them off!"));
         } else if kind == 5 {
             this.StartSkirmish(empire, center);
             return;
@@ -532,9 +544,28 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         let n = 0;
         while n < Min(enemies, 12) {
-            this.SpawnEnemy(center, n, enemies, kind == 1 || kind == 4 ? 12.0 : 10.0);
+            this.SpawnEnemy(center, n, enemies, kind == 1 || kind == 4 || kind == 9 ? 12.0 : 10.0);
             n += 1;
         }
+    }
+
+    // A racket's posted guards and hired guns, for a fight there. Whoever is
+    // already standing there fights; only the rest are sent for.
+    private func CallGuards(empire: ref<CrimeEmpireSystem>, id: String, center: Vector4) -> Void {
+        let posted = empire.GetGuards(id);
+        let guards = ArraySize(posted);
+        if empire.HasUpgrade(id, 3) { guards += 2; }
+        let i = empire.IsTurfWar(id) ? 0 : this.EnlistStanding(id);
+        while i < guards {
+            this.SpawnGuard(center, i, guards);
+            i += 1;
+        }
+    }
+
+    // Seconds before sabotage goes off, for the notices; "" in any other fight.
+    private func ClockText(empire: ref<CrimeEmpireSystem>) -> String {
+        if this.m_kind != 9 || CETrouble.Kind(empire) != 2 || !CETrouble.IsTakenOn(empire) { return ""; }
+        return ", " + IntToString(Max(RoundF(CETroubleConfig.SabotageSeconds() - this.m_waveTimer), 0)) + " s to go";
     }
 
     // The nearest walkable ground to a fight's centre, within a few steps of it.
@@ -595,12 +626,16 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             stillOn = Equals(empire.GetLieutenantAt(), this.m_racket);
         } else if this.m_kind == 7 {
             stillOn = empire.IsStrongholdOpen();
+        } else if this.m_kind == 9 {
+            stillOn = empire.HasFightLocation("trouble");
         } else {
             stillOn = empire.IsRetaking(this.m_racket) && empire.IsHeld(this.m_racket);
         }
         let range = this.m_kind == 4 ? CEWorldConfig.WearLeaveRange() : CEWorldConfig.AbortRange();
         if !stillOn || distance > range || player.IsDead() {
             if stillOn { this.Say("You left the fight at the " + place + "."); }
+            // Nobody else will stop the charges, if V had taken it on.
+            if stillOn && this.m_kind == 9 && CETrouble.Kind(empire) == 2 && CETrouble.IsTakenOn(empire) && !player.IsDead() { CETrouble.Report(empire, false); }
             this.End(true);
             return;
         }
@@ -669,6 +704,19 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             }
         }
 
+        if this.m_kind == 9 { CETrouble.Approach(empire, distance); }
+        if this.m_kind == 9 && CETrouble.Kind(empire) == 2 && CETrouble.IsTakenOn(empire) {
+            this.m_waveTimer += dt;
+            if this.m_waveTimer >= CETroubleConfig.SabotageSeconds() && left > 0 {
+                this.Log("out of time at " + place);
+                this.m_cleanup = true;
+                this.m_cleanupAt = center;
+                CETrouble.Report(empire, false);
+                this.End(false, true);
+                return;
+            }
+        }
+
         if this.m_seen > 0 && left == 0 {
             this.Log("won at " + this.m_racket + " (" + IntToString(this.m_seen) + " enemies)");
             this.m_cleanup = true;
@@ -679,6 +727,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                 empire.ReportLieutenant();
             } else if this.m_kind == 7 {
                 empire.ReportStronghold();
+            } else if this.m_kind == 9 {
+                CETrouble.Report(empire, true);
             } else {
                 empire.ReportRetake(this.m_racket);
             }
@@ -686,7 +736,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             return;
         }
         if this.m_seen > 0 {
-            this.Say(IntToString(left) + " " + empire.FindGang(this.m_gang).name + " left" + (left <= CEWorldConfig.LastFew() && this.MarksLastFew() ? ", marked" : ""));
+            this.Say(IntToString(left) + " " + empire.FindGang(this.m_gang).name + " left" + (left <= CEWorldConfig.LastFew() && this.MarksLastFew() ? ", marked" : "") + this.ClockText(empire));
         }
     }
 
@@ -885,7 +935,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     // Fights won by leaving nobody standing.
     private func MarksLastFew() -> Bool {
-        return this.m_kind == 1 || this.m_kind == 2 || this.m_kind == 6 || this.m_kind == 7 || (this.m_kind == 8 && this.m_jobKind == 0);
+        return this.m_kind == 1 || this.m_kind == 2 || this.m_kind == 6 || this.m_kind == 7 || this.m_kind == 9 || (this.m_kind == 8 && this.m_jobKind == 0);
     }
 
     public func IsUp(id: EntityID, here: Vector4, range: Float) -> Bool {
@@ -958,7 +1008,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let des = GameInstance.GetDynamicEntitySystem();
         let here = player.GetWorldPosition();
         // Not the lieutenant or a stronghold's boss: there is only one of them.
-        if this.m_sinceKill >= CEWorldConfig.LostSeconds() && (this.m_kind == 1 || this.m_kind == 2) {
+        if this.m_sinceKill >= CEWorldConfig.LostSeconds() && (this.m_kind == 1 || this.m_kind == 2 || this.m_kind == 9) {
             this.m_sinceKill = 0.0;
             let lost: array<EntityID>;
             for id in this.m_enemies {

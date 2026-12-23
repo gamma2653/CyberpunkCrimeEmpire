@@ -536,6 +536,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPush(this.m_features, new CEPowerFeature());
             ArrayPush(this.m_features, new CECrewFeature());
             ArrayPush(this.m_features, new CEBossFeature());
+            ArrayPush(this.m_features, new CETroubleFeature());
             this.SortFeatures();
         }
         return this.m_features;
@@ -1345,12 +1346,14 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func HasFightLocation(id: String) -> Bool {
         if Equals(id, "stronghold") { return this.IsStrongholdOpen(); }
         if Equals(id, "job") { return this.HasMyJob(); }
+        if Equals(id, "trouble") { return CETrouble.HasPlace(this); }
         return this.IsTurfWar(id) || this.HasLocation(id);
     }
 
     public func GetFightLocation(id: String) -> Vector4 {
         if Equals(id, "stronghold") { return this.PosFrom("holdx", "holdy", "holdz"); }
         if Equals(id, "job") { return this.PosFrom("myax", "myay", "myaz"); }
+        if Equals(id, "trouble") { return CETrouble.Where(this); }
         if this.IsTurfWar(id) { return this.PosFrom("turfx_" + id, "turfy_" + id, "turfz_" + id); }
         return this.GetLocation(id);
     }
@@ -1369,6 +1372,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func PlaceName(id: String) -> String {
         if Equals(id, "stronghold") { return this.FindGang(this.GetStrongholdGang()).name + " stronghold"; }
         if Equals(id, "job") { return "job"; }
+        if Equals(id, "trouble") { return CETrouble.Name(this); }
         let b = this.FindBusiness(id);
         return IsDefined(b) ? b.name : id;
     }
@@ -1380,6 +1384,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             let job = this.GetMyJob();
             return IsDefined(job) && job.kind < 2 ? job.turf : "corpo";
         }
+        if Equals(id, "trouble") { return CETrouble.Gang(this); }
         let b = this.FindBusiness(id);
         return IsDefined(b) ? b.gang : "";
     }
