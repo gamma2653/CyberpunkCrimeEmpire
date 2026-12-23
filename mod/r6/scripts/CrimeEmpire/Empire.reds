@@ -401,6 +401,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private let m_debug: array<String>;
     private let m_spots: array<ref<CESpot>>;   // fast-travel points, once read
     private let m_spotCount: Int32;
+    private let m_placesAt: Int32;      // m_spotCount when FindPlaces last ran
     private let m_spotTicks: Int32;
     private let m_racketUpgrades: array<ref<CEUpgrade>>;
     private let m_empireUpgrades: array<ref<CEUpgrade>>;
@@ -1020,33 +1021,92 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // Gives every racket without a marked spot a fast-travel point in its own
     // neighbourhood. posset_: 1 marked by V, 2 found here, 3 found, but only in
-    // the wider district (replaced once a closer point turns up).
+    // the wider district (replaced once a closer point turns up), 4 a real place
+    // of the right kind (replaces 2 and 3).
     public func AutoLocate() -> Void {
         if !this.GetSettings().autoSpots { return; }
+        this.LoadSpots();
+        // Going through every map pin is slow: only when V has found more of the city.
+        if this.m_spotCount != this.m_placesAt { this.FindPlaces(); }
         let missing = false;
         for b in this.GetBusinesses() {
             let set = this.GetFact("posset_" + b.id);
             if set == 0 || set == 3 { missing = true; }
         }
         if !missing { return; }
-        this.LoadSpots();
         for b in this.GetBusinesses() {
             let set = this.GetFact("posset_" + b.id);
             if (set == 0 || set == 3) && !this.IsUnderSiege(b.id) && !this.IsHeld(b.id) {
                 let near = this.PickSpot(b, b.zone);
                 if IsDefined(near) {
-                    this.SetSpot(b.id, near.pos, 2);
+                    this.PlaceRacket(b, near.pos, 2);
                     this.Debug(b.id + " is at " + near.name + " (" + near.chain + ")");
                 } else if set == 0 {
                     let wide = this.PickSpot(b, CETerritory.EnumOf(b.district));
                     if IsDefined(wide) {
-                        this.SetSpot(b.id, wide.pos, 3);
+                        this.PlaceRacket(b, wide.pos, 3);
                         this.Debug(b.id + " is at " + wide.name + " for now (" + wide.chain + ")");
                     }
                 }
             }
         }
     }
+
+    // Puts rackets at a real place that fits them: a clinic at a ripperdoc's, a
+    // gun table at a gun shop, and so on, in the racket's own neighbourhood.
+    private func FindPlaces() -> Void {
+        this.m_placesAt = this.m_spotCount;
+        let places = CETerritory.Places(this.GetGameInstance(), this.m_spots);
+        this.Debug(IntToString(ArraySize(places)) + " shops and services near known fast-travel points");
+        for b in this.GetBusinesses() {
+            let set = this.GetFact("posset_" + b.id);
+            if set != 1 && set != 4 && !this.IsUnderSiege(b.id) && !this.IsHeld(b.id) {
+                let known = CETerritory.KnownPlace(b.id);
+                if !Vector4.IsZero(known) {
+                    this.PlaceRacket(b, known, 4);
+                    this.Debug(b.id + " is at its own address");
+                } else {
+                    let place = this.PickPlace(b, places);
+                    if IsDefined(place) {
+                        this.PlaceRacket(b, place.pos, 4);
+                        this.Debug(b.id + " is at a " + EnumValueToString("gamedataMappinVariant", Cast<Int64>(EnumInt(place.kind))) + " (" + FloatToString(place.pos.X) + ", " + FloatToString(place.pos.Y) + ", " + FloatToString(place.pos.Z) + "), " + place.chain);
+                    }
+                }
+            }
+        }
+    }
+
+    // The best kind that turns up in the racket's zone, nearest a fast-travel point.
+    private func PickPlace(b: ref<CEBusiness>, places: array<ref<CEPlace>>) -> ref<CEPlace> {
+        let kinds = CETerritory.PlaceKinds(b.id);
+        for kind in kinds {
+            let best: ref<CEPlace> = null;
+            for place in places {
+                if Equals(place.kind, kind) && StrContains(place.chain, b.zone) && (!IsDefined(best) || place.near < best.near) && !this.SpotTaken(b.id, place.pos) { best = place; }
+            }
+            if IsDefined(best) { return best; }
+        }
+        return null;
+    }
+
+    // Moves a racket's spot, and tells V when it is one of theirs.
+    private func PlaceRacket(b: ref<CEBusiness>, pos: Vector4, how: Int32) -> Void {
+        let moved = !this.HasLocation(b.id) || Vector4.Distance(this.GetLocation(b.id), pos) > 5.0;
+        this.SetSpot(b.id, pos, how);
+        if moved && this.IsOwned(b.id) {
+            let near = this.SpotName(b.id);
+            this.Notify("Your " + b.name + " is now " + (StrLen(near) > 0 ? "by " + near : "at a new address") + ", " + IntToString(this.SpotDistance(b.id)) + " m from you.");
+        }
+    }
+
+    // Metres from V to a racket's spot; -1 when it has none.
+    public func SpotDistance(id: String) -> Int32 {
+        let player = this.Player();
+        if !IsDefined(player) || !this.HasLocation(id) { return -1; }
+        return RoundF(Vector4.Distance(player.GetWorldPosition(), this.GetLocation(id)));
+    }
+
+    public func IsRealPlace(id: String) -> Bool { return this.GetFact("posset_" + id) == 4; }
 
     // The first point in a zone that no other racket is using.
     private func PickSpot(b: ref<CEBusiness>, zone: String) -> ref<CESpot> {
@@ -1077,6 +1137,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if !IsDefined(this.FindBusiness(id)) { return this.Fail("Unknown business"); }
         if this.IsHeld(id) || this.IsUnderSiege(id) { return this.Fail("Not while it is being fought over"); }
         this.ClearLocation(id);
+        this.LoadSpots();
+        this.FindPlaces();
         this.AutoLocate();
         if !this.HasLocation(id) { return this.Fail("No fast-travel point known there yet"); }
         return "";
@@ -3709,6 +3771,14 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.RunRestless(mara, this.GetDay(), 0);
         this.m_forceRoll = 0;
         this.Check(!this.IsHired("static") && this.GetPressure("tyger") == 65 && this.IsWeak("kabuki_bd"), "or sell you out to the gang leaning hardest");
+
+        // Default spots.
+        for key in keys { this.SetFact(key, 0); }
+        this.FindPlaces();
+        this.Check(this.IsRealPlace("kabuki_bd") && Vector4.Distance(this.GetLocation("kabuki_bd"), CETerritory.KnownPlace("kabuki_bd")) < 1.0, "the BD den is at its own address");
+        this.SetSpot("kabuki_bd", new Vector4(10.0, 10.0, 10.0, 1.0), 1);
+        this.FindPlaces();
+        this.Check(this.IsMarkedByHand("kabuki_bd") && this.GetFact("posx_kabuki_bd") == 100, "V's own mark is never moved");
 
         // Clean money, officials and the headquarters.
         for key in keys { this.SetFact(key, 0); }

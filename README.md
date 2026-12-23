@@ -74,11 +74,13 @@ From 75 pressure a gang comes to take one of your rackets on its turf (the worst
 
 Where fighters appear: fights wait until the walkable ground (navmesh) around the mark has loaded. Each spawn point must sit on that ground within 4 m of the mark's height and have a walking route to the mark (`CalculatePathOnlyHumanNavmesh`), which keeps them out of sealed rooms. Anyone who still has not come within 30 m of V after 60 seconds is assumed stuck and replaced; a replaced one does not count as a kill.
 
+In a fight that ends when nobody is left, the last two get a marker, and are set on V again every 15 seconds. At a racket, one that is still more than 20 m from V after 90 seconds without a kill is replaced.
+
 NCPD feeds into it: a raid leaves the racket weak for 3 days (rivals need 15 less pressure to come for it), and above 80 heat a raid also closes the place for 2 days.
 
 ### Territory
 
-- **Spots.** Every racket gets a place in the world by itself: a fast-travel point in its neighbourhood, taken from the game's own list and map pins (metro stations are skipped). **Mark it where I stand** overrides it; **Use the default spot** goes back. If the neighbourhood has no known point, one elsewhere in the district stands in until there is.
+- **Spots.** Every racket gets a place in the world by itself: a shop or service of the right kind in its neighbourhood, from the game's own map pins (a clinic goes to a ripperdoc, a gun table to a gun shop, a card room to a bar), or failing that a fast-travel point there (metro stations are skipped). The Kabuki BD den has its real address. V hears when one of V's own rackets moves, and the Rackets page shows how far each one is. **Mark it where I stand** overrides it; **Use the default spot** goes back. Only places within 500 m of a fast-travel point V has found count, so spots improve as V explores. If the neighbourhood has no known point, one elsewhere in the district stands in until there is.
 - **Control.** Each of the seven districts has three rackets. Two make it **yours**: +10% income there, half the gang pressure from it, and the local gangs are neutral to V. All three **lock it down**: +20% income, and they are friendly. That ends while one of them holds or attacks a racket of yours there.
 - **Turf wars.** If a gang attacks a racket in a district you control while V is in it, the fight breaks out at the fast-travel point nearest V instead of at the racket.
 - **Strongholds.** Lock a district down and (from chapter 5) storm its gang's stronghold, at the point farthest from your rackets: three waves, the last with a boss, with any hired crew who are free beside you. Win and that gang is **broken**: no pressure, demands, hits or wars from it again.
@@ -122,7 +124,7 @@ Each crew member has loyalty from 0 to 100, starting at 50.
 
 ### Your people on the street
 
-Come within 70 m of a racket you run and its people are outside: a lookout, whoever is posted there, and its hired guns (five at most). They are on V's side. If the place is attacked, or the lieutenant turns up, while they are there, they fight; anyone killed is not replaced until V has been 120 m away. Turn it off with **Guards on the street** in the settings.
+Come within 70 m of a racket you run and its people are outside: a lookout, whoever is posted there, and its hired guns (five at most). They are on V's side, with a marker over their heads when V is within 40 m (**Guard markers** in the settings). If the place is attacked, or the lieutenant turns up, while they are there, they fight; anyone killed is not replaced until V has been 120 m away. Turn it off with **Guards on the street** in the settings.
 
 ### Jobs in person
 

@@ -11,6 +11,14 @@ public class CESpot extends IScriptable {
     public let pos: Vector4;
 }
 
+// A shop or service on the game's map.
+public class CEPlace extends IScriptable {
+    public let kind: gamedataMappinVariant;
+    public let chain: String;   // as for CESpot, from the nearest fast-travel point
+    public let near: Float;     // metres to that point
+    public let pos: Vector4;
+}
+
 public abstract class CETerritory {
     // Every fast-travel point the game can place on the map. The position comes
     // from the point's map pin; points without one, and metro stations (often
@@ -40,6 +48,86 @@ public abstract class CETerritory {
             }
         }
         return list;
+    }
+
+    // Places whose position is known for sure: marked by a player at the door.
+    public static func KnownPlace(id: String) -> Vector4 {
+        if Equals(id, "kabuki_bd") { return new Vector4(-1180.5, 2038.0, 20.3, 1.0); }
+        return Vector4.EmptyVector();
+    }
+
+    // The kind of place on the game's own map a racket could be run from.
+    public static func PlaceKinds(id: String) -> array<gamedataMappinVariant> {
+        let kinds: array<gamedataMappinVariant>;
+        if Equals(id, "lc_clinic") || Equals(id, "arroyo_clinic") {
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointRipperdocVariant);
+        } else if Equals(id, "pacifica_arms") || Equals(id, "rancho_guns") {
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointGunsVariant);
+        } else if Equals(id, "heywood_chop") || Equals(id, "glen_garage") || Equals(id, "arroyo_scrap") || Equals(id, "dogtown_salvage") {
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointJunkVariant);
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointTechVariant);
+        } else if Equals(id, "cc_databroker") {
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointNetTrainerVariant);
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointTechVariant);
+        } else if Equals(id, "wells_cards") || Equals(id, "jpt_karaoke") || Equals(id, "jpt_pachinko") || Equals(id, "downtown_club") {
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointBarVariant);
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointFoodVariant);
+        } else if Equals(id, "charter_escort") {
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointProstituteVariant);
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointBarVariant);
+        } else if Equals(id, "coast_pit") || Equals(id, "dogtown_arena") {
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointMeleeTrainerVariant);
+        } else if Equals(id, "westwind_lab") {
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointMedsVariant);
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointRipperdocVariant);
+        } else if Equals(id, "dogtown_market") {
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointClothesVariant);
+            ArrayPush(kinds, gamedataMappinVariant.ServicePointGunsVariant);
+        }
+        return kinds;
+    }
+
+    // Shops and services among the pins the game has registered. A pin has no
+    // district, so it takes that of the nearest fast-travel point within 500 m.
+    @if(ModuleExists("Codeware"))
+    public static func Places(game: GameInstance, spots: array<ref<CESpot>>) -> array<ref<CEPlace>> {
+        let list: array<ref<CEPlace>>;
+        let pins = GameInstance.GetMappinSystem(game).GetAllMappins();
+        for pin in pins {
+            if IsDefined(pin) {
+                let kind = pin.GetVariant();
+                if CETerritory.IsPlaceKind(kind) {
+                    let place = new CEPlace();
+                    place.kind = kind;
+                    place.pos = pin.GetWorldPosition();
+                    place.near = 500.0;
+                    for spot in spots {
+                        let d = Vector4.Distance(spot.pos, place.pos);
+                        if d < place.near {
+                            place.near = d;
+                            place.chain = spot.chain;
+                        }
+                    }
+                    if StrLen(place.chain) > 0 && !Vector4.IsZero(place.pos) { ArrayPush(list, place); }
+                }
+            }
+        }
+        return list;
+    }
+
+    @if(!ModuleExists("Codeware"))
+    public static func Places(game: GameInstance, spots: array<ref<CESpot>>) -> array<ref<CEPlace>> {
+        let none: array<ref<CEPlace>>;
+        return none;
+    }
+
+    private static func IsPlaceKind(kind: gamedataMappinVariant) -> Bool {
+        return Equals(kind, gamedataMappinVariant.ServicePointRipperdocVariant) || Equals(kind, gamedataMappinVariant.ServicePointGunsVariant)
+            || Equals(kind, gamedataMappinVariant.ServicePointJunkVariant) || Equals(kind, gamedataMappinVariant.ServicePointTechVariant)
+            || Equals(kind, gamedataMappinVariant.ServicePointNetTrainerVariant) || Equals(kind, gamedataMappinVariant.ServicePointBarVariant)
+            || Equals(kind, gamedataMappinVariant.ServicePointFoodVariant) || Equals(kind, gamedataMappinVariant.ServicePointProstituteVariant)
+            || Equals(kind, gamedataMappinVariant.ServicePointMeleeTrainerVariant) || Equals(kind, gamedataMappinVariant.ServicePointMedsVariant)
+            || Equals(kind, gamedataMappinVariant.ServicePointClothesVariant);
     }
 
     public static func Chain(record: wref<District_Record>) -> String {

@@ -145,6 +145,11 @@ public abstract class CEWorldConfig {
 
     public static func StandRange() -> Float { return 70.0; }    // V this close: guards take their places
     public static func StandLeaveRange() -> Float { return 120.0; }
+    public static func TagRange() -> Float { return 40.0; }      // V this close: V's people are marked
+    public static func LastFew() -> Int32 { return 2; }           // this many enemies left: they are marked
+    public static func NudgeSeconds() -> Float { return 15.0; }
+    public static func LostSeconds() -> Float { return 90.0; }
+    public static func LostRange() -> Float { return 20.0; }
 
     public static func LeanRange() -> Float { return 5.0; }
     public static func LeanSeconds() -> Float { return 8.0; }
@@ -222,6 +227,12 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_waveSeen: Int32;          // m_seen when that wave was sent
     private let m_standAt: String;          // V's racket whose guards are out
     private let m_standing: array<EntityID>;
+    private let m_standPos: Vector4;        // where that racket's spot was when they came
+    private let m_tagged: array<EntityID>;  // people with a marker over their head
+    private let m_tagPins: array<NewMappinID>;
+    private let m_lastLeft: Int32;          // enemies left when last checked
+    private let m_sinceKill: Float;         // seconds since that changed
+    private let m_nudge: Float;
     private let m_greeted: array<EntityID>; // of those, the ones told V is a friend
     private let m_jobKind: Int32;           // as CEJob.kind
     private let m_jobCode: Int32;           // which job this is, in case V drops it and takes another
@@ -299,6 +310,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.UpdatePins(empire);
         this.TidyRides(player);
         this.UpdateStanding(empire, player);
+        this.UpdateTags(empire, player);
         if this.m_kind == 0 {
             // No new fight while V is down (the old one just ended on V's death).
             if player.IsDead() || ScriptedPuppet.IsDefeated(player) { return; }
@@ -416,6 +428,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.m_rivalGang = "";
         this.m_wave = 0;
         this.m_waveSeen = 0;
+        this.m_lastLeft = -1;
+        this.m_sinceKill = 0.0;
+        this.m_nudge = 0.0;
         ArrayClear(this.m_rivals);
         this.m_spawnedAny = false;
         this.m_seen = 0;
@@ -601,6 +616,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
 
         let left = this.EnemiesLeft();
+        this.ChaseLastFew(player, left, dt);
         if this.m_kind == 4 {
             this.RunWear(empire, this.m_centerNav, left, dt);
             return;
@@ -654,7 +670,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             return;
         }
         if this.m_seen > 0 {
-            this.Say(IntToString(left) + " " + empire.FindGang(this.m_gang).name + " left");
+            this.Say(IntToString(left) + " " + empire.FindGang(this.m_gang).name + " left" + (left <= CEWorldConfig.LastFew() && this.MarksLastFew() ? ", marked" : ""));
         }
     }
 
@@ -765,7 +781,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let here = player.GetWorldPosition();
         let on = empire.GetSettings().guardsOnStreet;
         if StrLen(this.m_standAt) > 0 {
-            if !on || !empire.IsOwned(this.m_standAt) || Vector4.Distance(here, empire.GetLocation(this.m_standAt)) > CEWorldConfig.StandLeaveRange() {
+            if !on || !empire.IsOwned(this.m_standAt) || Vector4.Distance(here, empire.GetLocation(this.m_standAt)) > CEWorldConfig.StandLeaveRange() || Vector4.Distance(this.m_standPos, empire.GetLocation(this.m_standAt)) > 5.0 {
                 this.DespawnTagged(n"CrimeEmpire.Standing");
                 ArrayClear(this.m_standing);
                 ArrayClear(this.m_greeted);
@@ -784,6 +800,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                 let at = empire.GetLocation(b.id);
                 if Vector4.Distance(here, at) < CEWorldConfig.StandRange() && nav.IsNavmeshStreamedInLocation(at, CEWorldConfig.NavmeshRadius()) {
                     this.m_standAt = b.id;
+                    this.m_standPos = at;
                 }
             }
         }
@@ -821,6 +838,96 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                     ArrayPush(this.m_greeted, id);
                     this.Befriend(npc, player);
                 }
+            }
+        }
+    }
+
+    // Markers: over V's own people when V is close, so they stand out in a crowd,
+    // and over the last enemies of a fight, so nobody has to hunt for them.
+    private func UpdateTags(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>) -> Void {
+        let friends: array<EntityID>;
+        let foes: array<EntityID>;
+        let here = player.GetWorldPosition();
+        if empire.GetSettings().guardMarkers {
+            for id in this.m_standing { if this.IsUp(id, here, CEWorldConfig.TagRange()) { ArrayPush(friends, id); } }
+            for id in this.m_guards { if !ArrayContains(friends, id) && this.IsUp(id, here, CEWorldConfig.TagRange()) { ArrayPush(friends, id); } }
+        }
+        if this.MarksLastFew() && this.m_seen > 0 && this.EnemiesLeft() <= CEWorldConfig.LastFew() {
+            for id in this.m_enemies { if this.IsUp(id, here, CEWorldConfig.AbortRange()) { ArrayPush(foes, id); } }
+        }
+        let i = ArraySize(this.m_tagged) - 1;
+        while i >= 0 {
+            let id = this.m_tagged[i];
+            if !ArrayContains(friends, id) && !ArrayContains(foes, id) { this.Untag(id); }
+            i -= 1;
+        }
+        for id in friends { this.Tag(id, gamedataMappinVariant.GenericRoleVariant); }
+        for id in foes { this.Tag(id, gamedataMappinVariant.BountyHuntVariant); }
+    }
+
+    // Fights won by leaving nobody standing.
+    private func MarksLastFew() -> Bool {
+        return this.m_kind == 1 || this.m_kind == 2 || this.m_kind == 6 || this.m_kind == 7 || (this.m_kind == 8 && this.m_jobKind == 0);
+    }
+
+    private func IsUp(id: EntityID, here: Vector4, range: Float) -> Bool {
+        if !EntityID.IsDefined(id) || !GameInstance.GetDynamicEntitySystem().IsSpawned(id) { return false; }
+        let npc = GameInstance.GetDynamicEntitySystem().GetEntity(id) as ScriptedPuppet;
+        return IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc) && Vector4.Distance(npc.GetWorldPosition(), here) < range;
+    }
+
+    private func Tag(id: EntityID, icon: gamedataMappinVariant) -> Void {
+        if ArrayContains(this.m_tagged, id) { return; }
+        let npc = GameInstance.GetDynamicEntitySystem().GetEntity(id) as GameObject;
+        if !IsDefined(npc) { return; }
+        let data: MappinData;
+        data.mappinType = t"Mappins.QuestDynamicMappinDefinition";
+        data.variant = icon;
+        data.active = true;
+        data.visibleThroughWalls = true;
+        ArrayPush(this.m_tagged, id);
+        ArrayPush(this.m_tagPins, GameInstance.GetMappinSystem(this.GetGameInstance()).RegisterMappinWithObject(data, npc, n"poi_mappin", new Vector3(0.0, 0.0, 2.0)));
+    }
+
+    private func Untag(id: EntityID) -> Void {
+        let i = ArrayFindFirst(this.m_tagged, id);
+        if i < 0 { return; }
+        GameInstance.GetMappinSystem(this.GetGameInstance()).UnregisterMappin(this.m_tagPins[i]);
+        ArrayErase(this.m_tagged, i);
+        ArrayErase(this.m_tagPins, i);
+    }
+
+    // The last few tend to lose V and wander off. Set them on V again every so
+    // often; one that stays away from V all the same is replaced by the racket.
+    private func ChaseLastFew(player: ref<PlayerPuppet>, left: Int32, dt: Float) -> Void {
+        if left != this.m_lastLeft {
+            this.m_lastLeft = left;
+            this.m_sinceKill = 0.0;
+            this.m_nudge = 0.0;
+        }
+        if !this.MarksLastFew() || this.m_seen == 0 || left == 0 || left > CEWorldConfig.LastFew() { return; }
+        this.m_sinceKill += dt;
+        this.m_nudge += dt;
+        let des = GameInstance.GetDynamicEntitySystem();
+        let here = player.GetWorldPosition();
+        // Not the lieutenant or a stronghold's boss: there is only one of them.
+        if this.m_sinceKill >= CEWorldConfig.LostSeconds() && (this.m_kind == 1 || this.m_kind == 2) {
+            this.m_sinceKill = 0.0;
+            let lost: array<EntityID>;
+            for id in this.m_enemies {
+                if this.IsUp(id, here, 1000.0) && !this.IsUp(id, here, CEWorldConfig.LostRange()) { ArrayPush(lost, id); }
+            }
+            for id in lost {
+                this.Log("lost track of an enemy; replacing it");
+                this.Despawn(id);
+                ArrayRemove(this.m_enemies, id);
+                this.SpawnEnemy(this.m_centerNav, RandRange(0, 8), 8, 10.0);
+            }
+        }
+        if this.m_nudge >= CEWorldConfig.NudgeSeconds() {
+            this.m_nudge = 0.0;
+            for id in this.m_enemies {
+                if this.IsUp(id, here, 1000.0) { CEWorldUtil.MakeHostile(des.GetEntity(id) as ScriptedPuppet, player, true); }
             }
         }
     }
@@ -1283,6 +1390,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     // engine (its audio thread, by the 2026-12-22 crash dump) with a dangling
     // pointer. Such entities are deleted on a later tick, once they are in.
     private func Despawn(id: EntityID) -> Void {
+        this.Untag(id);
         let des = GameInstance.GetDynamicEntitySystem();
         if des.IsSpawning(id) {
             if !ArrayContains(this.m_doomed, id) { ArrayPush(this.m_doomed, id); }
