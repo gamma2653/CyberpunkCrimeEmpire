@@ -13,6 +13,9 @@ public class CESiteFeature extends CEFeature {
     private let m_root: ref<inkCompoundWidget>;
     private let m_screens: Int32;
     private let m_screen: Int32;
+    private let m_bosses: Bool;      // V's settings
+    private let m_alliances: Bool;
+    private let m_ties: Bool;
 
     public func Owner() -> Int32 { return 10; }
 
@@ -91,6 +94,7 @@ public class CESiteFeature extends CEFeature {
         sys.Check(Equals(missing, ""), "site: everything the features have to say has a page" + missing);
         // Every button does something Site.reds knows.
         this.Stage(sys, 2);
+        this.ShowAll(sys);
         let odd = "";
         let districts = sys.GetDistricts();
         for sub in seen {
@@ -103,7 +107,26 @@ public class CESiteFeature extends CEFeature {
                 }
             }
         }
+        this.ShowBack(sys);
         sys.Check(Equals(odd, ""), "site: every button does something" + odd);
+    }
+
+    // The features with rows of their own, whatever V's settings say.
+    private func ShowAll(sys: ref<CrimeEmpireSystem>) -> Void {
+        let s = sys.GetSettings();
+        this.m_bosses = s.rivalBosses;
+        this.m_alliances = s.alliances;
+        this.m_ties = s.storyTies;
+        s.rivalBosses = true;
+        s.alliances = true;
+        s.storyTies = true;
+    }
+
+    private func ShowBack(sys: ref<CrimeEmpireSystem>) -> Void {
+        let s = sys.GetSettings();
+        s.rivalBosses = this.m_bosses;
+        s.alliances = this.m_alliances;
+        s.storyTies = this.m_ties;
     }
 
     // 0 blank, 1 a first racket, 2 everything V can have, 3 everything going wrong.
@@ -116,7 +139,29 @@ public class CESiteFeature extends CEFeature {
         if state == 0 { return; }
         sys.SetFact("lvl_kabuki_bd", 1);
         sys.SetFact("takings", 1200);
-        if state == 1 { return; }
+        if state == 1 {
+            sys.SetFact("standing_tyger", 60);   // would sign an alliance
+            return;
+        }
+        for g in gangs { sys.SetFact("standing_" + g.id, state == 2 ? 100 : -100); }
+        let ties = CETies.Table();
+        let n = 0;
+        while n < ArraySize(ties) {
+            // The longest lines come last, so they are the ones shown.
+            let place = 1;
+            let k = 0;
+            while k < ArraySize(ties) {
+                if StrLen(ties[k].line) < StrLen(ties[n].line) || (StrLen(ties[k].line) == StrLen(ties[n].line) && k < n) { place += 1; }
+                k += 1;
+            }
+            sys.SetFact("tie_" + ties[n].id, place);
+            n += 1;
+        }
+        sys.SetFact("tie_seq", ArraySize(ties));
+        if state == 2 {
+            sys.SetFact("ally_tyger", day + 1);
+            sys.SetFact("ally_sixth", day + 1);
+        }
         for b in list {
             sys.SetFact("lvl_" + b.id, 3);
             sys.SetFact("upg_" + b.id, state == 2 ? 1023 : 0);
@@ -170,6 +215,7 @@ public class CESiteFeature extends CEFeature {
         let names: array<String> = ["a blank empire", "a first racket", "everything V can have", "everything going wrong"];
         let districts = sys.GetDistricts();
         let story = sys.GetSettings().storyEnabled;
+        this.ShowAll(sys);
         let state = 0;
         while state < 4 {
             this.Stage(sys, state);
@@ -203,6 +249,7 @@ public class CESiteFeature extends CEFeature {
             state += 1;
         }
         sys.GetSettings().storyEnabled = story;
+        this.ShowBack(sys);
     }
 
     // Leaves its made-up empire and settings behind, so it has to stay the last world
@@ -220,6 +267,7 @@ public class CESiteFeature extends CEFeature {
                 let subs = CESite.Subs(tab);
                 for sub in subs { ArrayPush(this.m_pages, sub); }
             }
+            this.ShowAll(sys);
             this.Stage(sys, 2);
             this.m_page = new CrimeEmpirePage();
             this.m_root = this.m_page.Build(player.GetGame());
@@ -236,6 +284,7 @@ public class CESiteFeature extends CEFeature {
                 GameInstance.GetInkSystem().GetLayer(n"inkHUDLayer").GetVirtualWindow().RemoveChild(this.m_root);
                 this.m_root = null;
                 this.m_page = null;
+                this.ShowBack(sys);
                 t.Next();
                 return true;
             }

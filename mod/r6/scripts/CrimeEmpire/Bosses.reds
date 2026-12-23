@@ -21,6 +21,7 @@ public abstract class CEBossConfig {
     public static func RefusedTruce() -> Int32 { return 10; }
     public static func BrokeTruce() -> Int32 { return 25; }
     public static func WonAgainstV() -> Int32 { return 20; }
+    public static func BetrayedAlliance() -> Int32 { return 30; }
 
     // What lowers it.
     public static func TributePaid() -> Int32 { return 10; }
@@ -172,7 +173,7 @@ public abstract class CEBossConfig {
 //  5 took a racket back    6 backed their enemy  7 refused a truce    8 broke a truce
 //  9 paid tribute         10 paid a demand      11 made a truce      12 backed them and won
 // 13 paid blood money     14 refused to         15 bought a racket back
-// 16 backed the losers against them
+// 16 backed the losers against them   17 betrayed an alliance (Standing.reds)
 // Taunts also use 20 (they trashed a racket) and 21 (they took one).
 public class CEBossFeature extends CEFeature {
     private let m_testing: Bool;
@@ -283,9 +284,13 @@ public class CEBossFeature extends CEFeature {
         if !this.IsAlive(sys, gang) || !this.InTruce(sys, gang) { return false; }
         sys.SetFact("truce_" + gang, 0);
         this.Move(sys, gang, CEBossConfig.BrokeTruce(), 8);
+        sys.Emit("truce_broken", gang, 0);
         this.Say(sys, gang, 8);
         return true;
     }
+
+    // V turned on them while they were allies.
+    public func Betrayed(sys: ref<CrimeEmpireSystem>, gang: String) -> Void { this.Move(sys, gang, CEBossConfig.BetrayedAlliance(), 17); }
 
     private func AskForHelp(sys: ref<CrimeEmpireSystem>, gang: String, enemy: String) -> Void {
         if this.IsAlive(sys, gang) && this.GetGrudge(sys, gang) < CEBossConfig.FuriousGrudge() {
@@ -376,9 +381,9 @@ public class CEBossFeature extends CEFeature {
             && this.CanOffer(sys, gang);
     }
 
-    // No truce while they are attacking, at war, or already keeping one.
+    // No truce while they are attacking, at war, already keeping one, or allies.
     private func CanOffer(sys: ref<CrimeEmpireSystem>, gang: String) -> Bool {
-        return !sys.GangIsAttacking(gang) && !sys.IsAtWar(gang) && !this.InTruce(sys, gang);
+        return !sys.GangIsAttacking(gang) && !sys.IsAtWar(gang) && !this.InTruce(sys, gang) && !CEStanding.IsAlly(sys, gang);
     }
 
     // The price is set when the offer is made.
@@ -470,15 +475,18 @@ public class CEBossFeature extends CEFeature {
         if m.kind == CEBossFeature.Truce() {
             if choice == 1 {
                 this.Move(sys, gang, CEBossConfig.RefusedTruce(), 7);
+                sys.Emit("boss_truce", gang, 0);
                 return "";
             }
             if this.IsCrewComing(sys, gang) { return "Your crew is already on the way to hit them"; }
             sys.SetFact("truce_" + gang, sys.GetDay() + CEBossConfig.TruceDays() + 1);
             sys.SetPressure(gang, Min(sys.GetPressure(gang), CEBossConfig.TrucePressure()));
             this.Move(sys, gang, -CEBossConfig.TruceMade(), 11);
+            sys.Emit("boss_truce", gang, 1);
         } else if m.kind == CEBossFeature.Vendetta() {
             if choice == 0 {
                 this.Move(sys, gang, -CEBossConfig.BloodMoneyPaid(), 13);
+                sys.Emit("blood_money", gang, m.b);
             } else {
                 this.Move(sys, gang, 0, 14);
                 sys.SetPressure(gang, sys.GetPressure(gang) + CEBossConfig.VendettaPressure());
@@ -493,6 +501,7 @@ public class CEBossFeature extends CEFeature {
         if !this.IsOn(sys) || !this.IsAlive(sys, gang) { return; }
         if m.kind == CEBossFeature.Truce() {
             this.Move(sys, gang, CEBossConfig.RefusedTruce(), 7);
+            sys.Emit("boss_truce", gang, 0);
         } else if m.kind == CEBossFeature.Vendetta() {
             this.Move(sys, gang, 0, 14);
             sys.AddFact("bossdue_" + gang, CEBossConfig.VendettaPressure());
@@ -500,7 +509,7 @@ public class CEBossFeature extends CEFeature {
     }
 
     // A strike or a stash job against them is under way and would break the truce.
-    private func IsCrewComing(sys: ref<CrimeEmpireSystem>, gang: String) -> Bool {
+    public func IsCrewComing(sys: ref<CrimeEmpireSystem>, gang: String) -> Bool {
         let crew = sys.GetCrew();
         for c in crew {
             if sys.GetFact("strike_" + c.id) == sys.GangIndex(gang) + 1 { return true; }
@@ -540,13 +549,15 @@ public class CEBossFeature extends CEFeature {
             case 14: return "you dared them to come";
             case 15: return "you bought a racket back";
             case 16: return "you backed the losing side against them";
+            case 17: return "you betrayed your alliance";
         }
         return "";
     }
 
     public func Rows(sys: ref<CrimeEmpireSystem>, page: String) -> array<ref<CERow>> {
         let rows: array<ref<CERow>>;
-        if !this.IsOn(sys) { return rows; }
+        // Not IsOn(): the self-test reads the pages too.
+        if !sys.GetSettings().rivalBosses { return rows; }
         if Equals(page, "turf") {
             let gangs = sys.GetGangs();
             for g in gangs {
@@ -575,7 +586,9 @@ public class CEBossFeature extends CEFeature {
             note += left > 0 ? " Truce: " + CEFormat.Days(left) + " left." : " Truce: ends today.";
         }
         let tone = grudge >= CEBossConfig.FuriousGrudge() ? 3 : (grudge >= CEBossConfig.AngryGrudge() ? 2 : (truce ? 1 : 0));
-        return CERow.Make(this.Signature(sys, gang), note, tone);
+        let row = CERow.Make(this.Signature(sys, gang), note, tone);
+        CEAlliance.AddTo(sys, gang, row);
+        return row;
     }
 
     // The biggest grudge, and between equals the most pressure.
@@ -598,6 +611,11 @@ public class CEBossFeature extends CEFeature {
         let gang = StrAfterFirst(command, ":");
         if !this.IsOn(sys) { return "Rival bosses are turned off"; }
         if !this.IsAlive(sys, gang) { return "Nobody speaks for that gang"; }
+        // The alliance's buttons sit on this feature's rows.
+        if Equals(act, "propose") || Equals(act, "unally") {
+            let standing = sys.FindFeature(6);
+            return standing.Command(sys, command);
+        }
         if Equals(act, "grudge") {
             this.Move(sys, gang, 30, 0);
             return "";

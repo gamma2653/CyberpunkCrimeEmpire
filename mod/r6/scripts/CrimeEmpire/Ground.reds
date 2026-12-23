@@ -67,6 +67,7 @@ public abstract class CEGroundConfig {
 
     public static func KillStanding() -> Int32 { return 3; }
     public static func KillPressure() -> Int32 { return 2; }
+    public static func AllyKillStanding() -> Int32 { return 15; }   // and below 0 it is betrayal
 }
 
 public abstract class CEGround {
@@ -225,6 +226,11 @@ public abstract class CEGround {
         }
         if CEGround.Down(sys, zone, post) < 5 { sys.AddFact("ground_down_" + zone, CEGround.Place(post)); }
         if !byV { return; }
+        if CEStanding.IsAlly(sys, gang) {
+            CEStanding.Move(sys, gang, -CEGroundConfig.AllyKillStanding());
+            if CEStanding.Get(sys, gang) < 0 { CEAlliance.Betray(sys, gang); }
+            return;
+        }
         CEStanding.Move(sys, gang, -CEGroundConfig.KillStanding());
         if CEStanding.Started(sys) { sys.SetPressure(gang, sys.GetPressure(gang) + CEGroundConfig.KillPressure()); }
     }
@@ -638,6 +644,7 @@ public class CEGroundFeature extends CEFeature {
             CETest.Of("ground.linger.rules", ""),
             CETest.Of("ground.posts.rules", ""),
             CETest.Of("ground.fallen.rules", "gangs"),
+            CETest.Of("ground.betray.rules", "gangs"),
             CETest.Of("ground.off.rules", ""),
             CETest.Of("ground.blank.rules", ""),
             CETest.Of("ground.passive.world", "gangs"),
@@ -658,6 +665,7 @@ public class CEGroundFeature extends CEFeature {
         else if Equals(name, "ground.linger.rules") { this.TestLinger(sys); }
         else if Equals(name, "ground.posts.rules") { this.TestPosts(sys); }
         else if Equals(name, "ground.fallen.rules") { this.TestFallen(sys); }
+        else if Equals(name, "ground.betray.rules") { this.TestBetray(sys); }
         else if Equals(name, "ground.off.rules") { this.TestOff(sys); }
         else if Equals(name, "ground.blank.rules") { this.CheckBlank(sys, "ground"); }
         s.gangGuards = guards;
@@ -781,6 +789,23 @@ public class CEGroundFeature extends CEFeature {
         sys.Check(CEGround.Down(sys, "Kabuki", 1) == 0, "ground: a day later there are new ones");
         CEGround.Fallen(sys, "Kabuki", 3, "tyger", false);
         sys.Check(CEGround.Down(sys, "Kabuki", 1) == 0 && CEGround.Down(sys, "Kabuki", 3) == 1, "ground: and the count starts over");
+    }
+
+    private func TestBetray(sys: ref<CrimeEmpireSystem>) -> Void {
+        let s = sys.GetSettings();
+        let alliances = s.alliances;
+        let bosses = s.rivalBosses;
+        s.alliances = true;
+        s.rivalBosses = true;
+        sys.SetFact("lvl_heywood_chop", 1);
+        CEStanding.Move(sys, "tyger", CEGroundConfig.AllyKillStanding() + 5);
+        CEAlliance.Sign(sys, "tyger");
+        CEGround.Fallen(sys, "Kabuki", 0, "tyger", true);
+        sys.Check(CEStanding.IsAlly(sys, "tyger") && CEStanding.Get(sys, "tyger") == 5 && sys.GetPressure("tyger") == 0, "ground: an ally forgives one guard, at a price");
+        CEGround.Fallen(sys, "Kabuki", 0, "tyger", true);
+        sys.Check(!CEStanding.IsAlly(sys, "tyger") && CEStanding.Get(sys, "tyger") == CEAllyConfig.BetrayedTo(), "ground: and not the next");
+        s.alliances = alliances;
+        s.rivalBosses = bosses;
     }
 
     private func TestOff(sys: ref<CrimeEmpireSystem>) -> Void {

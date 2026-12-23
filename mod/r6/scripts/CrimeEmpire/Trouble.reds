@@ -173,7 +173,7 @@ public abstract class CETrouble {
 
     // Gangs with their hands free.
     private static func CanCome(sys: ref<CrimeEmpireSystem>, gang: String) -> Bool {
-        return !sys.IsBroken(gang) && !sys.IsAtWar(gang) && !sys.GangIsAttacking(gang);
+        return !sys.IsBroken(gang) && !sys.IsAtWar(gang) && !sys.GangIsAttacking(gang) && !CEStanding.IsAlly(sys, gang);
     }
 
     // The kinds that could happen today.

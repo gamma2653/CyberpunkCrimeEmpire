@@ -152,7 +152,7 @@ The rest of the city is nobody's: Northside belongs to Maelstrom and City Center
 - **Friendly:** they leave V be. The gang's other people keep the peace on that ground too.
 - **Ally:** they are on V's side, and join in when V is fighting within 50 m, unless it is against their own gang.
 
-Attack one and the whole post fights. Each guard V kills costs 3 standing with the gang and, once V owns a racket, adds 2 pressure. Not when they shot on sight: then V only defends. Get away from them and the next time they start afresh.
+Attack one and the whole post fights. Each guard V kills costs 3 standing with the gang and, once V owns a racket, adds 2 pressure. Not when they shot on sight: then V only defends. An ally's guard costs 15 standing and no pressure, and once that brings V's standing with them below 0, it counts as betrayal. Get away from them and the next time they start afresh.
 
 **V's ground.** In a district V controls nobody else posts guards; with a foothold there each gang neighbourhood has one post fewer. A broken gang has none anywhere.
 
@@ -202,6 +202,47 @@ They speak through the phone, and every text from a gang is signed by its boss. 
 **Testing:** the overlay's Testing section has a row for the angriest gang: **Grudge +30**, **Send a truce offer** and **Send a taunt**. A vendetta follows on the next simulated day once the grudge is at 80.
 
 **Self-test:** each event's effect on the grudge and the memory; the limits and the daily fall; every number at a grudge of 0, 50 and 80; taunts and their gap; when a truce is offered, its price, ten days at 100 pressure without a demand, its end, each way to break it, refusing and ignoring it; the vendetta, once, with both replies and none; war texts, backing by text, thanks and the promise; the goodbye; names; and everything with the setting off. The bosses sit out the rest of the self-test, which checks the plain rules. They put nothing in the world, so there is no automated-test scenario.
+
+### Friends and allies
+
+Each gang has a **standing** with V, from -100 to 100, shown on its row on the Turf page. The grudge is the boss's own memory of harm: it only holds what V did wrong, and drives their threats and prices. Standing is the relation between V and the whole gang: it goes both ways, and decides who is an enemy, neutral, friendly or an ally.
+
+Standing moves by itself, and drifts back to 0 by 1 a day:
+
+| Raises it | | Lowers it | |
+|---|---|---|---|
+| V backed them in a war | +10 | V beats their attack in person / guards do | -8 / -3 |
+| and they won it | +15 | A racket taken back | -8 |
+| A truce made (theirs or the Inbox one) | +10 | A strike that worked / that failed | -10 / -5 |
+| Blood money | +10 | A stash hit by V / by the crew | -10 / -6 |
+| Tribute | +6 | A truce refused / broken | -8 / -15 |
+| A demand paid, a racket bought back | +3 | V backed their enemy in a war | -10 |
+| | | They won a war with V on the other side | -10 |
+
+When V beats, strikes or robs a gang, or takes a racket back, each gang whose turf borders theirs gains a quarter of what they lose.
+
+**Friendly** is a standing of 40 or more, unless they are angry (pressure at 75, a grudge of 50, or holding or storming a racket). Their pressure grows at half rate and tribute costs a quarter less.
+
+**An alliance** is a deal with a friendly gang's boss, whose grudge must be under 20. After three friendly days in a row the boss may offer it by text (25% a day, at most once every ten days), or V proposes it with the button on the gang's row. It costs E$20,000, then 8% of a day's racket income every day (at least E$500), out of the takings and then V's own eddies. Turning an offer down costs nothing. At most two allies at once, never two whose turf borders, and not while that gang is attacking, at war or about to be hit by V's crew.
+
+While it lasts:
+
+- their pressure drops to 0 and stays there: no demands, no hits, no trouble (drive-bys and the rest);
+- rackets on their ground earn 10% more;
+- two of their people join V in the mod's fights against their enemies, and in any district where they have ground (needs Codeware; not in street fights between gangs, nor against themselves);
+- their standing does not drift. Signing costs 10 standing with each gang that borders them.
+
+How it ends:
+
+- **End the alliance** on the Turf page: standing -20, and ten days before they sign again.
+- A daily share V can't pay: standing -25, and the same ten days.
+- Betrayal: striking them (even if it fails), hitting their stash, backing their enemy in a war, or opening an assault on their stronghold. Standing falls to -60, the grudge rises by 30 on top of what the act itself does, their enemies think 5 less of V, and it is 30 days before they sign again. Arming both sides of a war does not count.
+
+**Alliances** in the settings (Danger) turns the deals off; standing still moves, and being friendly still helps. An alliance is made with a boss, so turning **Rival bosses** off does the same. Either way an alliance already made is on hold: no share, no benefits, and it goes on when the switch is back on.
+
+**Testing:** the overlay's Testing section has a row with **Least +40** (standing with the gang that likes V least) and **Alliance offer from the most**.
+
+**Tests:** `standing.*.rules` cover what each event does, the drift, the levels and the friendly numbers. `ally.*.rules` cover everything that stands in the way of signing, the price and what signing does, offers accepted, refused, ignored and too late, ten days of peace at full pressure, the share, a missed one, leaving, each betrayal, and both switches. `ally.fight.world` has the Tyger Claws attack a racket while V is allied with the Valentinos, and checks that two Valentinos turn up on V's side and leave afterwards.
 
 ### Gang wars
 
@@ -426,14 +467,14 @@ State is stored in quest facts (`crimeempire_*`), which are written into the sav
 
 With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 - **Economy:** racket income, prices and crew wages, as percentages.
-- **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back, rival bosses and gang wars on or off; **Trouble (%)**, the chance of the smaller troubles (0 turns them off).
+- **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back, rival bosses, alliances and gang wars on or off; **Trouble (%)**, the chance of the smaller troubles (0 turns them off).
 - **Story and territory:** the story on or off, starting it before The Heist, **Story ties** (what V did in the game's own quests), rackets finding their own spots, guards on the street, **Gang guards** (each gang's posts on its own ground), **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
 - **Messages:** on-screen notices on or off; **Phone messages on screen** and **Answer texts from anywhere**; the daily chance of a new offer; the site's size (lower it if the page runs off the edge on V's laptops).
 - **Testing:** ignore Street Cred requirements.
 
 ### Testing
 
-The CET overlay window has a **Testing** section: advance 1, 3 or 7 days, give E$50,000, run the self-test, see the district names the game reports where V stands, make a gang attack one of your rackets now (as angry as it is, or as hotheads, a crew or in force) or take it, give back one a gang holds, and call off a fight (despawns everyone it spawned, cancels every demand, attack and retake; a wear-down stays off until V walks away). It can also start or end a gang war, move the story on a step, and open a stronghold in the district V is in. The features add rows of their own: test texts, Brick at a racket, with V, restless or turning, a boss's grudge, truce and taunt, every city power and the crew, and each kind of trouble (each is described in its feature's section). Each racket also has **Mark its spot here**. Marking checks that V is in the racket's district; with Ignore Street Cred on, it marks anywhere.
+The CET overlay window has a **Testing** section: advance 1, 3 or 7 days, give E$50,000, run the self-test, see the district names the game reports where V stands, make a gang attack one of your rackets now (as angry as it is, or as hotheads, a crew or in force) or take it, give back one a gang holds, and call off a fight (despawns everyone it spawned, cancels every demand, attack and retake; a wear-down stays off until V walks away). It can also start or end a gang war, move the story on a step, and open a stronghold in the district V is in. The features add rows of their own: test texts, Brick at a racket, with V, restless or turning, a boss's grudge, truce and taunt, standing and an alliance offer, every city power and the crew, and each kind of trouble (each is described in its feature's section). Each racket also has **Mark its spot here**. Marking checks that V is in the racket's district; with Ignore Street Cred on, it marks anywhere.
 
 The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank, district control, gang wars, the story, jobs in person, loyalty, clean money, the headquarters, the plug-in points; each later feature lists its own checks in its own section, and ends by checking that a blank empire holds none of its facts) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
 
@@ -566,6 +607,7 @@ mod/r6/scripts/CrimeEmpire/
   Phone.reds           texts with replies, and the prompt to answer from anywhere
   Crew.reds            lieutenants in person: standing, coming along, turning on V
   Bosses.reds          rival bosses: grudges, truces, vendettas
+  Standing.reds        how each gang stands with V, and alliances
   Power.reds           city power: the precinct, the crew on call, the discount
   Pins.reds            our map pins: badge, name, never hidden behind another icon
   Ground.reds          the ground each gang holds, and its guards
@@ -592,6 +634,7 @@ tools/
 - 2026-12-23: a kidnapping's hideout can be in any of the gang's districts and never twice running in the same place. **Not yet run in game.**
 - 2026-12-23: gang ground (`Ground.reds`): who holds which neighbourhood, and guards posted there who treat V as their gang does. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game**, its tests included. Unverified until then: where the posts end up standing, how they look at V, and allies joining a fight. The numbers are first guesses.
 - 2026-12-23: story ties (`Ties.reds`): what V did in the game's own quests moves the gangs' standing. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game**, the self-test checks included. Unverified until then: that the game's journal answers to these paths from a script, the texts, and the list on the Story page. The numbers are first guesses.
+- 2026-12-23: standing and alliances (`Standing.reds`, see [Friends and allies](#friends-and-allies)). Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game**, the self-test checks and `ally.fight.world` included. The numbers are first guesses.
 - 2026-12-23: map pins (`Pins.reds`) have their own badge (a dark diamond with a red edge) and name, and stay visible next to a fast-travel point, where the map used to hide them. A right click on one sets a route instead of removing it. Seen in game on the kidnapping.
 - 2026-12-23: the whole stack (phone, crew in person, rival bosses, city power, more trouble, balance) ran in game: all 98 automated tests passed, 598 checks, no crash. This replaces "not yet run in game" in the lines below. The tests do not cover whether NCPD ignores V, prices on the vendor screen, how the phone notices and pages look, or how hard and how much fun it is.
 - 2026-12-22: balance pass from a simulation (`tools/simulate.py`, see [Balance](#balance)); it replaces the first guesses named below. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Nothing in this stack (phone, crew in person, rival bosses, city power, more trouble, balance) has been run in game.**
@@ -634,7 +677,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 
 | Method | For |
 |---|---|
-| `Owner()` | its number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 9 the self-test's double |
+| `Owner()` | its number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing and alliances, 7 gang ground, 8 story ties, 10 the site, 9 the self-test's double |
 | `FactKeys(sys)` | every fact it uses, without the prefix. 0 must mean "nothing yet" |
 | `RunDay(sys, day)` | once per simulated day, near its end |
 | `Heard(sys, event, id, amount)` | the events below |
@@ -666,7 +709,11 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 | `strike` | gang | 1 worked, 0 failed |
 | `stash_hit` | gang | 1 by V, 0 by crew |
 | `tribute` | gang | cost |
-| `truce` | gang | 1 accepted, 0 refused |
+| `truce` | gang | 1 accepted, 0 refused (the Inbox one) |
+| `boss_truce` | gang | 1 accepted, 0 refused or left unanswered (a boss's text) |
+| `truce_broken` | gang | 0 |
+| `blood_money` | gang | eddies paid |
+| `storm` | gang | 0; an assault on its stronghold was opened |
 | `raid` | racket | eddies seized |
 | `payday` | `""` | eddies earned over the days just run |
 | `job_done` | crew | payout |
@@ -691,6 +738,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 | `attackers` | racket | how many come |
 | `threshold` | racket | pressure at which the gang demands it |
 | `demand_cost` | gang | price of paying off a demand |
+| `tribute_cost` | gang | price of tribute |
 | `pressure_gain` | gang | pressure gained today, before it eases off |
 | `hit_chance` | gang | chance of a gang hit today, percent |
 | `raid_chance` | `""` | chance of an NCPD raid today, percent |

@@ -1454,6 +1454,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("holdy", RoundF(best.pos.Y * 10.0));
         this.SetFact("holdz", RoundF(best.pos.Z * 10.0));
         this.SetFact("hold_g", this.GangIndex(gang) + 1);
+        this.Emit("storm", gang, 0);
         this.Notify("The " + this.FindGang(gang).name + " stronghold is by " + best.name + ". It's on your map. Bring everything.");
         return "";
     }
@@ -1892,7 +1893,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func GetTributeDrop() -> Int32 { return CEConfig.TributeDrop(); }
 
     public func GetTributeCost(gang: String) -> Int32 {
-        return this.Price(CEConfig.TributeBase() + CEConfig.TributePerPressure() * this.GetPressure(gang));
+        return this.Modify("tribute_cost", gang, this.Price(CEConfig.TributeBase() + CEConfig.TributePerPressure() * this.GetPressure(gang)));
     }
 
     // Owned rackets on a gang's turf.

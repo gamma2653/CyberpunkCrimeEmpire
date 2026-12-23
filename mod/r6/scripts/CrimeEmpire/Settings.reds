@@ -99,6 +99,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Danger")
     @runtimeProperty("ModSettings.category.order", "1")
+    @runtimeProperty("ModSettings.displayName", "Alliances")
+    @runtimeProperty("ModSettings.description", "A gang that likes V can become an ally: no trouble from them and fighters at V's side, for a price and a daily share. Needs Rival bosses. Turn off to put any alliance on hold.")
+    public let alliances: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Danger")
+    @runtimeProperty("ModSettings.category.order", "1")
     @runtimeProperty("ModSettings.displayName", "Gang wars")
     @runtimeProperty("ModSettings.description", "Neighbouring gangs go to war now and then. Back one, arm both, or stay out of it.")
     public let gangWars: Bool = true;
