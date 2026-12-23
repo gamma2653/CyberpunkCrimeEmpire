@@ -462,7 +462,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             return;
         }
         if kind == 1 {
-            enemies = 3 + empire.GetAttack(this.m_gang) / 20;
+            let force = empire.GetForce(id);
+            enemies = empire.AttackerCount(id);
+            this.Log("attack level " + IntToString(force) + ": " + IntToString(enemies) + " attackers, pressure " + IntToString(empire.GetPressure(this.m_gang)));
             let posted = empire.GetGuards(id);
             let guards = ArraySize(posted);
             if empire.HasUpgrade(id, 3) { guards += 2; }
@@ -472,7 +474,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                 this.SpawnGuard(center, i, guards);
                 i += 1;
             }
-            this.Say(empire.IsTurfWar(id) ? "Turf war! Drive the " + g.name + " off your streets, or they take the " + place + "." : "The " + g.name + " are at the " + place + ". Drive them off!");
+            this.Say(empire.IsTurfWar(id) ? "Turf war! Drive the " + g.name + " off your streets, or they take the " + place + "." : (force == 1 ? "A few " + g.name + " hotheads are" : (force == 2 ? "A " + g.name + " crew is" : "The " + g.name + " are")) + " at the " + place + ". Drive them off!");
         } else if kind == 4 {
             enemies = this.WearCap(empire);
             this.Say("The " + g.name + " hold the " + place + ". Take out enough of them and they'll give it up (" + IntToString(empire.GetWear(id)) + "/" + IntToString(empire.WearTarget(id)) + ").");

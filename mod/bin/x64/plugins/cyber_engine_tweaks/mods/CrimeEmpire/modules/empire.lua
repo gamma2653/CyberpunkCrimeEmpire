@@ -48,7 +48,8 @@ function E.upgrade(id) return result(system():Upgrade(id)) end
 function E.collect() return result(system():Collect()) end
 function E.bribe() return result(system():Bribe()) end
 function E.mark(id) return result(system():MarkLocation(id)) end
-function E.attack(id) return result(system():DebugAttack(id)) end
+-- force: 1 a few hotheads, 2 a crew, 3 in force; nothing for what their pressure calls for
+function E.attack(id, force) return result(system():DebugAttack(id, force or 0)) end
 function E.lose(id) return result(system():DebugLose(id)) end
 function E.restore(id) return result(system():DebugRestore(id)) end
 function E.war() return result(system():DebugWar()) end
@@ -121,7 +122,7 @@ function E.view()
                 state = string.format("HELD by the gang (%d/%d worn down)", s:GetWear(b.id), s:WearTarget(b.id))
             end
         elseif s:IsUnderSiege(b.id) then
-            state = "UNDER ATTACK"
+            state = ({ "a few hotheads outside", "a crew outside", "UNDER ATTACK" })[s:GetForce(b.id)]
         elseif s:IsThreatened(b.id) then
             state = string.format("attack in %d day(s)", s:ThreatDays(b.id))
         end
