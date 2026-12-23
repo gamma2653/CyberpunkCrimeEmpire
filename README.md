@@ -221,6 +221,44 @@ Five chapters from a fixer, Ines Varga, starting after The Heist (or at once, wi
 4. **Heat wave** (District kingpin): +30 heat and a 7-day crackdown (raids 1.5 times as likely; at 90 heat a raid is MaxTac, taking double and closing the place for 4 days). Get heat under 20 while controlling a district.
 5. **The house always falls** (Kingpin of Night City): lock down a district and storm the stronghold there.
 
+### What the streets remember
+
+What V does in the game's own quests changes how the gangs stand with V. Each row below counts once per playthrough, when the quest records it. (Spoilers.)
+
+| V did this | Where | Standing | Comes with | Evidence |
+|---|---|---|---|---|
+| Took down the Tyger Claw bosses over Clouds | Pisces | Tyger Claws -20 | an apology, E$8,000 for +10 | confirmed |
+| Let Maiko's deal for Clouds stand | Pisces | Tyger Claws +15 | their pressure -15 | supported |
+| Dealt with Jotaro Shobo | Monster Hunt | Tyger Claws -8 | | confirmed |
+| Delivered the peace offering, trunk and all | Olive Branch | Tyger Claws +10 | next job +10% | supported |
+| Let the man out of the trunk | Olive Branch | Tyger Claws -6 | | confirmed |
+| Left Placide or Brigitte dead | Transmission | Voodoo Boys -35 | | confirmed |
+| Did their job, kept away from NetWatch's deal and left both alive | Transmission | Voodoo Boys +15 | their pressure -15 | confirmed |
+| Brought down Sasquatch | I Walk the Line | Animals -20 | an apology, E$6,000 for +10 | confirmed |
+| Won the fight at the Animals' club | Beat on the Brat | Animals +10 | next job +10% | confirmed |
+| Stood at Jackie's ofrenda | Heroes | Valentinos +20 | their pressure -20 | confirmed |
+| Killed Gustavo Orta | Bring Me the Head of Gustavo Orta | Valentinos -20, 6th Street +10 | an apology, E$7,000 for +10 | confirmed |
+| Talked Orta into leaving | the same | Valentinos +10, 6th Street -5 | their pressure -10 | supported |
+| Won the shooting contest | Stadium Love | 6th Street +15 | next job +10% | confirmed |
+| Killed the host of the party | Stadium Love | 6th Street -20 | an apology, E$6,000 for +10 | confirmed |
+| Put a virus in the Arroyo hideout | Hacking the Hacker | 6th Street -12 | | confirmed |
+| Was there when Hansen fell | Firestarter (Phantom Liberty) | Barghest -20 | | confirmed |
+| Helped settle who leads Barghest | Run This Town (Phantom Liberty) | Barghest +30 | E$5,000, if V says yes | confirmed for Bennett, supported for Jago |
+
+- *Confirmed*: the game's quest files set this source at that point, and saves on the modding PC in which V did it hold it. *Supported*: only the quest files say so; no save here has that outcome. Nothing weaker is in the table.
+- For any one gang the rows add up to less than 40 either way, so the story alone makes nobody a friend or an enemy.
+- V doing one of these while in business gets a text from that gang's boss (one of this mod's own characters), with whatever comes with it. An apology or a gift waits three days for an answer.
+- Whatever V did before the mod was there, or before owning a first racket, moves the standing at once and silently. One text sums it up once V owns a racket, without the extras.
+- A broken gang neither texts nor gives anything.
+- The Story page lists the latest five.
+- A game started straight in Phantom Liberty comes with several of the quest facts already set (Brigitte's death among them), so those rows count.
+
+**Story ties** in the settings (Story and territory) turns it off: nothing new counts, no texts, no list. What already counted stays. Turned on again, it catches up as above.
+
+**Under the hood.** One table, `CETies.Table()` in `Ties.reds`. A source is a quest fact (above 0) or the path of a quest or objective in the game's journal (succeeded). They are read about every ten seconds, or once a day without Codeware, and never written.
+
+**Self-test:** the table's fields and gangs; each row with exactly its sources, with one missing and with each thing that rules it out; once only; the catch-up; nothing said before the first racket; gifts and apologies; the setting off and on again. It pretends what the game says and never reads it. **Automated test:** `ties.sources.world` checks on the loaded save that every journal path exists and logs the state of every source, changing nothing. Ties are off during the automated tests otherwise, so that what the test save's V did cannot move the other tests' numbers.
+
 ### Clean money
 
 Late-game uses for eddies, on the Money page. Collecting takings in cash works as before.
@@ -389,7 +427,7 @@ State is stored in quest facts (`crimeempire_*`), which are written into the sav
 With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 - **Economy:** racket income, prices and crew wages, as percentages.
 - **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back, rival bosses and gang wars on or off; **Trouble (%)**, the chance of the smaller troubles (0 turns them off).
-- **Story and territory:** the story on or off, starting it before The Heist, rackets finding their own spots, guards on the street, **Gang guards** (each gang's posts on its own ground), **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
+- **Story and territory:** the story on or off, starting it before The Heist, **Story ties** (what V did in the game's own quests), rackets finding their own spots, guards on the street, **Gang guards** (each gang's posts on its own ground), **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
 - **Messages:** on-screen notices on or off; **Phone messages on screen** and **Answer texts from anywhere**; the daily chance of a new offer; the site's size (lower it if the page runs off the edge on V's laptops).
 - **Testing:** ignore Street Cred requirements.
 
@@ -532,6 +570,7 @@ mod/r6/scripts/CrimeEmpire/
   Pins.reds            our map pins: badge, name, never hidden behind another icon
   Ground.reds          the ground each gang holds, and its guards
   Trouble.reds         drive-bys, sabotage, kidnappings, stash raids
+  Ties.reds            what V did in the game's own quests, and what the gangs make of it
   Territory.reds       fast-travel spots, war and story data and text
   World.reds           hostile turf, and every street fight (Codeware spawning, map pins)
 mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
@@ -552,6 +591,7 @@ tools/
 - 2026-12-23: the site has five tabs with sub-pages, a new look, and formatting tests (`SitePages.reds`, `Layout.reds`, `SiteTest.reds`). **Not yet run in game.**
 - 2026-12-23: a kidnapping's hideout can be in any of the gang's districts and never twice running in the same place. **Not yet run in game.**
 - 2026-12-23: gang ground (`Ground.reds`): who holds which neighbourhood, and guards posted there who treat V as their gang does. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game**, its tests included. Unverified until then: where the posts end up standing, how they look at V, and allies joining a fight. The numbers are first guesses.
+- 2026-12-23: story ties (`Ties.reds`): what V did in the game's own quests moves the gangs' standing. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game**, the self-test checks included. Unverified until then: that the game's journal answers to these paths from a script, the texts, and the list on the Story page. The numbers are first guesses.
 - 2026-12-23: map pins (`Pins.reds`) have their own badge (a dark diamond with a red edge) and name, and stay visible next to a fast-travel point, where the map used to hide them. A right click on one sets a route instead of removing it. Seen in game on the kidnapping.
 - 2026-12-23: the whole stack (phone, crew in person, rival bosses, city power, more trouble, balance) ran in game: all 98 automated tests passed, 598 checks, no crash. This replaces "not yet run in game" in the lines below. The tests do not cover whether NCPD ignores V, prices on the vendor screen, how the phone notices and pages look, or how hard and how much fun it is.
 - 2026-12-22: balance pass from a simulation (`tools/simulate.py`, see [Balance](#balance)); it replaces the first guesses named below. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Nothing in this stack (phone, crew in person, rival bosses, city power, more trouble, balance) has been run in game.**

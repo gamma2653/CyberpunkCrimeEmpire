@@ -71,6 +71,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         if !IsDefined(player) || !IsDefined(this.Empire()) || !IsDefined(this.World()) { return; }
         this.m_total += dt;
         if !this.m_ready {
+            this.Empire().GetSettings().storyTies = false;   // what the test save's V did would move the standings
             let locks: array<gameSaveLock>;
             if !GameInstance.IsSavingLocked(game, locks) {
                 if this.m_total > 5.0 { this.Say("ABORT saving could not be blocked"); }

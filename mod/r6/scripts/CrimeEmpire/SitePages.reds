@@ -196,6 +196,7 @@ public abstract class CESite {
         let rows = sys.GetRows(CESite.FeaturePage(sub));
         if ArraySize(rows) > 0 {
             if Equals(sub, "crew") { page.Head("ON THE STREET", ""); }
+            if Equals(sub, "story") { page.Head("WHAT THE STREETS REMEMBER", ""); }
             if Equals(sub, "gangs") { page.Head("WHO TO TALK TO", "Bosses remember what you did to them."); }
             for row in rows { CESite.AddRow(page, row); }
         } else if Equals(sub, "texts") {

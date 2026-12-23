@@ -130,6 +130,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Story and territory")
     @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Story ties")
+    @runtimeProperty("ModSettings.description", "What you did in the game's own quests changes how the gangs see you. Turning it off keeps what already counted.")
+    public let storyTies: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Story and territory")
+    @runtimeProperty("ModSettings.category.order", "2")
     @runtimeProperty("ModSettings.displayName", "Rackets find their own spots")
     @runtimeProperty("ModSettings.description", "Places each racket at a fast-travel point in its neighbourhood. Spots you mark yourself are kept.")
     public let autoSpots: Bool = true;
