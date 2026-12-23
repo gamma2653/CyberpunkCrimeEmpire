@@ -50,6 +50,39 @@ local function drawRackets(v, district)
     return action
 end
 
+-- Row colours by tone: plain, good, warning, bad.
+local TONES = { [0] = { 1, 1, 1 }, { 0.4, 1, 0.6 }, { 1, 0.85, 0.3 }, { 1, 0.35, 0.3 } }
+
+-- The features' rows for one page. Returns the clicked action, or nil.
+local function drawRows(rows)
+    local action = nil
+    for i, row in ipairs(rows) do
+        ImGui.PushID("row" .. row.owner .. "." .. i)
+        local c = TONES[row.tone] or TONES[0]
+        ImGui.TextColored(c[1], c[2], c[3], 1, row.text)
+        if row.note ~= "" then ImGui.TextColored(0.6, 0.6, 0.6, 1, "    " .. row.note) end
+        for n, b in ipairs(row.buttons) do
+            if n > 1 then ImGui.SameLine() end
+            if not b.enabled then
+                ImGui.TextColored(0.6, 0.6, 0.6, 1, b.label)
+            elseif ImGui.Button(b.label .. "##" .. n) then
+                action = { kind = "command", id = { row.owner, b.command } }
+            end
+        end
+        ImGui.PopID()
+    end
+    return action
+end
+
+local ROW_HEADERS = {
+    { page = "ops", title = "Operations" },
+    { page = "crew", title = "Crew" },
+    { page = "turf", title = "Turf" },
+    { page = "jobs", title = "Jobs" },
+    { page = "inbox", title = "Messages and offers" },
+    { page = "money", title = "Money" },
+}
+
 -- Returns nil or { kind = "buy"|"upgrade"|"collect"|"bribe"|..., id = ... }
 function UI.draw(v, status)
     local action = nil
@@ -76,6 +109,7 @@ function UI.draw(v, status)
             if v.fight ~= "" then
                 ImGui.TextColored(1, 0.35, 0.3, 1, v.fight)
             end
+            for _, line in ipairs(v.alerts) do ImGui.TextColored(1, 0.85, 0.3, 1, line) end
 
             if v.war then ImGui.TextColored(1, 0.85, 0.3, 1, v.war) end
             if v.job then ImGui.TextColored(1, 0.85, 0.3, 1, v.job) end
@@ -86,6 +120,11 @@ function UI.draw(v, status)
                 -- "###" keeps the header's identity (and open state) when the count changes.
                 if ImGui.CollapsingHeader(string.format("%s  %d/%d###district%s", d.name, d.owned, d.total, d.name)) then
                     action = drawRackets(v, d.name) or action
+                end
+            end
+            for _, h in ipairs(ROW_HEADERS) do
+                if #v.rows[h.page] > 0 and ImGui.CollapsingHeader(h.title .. "###rows" .. h.page) then
+                    action = drawRows(v.rows[h.page]) or action
                 end
             end
             ImGui.Separator()
@@ -135,6 +174,7 @@ function UI.draw(v, status)
                 ImGui.SameLine()
                 if ImGui.Button("Open a stronghold in this district") then action = { kind = "stronghold" } end
                 if ImGui.Button("Call off the fight and despawn everyone") then action = { kind = "abortFight" } end
+                action = drawRows(v.rows.testing) or action
             end
 
             ImGui.Separator()
