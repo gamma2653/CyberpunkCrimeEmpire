@@ -215,7 +215,7 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.step", "10")
     @runtimeProperty("ModSettings.min", "60")
     @runtimeProperty("ModSettings.max", "250")
-    public let siteScale: Int32 = 160;
+    public let siteScale: Int32 = 140;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Story and territory")

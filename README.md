@@ -600,10 +600,9 @@ GetMod("CrimeEmpire").district()  -- print the district names where V stands
 ```
 mod/r6/scripts/CrimeEmpire/
   Empire.reds          the rules: CrimeEmpireSystem (businesses, takings, heat, raids, buy, expand, collect, bribe)
-  Site.reds            draws the Endersité site for Browser Extension with ink widgets, and its buttons
+  Site.reds            joins the Endersité site to Browser Extension: which page, and what its buttons do
   Settings.reds        Mod Settings options
   SitePages.reds       what each page of the site says, as blocks
-  Layout.reds          how blocks are measured, fitted and split over screens
   SiteTest.reds        the site's formatting tests
   Features.reds        plug-in points: the base class for a feature in a file of its own
   Phone.reds           texts with replies, and the prompt to answer from anywhere
@@ -630,9 +629,31 @@ tools/
   simulate.py          plays the economy offline with the numbers in the .reds files (see Balance)
 ```
 
+## SiteKit
+
+`mod/r6/scripts/SiteKit/` draws pages for the computers in the game. It uses nothing of Crime Empire, so it can become a mod of its own; for now it ships inside this one and may still change.
+
+- `Layout.reds` measures. A `SiteLayout` is a list of `SiteBlock` rows made of texts, buttons and bars. Sizes are estimated before anything is drawn, so a test can ask `Faults(room)` whether something is too wide or too tall.
+- `View.reds` draws. Extend `SiteView`, return a layout from `Header()`, `Body()` and `Footer(long)`, and act on a button in `Pressed(action)`. The header and footer stay in place and the body scrolls: mouse wheel, W and S, the arrows, or buttons with the actions `SiteView.Up()` and `SiteView.Down()`. `Tone`, `Dark` and `Font` can be overridden for another look.
+- `Build(game, width, height, scale)` returns the widget to hand to Browser Extension. Call `Close()` when the page goes away, or it keeps listening to the wheel.
+
+```swift
+public class MyPage extends SiteView {
+    public func Body() -> ref<SiteLayout> {
+        let page = SiteLayout.Of(2500.0);
+        page.Head("HELLO", "a note on the right");
+        page.Add(SiteBlock.Row(0).Text("Something for sale", 34, 0, 0.0).Button("Buy", "buy", true, false));
+        return page;
+    }
+    public func Pressed(action: String) -> Void { /* "buy" */ }
+}
+```
+
 ## Status
 
-- 2026-12-23: the site has five tabs with sub-pages, a new look, and formatting tests (`SitePages.reds`, `Layout.reds`, `SiteTest.reds`). **Not yet run in game.**
+- 2026-12-23: the site scrolls with the mouse wheel, is drawn smaller (140% instead of 160%), and is built on `SiteKit`; guards are kept off the road by looking for kerbs. Compiles with all three dependency sets. **Not yet run in game.** Unverified until then: the wheel on a real laptop, the kerb check, and allied fighters in one of V's fights (`ally.fight.world`). The page does not adapt to each laptop's screen yet: opening it logs the sizes of the browser's frame, which are needed for that.
+- 2026-12-23: the lines below dated 2026-12-23 ran in game: 786 checks passed and 2 failed, both in the tests themselves and fixed since, no crash. This replaces "not yet run in game" there. The pictures showed guards standing in a street.
+- 2026-12-23: the site has five tabs with sub-pages, a new look, and formatting tests (`SitePages.reds`, `SiteKit/Layout.reds`, `SiteTest.reds`). **Not yet run in game.**
 - 2026-12-23: a kidnapping's hideout can be in any of the gang's districts and never twice running in the same place. **Not yet run in game.**
 - 2026-12-23: gang ground (`Ground.reds`): who holds which neighbourhood, and guards posted there who treat V as their gang does. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game**, its tests included. Unverified until then: where the posts end up standing, how they look at V, and allies joining a fight. The numbers are first guesses.
 - 2026-12-23: story ties (`Ties.reds`): what V did in the game's own quests moves the gangs' standing. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game**, the self-test checks included. Unverified until then: that the game's journal answers to these paths from a script, the texts, and the list on the Story page. The numbers are first guesses.

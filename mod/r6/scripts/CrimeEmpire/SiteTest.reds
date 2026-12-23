@@ -6,6 +6,7 @@
 module CrimeEmpire
 
 import CrimeEmpire.Site.*
+import SiteKit.*
 
 public class CESiteFeature extends CEFeature {
     private let m_pages: array<String>;
@@ -23,7 +24,8 @@ public class CESiteFeature extends CEFeature {
     public func Tests() -> array<ref<CETest>> {
         return [
             CETest.Of("site.measure.rules", "format"),
-            CETest.Of("site.split.rules", "format"),
+            CETest.Of("site.scroll.rules", "format"),
+            CETest.Of("site.faults.rules", "format"),
             CETest.Of("site.tabs.rules", "format"),
             CETest.Of("site.fit.rules", "format"),
             CETest.Of("site.look.world", "format")
@@ -32,46 +34,48 @@ public class CESiteFeature extends CEFeature {
 
     public func SelfTest(sys: ref<CrimeEmpireSystem>, name: String) -> Void {
         if Equals(name, "site.measure.rules") { this.TestMeasure(sys); }
-        else if Equals(name, "site.split.rules") { this.TestSplit(sys); }
+        else if Equals(name, "site.scroll.rules") { this.TestScroll(sys); }
+        else if Equals(name, "site.faults.rules") { this.TestFaults(sys); }
         else if Equals(name, "site.tabs.rules") { this.TestTabs(sys); }
         else if Equals(name, "site.fit.rules") { this.TestFit(sys); }
     }
 
     private func TestMeasure(sys: ref<CrimeEmpireSystem>) -> Void {
-        let one = CELayout.TextWidth("Tribute", 30);
-        let two = CELayout.TextWidth("TributeTribute", 30);
-        sys.Check(one > 0.0 && AbsF(two - 2.0 * one) < 0.1 && AbsF(CELayout.TextWidth("Tribute", 60) - two) < 0.1, "site: a text's width grows with its length and size");
-        sys.Check(CELayout.TextWidth("TRIBUTE", 30) > one && CELayout.TextWidth("", 30) == 0.0, "site: capitals are wider, nothing is nothing");
-        let word = CELayout.TextWidth("aaaa", 30);
-        sys.Check(CELayout.Lines("aaaa aaaa aaaa", 30, word * 5.0) == 1 && CELayout.Lines("aaaa aaaa aaaa", 30, word * 1.5) == 3 && CELayout.Lines("aaaa aaaa aaaa", 30, word * 2.5) == 2, "site: a long text breaks between its words");
-        let b = CEBlock.Row(0).Text("aaaa", 30, 0, 500.0).Text("rest", 30, 0, 0.0).Button("Go", "x", true, false);
-        b.Close();
+        let one = SiteLayout.TextWidth("Tribute", 30);
+        let two = SiteLayout.TextWidth("TributeTribute", 30);
+        sys.Check(one > 0.0 && AbsF(two - 2.0 * one) < 0.1 && AbsF(SiteLayout.TextWidth("Tribute", 60) - two) < 0.1, "site: a text's width grows with its length and size");
+        sys.Check(SiteLayout.TextWidth("TRIBUTE", 30) > one && SiteLayout.TextWidth("", 30) == 0.0, "site: capitals are wider, nothing is nothing");
+        let word = SiteLayout.TextWidth("aaaa", 30);
+        sys.Check(SiteLayout.Lines("aaaa aaaa aaaa", 30, word * 5.0) == 1 && SiteLayout.Lines("aaaa aaaa aaaa", 30, word * 1.5) == 3 && SiteLayout.Lines("aaaa aaaa aaaa", 30, word * 2.5) == 2, "site: a long text breaks between its words");
+        let b = SiteBlock.Row(0).Text("aaaa", 30, 0, 500.0).Text("rest", 30, 0, 0.0).Button("Go", "x", true, false);
+        b.Close(CESiteConfig.Width());
         let last = b.cells[2];
-        sys.Check(AbsF(last.x + last.width + CESiteConfig.Gap() - CESiteConfig.Width()) < 0.5, "site: the open column takes what the others leave");
+        sys.Check(AbsF(last.x + last.width + SiteMetrics.Gap() - CESiteConfig.Width()) < 0.5, "site: the open column takes what the others leave");
     }
 
-    private func TestSplit(sys: ref<CrimeEmpireSystem>) -> Void {
-        let page = new CELayout();
-        let i = 0;
-        while i < 30 {
-            if i == 9 { page.Head("HEAD", ""); }
-            page.Add(CEBlock.Row(0).Text("Line " + IntToString(i), 30, 0, 0.0));
-            i += 1;
-        }
-        let tall = page.blocks[0].height + CESiteConfig.RowGap();
-        // Nine rows and the heading fit; its first row does not, so it moves along.
-        let room = 10.0 * tall + 20.0;
-        let starts = page.Split(room);
-        sys.Check(ArraySize(starts) > 2 && starts[0] == 0 && starts[1] == 9, "site: a long page is split, and a heading stays with what is under it");
-        let whole = page.Split(100000.0);
-        sys.Check(Equals(page.Faults(room), "") && ArraySize(whole) == 1, "site: every screen of it fits");
-        let bad = new CELayout();
-        bad.Add(CEBlock.Row(0).Text("x", 30, 0, 2300.0));
-        let word = new CELayout();
-        word.Add(CEBlock.Row(0).Text("Incomprehensibilities", 40, 0, 120.0));
-        let mute = new CELayout();
-        mute.Add(CEBlock.Row(0).Button("Press", "", true, false));
-        sys.Check(!Equals(bad.Faults(room), "") && !Equals(word.Faults(room), "") && !Equals(mute.Faults(room), "") && !Equals(page.Faults(tall / 2.0), ""), "site: and the check notices what does not");
+    private func TestScroll(sys: ref<CrimeEmpireSystem>) -> Void {
+        sys.Check(SiteScroll.Limit(1000.0, 400.0) == 600.0 && SiteScroll.Limit(300.0, 400.0) == 0.0, "site: a page scrolls until its last line is in sight, a short one not at all");
+        sys.Check(SiteScroll.To(-50.0, 1000.0, 400.0) == 0.0 && SiteScroll.To(5000.0, 1000.0, 400.0) == 600.0 && SiteScroll.To(130.0, 1000.0, 400.0) == 130.0, "site: and never past either end");
+        sys.Check(SiteScroll.Shows(100.0, 60.0, 130.0, 400.0) && !SiteScroll.Shows(100.0, 60.0, 160.0, 400.0) && SiteScroll.Shows(500.0, 60.0, 130.0, 400.0) && !SiteScroll.Shows(530.0, 60.0, 130.0, 400.0), "site: what is out of sight is hidden");
+    }
+
+    private func TestFaults(sys: ref<CrimeEmpireSystem>) -> Void {
+        let good = SiteLayout.Of(1000.0);
+        good.Head("HEAD", "a note");
+        good.Add(SiteBlock.Row(0).Text("Line", 30, 0, 0.0).Button("Go", "x", true, false));
+        let fine = good.Faults(400.0);
+        let tall = good.Faults(20.0);
+        sys.Check(Equals(fine, "") && !Equals(tall, ""), "site: a page that fits passes");
+        let wide = SiteLayout.Of(1000.0);
+        wide.Add(SiteBlock.Row(0).Text("x", 30, 0, 1100.0));
+        let word = SiteLayout.Of(1000.0);
+        word.Add(SiteBlock.Row(0).Text("Incomprehensibilities", 40, 0, 120.0));
+        let mute = SiteLayout.Of(1000.0);
+        mute.Add(SiteBlock.Row(0).Button("Press", "", true, false));
+        let a = wide.Faults(400.0);
+        let b = word.Faults(400.0);
+        let c = mute.Faults(400.0);
+        sys.Check(!Equals(a, "") && !Equals(b, "") && !Equals(c, ""), "site: and the check notices what does not");
     }
 
     private func TestTabs(sys: ref<CrimeEmpireSystem>) -> Void {
@@ -293,7 +297,8 @@ public class CESiteFeature extends CEFeature {
             this.ShowAll(sys);
             this.Stage(sys, 2);
             this.m_page = new CrimeEmpirePage();
-            this.m_root = this.m_page.Build(player.GetGame());
+            // The whole page on a 1080p screen; what is measured is in the page's own units.
+            this.m_root = this.m_page.Build(player.GetGame(), CESiteConfig.Width(), CESiteConfig.Height(), 0.7);
             let window = GameInstance.GetInkSystem().GetLayer(n"inkHUDLayer").GetVirtualWindow();
             this.m_root.Reparent(window);
             this.m_screen = 0;
@@ -306,21 +311,25 @@ public class CESiteFeature extends CEFeature {
             if ArraySize(this.m_pages) == 0 {
                 GameInstance.GetInkSystem().GetLayer(n"inkHUDLayer").GetVirtualWindow().RemoveChild(this.m_root);
                 this.m_root = null;
+                this.m_page.Close();
                 this.m_page = null;
                 this.ShowBack(sys);
                 this.PutBack(sys);
                 t.Next();
                 return true;
             }
-            this.m_screens = this.m_page.Open(this.m_pages[0], "Watson", this.m_screen);
+            if this.m_screen == 0 { this.m_page.Show(this.m_pages[0], "Watson"); } else { this.m_page.Turn(1); }
+            this.m_screens = this.m_page.Pages();
             this.m_page.Probe();
             t.Enter(t.Phase() + 1);
             return true;
         }
         if t.Time() < 1.0 { return true; }
-        let what = this.m_pages[0] + ", screen " + IntToString(this.m_screen + 1) + " of " + IntToString(this.m_screens);
+        let what = this.m_pages[0] + ", part " + IntToString(this.m_screen + 1) + " of " + IntToString(this.m_screens);
         let wrong = this.m_page.Measured();
         t.Say("INFO  site: " + what + ": " + this.m_page.Closest());
+        this.m_page.ProbeDone();
+        if this.m_screen > 0 { t.Expect(this.m_page.Offset() > 0.0, "site: " + what + " is scrolled"); }
         t.Expect(Equals(wrong, ""), "site: " + what + " is drawn as measured" + wrong);
         t.Shot("site-" + this.m_pages[0] + IntToString(this.m_screen + 1));
         this.m_screen += 1;
