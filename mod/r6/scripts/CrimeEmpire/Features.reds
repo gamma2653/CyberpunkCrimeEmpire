@@ -1,0 +1,124 @@
+// Crime Empire: plug-in points. A feature is one class in a file of its own,
+// with one line in CrimeEmpireSystem.Features(). It hears what happens, changes
+// numbers, runs its own day, and puts rows with buttons on the site, in the
+// overlay and in the terminal menu. See "Adding a feature" in the README.
+
+module CrimeEmpire
+
+// A line on a page, with a button for each thing V can do about it.
+public class CERow extends IScriptable {
+    public let owner: Int32;            // set by the system when it collects rows
+    public let text: String;
+    public let note: String;            // smaller grey line under it; "" for none
+    public let tone: Int32;             // 0 plain, 1 good, 2 warning, 3 bad
+    public let buttons: array<String>;  // labels
+    public let commands: array<String>; // what each button passes to its feature's Command()
+    public let enabled: array<Bool>;
+
+    public static func Make(text: String, note: String, tone: Int32) -> ref<CERow> {
+        let r = new CERow();
+        r.text = text;
+        r.note = note;
+        r.tone = tone;
+        return r;
+    }
+
+    // Adds a button and returns the row, so calls can be chained.
+    public func Button(label: String, command: String, enabled: Bool) -> ref<CERow> {
+        ArrayPush(this.buttons, label);
+        ArrayPush(this.commands, command);
+        ArrayPush(this.enabled, enabled);
+        return this;
+    }
+}
+
+// Everything here does nothing; a feature overrides what it needs.
+public abstract class CEFeature extends IScriptable {
+    // Stable number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 9 the self-test's double.
+    public func Owner() -> Int32 { return 0; }
+
+    // Every fact it uses, without the prefix.
+    public func FactKeys(sys: ref<CrimeEmpireSystem>) -> array<String> { let none: array<String>; return none; }
+
+    // Once per simulated day. Takings, heat and pressure may be changed here, through their facts.
+    public func RunDay(sys: ref<CrimeEmpireSystem>, day: Int32) -> Void {}
+
+    // Something happened. Often in the middle of the day loop: send messages and
+    // set your own facts, but leave takings, heat and pressure to RunDay.
+    public func Heard(sys: ref<CrimeEmpireSystem>, event: String, id: String, amount: Int32) -> Void {}
+
+    // Changes a number, or returns it as it came.
+    public func Modify(sys: ref<CrimeEmpireSystem>, what: String, id: String, value: Int32) -> Int32 { return value; }
+
+    // Lines for a page: a site tab, "testing" or "prompt".
+    public func Rows(sys: ref<CrimeEmpireSystem>, page: String) -> array<ref<CERow>> { let none: array<ref<CERow>>; return none; }
+
+    // Things that need V now.
+    public func Alerts(sys: ref<CrimeEmpireSystem>) -> array<String> { let none: array<String>; return none; }
+
+    // One of its buttons was pressed. Returns "" or why not.
+    public func Command(sys: ref<CrimeEmpireSystem>, command: String) -> String { return ""; }
+
+    // Testing: cancel whatever it has staged.
+    public func CallOff(sys: ref<CrimeEmpireSystem>) -> Void {}
+
+    // Its checks, through sys.Check(), on a blank empire.
+    public func SelfTest(sys: ref<CrimeEmpireSystem>) -> Void {}
+
+    // Every tick of the world layer. Never called without Codeware.
+    public func WorldTick(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {}
+
+    // kind: as CrimeEmpireWorld.m_kind. id: the racket, "stronghold" or "job".
+    public func FightBegan(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, kind: Int32, id: String, center: Vector4) -> Void {}
+    public func FightEnded(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, kind: Int32, id: String, won: Bool) -> Void {}
+
+    // Names of its automated-test scenarios.
+    public func AutoTests() -> array<String> { let none: array<String>; return none; }
+
+    // One step of scenario `name`; false when it is not one of its own.
+    @if(ModuleExists("Codeware"))
+    public func AutoTest(t: ref<CrimeEmpireTest>, name: String, player: ref<PlayerPuppet>) -> Bool { return false; }
+}
+
+// A feature that exists only during the self-test, to try the plug-in points.
+public class CETestFeature extends CEFeature {
+    public let m_paydays: Int32;
+    public let m_paid: Int32;
+    public let m_command: String;
+
+    public static func Id() -> Int32 { return 9; }
+    public static func Key() -> String { return "test_days"; }
+    public static func Income() -> Int32 { return 100; }
+    public static func Extra() -> Int32 { return 7; }
+
+    public func Owner() -> Int32 { return CETestFeature.Id(); }
+
+    public func FactKeys(sys: ref<CrimeEmpireSystem>) -> array<String> { return [CETestFeature.Key()]; }
+
+    public func RunDay(sys: ref<CrimeEmpireSystem>, day: Int32) -> Void {
+        sys.AddFact(CETestFeature.Key(), 1);
+        sys.AddFact("takings", CETestFeature.Extra());
+    }
+
+    public func Heard(sys: ref<CrimeEmpireSystem>, event: String, id: String, amount: Int32) -> Void {
+        if Equals(event, "payday") {
+            this.m_paydays += 1;
+            this.m_paid += amount;
+        }
+    }
+
+    public func Modify(sys: ref<CrimeEmpireSystem>, what: String, id: String, value: Int32) -> Int32 {
+        return Equals(what, "income") ? value + CETestFeature.Income() : value;
+    }
+
+    public func Rows(sys: ref<CrimeEmpireSystem>, page: String) -> array<ref<CERow>> {
+        let rows: array<ref<CERow>>;
+        if Equals(page, "testing") { ArrayPush(rows, CERow.Make("A row", "", 0).Button("A button", "a:b", true)); }
+        return rows;
+    }
+
+    public func Command(sys: ref<CrimeEmpireSystem>, command: String) -> String {
+        this.m_command = command;
+        return Equals(command, "a:b") ? "" : "Unknown command";
+    }
+}

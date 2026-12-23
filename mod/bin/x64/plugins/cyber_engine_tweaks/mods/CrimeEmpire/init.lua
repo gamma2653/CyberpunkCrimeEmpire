@@ -69,6 +69,7 @@ local actions = {
     war = Empire.war,
     story = Empire.story,
     stronghold = Empire.stronghold,
+    command = function(a) return Empire.command(a[1], a[2]) end,
     placeTerminal = placeTerminal,
     removeTerminal = removeTerminal,
 }

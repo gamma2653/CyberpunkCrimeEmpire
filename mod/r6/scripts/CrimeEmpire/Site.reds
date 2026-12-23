@@ -159,6 +159,7 @@ public class CrimeEmpirePage extends IScriptable {
         } else {
             this.AddOperations(system);
         }
+        this.AddFeatureRows(system, this.m_tab);
         this.AddFooter(system);
     }
 
@@ -192,10 +193,37 @@ public class CrimeEmpirePage extends IScriptable {
             }
         }
 
+        let alerts = system.GetAlerts();
+        for alert in alerts { this.AddText(this.m_body, alert, 38, CrimeEmpirePage.Yellow()); }
+
         let stats = "Eddies E$" + CEFormat.Eddies(system.GetMoney())
             + "      Street Cred " + IntToString(system.GetStreetCred())
             + "      Rank: " + system.GetRankName();
         this.AddText(this.m_body, stats, 40, CrimeEmpirePage.Cyan());
+    }
+
+    // What the features (Features.reds) have to say on this page.
+    private func AddFeatureRows(system: ref<CrimeEmpireSystem>, page: String) -> Void {
+        let rows = system.GetRows(page);
+        for row in rows {
+            let color = row.tone == 1 ? CrimeEmpirePage.Green() : (row.tone == 2 ? CrimeEmpirePage.Yellow() : (row.tone == 3 ? CrimeEmpirePage.Red() : CrimeEmpirePage.Cyan()));
+            let text = this.AddText(this.m_body, row.text, 40, color);
+            text.SetWrapping(true, 1900.0);
+            if StrLen(row.note) > 0 {
+                let note = this.AddText(this.m_body, row.note, 32, CrimeEmpirePage.Grey());
+                note.SetWrapping(true, 1900.0);
+            }
+            if ArraySize(row.buttons) > 0 {
+                let line = new inkHorizontalPanel();
+                line.Reparent(this.m_body);
+                let i = 0;
+                while i < ArraySize(row.buttons) {
+                    let label = row.buttons[i];
+                    this.AddButton(line, label, StringToName("f:" + IntToString(row.owner) + ":" + row.commands[i]), row.enabled[i], false, 60.0 + 22.0 * Cast<Float>(StrLen(label)));
+                    i += 1;
+                }
+            }
+        }
     }
 
     private func AddOperations(system: ref<CrimeEmpireSystem>) -> Void {
@@ -789,6 +817,10 @@ public class CrimeEmpirePage extends IScriptable {
 
         if StrBeginsWith(action, "tab:") {
             this.m_tab = StrAfterFirst(action, "tab:");
+        } else if StrBeginsWith(action, "f:") {
+            // f:<owner>:<command>, and the command may hold colons itself.
+            let rest = StrAfterFirst(action, "f:");
+            system.RunCommand(StringToInt(StrBeforeFirst(rest, ":")), StrAfterFirst(rest, ":"));
         } else if Equals(action, "collect") {
             system.Collect();
         } else if Equals(action, "bribe") {

@@ -176,11 +176,11 @@ With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 
 The CET overlay window has a **Testing** section: advance 1, 3 or 7 days, give E$50,000, run the self-test, see the district names the game reports where V stands, make a gang attack one of your rackets now (as angry as it is, or as hotheads, a crew or in force) or take it, give back one a gang holds, and call off a fight (despawns everyone it spawned, cancels every demand, attack and retake; a wear-down stays off until V walks away). It can also start or end a gang war, move the story on a step, and open a stronghold in the district V is in. Each racket also has **Mark its spot here**. Marking checks that V is in the racket's district; with Ignore Street Cred on, it marks anywhere.
 
-The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank, district control, gang wars, the story, jobs in person, loyalty, clean money, the headquarters) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
+The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank, district control, gang wars, the story, jobs in person, loyalty, clean money, the headquarters, the plug-in points; each later feature lists its own checks in its own section) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
 
 ### Automated test
 
-`tools/autotest.ps1` launches the game and plays the mod's fights by itself: the self-test, default spots, guards, the three attack levels, the four jobs and a gang war street fight. It moves V around, checks who spawned, whether they stand on the ground, are marked and come for V, finishes each fight, takes screenshots and quits. Results go to `test-results/` (not committed).
+`tools/autotest.ps1` launches the game and plays the mod's fights by itself: the self-test, default spots, guards, the three attack levels, the four jobs, a gang war street fight and whatever scenarios features bring (`features`). It moves V around, checks who spawned, whether they stand on the ground, are marked and come for V, finishes each fight, takes screenshots and quits. Results go to `test-results/` (not committed).
 
 ```
 pwsh tools/autotest.ps1 -Setup -FromSave ManualSave-12   # once
@@ -211,6 +211,7 @@ mod/r6/scripts/CrimeEmpire/
   Empire.reds          the rules: CrimeEmpireSystem (businesses, takings, heat, raids, buy, expand, collect, bribe)
   Site.reds            the Endersité site for Browser Extension, built from ink widgets
   Settings.reds        Mod Settings options
+  Features.reds        plug-in points: the base class for a feature in a file of its own
   Territory.reds       fast-travel spots, war and story data and text
   World.reds           hostile turf, and every street fight (Codeware spawning, map pins)
 mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
@@ -226,6 +227,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 
 ## Status
 
+- 2026-12-22: plug-in points for features (`Features.reds`): events, number modifiers, rows and buttons on the site, the overlay and the terminal menu, world and automated-test hooks. No feature uses them yet, so play is unchanged. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.**
 - 2026-12-20: CET prototype. Overlay confirmed in game on 2026-12-21 (eddies, Street Cred and the business list read correctly).
 - 2026-12-21: standing terminals. Confirmed in game (menu shows, scrolls, switches pages, greys out locked rows).
 - 2026-12-21: crew, gang turf, the jobs board, inbox offers, ranks, Mod Settings options and an in-game self-test added. Compiles; not yet run in game, and the numbers are first guesses.
@@ -241,10 +243,97 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 
 Scripts in `tools/` run in PowerShell 7 (`pwsh`) on the modding PC. Paths default to this PC's setup; each takes parameters to override them.
 
-- `tools/check-redscript.ps1` compiles `mod/r6/scripts` offline with redscript's `scc.exe`, against the game's own script bundle plus the dependency mods' scripts (Browser Extension, Mod Settings, Codeware). It prints errors and warnings and exits 1 on failure. On an error scc opens a message box and waits; the script closes its own scc about a second later. Add dependencies to the `$Dependencies` list at the top. `-KeepTemp` keeps the build folder.
+- `tools/check-redscript.ps1` compiles `mod/r6/scripts` offline with redscript's `scc.exe`, against the game's own script bundle plus the dependency mods' scripts (Browser Extension, Mod Settings, Codeware). It prints errors and warnings and exits 1 on failure. On an error scc opens a message box and waits; the script closes its own scc about a second later. Add dependencies to the `$Dependencies` list at the top. `-KeepTemp` keeps the build folder. `-Without Codeware` or `-Without BrowserExtension,ModSettings` leaves dependencies out, to compile the `@if(!ModuleExists(...))` paths (Browser Extension needs Mod Settings, so those two go together).
 - Redscript quirk, found in game: indexing or counting a function's result directly (`ArraySize(this.GetJobs())`, `this.GetList()[0]`) gives wrong values at runtime even though it compiles. Put the result in a local first.
 - `tools/deploy.ps1` mirrors `mod/` into the MO2 mod folder `Crime Empire (dev)`. It refuses to run while the game or MO2 is open. It keeps `meta.ini` and `terminals.json` and replaces everything else. `-DryRun` shows what it would do.
 - `tools/package.ps1 -Version 0.1.0` writes `dist/CrimeEmpire-0.1.0.zip` with `bin/` and `r6/` at the root.
+
+### Adding a feature
+
+A feature is one class in its own `.reds` file (module `CrimeEmpire`) that extends `CEFeature` from `Features.reds`, plus one line in `CrimeEmpireSystem.Features()`:
+
+```
+ArrayPush(this.m_features, new CEPhoneFeature());
+```
+
+`@addMethod` on the mod's own classes does not compile (`UNRESOLVED_REF`, or `INVALID_ANN_USE` with the module name), so a feature is handed the system and calls its public helpers (`GetFact`, `SetFact`, `AddFact`, `Roll`, `TakeMoney`, `Notify` and so on). Every method of `CEFeature` does nothing until overridden:
+
+| Method | For |
+|---|---|
+| `Owner()` | its number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 9 the self-test's double |
+| `FactKeys(sys)` | every fact it uses, without the prefix. 0 must mean "nothing yet" |
+| `RunDay(sys, day)` | once per simulated day, near its end |
+| `Heard(sys, event, id, amount)` | the events below |
+| `Modify(sys, what, id, value)` | the numbers below |
+| `Rows(sys, page)` | lines with buttons for a page |
+| `Alerts(sys)` | what needs V now: top of every site page, and the overlay |
+| `Command(sys, command)` | a button was pressed: `""`, or why not |
+| `CallOff(sys)` | testing: cancel whatever it has staged |
+| `SelfTest(sys)` | its checks, through `sys.Check()`, each feature on a blank empire (`sys.TestBlank()`, `sys.TestForce()`) |
+| `WorldTick(world, sys, player, dt)` | every tick of the world layer, about 2 seconds |
+| `FightBegan`, `FightEnded(world, sys, kind, id, ...)` | a fight at a racket, `"stronghold"` or `"job"`; `kind` as in `CrimeEmpireWorld.m_kind` |
+| `AutoTests()`, `AutoTest(t, name, player)` | scenarios for `tools/autotest.ps1`, one step per call |
+
+**Pages** for `Rows`: the site's tabs `ops`, `rackets`, `upgrades`, `crew`, `turf`, `jobs`, `inbox`, `story`, `money`, `ledger`; `testing` (the overlay's Testing section); and `prompt` (offered as a choice prompt wherever V stands, with "Later" to put it off until its text changes). The overlay also shows `ops`, `crew`, `turf`, `jobs`, `inbox` and `money`; a terminal shows `inbox`, `crew`, `turf` and `money`. Build a row with `CERow.Make(text, note, tone).Button(label, command, enabled)`.
+
+**Events** (`Heard`):
+
+| Event | id | amount |
+|---|---|---|
+| `demand` | racket | days until the attack |
+| `demand_paid` | racket | eddies paid |
+| `attack` | racket | force, 1 to 3 |
+| `defended` | racket | 1 V in person, 0 guards |
+| `trashed` | racket | eddies stolen |
+| `lost` | racket | 0 |
+| `retaken` | racket | 0 |
+| `bought_back` | racket | cost |
+| `strike` | gang | 1 worked, 0 failed |
+| `stash_hit` | gang | 1 by V, 0 by crew |
+| `tribute` | gang | cost |
+| `truce` | gang | 1 accepted, 0 refused |
+| `raid` | racket | eddies seized |
+| `payday` | `""` | eddies earned over the days just run |
+| `job_done` | crew | payout |
+| `job_failed` | crew | 0 |
+| `crew_gone` | crew | 0 let go, 1 walked unpaid, 2 sold V out (sent before their facts are wiped) |
+| `war_start` | gang A | index of gang B in `GetGangs()` |
+| `war_backed` | gang | 0 |
+| `war_end` | winner | 1 V backed the winner, -1 the loser, 0 neither |
+| `broken` | gang | 0 |
+| `rank` | `""` | the new rank, 0 to 4 |
+
+`Heard` runs in the middle of the day loop, where takings, heat and a gang's pressure are held in locals. A handler may send messages and set its own facts; it leaves takings, heat and pressure to its `RunDay`. Events also fire during the self-test (`sys.IsQuiet()`).
+
+**Modifiers** (`Modify`; return `value` for anything else):
+
+| What | id | Value |
+|---|---|---|
+| `income` | racket | what it earns today |
+| `heat` | racket | heat it draws today, in hundredths |
+| `defense` | racket | its defense |
+| `attack` | gang | the gang's attack strength |
+| `attackers` | racket | how many come |
+| `threshold` | racket | pressure at which the gang demands it |
+| `demand_cost` | gang | price of paying off a demand |
+| `pressure_gain` | gang | pressure gained today, before it eases off |
+| `hit_chance` | gang | chance of a gang hit today, percent |
+| `raid_chance` | `""` | chance of an NCPD raid today, percent |
+| `raid_share` | racket | share of the takings a raid seizes, percent |
+| `wage` | crew | daily wage |
+| `skill` | crew | skill |
+| `street_guards` | racket | people standing outside |
+
+The result is used as it is, so keep it in a sensible range. Do not ask the system for the same number inside `Modify`: that never ends.
+
+Things to know:
+
+- With its facts at 0 a feature must change nothing, or the rules' own self-test checks fail.
+- The self-test puts back the settings it knows. A feature with settings of its own puts those back itself.
+- Without Codeware, `CrimeEmpireWorld` is a stub and `CrimeEmpireTest` does not exist. Put `@if(ModuleExists("Codeware"))` on an override of `WorldTick`, `FightBegan` or `FightEnded` that uses more of the world than the stub has, and on every override of `AutoTest`. Check with `-Without Codeware`.
+- Spawn with `world.Spawn` or `world.SpawnLook` under a tag of your own and remove with `world.Despawn`. `world.AddGuard(id)` puts someone on V's side in the fight under way (not in a street fight between gangs); `world.AddEnemy(id)` on the other.
+- `FightEnded` reports `won` for a fight won or played out, including a street fight between gangs, whoever won it. It is false when V left or died, the fight was called off or could not be staged, or the job's vehicle was wrecked. It only comes after a `FightBegan`.
+- Automated-test names must not start with `attack` or `job`, or hold a comma.
 
 CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks Lua syntax with `luac5.1 -p`, runs luacheck (settings in `.luacheckrc`) and checks that `.reds` files are non-empty UTF-8. It cannot compile redscript, because that needs the game's copyrighted scripts; run `tools/check-redscript.ps1` before pushing.
 

@@ -25,22 +25,51 @@ public class CrimeEmpireTest extends ScriptableSystem {
     private let m_fallenB: Int32;
     private let m_racket: String;
     private let m_note: Float;        // when to log the next observation
+    private let m_brief: array<EntityID>;
     private let m_subject: EntityID;  // who V faces in the next picture
     private let m_shot: String;       // a picture still to take
 
-    private func Empire() -> ref<CrimeEmpireSystem> { return CrimeEmpireSystem.GetInstance(this.GetGameInstance()); }
-    private func World() -> ref<CrimeEmpireWorld> {
+    public func Empire() -> ref<CrimeEmpireSystem> { return CrimeEmpireSystem.GetInstance(this.GetGameInstance()); }
+    public func World() -> ref<CrimeEmpireWorld> {
         return GameInstance.GetScriptableSystemsContainer(this.GetGameInstance()).Get(n"CrimeEmpire.CrimeEmpireWorld") as CrimeEmpireWorld;
     }
 
-    // tests: names separated by commas.
+    public func Phase() -> Int32 { return this.m_phase; }
+    public func Time() -> Float { return this.m_time; }       // seconds in this phase
+    public func Racket() -> String { return this.m_racket; }  // the one the tests play at
+
+    // tests: names separated by commas. "features" stands for every feature's own.
     public func Start(tests: String) -> Void {
-        this.m_tests = StrSplit(tests, ",");
+        let names = StrSplit(tests, ",");
+        ArrayClear(this.m_tests);
+        for name in names {
+            if Equals(name, "features") { this.AddFeatureTests(); } else { ArrayPush(this.m_tests, name); }
+        }
         this.m_index = 0;
         this.m_racket = "kabuki_bd";
         this.Enter(0);
         // Before anything else: nothing done from here on may reach a save.
         SaveLocksManager.RequestSaveLockAdd(this.GetGameInstance(), n"CrimeEmpireTest");
+    }
+
+    private func AddFeatureTests() -> Void {
+        let empire = this.Empire();
+        if !IsDefined(empire) { return; }
+        let features = empire.Features();
+        for f in features {
+            let own = f.AutoTests();
+            for name in own { ArrayPush(this.m_tests, name); }
+        }
+    }
+
+    // One step of a feature's own scenario. False when no feature knows it.
+    private func RunFeatureTest(test: String, player: ref<PlayerPuppet>) -> Bool {
+        let empire = this.Empire();
+        let features = empire.Features();
+        for f in features {
+            if f.AutoTest(this, test, player) { return true; }
+        }
+        return false;
     }
 
     public func Tick(dt: Float) -> array<String> {
@@ -91,11 +120,12 @@ public class CrimeEmpireTest extends ScriptableSystem {
         if this.m_phase == 0 { this.Say("INFO  test: " + test); }
         if Equals(test, "selftest") { this.RunSelfTest(); }
         else if Equals(test, "spots") { this.RunSpots(); }
+        else if Equals(test, "despawn") { this.RunDespawn(player); }
         else if Equals(test, "guards") { this.RunGuards(player); }
         else if StrBeginsWith(test, "attack") { this.RunAttack(player, StringToInt(StrAfterFirst(test, "attack"))); }
         else if StrBeginsWith(test, "job") { this.RunJobTest(player, StringToInt(StrAfterFirst(test, "job"))); }
         else if Equals(test, "war") { this.RunWarTest(player); }
-        else {
+        else if !this.RunFeatureTest(test, player) {
             this.Expect(false, "unknown test " + test);
             this.Next();
         }
@@ -103,15 +133,15 @@ public class CrimeEmpireTest extends ScriptableSystem {
 
     // ---- helpers -----------------------------------------------------------
 
-    private func Say(line: String) -> Void { ArrayPush(this.m_out, line); }
-    private func Expect(ok: Bool, label: String) -> Void { this.Say((ok ? "PASS  " : "FAIL  ") + label); }
+    public func Say(line: String) -> Void { ArrayPush(this.m_out, line); }
+    public func Expect(ok: Bool, label: String) -> Void { this.Say((ok ? "PASS  " : "FAIL  ") + label); }
 
-    private func Enter(phase: Int32) -> Void {
+    public func Enter(phase: Int32) -> Void {
         this.m_phase = phase;
         this.m_time = 0.0;
     }
 
-    private func Next() -> Void {
+    public func Next() -> Void {
         this.World().Abort();
         this.m_moving = false;
         this.m_index += 1;
@@ -120,7 +150,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
     }
 
     // Whoever of these is nearest is in the next picture.
-    private func Face(ids: array<EntityID>) -> Void {
+    public func Face(ids: array<EntityID>) -> Void {
         let here = GetPlayer(this.GetGameInstance()).GetWorldPosition();
         let best = 9999.0;
         for id in ids {
@@ -144,12 +174,12 @@ public class CrimeEmpireTest extends ScriptableSystem {
     }
 
     // Half a second to turn, then the picture, then time for the script to take it.
-    private func Shot(name: String) -> Void {
+    public func Shot(name: String) -> Void {
         this.m_shot = name;
         this.m_wait = 3.0;
     }
 
-    private func MoveTo(pos: Vector4) -> Void {
+    public func MoveTo(pos: Vector4) -> Void {
         this.m_goal = pos;
         this.m_moving = true;
         this.m_time = 0.0;
@@ -182,21 +212,21 @@ public class CrimeEmpireTest extends ScriptableSystem {
         return false;
     }
 
-    private func Npc(id: EntityID) -> ref<NPCPuppet> {
+    public func Npc(id: EntityID) -> ref<NPCPuppet> {
         if !EntityID.IsDefined(id) { return null; }
         return GameInstance.GetDynamicEntitySystem().GetEntity(id) as NPCPuppet;
     }
 
-    private func Up(npc: ref<NPCPuppet>) -> Bool { return IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc); }
+    public func Up(npc: ref<NPCPuppet>) -> Bool { return IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc); }
 
-    private func CountUp(ids: array<EntityID>) -> Int32 {
+    public func CountUp(ids: array<EntityID>) -> Int32 {
         let n = 0;
         for id in ids { if this.Up(this.Npc(id)) { n += 1; } }
         return n;
     }
 
     // Kills all but this many.
-    private func KillDownTo(ids: array<EntityID>, keep: Int32) -> Void {
+    public func KillDownTo(ids: array<EntityID>, keep: Int32) -> Void {
         let up = this.CountUp(ids);
         for id in ids {
             let npc = this.Npc(id);
@@ -207,7 +237,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         }
     }
 
-    private func Tagged(ids: array<EntityID>) -> Int32 {
+    public func Tagged(ids: array<EntityID>) -> Int32 {
         let world = this.World();
         let n = 0;
         for id in ids { if world.TestIsTagged(id) && this.Up(this.Npc(id)) { n += 1; } }
@@ -215,7 +245,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
     }
 
     // Nobody floating or sunk: feet within a metre of the walkable ground.
-    private func Grounded(ids: array<EntityID>) -> Bool {
+    public func Grounded(ids: array<EntityID>) -> Bool {
         let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
         let ok = true;
         for id in ids {
@@ -236,7 +266,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         return "(" + FloatToString(pos.X) + ", " + FloatToString(pos.Y) + ", " + FloatToString(pos.Z) + ")";
     }
 
-    private func Nearest(ids: array<EntityID>, to: Vector4) -> Float {
+    public func Nearest(ids: array<EntityID>, to: Vector4) -> Float {
         let best = 9999.0;
         for id in ids {
             let npc = this.Npc(id);
@@ -253,6 +283,37 @@ public class CrimeEmpireTest extends ScriptableSystem {
             if StrBeginsWith(line, "FAIL") { this.Say(line); }
         }
         this.Expect(ArraySize(lines) > 0 && StrContains(lines[0], "passed"), "rules: " + (ArraySize(lines) > 0 ? lines[0] : "no result"));
+        this.Next();
+    }
+
+    // Sends for people and thinks better of it in the same tick, which used to
+    // crash the game (see Despawn in World.reds). One more stays, as a check.
+    private func RunDespawn(player: ref<PlayerPuppet>) -> Void {
+        let world = this.World();
+        let des = GameInstance.GetDynamicEntitySystem();
+        if this.m_phase == 0 {
+            let records = CEWorldConfig.GuardRecords();
+            let here = player.GetWorldPosition();
+            ArrayClear(this.m_brief);
+            let n = 0;
+            while n < 5 {
+                ArrayPush(this.m_brief, world.Spawn(records[0], here, here + new Vector4(1.0, 0.0, 0.0, 0.0), n"CrimeEmpire.Enemy"));
+                if n < 4 { world.Despawn(this.m_brief[n]); }
+                n += 1;
+            }
+            this.Expect(world.IsComing(this.m_brief[0]) && world.IsComing(this.m_brief[4]), "despawn: just asked for counts as on the way");
+            this.Enter(1);
+            return;
+        }
+        if this.m_time < 12.0 { return; }
+        let left = 0;
+        let i = 0;
+        while i < 4 {
+            if des.IsSpawned(this.m_brief[i]) { left += 1; }
+            i += 1;
+        }
+        this.Expect(left == 0, "despawn: called back in the same tick, " + IntToString(left) + " of 4 are left");
+        this.Expect(des.IsSpawned(this.m_brief[4]), "despawn: the one who was not is there");
         this.Next();
     }
 

@@ -59,6 +59,26 @@ function E.reset() system():Reset() end
 function E.lastMessage() return system():GetLastMessage() end
 function E.giveMoney(amount) system():DebugGiveMoney(amount) end
 
+-- What the features (Features.reds) put on a page, copied into plain tables:
+-- { owner, text, note, tone, buttons = { { label, command, enabled }, ... } }
+function E.rows(page)
+    local out = {}
+    if not G.inSession() then return out end
+    local s = system()
+    if not s then return out end
+    for _, r in ipairs(s:GetRows(page) or {}) do
+        local row = { owner = r.owner, text = r.text, note = r.note, tone = r.tone, buttons = {} }
+        local commands, enabled = r.commands or {}, r.enabled or {}
+        for i, label in ipairs(r.buttons or {}) do
+            table.insert(row.buttons, { label = label, command = commands[i], enabled = enabled[i] })
+        end
+        table.insert(out, row)
+    end
+    return out
+end
+
+function E.command(owner, command) return result(system():RunCommand(owner, command)) end
+
 function E.abortFight()
     local w = world()
     if w then w:Abort() end
@@ -100,7 +120,13 @@ function E.view()
         war = nil,
         districts = {},
         businesses = {},
+        alerts = {},
+        rows = {},
     }
+    for _, line in ipairs(s:GetAlerts() or {}) do table.insert(v.alerts, tostring(line)) end
+    for _, page in ipairs({ "ops", "crew", "turf", "jobs", "inbox", "money", "testing" }) do
+        v.rows[page] = E.rows(page)
+    end
     if s:HasMyJob() then
         v.job = string.format("Your job: %s, %d day(s) left (on your map)", s:GetMyJob().title, s:MyJobDaysLeft())
     end

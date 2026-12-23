@@ -12,4 +12,9 @@ Config.terminal = {
     checkInterval = 0.2    -- real seconds between position checks
 }
 
+-- Choices a feature offers wherever V stands (its rows for the page "prompt").
+Config.prompt = {
+    checkInterval = 0.5    -- real seconds between looks for one
+}
+
 return Config
