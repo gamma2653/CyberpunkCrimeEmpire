@@ -501,7 +501,7 @@ tools/
 
 ## Status
 
-- 2026-12-23: map pins (`Pins.reds`) have their own badge (a dark diamond with a red edge) and name, and stay visible next to a fast-travel point, where the map used to hide them. Not yet seen in game.
+- 2026-12-23: map pins (`Pins.reds`) have their own badge (a dark diamond with a red edge) and name, and stay visible next to a fast-travel point, where the map used to hide them. A right click on one sets a route instead of removing it. Seen in game on the kidnapping.
 - 2026-12-23: the whole stack (phone, crew in person, rival bosses, city power, more trouble, balance) ran in game: all 98 automated tests passed, 598 checks, no crash. This replaces "not yet run in game" in the lines below. The tests do not cover whether NCPD ignores V, prices on the vendor screen, how the phone notices and pages look, or how hard and how much fun it is.
 - 2026-12-22: balance pass from a simulation (`tools/simulate.py`, see [Balance](#balance)); it replaces the first guesses named below. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Nothing in this stack (phone, crew in person, rival bosses, city power, more trouble, balance) has been run in game.**
 - 2026-12-22: crew in person (`Crew.reds`): lieutenants at your rackets, bringing one along, and loyalty deciding what they do in a fight. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the character records chosen, their looks, following V, and the prompt beside a lieutenant.
