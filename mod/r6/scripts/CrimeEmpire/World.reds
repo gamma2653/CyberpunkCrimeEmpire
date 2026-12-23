@@ -887,13 +887,42 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         data.variant = icon;
         data.active = true;
         data.visibleThroughWalls = true;
+        this.Outline(npc, Equals(icon, gamedataMappinVariant.BountyHuntVariant), true);
         ArrayPush(this.m_tagged, id);
         ArrayPush(this.m_tagPins, GameInstance.GetMappinSystem(this.GetGameInstance()).RegisterMappinWithObject(data, npc, n"poi_mappin", new Vector3(0.0, 0.0, 2.0)));
+    }
+
+    // The outline Ping draws, seen through walls. HUD mods may hide mappins
+    // (Limited HUD does, outside scanning and aiming); they leave this alone.
+    private func Outline(npc: ref<GameObject>, foe: Bool, on: Bool) -> Void {
+        if !IsDefined(npc) { return; }
+        let source = GetPlayer(this.GetGameInstance()).GetEntityID();
+        let look = new FocusForcedHighlightData();
+        look.sourceID = source;
+        look.sourceName = foe ? n"CrimeEmpire.Foe" : n"CrimeEmpire.Friend";
+        look.highlightType = foe ? EFocusForcedHighlightType.HOSTILE : EFocusForcedHighlightType.FRIENDLY;
+        look.outlineType = foe ? EFocusOutlineType.HOSTILE : EFocusOutlineType.FRIENDLY;
+        look.priority = EPriority.Absolute;
+        look.isRevealed = true;
+        let paint = new ForceVisionApperanceEvent();
+        paint.forcedHighlight = look;
+        paint.apply = on;
+        npc.QueueEvent(paint);
+        let why: gameVisionModeSystemRevealIdentifier;
+        why.sourceEntityId = source;
+        why.reason = look.sourceName;
+        let reveal = new RevealObjectEvent();
+        reveal.reveal = on;
+        reveal.reason = why;
+        npc.QueueEvent(reveal);
     }
 
     private func Untag(id: EntityID) -> Void {
         let i = ArrayFindFirst(this.m_tagged, id);
         if i < 0 { return; }
+        let npc = GameInstance.GetDynamicEntitySystem().GetEntity(id) as GameObject;
+        this.Outline(npc, true, false);
+        this.Outline(npc, false, false);
         GameInstance.GetMappinSystem(this.GetGameInstance()).UnregisterMappin(this.m_tagPins[i]);
         ArrayErase(this.m_tagged, i);
         ArrayErase(this.m_tagPins, i);
