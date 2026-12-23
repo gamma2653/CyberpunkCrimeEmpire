@@ -6,7 +6,7 @@
 
 module CrimeEmpire
 
-// Tuning. First guesses.
+// Tuning. See "Balance" in the README.
 public abstract class CETroubleConfig {
     public static func BaseChance() -> Int32 { return 12; }        // percent a day, before the setting
     public static func QuietDays() -> Int32 { return 3; }          // after any trouble
@@ -725,6 +725,7 @@ public class CETroubleFeature extends CEFeature {
         this.TestSabotage(sys);
         this.TestKidnap(sys);
         this.TestStash(sys);
+        this.CheckBlank(sys, "trouble");
         this.m_testing = false;
         this.m_fighting = fighting;
         s.troublePercent = percent;

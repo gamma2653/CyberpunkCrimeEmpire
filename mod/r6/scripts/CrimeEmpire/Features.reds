@@ -40,6 +40,17 @@ public abstract class CEFeature extends IScriptable {
     // Every fact it uses, without the prefix.
     public func FactKeys(sys: ref<CrimeEmpireSystem>) -> array<String> { let none: array<String>; return none; }
 
+    // Self-test, after a feature's own checks: a blank empire holds none of its facts.
+    protected func CheckBlank(sys: ref<CrimeEmpireSystem>, name: String) -> Void {
+        sys.TestBlank();
+        let keys = this.FactKeys(sys);
+        let clean = ArraySize(keys) > 0;
+        for key in keys {
+            if sys.GetFact(key) != 0 { clean = false; }
+        }
+        sys.Check(clean, name + ": a blank empire holds none of its facts");
+    }
+
     // Once per simulated day. Takings, heat and pressure may be changed here, through their facts.
     public func RunDay(sys: ref<CrimeEmpireSystem>, day: Int32) -> Void {}
 

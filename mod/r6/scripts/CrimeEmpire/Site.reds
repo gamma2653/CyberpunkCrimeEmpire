@@ -548,7 +548,7 @@ public class CrimeEmpirePage extends IScriptable {
     private func AddJobs(system: ref<CrimeEmpireSystem>) -> Void {
         let crew = system.BestFreeCrew();
         let hint = IsDefined(crew) ? "Next free crew: " + crew.name : "No free crew. Hire someone, or wait for them to come back.";
-        this.AddText(this.m_body, "New jobs every day. A botched one adds heat and lays the crew member up for 2 days. " + hint, 34, CrimeEmpirePage.Grey());
+        this.AddText(this.m_body, "New jobs every day. A botched one adds heat and lays the crew member up for " + CEFormat.Days(system.InjuryDays()) + ". " + hint, 34, CrimeEmpirePage.Grey());
         let mine = system.GetMyJob();
         if IsDefined(mine) {
             let now = new inkHorizontalPanel();

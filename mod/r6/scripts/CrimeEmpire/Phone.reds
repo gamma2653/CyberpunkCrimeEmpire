@@ -685,6 +685,7 @@ public class CEPhoneFeature extends CEFeature {
         this.TestFull(sys);
         this.TestDemand(sys);
         this.TestCrewTexts(sys);
+        this.CheckBlank(sys, "phone");
         this.m_testOver = false;
         s.phonePopups = popups;
         s.phoneAnywhere = anywhere;

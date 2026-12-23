@@ -4,7 +4,7 @@
 
 module CrimeEmpire
 
-// First guesses, for the balance pass.
+// Tuning. See "Balance" in the README.
 public abstract class CEPowerConfig {
     public static func Rank() -> Int32 { return 3; }      // District kingpin
     public static func Control() -> Int32 { return 2; }   // a district that is V's
@@ -21,7 +21,7 @@ public abstract class CEPowerConfig {
     public static func CrewJoinRange() -> Float { return 60.0; }    // already out and this close: they join a fight
 
     public static func ShopPrice() -> Int32 { return 80000; }
-    public static func ShopDaily() -> Int32 { return 1500; }
+    public static func ShopDaily() -> Int32 { return 1200; }
     public static func ShopDiscount() -> Int32 { return 15; }       // percent, in a district that is V's
     public static func ShopDiscountLocked() -> Int32 { return 25; } // and in one V has locked down
 
@@ -427,6 +427,7 @@ public class CEPowerFeature extends CEFeature {
             sys.SetFact("clean", CEPowerConfig.CrewPrice());
             sys.Check(!Equals(this.Command(sys, "buy:" + IntToString(CEPowerConfig.Crew())), ""), "power: no crew for sale without Codeware");
         }
+        this.CheckBlank(sys, "power");
         s.policeLookAway = lookAway;
         s.shopDiscounts = discounts;
     }
