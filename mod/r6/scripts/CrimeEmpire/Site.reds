@@ -1,6 +1,6 @@
 // Crime Empire: the dark-net site on V's computer, through Browser Extension.
-// Address NETdir://endersite.net, with pages for Operations, Rackets, Upgrades, Crew, Turf, Jobs, Inbox and Ledger.
-// The page is built in code from ink widgets; buttons call CrimeEmpireSystem.
+// Address NETdir://endersite.net. SitePages.reds says what is on each page and Layout.reds
+// how it fits; this file draws it with ink widgets and hands button presses to CrimeEmpireSystem.
 
 module CrimeEmpire.Site
 
@@ -73,22 +73,29 @@ public class CrimeEmpireRefreshCallback extends DelayCallback {
 public class CrimeEmpirePage extends IScriptable {
     private let m_game: GameInstance;
     private let m_root: ref<inkCanvas>;
-    private let m_body: ref<inkVerticalPanel>;
-    private let m_tab: String = "ops";
-    private let m_district: String = "Watson";   // picked on the Rackets and Upgrades pages
-    private let m_selected: String;   // racket picked on the Upgrades page
+    private let m_body: ref<inkCanvas>;
+    private let m_sub: String = "ops";
+    private let m_district: String = "Watson";   // picked on the pages with a district picker
+    private let m_selected: String;              // racket picked on the fit-out page
+    private let m_screen: Int32;                 // of a page too long for one
+    private let m_y: Float;                      // where the next block goes
 
     public static func Address() -> String { return "NETdir://endersite.net"; }
 
     // ---- style -----------------------------------------------------------
 
     private static func Font() -> String { return "base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily"; }
-    private static func Cyan() -> HDRColor { return new HDRColor(0.3686, 0.9647, 1.1888, 1.0); }
-    private static func Red() -> HDRColor { return new HDRColor(1.1761, 0.3809, 0.3476, 1.0); }
-    private static func Yellow() -> HDRColor { return new HDRColor(1.1192, 0.8441, 0.2565, 1.0); }
-    private static func Green() -> HDRColor { return new HDRColor(0.4, 1.1, 0.6, 1.0); }
-    private static func Grey() -> HDRColor { return new HDRColor(0.45, 0.45, 0.5, 1.0); }
-    private static func Dark() -> HDRColor { return new HDRColor(0.02, 0.03, 0.05, 1.0); }
+    // A plain black market with a little neon.
+    private static func Tone(tone: Int32) -> HDRColor {
+        if tone == 1 { return new HDRColor(0.35, 1.0, 0.55, 1.0); }        // good: phosphor green
+        if tone == 2 { return new HDRColor(1.1192, 0.8441, 0.2565, 1.0); } // warning
+        if tone == 3 { return new HDRColor(1.1761, 0.3809, 0.3476, 1.0); } // bad
+        if tone == 4 { return new HDRColor(0.46, 0.5, 0.52, 1.0); }        // quiet
+        if tone == 5 { return new HDRColor(1.1761, 0.3809, 0.3476, 1.0); } // headings
+        if tone == 6 { return new HDRColor(0.3686, 0.9647, 1.1888, 1.0); } // neon
+        return new HDRColor(0.82, 0.86, 0.84, 1.0);
+    }
+    private static func Dark() -> HDRColor { return new HDRColor(0.008, 0.012, 0.014, 1.0); }
 
     // ---- building --------------------------------------------------------
 
@@ -106,7 +113,8 @@ public class CrimeEmpirePage extends IScriptable {
         background.SetOpacity(1.0);
         background.Reparent(this.m_root);
 
-        this.m_body = new inkVerticalPanel();
+        this.m_body = new inkCanvas();
+        this.m_body.SetSize(new Vector2(CESiteConfig.Width(), CESiteConfig.Height()));
         this.m_body.SetName(n"body");
         this.m_body.SetAnchor(inkEAnchor.TopLeft);
         this.m_body.SetMargin(new inkMargin(60.0, 40.0, 40.0, 40.0));
@@ -126,663 +134,171 @@ public class CrimeEmpirePage extends IScriptable {
         return this.m_root;
     }
 
+    // The page to show, for the tests.
+    public func Open(sub: String, district: String, screen: Int32) -> Int32 {
+        this.m_sub = sub;
+        this.m_district = district;
+        this.m_screen = screen;
+        this.Refresh();
+        let system = CrimeEmpireSystem.GetInstance(this.m_game);
+        let page = CESite.Page(system, sub, district, this.m_selected);
+        let starts = page.Split(CESite.Room(system, CESite.Header(system, sub)));
+        return ArraySize(starts);
+    }
+
     public func Refresh() -> Void {
         if !IsDefined(this.m_body) { return; }
         this.m_body.RemoveAllChildren();
+        this.m_y = 0.0;
 
         let system = CrimeEmpireSystem.GetInstance(this.m_game);
         if !IsDefined(system) || !system.InSession() {
-            this.AddText(this.m_body, "ENDERSITÉ", 90, CrimeEmpirePage.Red());
-            this.AddText(this.m_body, "Connection refused.", 44, CrimeEmpirePage.Grey());
+            let lost = new CELayout();
+            lost.Add(CEBlock.Bare().Text("ENDERSITÉ", 72, 5, 520.0));
+            lost.Note("Connection refused.", 4);
+            this.DrawBlocks(lost, 0, ArraySize(lost.blocks));
             return;
         }
 
-        this.AddHeader(system);
-        if Equals(this.m_tab, "rackets") {
-            this.AddRackets(system);
-        } else if Equals(this.m_tab, "upgrades") {
-            this.AddUpgrades(system);
-        } else if Equals(this.m_tab, "crew") {
-            this.AddCrew(system);
-        } else if Equals(this.m_tab, "turf") {
-            this.AddTurf(system);
-        } else if Equals(this.m_tab, "jobs") {
-            this.AddJobs(system);
-        } else if Equals(this.m_tab, "inbox") {
-            this.AddInbox(system);
-        } else if Equals(this.m_tab, "story") {
-            this.AddStory(system);
-        } else if Equals(this.m_tab, "money") {
-            this.AddMoney(system);
-        } else if Equals(this.m_tab, "ledger") {
-            this.AddLedger(system);
-        } else {
-            this.AddOperations(system);
-        }
-        this.AddFeatureRows(system, this.m_tab);
-        this.AddFooter(system);
+        let header = CESite.Header(system, this.m_sub);
+        let page = CESite.Page(system, this.m_sub, this.m_district, this.m_selected);
+        let starts = page.Split(CESite.Room(system, header));
+        let screens = ArraySize(starts);
+        this.m_screen = Clamp(this.m_screen, 0, screens - 1);
+
+        this.DrawBlocks(header, 0, ArraySize(header.blocks));
+        this.Rule(0.0, this.m_y, CESiteConfig.Width(), 2.0, 5, 0.6);
+        this.m_y += 10.0;
+        this.DrawBlocks(page, starts[this.m_screen], this.m_screen + 1 < screens ? starts[this.m_screen + 1] : ArraySize(page.blocks));
+
+        let footer = CESite.Footer(system, this.m_screen, screens);
+        this.m_y = CESiteConfig.Height() - CESite.Height(footer);
+        this.DrawBlocks(footer, 0, ArraySize(footer.blocks));
+        this.Corners();
     }
 
-    private func AddHeader(system: ref<CrimeEmpireSystem>) -> Void {
-        this.AddText(this.m_body, "ENDERSITÉ", 90, CrimeEmpirePage.Red());
-        this.AddText(this.m_body, "No names. No logs. Eddies only.", 36, CrimeEmpirePage.Grey());
+    // ---- drawing --------------------------------------------------------------
 
-        let nav = new inkHorizontalPanel();
-        nav.SetMargin(new inkMargin(0.0, 20.0, 0.0, 20.0));
-        nav.Reparent(this.m_body);
-        this.AddTab(nav, "OPERATIONS", "ops");
-        this.AddTab(nav, "RACKETS", "rackets");
-        this.AddTab(nav, "UPGRADES", "upgrades");
-        this.AddTab(nav, "CREW", "crew");
-        this.AddTab(nav, "TURF", "turf");
-        this.AddTab(nav, "JOBS", "jobs");
-        let offers = system.GetOfferCount() + CEPhone.Waiting(system);   // and texts waiting for an answer
-        this.AddTab(nav, offers > 0 ? "INBOX (" + IntToString(offers) + ")" : "INBOX", "inbox");
-        this.AddTab(nav, "STORY", "story");
-        this.AddTab(nav, "MONEY", "money");
-        this.AddTab(nav, "LEDGER", "ledger");
-
-        // Anything that needs V now goes at the top of every page.
-        for b in system.GetBusinesses() {
-            let g = system.FindGang(b.gang);
-            if system.IsUnderSiege(b.id) && system.IsOwned(b.id) {
-                let where = system.HasFightLocation(b.id) ? " It's marked on your map." : " (No location marked: your guards are on their own.)";
-                this.AddText(this.m_body, (system.GetForce(b.id) >= 3 ? "UNDER ATTACK: the " + g.name + " are storming the " + b.name + ". Get there today." : (system.GetForce(b.id) == 2 ? "TROUBLE: a " + g.name + " crew is" : "TROUBLE: a few " + g.name + " hotheads are") + " at the " + b.name + ". Run them off today, or they trash it.") + where, 40, CrimeEmpirePage.Red());
-            } else if system.IsThreatened(b.id) && system.IsOwned(b.id) {
-                this.AddText(this.m_body, "The " + g.name + " want the " + b.name + ". They attack in " + CEFormat.Days(system.ThreatDays(b.id)) + ".", 38, CrimeEmpirePage.Yellow());
-            }
+    private func DrawBlocks(page: ref<CELayout>, first: Int32, end: Int32) -> Void {
+        let i = first;
+        while i < end {
+            this.DrawBlock(page.blocks[i]);
+            i += 1;
         }
-
-        let alerts = system.GetAlerts();
-        for alert in alerts { this.AddText(this.m_body, alert, 38, CrimeEmpirePage.Yellow()); }
-
-        let stats = "Eddies E$" + CEFormat.Eddies(system.GetMoney())
-            + "      Street Cred " + IntToString(system.GetStreetCred())
-            + "      Rank: " + system.GetRankName();
-        this.AddText(this.m_body, stats, 40, CrimeEmpirePage.Cyan());
     }
 
-    // What the features (Features.reds) have to say on this page.
-    private func AddFeatureRows(system: ref<CrimeEmpireSystem>, page: String) -> Void {
-        let rows = system.GetRows(page);
-        for row in rows {
-            let color = row.tone == 1 ? CrimeEmpirePage.Green() : (row.tone == 2 ? CrimeEmpirePage.Yellow() : (row.tone == 3 ? CrimeEmpirePage.Red() : CrimeEmpirePage.Cyan()));
-            let text = this.AddText(this.m_body, row.text, 40, color);
-            text.SetWrapping(true, 1900.0);
-            if StrLen(row.note) > 0 {
-                let note = this.AddText(this.m_body, row.note, 32, CrimeEmpirePage.Grey());
-                note.SetWrapping(true, 1900.0);
-            }
-            if ArraySize(row.buttons) > 0 {
-                let line = new inkHorizontalPanel();
-                line.Reparent(this.m_body);
-                let i = 0;
-                while i < ArraySize(row.buttons) {
-                    let label = row.buttons[i];
-                    this.AddButton(line, label, StringToName("f:" + IntToString(row.owner) + ":" + row.commands[i]), row.enabled[i], false, 60.0 + 22.0 * Cast<Float>(StrLen(label)));
-                    i += 1;
+    private func DrawBlock(b: ref<CEBlock>) -> Void {
+        if b.plate {
+            this.Rule(0.0, this.m_y, CESiteConfig.Width(), b.height, b.edge, 0.06);
+            this.Rule(0.0, this.m_y, 5.0, b.height, b.edge, 0.9);
+        }
+        for c in b.cells {
+            let top = this.m_y + (b.height - c.height) / 2.0;
+            if c.kind == 1 {
+                this.DrawButton(c, top);
+            } else if c.kind == 2 {
+                this.DrawBar(c, top);
+            } else if StrLen(c.text) > 0 {
+                // The title: a cheap relay, so its colours have come apart.
+                if c.size >= 72 {
+                    this.DrawText(c.text, c.size, 6, c.x - 5.0, top + 2.0, c.width, c.height).SetOpacity(0.55);
+                    this.DrawText(c.text, c.size, 2, c.x + 5.0, top - 2.0, c.width, c.height).SetOpacity(0.35);
                 }
+                this.DrawText(c.text, c.size, c.tone, c.x, top, c.width, c.height);
             }
         }
+        if b.heading { this.Rule(0.0, this.m_y + b.height, CESiteConfig.Width(), 1.5, 4, 0.5); }
+        this.m_y += b.height + CESiteConfig.RowGap();
     }
 
-    private func AddOperations(system: ref<CrimeEmpireSystem>) -> Void {
-        let takings = system.GetTakings();
-        let heat = system.GetHeat();
-
-        this.AddText(this.m_body, "Income E$" + CEFormat.Eddies(system.GetPerDay()) + " per day      Crew wages E$" + CEFormat.Eddies(system.GetWages()) + " per day      Uncollected E$" + CEFormat.Eddies(takings), 44, CrimeEmpirePage.Cyan());
-        let upkeep = system.GetUpkeep();
-        if upkeep > 0 {
-            this.AddText(this.m_body, "Guns and turrets E$" + CEFormat.Eddies(upkeep) + " per day", 36, CrimeEmpirePage.Grey());
-        }
-        this.AddHeatBar(heat, system.GetHeatMax());
-        if heat >= system.GetRaidThreshold() {
-            this.AddText(this.m_body, "NCPD is watching. Raids possible every day.", 40, CrimeEmpirePage.Red());
-        }
-
-        this.AddButton(this.m_body, "Collect takings  (E$" + CEFormat.Eddies(takings) + ")", n"collect", takings > 0, false, 900.0);
-        this.AddButton(this.m_body, "Pay off NCPD, heat -" + IntToString(system.GetBribeHeatDrop()) + "  (E$" + CEFormat.Eddies(system.GetBribeCost()) + ")", n"bribe", heat > 0, false, 900.0);
+    // Small neon brackets in the corners of the page.
+    private func Corners() -> Void {
+        let w = CESiteConfig.Width() + 24.0;
+        let h = CESiteConfig.Height() + 16.0;
+        this.Rule(-24.0, -16.0, 60.0, 3.0, 6, 0.8);
+        this.Rule(-24.0, -16.0, 3.0, 40.0, 6, 0.8);
+        this.Rule(w - 60.0, h - 3.0, 60.0, 3.0, 2, 0.8);
+        this.Rule(w - 3.0, h - 40.0, 3.0, 40.0, 2, 0.8);
     }
 
-    // Districts as buttons, with how many of their rackets V runs.
-    private func AddDistrictPicker(system: ref<CrimeEmpireSystem>) -> Void {
-        let row = new inkHorizontalPanel();
-        row.Reparent(this.m_body);
-        let districts = system.GetDistricts();
-        if !ArrayContains(districts, this.m_district) { this.m_district = districts[0]; }
-        for d in districts {
-            let label = d + " " + IntToString(system.DistrictOwned(d)) + "/" + IntToString(system.DistrictTotal(d));
-            this.AddButton(row, label, StringToName("district:" + d), true, Equals(d, this.m_district), 50.0 + 18.0 * Cast<Float>(StrLen(label)));
-        }
-        let control = system.GetControl(this.m_district);
-        let effect = "Run two of its rackets to make it yours, all three to lock it down.";
-        if control >= 3 {
-            effect = "Rackets here earn 20% more and draw half the pressure. The local gangs treat you as one of theirs.";
-        } else if control == 2 {
-            effect = "Rackets here earn 10% more and draw half the pressure. The local gangs leave you alone.";
-        }
-        this.AddText(this.m_body, this.m_district + ": " + CETerritory.ControlName(control) + ".  " + effect, 34, control >= 2 ? CrimeEmpirePage.Green() : CrimeEmpirePage.Grey());
+    private func Rule(x: Float, y: Float, width: Float, height: Float, tone: Int32, opacity: Float) -> Void {
+        let r = new inkRectangle();
+        r.SetAnchor(inkEAnchor.TopLeft);
+        r.SetMargin(new inkMargin(x, y, 0.0, 0.0));
+        r.SetSize(new Vector2(width, height));
+        r.SetTintColor(CrimeEmpirePage.Tone(tone));
+        r.SetOpacity(opacity);
+        r.Reparent(this.m_body);
     }
 
-    private func AddStory(system: ref<CrimeEmpireSystem>) -> Void {
-        if !system.GetSettings().storyEnabled {
-            this.AddText(this.m_body, "The story is turned off in Mod Settings.", 36, CrimeEmpirePage.Grey());
-            return;
-        }
-        let chapter = system.GetChapter();
-        let n = 1;
-        while n < chapter && n <= CEStory.Chapters() {
-            this.AddText(this.m_body, IntToString(n) + ".  " + CEStory.Title(n) + "   done", 36, CrimeEmpirePage.Grey());
-            n += 1;
-        }
-        if chapter > CEStory.Chapters() || (chapter > 0 && system.IsChapterOpen()) {
-            let gang = system.FindGang(system.GetStoryGang());
-            this.AddText(this.m_body, chapter > CEStory.Chapters() ? CEStory.Title(chapter) : IntToString(chapter) + ".  " + CEStory.Title(chapter), 52, CrimeEmpirePage.Yellow());
-            this.AddText(this.m_body, "From: " + CEStory.Fixer(), 32, CrimeEmpirePage.Grey());
-            let message = this.AddText(this.m_body, CEStory.Message(chapter, IsDefined(gang) ? gang.name : "", CEStory.Lieutenant(system.GetStoryGang())), 38, CrimeEmpirePage.Cyan());
-            message.SetWrapping(true, 1900.0);
-        } else {
-            this.AddText(this.m_body, chapter == 0 ? "Nobody knows your name yet." : IntToString(chapter) + ".  ...", 52, CrimeEmpirePage.Yellow());
-        }
-        this.AddText(this.m_body, system.GetStoryGoal(), 40, CrimeEmpirePage.Green());
-        if system.IsCrackdown() {
-            this.AddText(this.m_body, "NCPD CRACKDOWN: raids are half again as likely. At heat " + IntToString(CEStory.MaxTacHeat()) + " they send MaxTac.", 36, CrimeEmpirePage.Red());
-        }
-    }
-
-    // The war under way and any stronghold V can storm, on the Turf page.
-    private func AddWar(system: ref<CrimeEmpireSystem>) -> Void {
-        if system.IsWarOn() {
-            let a = system.FindGang(system.GetWarA());
-            let b = system.FindGang(system.GetWarB());
-            let score = system.GetWarScore();
-            let lead = score == 0 ? "Dead even." : "The " + (score > 0 ? a.name : b.name) + " are ahead by " + IntToString(Abs(score)) + ".";
-            this.AddText(this.m_body, "GANG WAR: " + a.name + " against " + b.name + ", " + CEFormat.Days(system.GetWarDays()) + " left. " + lead, 42, CrimeEmpirePage.Yellow());
-            let side = system.GetWarSide();
-            if side == 0 {
-                let row = new inkHorizontalPanel();
-                row.Reparent(this.m_body);
-                let price = "  (E$" + CEFormat.Eddies(system.GetWarBackCost()) + ")";
-                this.AddButton(row, "Back the " + a.name + price, StringToName("back:" + a.id), true, false, 640.0);
-                this.AddButton(row, "Back the " + b.name + price, StringToName("back:" + b.id), true, false, 640.0);
-                this.AddButton(row, "Arm both  (+E$" + CEFormat.Eddies(CETerritory.WarArmsPerDay()) + "/day)", n"armboth", true, false, 560.0);
-            } else {
-                this.AddText(this.m_body, "      " + (side == 3 ? "You are arming both sides." : "You are with the " + (side == 1 ? a.name : b.name) + ".") + (StrLen(system.GetWarSite()) > 0 ? " Today's street fight is on your map." : ""), 32, CrimeEmpirePage.Grey());
-            }
-        }
-        if system.IsStrongholdOpen() {
-            let row = new inkHorizontalPanel();
-            row.Reparent(this.m_body);
-            this.AddSizedText(row, "Assault: the " + system.PlaceName("stronghold") + " is on your map", 40, CrimeEmpirePage.Red(), 1120.0);
-            this.AddButton(row, "Call it off", n"unstorm", true, false, 360.0);
-        } else {
-            for d in system.GetDistricts() {
-                let target = system.StrongholdTarget(d);
-                if StrLen(target) > 0 {
-                    this.AddButton(this.m_body, "Storm the " + system.FindGang(target).name + " stronghold in " + d, StringToName("storm:" + d), true, false, 1100.0);
-                }
-            }
-        }
-    }
-
-    private func AddRackets(system: ref<CrimeEmpireSystem>) -> Void {
-        this.AddDistrictPicker(system);
-        for b in system.GetBusinesses() {
-            if Equals(b.district, this.m_district) { this.AddRacket(system, b); }
-        }
-    }
-
-    private func AddRacket(system: ref<CrimeEmpireSystem>, b: ref<CEBusiness>) -> Void {
-        let level = system.GetLevel(b.id);
-        let row = new inkHorizontalPanel();
-        row.SetMargin(new inkMargin(0.0, 6.0, 0.0, 6.0));
-        row.Reparent(this.m_body);
-
-        let closed = system.ClosedDays(b.id);
-        let held = system.IsHeld(b.id);
-        let owned = system.IsOwned(b.id);
-        let color = held || closed > 0 || system.IsUnderSiege(b.id) ? CrimeEmpirePage.Red() : (owned ? CrimeEmpirePage.Green() : CrimeEmpirePage.Cyan());
-        let gang = system.FindGang(b.gang);
-        let label = b.name + "  [" + b.district + (IsDefined(gang) ? ", " + gang.name : "") + "]";
-        if level > 0 {
-            label += "  level " + IntToString(level);
-        }
-        if held {
-            label += "  HELD BY THE " + StrUpper(gang.name);
-            if system.GetWear(b.id) > 0 {
-                label += " (" + IntToString(system.GetWear(b.id)) + "/" + IntToString(system.WearTarget(b.id)) + " WORN DOWN)";
-            }
-        } else if closed > 0 {
-            label += "  CLOSED " + CEFormat.Days(closed);
-        }
-        let boost = system.BoostDays(b.id);
-        if owned && boost > 0 {
-            label += "  +50% for " + CEFormat.Days(boost);
-        }
-        this.AddSizedText(row, label, 40, color, 1000.0);
-        this.AddSizedText(row, "E$" + CEFormat.Eddies(owned ? system.DayIncome(b) : system.IncomeFor(b, Max(level, 1))) + "/day", 40, color, 260.0);
-
-        if held {
-            this.AddButton(row, "Buy back  (E$" + CEFormat.Eddies(system.BuyBackCost(b)) + ")", StringToName("buyback:" + b.id), true, false, 460.0);
-            if system.IsRetaking(b.id) {
-                this.AddButton(row, "Retake under way (call off)", StringToName("unretake:" + b.id), true, true, 520.0);
-            } else {
-                this.AddButton(row, "Take it back", StringToName("retake:" + b.id), system.HasLocation(b.id), false, 360.0);
-            }
-        } else if owned {
-            let upgrade = system.UpgradeCost(b, level);
-            if upgrade >= 0 {
-                this.AddButton(row, "Expand  (E$" + CEFormat.Eddies(upgrade) + ")", StringToName("up:" + b.id), true, false, 460.0);
-            } else {
-                this.AddSizedText(row, "Fully expanded", 40, CrimeEmpirePage.Grey(), 460.0);
-            }
-            let crew = system.BestFreeCrew();
-            if IsDefined(crew) {
-                this.AddButton(row, "Post " + crew.name + " as guard", StringToName("guard:" + crew.id + ":" + b.id), true, false, 620.0);
-            }
-        } else {
-            if !system.MeetsCred(b.cred) {
-                this.AddSizedText(row, "Needs Street Cred " + IntToString(b.cred), 40, CrimeEmpirePage.Grey(), 460.0);
-            } else {
-                this.AddButton(row, "Take over  (E$" + CEFormat.Eddies(system.PriceOf(b)) + ")", StringToName("buy:" + b.id), true, false, 460.0);
-            }
-        }
-
-        if owned || held {
-            let detail = "      ";
-            if owned {
-                detail += "Defense " + IntToString(system.GetDefense(b.id)) + " vs " + gang.name + " " + IntToString(system.GetAttackOn(b.id)) + " (guards alone hold " + IntToString(system.HoldChance(b.id)) + "%)";
-                let guards = system.GetGuards(b.id);
-                if ArraySize(guards) > 0 {
-                    detail += ".  Guards:";
-                    for c in guards { detail += " " + c.name; }
-                }
-                if system.IsWeak(b.id) { detail += ".  Weak after a raid"; }
-            } else {
-                detail += b.hackRetake ? "Retake: hold the access point while the upload runs." : "Retake: clear out every " + gang.name + " inside.";
-            }
-            let spot = system.SpotName(b.id);
-            detail += system.HasLocation(b.id) ? (StrLen(spot) > 0 ? ".  By " + spot : (system.IsMarkedByHand(b.id) ? ".  Where you marked it" : ".  At its own address")) + ", " + IntToString(system.SpotDistance(b.id)) + " m from you." : ".  No spot on the map yet.";
-            let line = new inkHorizontalPanel();
-            line.Reparent(this.m_body);
-            this.AddSizedText(line, detail, 32, CrimeEmpirePage.Grey(), 1560.0);
-            this.AddButton(line, "Mark it where I stand", StringToName("mark:" + b.id), true, false, 460.0);
-            if system.IsMarkedByHand(b.id) {
-                this.AddButton(line, "Use the default spot", StringToName("autospot:" + b.id), true, false, 440.0);
-            }
-        }
-    }
-
-    private func AddUpgrades(system: ref<CrimeEmpireSystem>) -> Void {
-        this.AddDistrictPicker(system);
-        let owned: array<ref<CEBusiness>>;
-        for b in system.GetBusinesses() {
-            if system.IsOwned(b.id) && Equals(b.district, this.m_district) { ArrayPush(owned, b); }
-        }
-        if ArraySize(owned) > 0 {
-            if !IsDefined(system.FindBusiness(this.m_selected)) || !system.IsOwned(this.m_selected) || !Equals(system.FindBusiness(this.m_selected).district, this.m_district) {
-                this.m_selected = owned[0].id;
-            }
-            this.AddText(this.m_body, "Fit out a racket. Security (the first six) is torn out if a gang takes the place.", 34, CrimeEmpirePage.Grey());
-            let picker = new inkHorizontalPanel();
-            picker.Reparent(this.m_body);
-            for b in owned {
-                this.AddButton(picker, b.name, StringToName("sel:" + b.id), true, Equals(b.id, this.m_selected), 60.0 + 19.0 * Cast<Float>(StrLen(b.name)));
-            }
-            let racket = system.FindBusiness(this.m_selected);
-            for u in system.GetRacketUpgrades() {
-                let has = system.HasUpgrade(racket.id, u.bit);
-                let row = new inkHorizontalPanel();
-                row.Reparent(this.m_body);
-                this.AddSizedText(row, u.name, 40, has ? CrimeEmpirePage.Green() : CrimeEmpirePage.Cyan(), 560.0);
-                this.AddSizedText(row, u.desc, 32, CrimeEmpirePage.Grey(), 1180.0);
-                if has {
-                    this.AddSizedText(row, "Installed", 40, CrimeEmpirePage.Green(), 360.0);
-                } else {
-                    this.AddButton(row, "Buy  (E$" + CEFormat.Eddies(system.RacketUpgradePrice(racket, u)) + ")", StringToName("upg:" + racket.id + ":" + IntToString(u.bit)), true, false, 360.0);
-                }
-            }
-        } else {
-            this.AddText(this.m_body, "You run nothing in this district yet.", 36, CrimeEmpirePage.Grey());
-        }
-
-        this.AddText(this.m_body, "THE EMPIRE", 48, CrimeEmpirePage.Yellow());
-        for u in system.GetEmpireUpgrades() {
-            let has = system.HasEmpireUpgrade(u.bit);
-            let row = new inkHorizontalPanel();
-            row.Reparent(this.m_body);
-            this.AddSizedText(row, u.name, 40, has ? CrimeEmpirePage.Green() : CrimeEmpirePage.Cyan(), 560.0);
-            this.AddSizedText(row, u.desc, 32, CrimeEmpirePage.Grey(), 1180.0);
-            if has {
-                this.AddSizedText(row, "Yours", 40, CrimeEmpirePage.Green(), 360.0);
-            } else {
-                this.AddButton(row, "Buy  (E$" + CEFormat.Eddies(system.EmpireUpgradePrice(u)) + ")", StringToName("hq:" + IntToString(u.bit)), true, false, 360.0);
-            }
-        }
-    }
-
-    private func AddCrew(system: ref<CrimeEmpireSystem>) -> Void {
-        this.AddText(this.m_body, "Wages come out of the takings each day, then out of your pocket. Wins, pay and bonuses build loyalty; injuries and missed paydays cost it. Above 80 they get better. Under 30 they steal, or sell you out.", 34, CrimeEmpirePage.Grey());
-        for c in system.GetCrew() {
-            let hired = system.IsHired(c.id);
-            let row = new inkHorizontalPanel();
-            row.SetMargin(new inkMargin(0.0, 6.0, 0.0, 0.0));
-            row.Reparent(this.m_body);
-
-            let color = hired ? CrimeEmpirePage.Green() : CrimeEmpirePage.Cyan();
-            this.AddSizedText(row, c.name + "  (" + c.role + ")", 40, color, 820.0);
-            this.AddSizedText(row, "E$" + CEFormat.Eddies(system.WageOf(c)) + "/day", 40, color, 300.0);
-
-            if hired {
-                let away = system.CrewDaysLeft(c.id);
-                let post = system.GetCrewPost(c.id);
-                if away > 0 {
-                    let why = system.IsStriking(c.id) ? "Striking a gang, " : (system.IsInjured(c.id) ? "Laid up, " : "On a job, ");
-                    this.AddSizedText(row, why + CEFormat.Days(away), 40, CrimeEmpirePage.Yellow(), 520.0);
-                } else if StrLen(post) > 0 {
-                    this.AddButton(row, "Guarding the " + system.FindBusiness(post).name + " (recall)", StringToName("recall:" + c.id), true, true, 900.0);
-                } else {
-                    this.AddButton(row, "Let go", StringToName("fire:" + c.id), true, false, 520.0);
-                }
-            } else if !system.MeetsCred(c.cred) {
-                this.AddSizedText(row, "Needs Street Cred " + IntToString(c.cred), 40, CrimeEmpirePage.Grey(), 520.0);
-            } else {
-                this.AddButton(row, "Hire  (E$" + CEFormat.Eddies(system.HireCost(c)) + ")", StringToName("hire:" + c.id), true, false, 520.0);
-            }
-            if hired {
-                let mood = system.IsLoyal(c.id) ? "LOYAL" : (system.IsRestless(c.id) ? "RESTLESS" : "steady");
-                let under = new inkHorizontalPanel();
-                under.Reparent(this.m_body);
-                this.AddSizedText(under, "      Loyalty " + IntToString(system.GetLoyalty(c.id)) + ", " + mood + ".  " + c.perk + "  (skill +" + IntToString(system.SkillOf(c)) + ")", 32, system.IsRestless(c.id) ? CrimeEmpirePage.Red() : (system.IsLoyal(c.id) ? CrimeEmpirePage.Green() : CrimeEmpirePage.Grey()), 1120.0);
-                this.AddButton(under, "Bonus  (E$" + CEFormat.Eddies(system.BonusCost(c)) + ")", StringToName("bonus:" + c.id), system.CanBonus(c.id), false, 520.0);
-            } else {
-                this.AddText(this.m_body, "      " + c.perk + "   (job skill +" + IntToString(c.skill) + ")", 32, CrimeEmpirePage.Grey());
-            }
-        }
-    }
-
-    private func AddTurf(system: ref<CrimeEmpireSystem>) -> Void {
-        this.AddText(this.m_body, "Gangs lean on rackets in their turf. Past " + IntToString(system.GetGangHitThreshold()) + " pressure a few hotheads come to trash one, past 65 a crew. Past 75 they come in force to take it.", 34, CrimeEmpirePage.Grey());
-        this.AddWar(system);
-        let striker = system.BestFreeCrew();
-        for g in system.GetGangs() {
-            let pressure = system.GetPressure(g.id);
-            let turf = system.GetTurfCount(g.id);
-            let row = new inkHorizontalPanel();
-            row.SetMargin(new inkMargin(0.0, 6.0, 0.0, 6.0));
-            row.Reparent(this.m_body);
-
-            let color = pressure >= system.GetGangHitThreshold() ? CrimeEmpirePage.Red() : (pressure > 0 ? CrimeEmpirePage.Yellow() : CrimeEmpirePage.Cyan());
-            let rackets = turf == 1 ? "1 racket" : IntToString(turf) + " rackets";
-            this.AddSizedText(row, g.name + "  (" + rackets + " on their turf)", 40, color, 820.0);
-            this.AddSizedText(row, "Pressure " + IntToString(pressure) + "/" + IntToString(system.GetPressureMax()), 40, color, 300.0);
-            if pressure > 0 {
-                this.AddButton(row, "Pay tribute -" + IntToString(system.GetTributeDrop()) + "  (E$" + CEFormat.Eddies(system.GetTributeCost(g.id)) + ")", StringToName("tribute:" + g.id), true, false, 620.0);
-                if IsDefined(striker) {
-                    this.AddButton(row, "Strike first: " + striker.name + " (" + IntToString(system.StrikeChance(striker, g.id)) + "%)", StringToName("strike:" + g.id), true, false, 700.0);
-                }
-            }
-
-            let held = system.HeldCount(g.id);
-            let news = "";
-            if system.IsBroken(g.id) { news += "Broken. They will never bother you again.  "; }
-            if system.IsWeakGang(g.id) { news += "Weak after losing a war.  "; }
-            for b in system.GetBusinesses() {
-                if Equals(b.gang, g.id) && system.IsOwned(b.id) {
-                    if system.IsUnderSiege(b.id) {
-                        news += (system.GetForce(b.id) >= 3 ? "Storming your " : "Making trouble at your ") + b.name + " now.  ";
-                    } else if system.IsThreatened(b.id) {
-                        news += "Want your " + b.name + ", attack in " + CEFormat.Days(system.ThreatDays(b.id)) + ".  ";
-                    }
-                }
-            }
-            if held > 0 {
-                news += "Holding " + (held == 1 ? "1 of your rackets" : IntToString(held) + " of your rackets") + ": they shoot on sight there.";
-            }
-            if StrLen(news) > 0 {
-                this.AddText(this.m_body, "      " + news, 32, CrimeEmpirePage.Red());
-            }
-        }
-    }
-
-    private func AddJobs(system: ref<CrimeEmpireSystem>) -> Void {
-        let crew = system.BestFreeCrew();
-        let hint = IsDefined(crew) ? "Next free crew: " + crew.name : "No free crew. Hire someone, or wait for them to come back.";
-        this.AddText(this.m_body, "New jobs every day. A botched one adds heat and lays the crew member up for " + CEFormat.Days(system.InjuryDays()) + ". " + hint, 34, CrimeEmpirePage.Grey());
-        let mine = system.GetMyJob();
-        if IsDefined(mine) {
-            let now = new inkHorizontalPanel();
-            now.SetMargin(new inkMargin(0.0, 4.0, 0.0, 10.0));
-            now.Reparent(this.m_body);
-            this.AddSizedText(now, "YOU: " + mine.title + ". It's on your map, " + CEFormat.Days(system.MyJobDaysLeft()) + " left.", 40, CrimeEmpirePage.Yellow(), 1500.0);
-            this.AddButton(now, "Drop it", n"dropjob", true, false, 300.0);
-        }
-        for job in system.GetJobs() {
-            let row = new inkHorizontalPanel();
-            row.SetMargin(new inkMargin(0.0, 6.0, 0.0, 0.0));
-            row.Reparent(this.m_body);
-
-            let taken = system.IsJobTaken(job.slot);
-            let color = taken ? CrimeEmpirePage.Grey() : CrimeEmpirePage.Cyan();
-            this.AddSizedText(row, job.title, 40, color, 820.0);
-            this.AddSizedText(row, job.payout > 0 ? "E$" + CEFormat.Eddies(job.payout) : "No pay", 40, color, 300.0);
-            if taken {
-                this.AddSizedText(row, "Taken", 40, CrimeEmpirePage.Grey(), 520.0);
-            } else if IsDefined(crew) {
-                let label = "Send " + crew.name + "  (" + IntToString(system.SuccessChance(job, crew)) + "%)";
-                this.AddButton(row, label, StringToName("job:" + IntToString(job.slot)), true, false, 720.0);
-            } else {
-                this.AddButton(row, "No free crew", n"job:none", false, false, 520.0);
-            }
-            let effect = job.heat < 0 ? "heat " + IntToString(job.heat) : "heat +" + IntToString(job.heat);
-            if StrLen(job.gang) > 0 {
-                effect += ", gang pressure -30";
-            }
-            let under = new inkHorizontalPanel();
-            under.Reparent(this.m_body);
-            this.AddSizedText(under, "      Crew: " + CEFormat.Days(job.days) + ", " + effect + ".", 32, CrimeEmpirePage.Grey(), 1120.0);
-            if !taken {
-                let label = job.payout > 0 ? "Do it yourself  (E$" + CEFormat.Eddies(system.MyJobPay(job)) + ")" : "Do it yourself";
-                this.AddButton(under, label, StringToName("myjob:" + IntToString(job.slot)), !IsDefined(mine), false, 720.0);
-            }
-        }
-    }
-
-    private func AddInbox(system: ref<CrimeEmpireSystem>) -> Void {
-        let offers = system.GetOffers();
-        if ArraySize(offers) == 0 {
-            this.AddText(this.m_body, "No offers. They arrive as the days go by and expire after a few days.", 36, CrimeEmpirePage.Grey());
-            return;
-        }
-        for o in offers {
-            this.AddText(this.m_body, o.title, 44, CrimeEmpirePage.Yellow());
-            this.AddText(this.m_body, "From: " + o.from, 32, CrimeEmpirePage.Grey());
-            this.AddText(this.m_body, o.body, 36, CrimeEmpirePage.Cyan());
-            let row = new inkHorizontalPanel();
-            row.SetMargin(new inkMargin(0.0, 4.0, 0.0, 18.0));
-            row.Reparent(this.m_body);
-            let label = o.cost > 0 ? o.accept + "  (E$" + CEFormat.Eddies(o.cost) + ")" : o.accept;
-            this.AddButton(row, label, StringToName("accept:" + IntToString(o.slot)), true, false, 820.0);
-            this.AddButton(row, o.decline, StringToName("decline:" + IntToString(o.slot)), true, false, 360.0);
-        }
-    }
-
-    private func AddMoney(system: ref<CrimeEmpireSystem>) -> Void {
-        this.AddText(this.m_body, "Clean: E$" + CEFormat.Eddies(system.GetClean()) + "      Takings: E$" + CEFormat.Eddies(system.GetTakings()), 48, CrimeEmpirePage.Yellow());
-        let books = new inkHorizontalPanel();
-        books.Reparent(this.m_body);
-        if system.GetWashing() > 0 {
-            this.AddSizedText(books, "In the books: E$" + CEFormat.Eddies(system.GetWashing()) + ", clean in " + CEFormat.Days(system.WashDaysLeft()), 40, CrimeEmpirePage.Cyan(), 1100.0);
-        } else {
-            this.AddButton(books, "Launder the takings  (" + IntToString(system.WashCut()) + "% cut, up to E$" + CEFormat.Eddies(system.WashCap()) + ")", n"wash", system.GetTakings() > 0, false, 1100.0);
-        }
-        this.AddButton(books, "Draw it all as eddies", n"drawclean", system.GetClean() > 0, false, 520.0);
-        this.AddText(this.m_body, "Raids and gangs can't touch money in the books. Each laundering front you fit takes 5% off the cut and lets more through.", 32, CrimeEmpirePage.Grey());
-
-        this.AddText(this.m_body, "ON THE PAYROLL  (clean money only)", 48, CrimeEmpirePage.Yellow());
-        for o in system.GetOfficials() {
-            let has = system.HasOfficial(o.bit);
-            let row = new inkHorizontalPanel();
-            row.Reparent(this.m_body);
-            this.AddSizedText(row, o.name, 40, has ? CrimeEmpirePage.Green() : CrimeEmpirePage.Cyan(), 560.0);
-            this.AddSizedText(row, o.desc + " E$" + CEFormat.Eddies(system.OfficialWage(o)) + " a day.", 32, CrimeEmpirePage.Grey(), 1180.0);
-            if has {
-                this.AddButton(row, "Stop paying", StringToName("offdrop:" + IntToString(o.bit)), true, false, 420.0);
-            } else {
-                this.AddButton(row, "Approach  (E$" + CEFormat.Eddies(system.OfficialPrice(o)) + ")", StringToName("official:" + IntToString(o.bit)), system.GetClean() >= system.OfficialPrice(o), false, 420.0);
-            }
-        }
-
-        this.AddText(this.m_body, "HEADQUARTERS  (clean money only)", 48, CrimeEmpirePage.Yellow());
-        let base = system.GetBase();
-        let steps = system.GetBaseSteps();
-        let n = 1;
-        while n <= 3 {
-            this.AddText(this.m_body, IntToString(n) + ".  " + CEConfig.BaseStep(n), 34, n <= steps ? CrimeEmpirePage.Green() : CrimeEmpirePage.Grey());
-            n += 1;
-        }
-        let cost = system.BaseCost();
-        if StrLen(base) > 0 {
-            let row = new inkHorizontalPanel();
-            row.Reparent(this.m_body);
-            this.AddSizedText(row, "The " + system.FindBusiness(base).name + (system.IsHeld(base) ? ". A gang is sitting in your chair." : ""), 40, system.IsHeld(base) ? CrimeEmpirePage.Red() : CrimeEmpirePage.Cyan(), 1100.0);
-            if cost >= 0 && !system.IsHeld(base) {
-                this.AddButton(row, "Build the next step  (E$" + CEFormat.Eddies(cost) + ")", n"buildbase", system.GetClean() >= cost, false, 760.0);
-            }
-            return;
-        }
-        let shown = 0;
-        let row: ref<inkHorizontalPanel>;
-        for b in system.GetBusinesses() {
-            if system.CanBeBase(b.id) && shown < 9 {
-                if shown % 3 == 0 {
-                    row = new inkHorizontalPanel();
-                    row.Reparent(this.m_body);
-                }
-                this.AddButton(row, b.name + "  (E$" + CEFormat.Eddies(cost) + ")", StringToName("base:" + b.id), system.GetClean() >= cost, false, 700.0);
-                shown += 1;
-            }
-        }
-        if shown == 0 { this.AddText(this.m_body, "Take control of a district first, then pick one of its rackets.", 34, CrimeEmpirePage.Grey()); }
-    }
-
-    private func AddLedger(system: ref<CrimeEmpireSystem>) -> Void {
-        let next = system.GetNextRankAt();
-        let earned = system.GetStat("earned");
-        this.AddText(this.m_body, "Rank: " + system.GetRankName(), 48, CrimeEmpirePage.Yellow());
-        if next >= 0 {
-            this.AddText(this.m_body, "Next rank at E$" + CEFormat.Eddies(next) + " earned (E$" + CEFormat.Eddies(next - earned) + " to go). Ranks 3 and 5 add a job to the board.", 34, CrimeEmpirePage.Grey());
-        } else {
-            this.AddText(this.m_body, "Night City has no higher rank.", 34, CrimeEmpirePage.Grey());
-        }
-        this.AddText(this.m_body, "Day " + IntToString(system.GetDay()) + " of the empire", 40, CrimeEmpirePage.Cyan());
-        this.AddText(this.m_body, "Earned, all time: E$" + CEFormat.Eddies(earned), 40, CrimeEmpirePage.Cyan());
-        this.AddText(this.m_body, "Jobs pulled off: " + IntToString(system.GetStat("jobsok")) + "      botched: " + IntToString(system.GetStat("jobsbad")), 40, CrimeEmpirePage.Cyan());
-        this.AddText(this.m_body, "NCPD raids: " + IntToString(system.GetRaids()) + "      gang hits: " + IntToString(system.GetStat("hits")), 40, CrimeEmpirePage.Cyan());
-        this.AddText(this.m_body, "Paid to NCPD: E$" + CEFormat.Eddies(system.GetStat("bribes")) + "      to gangs: E$" + CEFormat.Eddies(system.GetStat("tribute")), 40, CrimeEmpirePage.Cyan());
-    }
-
-    private func AddFooter(system: ref<CrimeEmpireSystem>) -> Void {
-        let last = system.GetLastMessage();
-        if StrLen(last) > 0 {
-            this.AddText(this.m_body, last, 40, CrimeEmpirePage.Yellow());
-        }
-        for line in system.GetLog() {
-            if !Equals(line, last) {
-                this.AddText(this.m_body, line, 32, CrimeEmpirePage.Grey());
-            }
-        }
-    }
-
-    private func AddHeatBar(heat: Int32, maxHeat: Int32) -> Void {
-        let width = 900.0;
-        let bar = new inkCanvas();
-        bar.SetSize(new Vector2(width, 44.0));
-        bar.SetMargin(new inkMargin(0.0, 12.0, 0.0, 12.0));
-        bar.Reparent(this.m_body);
-
-        let track = new inkRectangle();
-        track.SetAnchor(inkEAnchor.Fill);
-        track.SetTintColor(CrimeEmpirePage.Grey());
-        track.SetOpacity(0.25);
-        track.Reparent(bar);
-
-        let fraction = ClampF(Cast<Float>(heat) / Cast<Float>(Max(maxHeat, 1)), 0.0, 1.0);
-        let fill = new inkRectangle();
-        fill.SetAnchor(inkEAnchor.LeftFillVerticaly);
-        fill.SetSize(new Vector2(width * fraction, 44.0));
-        fill.SetTintColor(CrimeEmpirePage.Red());
-        fill.SetOpacity(0.8);
-        fill.Reparent(bar);
-
-        let label = new inkText();
-        label.SetText("HEAT " + IntToString(heat) + " / " + IntToString(maxHeat));
-        label.SetFontFamily(CrimeEmpirePage.Font());
-        label.SetFontStyle(n"Medium");
-        label.SetFontSize(32);
-        label.SetTintColor(CrimeEmpirePage.Cyan());
-        label.SetAnchor(inkEAnchor.CenterLeft);
-        label.SetAnchorPoint(new Vector2(0.0, 0.5));
-        label.SetMargin(new inkMargin(16.0, 0.0, 0.0, 0.0));
-        label.Reparent(bar);
-    }
-
-    private func AddText(parent: ref<inkCompoundWidget>, text: String, size: Int32, color: HDRColor) -> ref<inkText> {
+    private func DrawText(text: String, size: Int32, tone: Int32, x: Float, y: Float, width: Float, height: Float) -> ref<inkText> {
         let t = new inkText();
         t.SetText(text);
         t.SetFontFamily(CrimeEmpirePage.Font());
         t.SetFontStyle(n"Medium");
         t.SetFontSize(size);
-        t.SetTintColor(color);
-        t.SetMargin(new inkMargin(0.0, 4.0, 0.0, 4.0));
-        t.Reparent(parent);
-        return t;
-    }
-
-    private func AddSizedText(parent: ref<inkCompoundWidget>, text: String, size: Int32, color: HDRColor, width: Float) -> ref<inkText> {
-        let t = this.AddText(parent, text, size, color);
-        t.SetSize(new Vector2(width, Cast<Float>(size) + 16.0));
+        t.SetTintColor(CrimeEmpirePage.Tone(tone));
+        t.SetAnchor(inkEAnchor.TopLeft);
+        t.SetMargin(new inkMargin(x, y, 0.0, 0.0));
+        t.SetSize(new Vector2(width, height));
         t.SetVerticalAlignment(textVerticalAlignment.Center);
+        t.SetWrapping(true, width);
+        t.Reparent(this.m_body);
         return t;
     }
 
-    // A nav tab, as wide as its label.
-    private func AddTab(parent: ref<inkCompoundWidget>, label: String, tab: String) -> Void {
-        this.AddButton(parent, label, StringToName("tab:" + tab), true, Equals(this.m_tab, tab), 60.0 + 22.0 * Cast<Float>(StrLen(label)));
+    private func DrawBar(c: ref<CECell>, top: Float) -> Void {
+        this.Rule(c.x, top, c.width, c.height, 4, 0.25);
+        this.Rule(c.x, top, c.width * c.share, c.height, c.tone, 0.7);
+        this.DrawText(c.text, c.size, 0, c.x + 14.0, top, c.width - 28.0, c.height);
     }
 
-    private func AddButton(parent: ref<inkCompoundWidget>, label: String, action: CName, enabled: Bool, selected: Bool, width: Float) -> ref<inkCanvas> {
+    private func DrawButton(c: ref<CECell>, top: Float) -> Void {
+        let tone = c.enabled ? 6 : 4;
         let button = new inkCanvas();
-        button.SetName(action);
-        button.SetSize(new Vector2(width, 64.0));
-        button.SetMargin(new inkMargin(0.0, 6.0, 16.0, 6.0));
-        button.Reparent(parent);
+        button.SetName(StringToName(c.action));
+        button.SetAnchor(inkEAnchor.TopLeft);
+        button.SetSize(new Vector2(c.width, c.height));
+        button.SetMargin(new inkMargin(c.x, top, 0.0, 0.0));
+        button.Reparent(this.m_body);
 
         let frame = new inkRectangle();
         frame.SetName(n"bg");
         frame.SetAnchor(inkEAnchor.Fill);
-        frame.SetTintColor(enabled ? CrimeEmpirePage.Cyan() : CrimeEmpirePage.Grey());
-        frame.SetOpacity(selected ? 0.45 : 0.15);
+        frame.SetTintColor(CrimeEmpirePage.Tone(tone));
+        frame.SetOpacity(c.selected ? 0.45 : 0.12);
         frame.Reparent(button);
 
+        // An underline marks what can be pressed, brighter where V is.
+        let line = new inkRectangle();
+        line.SetAnchor(inkEAnchor.TopLeft);
+        line.SetMargin(new inkMargin(0.0, c.height - 3.0, 0.0, 0.0));
+        line.SetSize(new Vector2(c.width, 3.0));
+        line.SetTintColor(CrimeEmpirePage.Tone(c.selected ? 2 : tone));
+        line.SetOpacity(c.enabled ? 0.9 : 0.3);
+        line.Reparent(button);
+
         let text = new inkText();
-        text.SetText(label);
+        text.SetText(c.text);
         text.SetFontFamily(CrimeEmpirePage.Font());
         text.SetFontStyle(n"Semi-Bold");
-        text.SetFontSize(38);
-        text.SetTintColor(enabled ? CrimeEmpirePage.Cyan() : CrimeEmpirePage.Grey());
-        text.SetAnchor(inkEAnchor.CenterLeft);
-        text.SetAnchorPoint(new Vector2(0.0, 0.5));
-        text.SetMargin(new inkMargin(20.0, 0.0, 0.0, 0.0));
+        text.SetFontSize(c.size);
+        text.SetTintColor(CrimeEmpirePage.Tone(tone));
+        text.SetAnchor(inkEAnchor.Centered);
+        text.SetAnchorPoint(new Vector2(0.5, 0.5));
         text.Reparent(button);
 
-        if enabled {
+        if c.enabled {
             button.SetInteractive(true);
             button.RegisterToCallback(n"OnRelease", this, n"OnButtonRelease");
             button.RegisterToCallback(n"OnHoverOver", this, n"OnButtonHoverOver");
             button.RegisterToCallback(n"OnHoverOut", this, n"OnButtonHoverOut");
         }
-        return button;
+    }
+
+    private func IsSelected(action: String) -> Bool {
+        return Equals(action, "sub:" + this.m_sub) || Equals(action, "tab:" + CESite.TabOf(this.m_sub)) || Equals(action, "district:" + this.m_district)
+            || Equals(action, "sel:" + CESite.Picked(CrimeEmpireSystem.GetInstance(this.m_game), this.m_district, this.m_selected));
     }
 
     // ---- input -----------------------------------------------------------
@@ -800,8 +316,8 @@ public class CrimeEmpirePage extends IScriptable {
         let button = e.GetCurrentTarget() as inkCompoundWidget;
         if IsDefined(button) {
             let frame = button.GetWidget(n"bg");
-            let selected = Equals(NameToString(button.GetName()), "tab:" + this.m_tab);
-            if IsDefined(frame) { frame.SetOpacity(selected ? 0.45 : 0.15); }
+            let selected = this.IsSelected(NameToString(button.GetName()));
+            if IsDefined(frame) { frame.SetOpacity(selected ? 0.45 : 0.12); }
         }
         return false;
     }
@@ -816,7 +332,18 @@ public class CrimeEmpirePage extends IScriptable {
         if !IsDefined(system) { return false; }
 
         if StrBeginsWith(action, "tab:") {
-            this.m_tab = StrAfterFirst(action, "tab:");
+            let subs = CESite.Subs(StrAfterFirst(action, "tab:"));
+            this.m_sub = subs[0];
+            this.m_screen = 0;
+        } else if StrBeginsWith(action, "sub:") {
+            this.m_sub = StrAfterFirst(action, "sub:");
+            this.m_screen = 0;
+        } else if StrBeginsWith(action, "screen:") {
+            this.m_screen = StringToInt(StrAfterFirst(action, "screen:"));
+        } else if StrBeginsWith(action, "go:") {
+            this.m_district = StrAfterFirst(action, "go:");
+            this.m_sub = "rackets";
+            this.m_screen = 0;
         } else if StrBeginsWith(action, "f:") {
             // f:<owner>:<command>, and the command may hold colons itself.
             let rest = StrAfterFirst(action, "f:");
@@ -878,6 +405,7 @@ public class CrimeEmpirePage extends IScriptable {
             system.UseAutoSpot(StrAfterFirst(action, "autospot:"));
         } else if StrBeginsWith(action, "district:") {
             this.m_district = StrAfterFirst(action, "district:");
+            this.m_screen = 0;
         } else if StrBeginsWith(action, "back:") {
             system.BackGang(StrAfterFirst(action, "back:"));
         } else if Equals(action, "armboth") {
@@ -888,6 +416,7 @@ public class CrimeEmpirePage extends IScriptable {
             system.CancelStronghold();
         } else if StrBeginsWith(action, "sel:") {
             this.m_selected = StrAfterFirst(action, "sel:");
+            this.m_screen = 0;
         } else if StrBeginsWith(action, "upg:") {
             let rest = StrAfterFirst(action, "upg:");
             system.BuyRacketUpgrade(StrBeforeFirst(rest, ":"), StringToInt(StrAfterFirst(rest, ":")));
