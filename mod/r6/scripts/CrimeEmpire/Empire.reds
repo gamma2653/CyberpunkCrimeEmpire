@@ -532,6 +532,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if !this.m_featuresReady {
             this.m_featuresReady = true;
             // One line per feature slice: ArrayPush(this.m_features, new CE...Feature()); order does not matter.
+            ArrayPush(this.m_features, new CEPhoneFeature());
             this.SortFeatures();
         }
         return this.m_features;

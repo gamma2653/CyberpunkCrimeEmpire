@@ -136,6 +136,51 @@ Any job on the board can be done by V: 1.5 times the pay, straight into V's pock
 
 Wreck the vehicle and the job is blown (heat +5). Walk away from it for a minute and it starts over from the pick-up. **Drop it** on the Jobs page costs nothing.
 
+### The phone
+
+Lieutenants and gangs text V, and V can answer from the text:
+
+| Text | From | Replies |
+|---|---|---|
+| A gang demands a racket | the gang | **Pay E$x**, **Post (best free crew) there**, **Strike back**, **Let them come** |
+| Trouble at the door | whoever is posted there, else your lookout | none |
+| An NCPD raid and what they seized | Kenji if hired, else your lookout | none |
+| What the rackets brought in | Juniper if hired, else your best crew member | **Bring it over** (collects the takings) |
+| The best-paying job left on the day's board, with the odds | the free crew member who would go | **Do it**, **I'll do it myself**, **Pass**; it waits a day |
+| How a job went | whoever did it | none |
+| A gang took a racket | the gang | **Buy it back (E$x)**, **I'm coming for it** (opens the retake) |
+
+The replies do exactly what the buttons on the site do, at the same price. A demand is still an offer in the Inbox too: settling one settles the other, and **Let them come** leaves the offer there in case V thinks again. A text goes away when its matter is over.
+
+**Where:** the Inbox page (its tab counts offers and texts waiting for an answer), **Messages** at a terminal, and the overlay. With one lieutenant hired, the newest text that waits for an answer is also offered as a choice prompt wherever V stands (**Answer texts from anywhere** in the settings, and **Phone messages on screen** for the notice when one arrives). Events the rules already announce on screen arrive without a second notice, so for now only job offers show one.
+
+**It grows with the crew.** V starts out doing everything on foot and ends up running it by phone:
+
+| Hired | By phone |
+|---|---|
+| nobody | news, demands and taunts, answered at a computer or terminal |
+| 1 | job offers and the takings reported; answers from anywhere |
+| 2 | guards and strikes sent by reply |
+| 3 | the takings brought over |
+
+There is room for twelve texts. A new one pushes out the oldest that needs no answer, and only then the oldest that does, which counts as ignoring it.
+
+**What the game allows** (read from the game's 2.51 script bundle, compile probes and the frameworks on disk, 2026-12-22; nothing here has been seen in game):
+
+- *The game's own Messages app* shows journal entries that ship in the game's journal files. `JournalManager` can find entries and change their state, and can create a scripted quest from a template, but has no function that adds a contact or a message. Codeware adds `GetEntries` and makes the fields of `JournalPhoneMessage`, `JournalPhoneConversation` and `JournalPhoneChoiceEntry` writable, including a container's list of entries, but nothing that registers a new one with the manager. Putting texts there would take an archive and ArchiveXL, which this mod does not rely on, so it is left out and the mod keeps its own threads.
+- *The notice* is the game's own notification: a `CustomNotificationEvent` (`header`, `description`, both strings) sent with `UISystem.QueueEvent`. `JournalNotificationQueue.OnCustomNotification` hands both to its `PushNotification`. No game script sends this event, but the game sends that same queue `HackingRewardNotificationEvent` and `NCPDJobDoneEvent` in just this way. **Not seen in game yet.**
+- *The phone's own message pop-up* (`NewHudPhoneGameController.PushSMSNotification`) wants a `JournalPhoneMessage` from the journal, so it is no use here.
+- *Phone Extension Framework* is not installed and its scripts are not on this PC. The only trace is another mod calling it, which does not confirm how it works, so there is no adapter for it. `CEPhone.Deliver` is the one place a text leaves for the screen, if one is written later.
+
+**Sending texts from a feature:** call `CEPhone.Send(sys, kind, a, b)` (`SendSilently` without the notice), with `kind` = `Owner() * 100` + a number of your own from 0 to 99. Only numbers are stored, so your `Write(sys, m)` fills in the sender, text, days and replies (`m.Reply(label, cost)`) again on every read, and returns false once the matter is over. `Answered(sys, m, choice)` acts on a reply; return a reason to refuse it and its cost is paid back. `Ignored(sys, m)` is called when it runs out of days or is pushed out. `SenderName` gives a sender another name. `CEPhone` also has `Find`, `Drop`, `Forget`, `Messages`, `Waiting`, `Answer`, `SenderName` and `Reach`. Things to know:
+
+- A reply that calls an action which charges by itself (`AcceptOffer`, `BuyBack`) has cost 0 and its price in the label.
+- Once `m.answered` is above 0, the reply V chose must still be at its place in the list to be shown; `m.Chosen(label)` puts it there. `Answered` may keep what it needs for that in the message's `b`: `sys.SetFact(CEPhone.Key("b", m.slot), ...)`.
+- The list of replies is written again just before `Answered`, so work out what `choice` means from the same list.
+- Anything sent from `Ignored` should be news without replies, or a full inbox could keep pushing itself out.
+
+**Self-test:** the empty inbox; sending, reading back, order and the read mark; finding and withdrawing; who is waiting; an answer's cost, refusal and refund, and no second answer; a stale button; running out of days once; a full inbox; a matter that is over; sender names; a demand with nobody, one and two hired (paying, posting, striking); attack, raid and lost-racket texts; the prompt and its setting; takings and job texts with and without crew; doing a job and collecting by reply. It cannot check the on-screen notice. The phone puts nothing in the world, so it has no automated-test scenario; **Send a test message** and **Clear messages** are in the overlay's Testing section.
+
 ### In the world (terminals)
 
 Pick where your operation is run from, for example the desk in V's apartment:
@@ -227,6 +272,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 
 ## Status
 
+- 2026-12-22: the phone (`Phone.reds`): texts from lieutenants and gangs with replies, and a prompt to answer from anywhere. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the on-screen notice, the prompt, and that object fields (rows, buttons) reach the Lua side as expected.
 - 2026-12-22: plug-in points for features (`Features.reds`): events, number modifiers, rows and buttons on the site, the overlay and the terminal menu, world and automated-test hooks. No feature uses them yet, so play is unchanged. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.**
 - 2026-12-20: CET prototype. Overlay confirmed in game on 2026-12-21 (eddies, Street Cred and the business list read correctly).
 - 2026-12-21: standing terminals. Confirmed in game (menu shows, scrolls, switches pages, greys out locked rows).

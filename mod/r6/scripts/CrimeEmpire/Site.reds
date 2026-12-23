@@ -176,7 +176,7 @@ public class CrimeEmpirePage extends IScriptable {
         this.AddTab(nav, "CREW", "crew");
         this.AddTab(nav, "TURF", "turf");
         this.AddTab(nav, "JOBS", "jobs");
-        let offers = system.GetOfferCount();
+        let offers = system.GetOfferCount() + CEPhone.Waiting(system);   // and texts waiting for an answer
         this.AddTab(nav, offers > 0 ? "INBOX (" + IntToString(offers) + ")" : "INBOX", "inbox");
         this.AddTab(nav, "STORY", "story");
         this.AddTab(nav, "MONEY", "money");
@@ -591,7 +591,7 @@ public class CrimeEmpirePage extends IScriptable {
     private func AddInbox(system: ref<CrimeEmpireSystem>) -> Void {
         let offers = system.GetOffers();
         if ArraySize(offers) == 0 {
-            this.AddText(this.m_body, "Nothing new. Offers arrive as the days go by and expire after a few days.", 36, CrimeEmpirePage.Grey());
+            this.AddText(this.m_body, "No offers. They arrive as the days go by and expire after a few days.", 36, CrimeEmpirePage.Grey());
             return;
         }
         for o in offers {

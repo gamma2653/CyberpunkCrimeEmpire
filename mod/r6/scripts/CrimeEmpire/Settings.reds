@@ -151,6 +151,20 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
+    @runtimeProperty("ModSettings.displayName", "Phone messages on screen")
+    @runtimeProperty("ModSettings.description", "Show a notice when a lieutenant or a gang texts V. Every text is kept in the inbox either way.")
+    public let phonePopups: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Messages")
+    @runtimeProperty("ModSettings.category.order", "3")
+    @runtimeProperty("ModSettings.displayName", "Answer texts from anywhere")
+    @runtimeProperty("ModSettings.description", "With at least one lieutenant hired, offer the replies to the newest text wherever V stands. Off: answer at a computer or terminal.")
+    public let phoneAnywhere: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Messages")
+    @runtimeProperty("ModSettings.category.order", "3")
     @runtimeProperty("ModSettings.displayName", "Site size (%)")
     @runtimeProperty("ModSettings.description", "How large the Endersité site is drawn. Lower it if the page runs off the edge on smaller in-game screens, like V's laptops. Reopen the site to apply.")
     @runtimeProperty("ModSettings.step", "10")

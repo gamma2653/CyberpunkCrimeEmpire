@@ -59,6 +59,20 @@ public abstract class CEFeature extends IScriptable {
     // One of its buttons was pressed. Returns "" or why not.
     public func Command(sys: ref<CrimeEmpireSystem>, command: String) -> String { return ""; }
 
+    // The phone (Phone.reds). Fill in m.sender, m.text, m.days and the replies (m.Reply) for one
+    // of your messages. False: the matter is over and the message vanishes. Once m.answered is
+    // above 0 the reply V chose must still be in its place (m.Chosen), to be shown.
+    public func Write(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool { return false; }
+
+    // V chose reply `choice` (0-based). Its cost has been taken; return a reason and it is given back and the message stays open.
+    public func Answered(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>, choice: Int32) -> String { return ""; }
+
+    // It ran out of days, or was pushed out of a full inbox, unanswered. Anything sent from here should have no replies.
+    public func Ignored(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {}
+
+    // Another name for a sender ("gang:tyger" and so on); "" = not mine.
+    public func SenderName(sys: ref<CrimeEmpireSystem>, sender: String) -> String { return ""; }
+
     // Testing: cancel whatever it has staged.
     public func CallOff(sys: ref<CrimeEmpireSystem>) -> Void {}
 
