@@ -125,6 +125,13 @@ public class CESettings extends IScriptable {
     public let guardsOnStreet: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Story and territory")
+    @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Guard markers")
+    @runtimeProperty("ModSettings.description", "A marker over your own people when V is close, so they stand out in a crowd.")
+    public let guardMarkers: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
     @runtimeProperty("ModSettings.displayName", "On-screen notices")

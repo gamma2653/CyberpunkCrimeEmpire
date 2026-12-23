@@ -374,7 +374,7 @@ public class CrimeEmpirePage extends IScriptable {
                 detail += b.hackRetake ? "Retake: hold the access point while the upload runs." : "Retake: clear out every " + gang.name + " inside.";
             }
             let spot = system.SpotName(b.id);
-            detail += system.HasLocation(b.id) ? (StrLen(spot) > 0 ? ".  By " + spot + "." : ".  Where you marked it.") : ".  No spot on the map yet.";
+            detail += system.HasLocation(b.id) ? (StrLen(spot) > 0 ? ".  By " + spot : (system.IsMarkedByHand(b.id) ? ".  Where you marked it" : ".  At its own address")) + ", " + IntToString(system.SpotDistance(b.id)) + " m from you." : ".  No spot on the map yet.";
             let line = new inkHorizontalPanel();
             line.Reparent(this.m_body);
             this.AddSizedText(line, detail, 32, CrimeEmpirePage.Grey(), 1560.0);
