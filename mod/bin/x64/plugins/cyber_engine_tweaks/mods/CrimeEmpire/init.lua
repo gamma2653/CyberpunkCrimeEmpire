@@ -19,6 +19,7 @@ local mod = {
     timer = 0,
     status = nil,
     lastError = nil,
+    going = nil,       -- { id, left, wait }: V on the way to a racket's spot
 }
 
 local function reportError(where, err)
@@ -42,19 +43,41 @@ local function removeTerminal(i)
     return true
 end
 
-local function runSelfTest()
-    local lines = Empire.selfTest()
+local function runSelfTest(group)
+    local lines = Empire.selfTest(group)
     for _, line in ipairs(lines) do print("[CrimeEmpire] " .. tostring(line)) end
     local summary = tostring(lines[1] or "Self-test returned nothing")
     G.notify(summary)
     return not summary:find("FAIL"), summary
 end
 
+-- The ground there may not be loaded yet: keep V at the spot for a few seconds.
+local function goTo(id)
+    local ok, reason = Empire.go(id)
+    if ok then mod.going = { id = id, left = 4, wait = 0.25 } end
+    return ok, reason
+end
+
+local function keepGoing(delta)
+    local g = mod.going
+    if not g then return end
+    g.left = g.left - delta
+    g.wait = g.wait - delta
+    if g.wait > 0 then return end
+    g.wait = 0.25
+    if g.left <= 0 or not G.inSession() or not Empire.go(g.id) then mod.going = nil end
+end
+
+local function printFacts()
+    for _, text in ipairs(Empire.facts()) do print("[CrimeEmpire] " .. tostring(text)) end
+    return false, "Printed to the CET console."
+end
+
 local actions = {
     advance = function(days) Empire.runDays(days or 1); return true end,
     giveMoney = function(amount) Empire.giveMoney(amount or 50000); return true end,
-    selfTest = function()
-        local ok, summary = runSelfTest()
+    selfTest = function(group)
+        local ok, summary = runSelfTest(group)
         return ok, summary
     end,
     buy = Empire.buy,
@@ -69,6 +92,12 @@ local actions = {
     war = Empire.war,
     story = Empire.story,
     stronghold = Empire.stronghold,
+    wash = Empire.wash,
+    drawClean = Empire.drawClean,
+    set = function(a) return Empire.set(a[1], a[2], a[3]) end,
+    go = goTo,
+    facts = printFacts,
+    reset = Empire.reset,
     command = function(a) return Empire.command(a[1], a[2]) end,
     placeTerminal = placeTerminal,
     removeTerminal = removeTerminal,
@@ -88,6 +117,12 @@ end)
 registerForEvent("onUpdate", function(delta)
     local ok, err = pcall(TerminalMenu.update, delta)
     if not ok then reportError("terminal menu", err) end
+
+    ok, err = pcall(keepGoing, delta)
+    if not ok then
+        mod.going = nil
+        reportError("going to a racket", err)
+    end
 
     if AutoTest.active then
         ok, err = pcall(AutoTest.update, delta)

@@ -75,8 +75,7 @@ public class CrimeEmpirePage extends SiteView {
 
     public func Open(game: GameInstance) -> ref<inkCompoundWidget> {
         let system = CrimeEmpireSystem.GetInstance(game);
-        let scale = IsDefined(system) ? Cast<Float>(system.GetSettings().siteScale) / 100.0 : 1.4;
-        return this.Build(game, CESiteConfig.Width(), CESiteConfig.Height(), scale);
+        return this.BuildToFit(game, CESiteConfig.Width(), IsDefined(system) ? Cast<Float>(system.GetSettings().siteZoom) / 100.0 : 1.0);
     }
 
     // The page to show, for the tests.
@@ -94,23 +93,23 @@ public class CrimeEmpirePage extends SiteView {
 
     public func Header() -> ref<SiteLayout> {
         let system = this.System();
-        if IsDefined(system) { return CESite.Header(system, this.m_sub); }
-        let lost = SiteLayout.Of(CESiteConfig.Width());
+        if IsDefined(system) { return CESite.Header(system, this.m_sub, this.m_width); }
+        let lost = SiteLayout.Of(this.m_width);
         lost.Add(SiteBlock.Bare().Text("ENDERSITÉ", 72, 5, 520.0));
         return lost;
     }
 
     public func Body() -> ref<SiteLayout> {
         let system = this.System();
-        if IsDefined(system) { return CESite.Page(system, this.m_sub, this.m_district, this.m_selected); }
-        let lost = SiteLayout.Of(CESiteConfig.Width());
+        if IsDefined(system) { return CESite.Page(system, this.m_sub, this.m_district, this.m_selected, this.m_width); }
+        let lost = SiteLayout.Of(this.m_width);
         lost.Note("Connection refused.", 4);
         return lost;
     }
 
     public func Footer(long: Bool) -> ref<SiteLayout> {
         let system = this.System();
-        return IsDefined(system) ? CESite.Footer(system, long) : SiteLayout.Of(CESiteConfig.Width());
+        return IsDefined(system) ? CESite.Footer(system, long, this.m_width) : SiteLayout.Of(this.m_width);
     }
 
     public func Log(text: String) -> Void {

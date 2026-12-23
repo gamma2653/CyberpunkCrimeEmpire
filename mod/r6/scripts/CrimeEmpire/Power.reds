@@ -112,7 +112,7 @@ public class CEPowerFeature extends CEFeature {
             return "Takes the rank of " + ranks[CEPowerConfig.Rank()];
         }
         if sys.BestControl() < CEPowerConfig.Control() { return "Takes a district you control"; }
-        if sys.GetClean() < this.Cost(sys, p) { return "Not enough clean money"; }
+        if sys.GetClean() < this.Cost(sys, p) { return CrimeEmpireSystem.NeedClean(); }
         return "";
     }
 
@@ -122,7 +122,7 @@ public class CEPowerFeature extends CEFeature {
         if CEPower.Has(sys, bit) { return "You have that already"; }
         let why = this.Missing(sys, p);
         if StrLen(why) > 0 { return why; }
-        if !sys.TakeClean(this.Cost(sys, p)) { return "Not enough clean money"; }
+        if !sys.TakeClean(this.Cost(sys, p)) { return CrimeEmpireSystem.NeedClean(); }
         sys.SetFact("power_own", sys.GetFact("power_own") | CEConfig.Bit(bit));
         sys.Notify("Yours: " + p.name);
         return "";

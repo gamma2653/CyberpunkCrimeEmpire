@@ -7,9 +7,10 @@ module CrimeEmpire
 import SiteKit.*
 
 public abstract class CESiteConfig {
-    // The page, in its own units: at the default site size about 3,500 x 1,790 of the browser's.
-    public static func Width() -> Float { return 2500.0; }
-    public static func Height() -> Float { return 1280.0; }
+    // The page, in its own units, as it is on V's computer in Megabuilding H10. Other
+    // windows and the text size setting give other sizes (SiteFit).
+    public static func Width() -> Float { return 2200.0; }
+    public static func Height() -> Float { return SiteFit.Height(SiteFit.UsualRoom(), SiteFit.Scale(SiteFit.UsualRoom(), CESiteConfig.Width(), 1.0)); }
     public static func MaxAlerts() -> Int32 { return 2; }      // at the top of every page; Home lists them all
 }
 
@@ -98,8 +99,8 @@ public abstract class CESite {
 
     // ---- the frame around every page ----------------------------------------------
 
-    public static func Header(sys: ref<CrimeEmpireSystem>, sub: String) -> ref<SiteLayout> {
-        let page = SiteLayout.Of(CESiteConfig.Width());
+    public static func Header(sys: ref<CrimeEmpireSystem>, sub: String, width: Float) -> ref<SiteLayout> {
+        let page = SiteLayout.Of(width);
         let tab = CESite.TabOf(sub);
         let h = sys.Hash(sys.GetDay(), 401);
         page.Add(SiteBlock.Bare()
@@ -146,8 +147,8 @@ public abstract class CESite {
     }
 
     // long: the page is longer than the screen, so it gets buttons for whoever has no wheel.
-    public static func Footer(sys: ref<CrimeEmpireSystem>, long: Bool) -> ref<SiteLayout> {
-        let page = SiteLayout.Of(CESiteConfig.Width());
+    public static func Footer(sys: ref<CrimeEmpireSystem>, long: Bool, width: Float) -> ref<SiteLayout> {
+        let page = SiteLayout.Of(width);
         let last = sys.GetLastMessage();
         if StrLen(last) > 0 { page.Add(SiteBlock.Row(2).Text("> " + last, 30, 2, 0.0)); }
         let foot = SiteBlock.Bare().Text(CESite.Motto(sys.GetDay()), 24, 4, 0.0);
@@ -170,15 +171,15 @@ public abstract class CESite {
     }
 
     // What is left for the page itself.
-    public static func Room(sys: ref<CrimeEmpireSystem>, header: ref<SiteLayout>) -> Float {
-        return CESiteConfig.Height() - header.Height() - SiteView.Line() - CESite.Footer(sys, true).Height();
+    public static func Room(sys: ref<CrimeEmpireSystem>, header: ref<SiteLayout>, height: Float) -> Float {
+        return height - header.Height() - SiteView.Line() - CESite.Footer(sys, true, header.width).Height();
     }
 
     // ---- the pages ------------------------------------------------------------------
 
     // district and racket: what is picked on the pages with a picker.
-    public static func Page(sys: ref<CrimeEmpireSystem>, sub: String, district: String, racket: String) -> ref<SiteLayout> {
-        let page = SiteLayout.Of(CESiteConfig.Width());
+    public static func Page(sys: ref<CrimeEmpireSystem>, sub: String, district: String, racket: String, width: Float) -> ref<SiteLayout> {
+        let page = SiteLayout.Of(width);
         if Equals(sub, "rackets") { CESite.Rackets(sys, page, district); }
         else if Equals(sub, "fitout") { CESite.FitOut(sys, page, district, racket); }
         else if Equals(sub, "network") { CESite.Network(sys, page); }
@@ -258,7 +259,9 @@ public abstract class CESite {
             .Text("Wages  E$" + CEFormat.Eddies(sys.GetWages()) + (upkeep > 0 ? "    Guns and turrets  E$" + CEFormat.Eddies(upkeep) : ""), 34, 0, 0.0));
         page.Add(SiteBlock.Row(takings > 0 ? 1 : 0)
             .Text("Uncollected  E$" + CEFormat.Eddies(takings), 34, takings > 0 ? 1 : 0, 0.0)
-            .Button("Collect the takings", "collect", takings > 0, false));
+            .Button("Collect as street money", "collect", takings > 0, false)
+            .Button("Launder  -" + IntToString(sys.WashCut()) + "%", "wash", takings > 0 && sys.GetWashing() == 0, false));
+        page.Note("Street money buys rackets, gear and crew. Officials, a headquarters and city power want clean money.", 4);
         page.Add(SiteBlock.Row(heat >= sys.GetRaidThreshold() ? 3 : 0)
             .Bar("HEAT " + IntToString(heat) + " / " + IntToString(sys.GetHeatMax()), Cast<Float>(heat) / Cast<Float>(Max(sys.GetHeatMax(), 1)), 3, 700.0)
             .Text(heat >= sys.GetRaidThreshold() ? "NCPD is watching. Raids possible every day." : "", 30, 3, 0.0)
@@ -501,8 +504,11 @@ public abstract class CESite {
 
     private static func Books(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
         let clean = sys.GetClean();
+        page.Head("STREET MONEY OR CLEAN", "");
+        page.Add(SiteBlock.Row(0).Text("Street  E$" + CEFormat.Eddies(sys.GetMoney()), 34, 0, 560.0).Text("What's in your pocket. Good for rackets, gear, crew, bribes and everything else on the street.", 28, 4, 0.0));
+        page.Add(SiteBlock.Row(clean > 0 ? 1 : 0).Text("Clean  E$" + CEFormat.Eddies(clean), 34, clean > 0 ? 1 : 0, 560.0).Text("Takings you put through the books. Officials, a headquarters and city power take nothing else.", 28, 4, 0.0).Button("Draw it all as eddies", "drawclean", clean > 0, false));
+        page.Note("Your takings go one way or the other: collect them as street money, or launder them. What's in your pocket can't be laundered.", 4);
         page.Head("THE BOOKS", "Raids and gangs can't touch money in the books.");
-        page.Add(SiteBlock.Row(clean > 0 ? 1 : 0).Text("Clean  E$" + CEFormat.Eddies(clean), 34, clean > 0 ? 1 : 0, 0.0).Button("Draw it all as eddies", "drawclean", clean > 0, false));
         if sys.GetWashing() > 0 {
             page.Add(SiteBlock.Row(2).Text("Washing  E$" + CEFormat.Eddies(sys.GetWashing()) + ", clean in " + CEFormat.Days(sys.WashDaysLeft()) + ".", 34, 2, 0.0));
         } else {
@@ -511,7 +517,7 @@ public abstract class CESite {
                 .Button("Launder the takings", "wash", sys.GetTakings() > 0, false));
         }
         page.Note("Each laundering front you fit takes 5% off the cut and lets more through.", 4);
-        page.Head("ON THE PAYROLL", "Clean money only.");
+        page.Head("ON THE PAYROLL", "Clean money only: their bank asks questions.");
         let officials = sys.GetOfficials();
         for o in officials {
             let has = sys.HasOfficial(o.bit);
@@ -527,7 +533,7 @@ public abstract class CESite {
         let steps = sys.GetBaseSteps();
         let cost = sys.BaseCost();
         let clean = sys.GetClean();
-        page.Head("HEADQUARTERS", "Clean money only. You have E$" + CEFormat.Eddies(clean) + ".");
+        page.Head("HEADQUARTERS", "Clean money only. You have E$" + CEFormat.Eddies(clean) + ". Launder takings under Books.");
         if StrLen(base) > 0 {
             let held = sys.IsHeld(base);
             let b = SiteBlock.Row(held ? 3 : 1).Text("The " + sys.FindBusiness(base).name + (held ? ". A gang is sitting in your chair." : ""), 34, held ? 3 : 1, 0.0);

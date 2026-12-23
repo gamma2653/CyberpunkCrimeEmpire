@@ -26,6 +26,7 @@ public class CESiteFeature extends CEFeature {
             CETest.Of("site.measure.rules", "format"),
             CETest.Of("site.scroll.rules", "format"),
             CETest.Of("site.faults.rules", "format"),
+            CETest.Of("site.window.rules", "format"),
             CETest.Of("site.tabs.rules", "format"),
             CETest.Of("site.fit.rules", "format"),
             CETest.Of("site.look.world", "format")
@@ -36,6 +37,7 @@ public class CESiteFeature extends CEFeature {
         if Equals(name, "site.measure.rules") { this.TestMeasure(sys); }
         else if Equals(name, "site.scroll.rules") { this.TestScroll(sys); }
         else if Equals(name, "site.faults.rules") { this.TestFaults(sys); }
+        else if Equals(name, "site.window.rules") { this.TestWindow(sys); }
         else if Equals(name, "site.tabs.rules") { this.TestTabs(sys); }
         else if Equals(name, "site.fit.rules") { this.TestFit(sys); }
     }
@@ -78,6 +80,23 @@ public class CESiteFeature extends CEFeature {
         sys.Check(!Equals(a, "") && !Equals(b, "") && !Equals(c, ""), "site: and the check notices what does not");
     }
 
+    // Whatever the window and the text size, the page ends inside it.
+    private func TestWindow(sys: ref<CrimeEmpireSystem>) -> Void {
+        let rooms: array<Vector2> = [SiteFit.UsualRoom(), new Vector2(1900.0, 900.0), new Vector2(3840.0, 1900.0), new Vector2(2400.0, 1700.0)];
+        let ok = true;
+        for room in rooms {
+            for zoom in [0.7, 1.0, 1.15] {
+                let scale = SiteFit.Scale(room, CESiteConfig.Width(), zoom);
+                let w = SiteFit.Width(room, scale);
+                let h = SiteFit.Height(room, scale);
+                if w < 500.0 || SiteFit.Left() + scale * (w + SiteFit.Beside()) > room.X || SiteFit.Top() + scale * (h + 16.0) > room.Y { ok = false; }
+            }
+        }
+        sys.Check(ok, "site: the page ends inside its window, whatever the window and the text size");
+        let usual = SiteFit.Scale(SiteFit.UsualRoom(), CESiteConfig.Width(), 1.0);
+        sys.Check(AbsF(SiteFit.Width(SiteFit.UsualRoom(), usual) - CESiteConfig.Width()) < 1.0, "site: at 100% it has the width it was made for");
+    }
+
     private func TestTabs(sys: ref<CrimeEmpireSystem>) -> Void {
         let seen: array<String>;
         let feature: array<String>;
@@ -105,7 +124,7 @@ public class CESiteFeature extends CEFeature {
         let districts = sys.GetDistricts();
         for sub in seen {
             for d in districts {
-                let page = CESite.Page(sys, sub, d, "");
+                let page = CESite.Page(sys, sub, d, "", CESiteConfig.Width());
                 for b in page.blocks {
                     for c in b.cells {
                         if c.kind == 1 && !CESite.Knows(c.action) { odd += " " + c.action; }
@@ -238,8 +257,16 @@ public class CESiteFeature extends CEFeature {
         for c in crew { sys.SetFact("crewpost_" + c.id, 2); }
     }
 
-    // Every page, in every district, with each of those empires.
+    // Every page, in every district, with each of those empires, at 100% and at the largest text.
     private func TestFit(sys: ref<CrimeEmpireSystem>) -> Void {
+        this.TestFitAt(sys, 1.0);
+        this.TestFitAt(sys, 1.15);
+    }
+
+    private func TestFitAt(sys: ref<CrimeEmpireSystem>, zoom: Float) -> Void {
+        let scale = SiteFit.Scale(SiteFit.UsualRoom(), CESiteConfig.Width(), zoom);
+        let width = SiteFit.Width(SiteFit.UsualRoom(), scale);
+        let height = SiteFit.Height(SiteFit.UsualRoom(), scale);
         let names: array<String> = ["a blank empire", "a first racket", "everything V can have", "everything going wrong"];
         let districts = sys.GetDistricts();
         let story = sys.GetSettings().storyEnabled;
@@ -257,15 +284,15 @@ public class CESiteFeature extends CEFeature {
             for tab in tabs {
                 let subs = CESite.Subs(tab);
                 for sub in subs {
-                    let header = CESite.Header(sys, sub);
-                    let room = CESite.Room(sys, header);
-                    let wrong = header.Faults(CESiteConfig.Height());
-                    if Equals(wrong, "") && room < 400.0 { wrong = "the header leaves only " + IntToString(RoundF(room)); }
+                    let header = CESite.Header(sys, sub, width);
+                    let room = CESite.Room(sys, header, height);
+                    let wrong = header.Faults(height);
+                    if Equals(wrong, "") && room < 200.0 { wrong = "the header leaves only " + IntToString(RoundF(room)); }
                     if !Equals(wrong, "") && Equals(fault, "") { fault = ": " + sub + ", header, " + wrong; }
                     let picks = Equals(sub, "rackets") || Equals(sub, "fitout");
                     let i = 0;
                     while i < (picks ? ArraySize(districts) : 1) {
-                        let page = CESite.Page(sys, sub, districts[i], "");
+                        let page = CESite.Page(sys, sub, districts[i], "", width);
                         wrong = page.Faults(room);
                         if !Equals(wrong, "") && Equals(fault, "") { fault = ": " + sub + ", " + districts[i] + ", " + wrong; }
                         pages += 1;
@@ -273,7 +300,7 @@ public class CESiteFeature extends CEFeature {
                     }
                 }
             }
-            sys.Check(Equals(fault, ""), "site: " + IntToString(pages) + " pages fit with " + names[state] + fault);
+            sys.Check(Equals(fault, ""), "site: " + IntToString(pages) + " pages fit at " + IntToString(RoundF(zoom * 100.0)) + "% with " + names[state] + fault);
             state += 1;
         }
         sys.GetSettings().storyEnabled = story;
@@ -298,7 +325,7 @@ public class CESiteFeature extends CEFeature {
             this.Stage(sys, 2);
             this.m_page = new CrimeEmpirePage();
             // The whole page on a 1080p screen; what is measured is in the page's own units.
-            this.m_root = this.m_page.Build(player.GetGame(), CESiteConfig.Width(), CESiteConfig.Height(), 0.7);
+            this.m_root = this.m_page.Build(player.GetGame(), CESiteConfig.Width(), CESiteConfig.Height(), 0.8);
             let window = GameInstance.GetInkSystem().GetLayer(n"inkHUDLayer").GetVirtualWindow();
             this.m_root.Reparent(window);
             this.m_screen = 0;
