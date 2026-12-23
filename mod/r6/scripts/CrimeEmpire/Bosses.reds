@@ -1,0 +1,934 @@
+// Crime Empire: rival bosses. Each gang has a boss who remembers what V did,
+// taunts, offers truces and holds grudges. They speak through the phone and
+// change how their gang behaves; nothing here spawns anybody. See "Rival bosses"
+// in the README.
+
+module CrimeEmpire
+
+// Tuning, names and lines.
+public abstract class CEBossConfig {
+    public static func GrudgeMax() -> Int32 { return 100; }
+    public static func DailyFall() -> Int32 { return 1; }
+
+    // What raises it.
+    public static func BeatenInPerson() -> Int32 { return 8; }
+    public static func BeatenByGuards() -> Int32 { return 3; }
+    public static func Struck() -> Int32 { return 10; }
+    public static func StashByV() -> Int32 { return 10; }
+    public static func StashByCrew() -> Int32 { return 6; }
+    public static func Retaken() -> Int32 { return 10; }
+    public static func BackedEnemy() -> Int32 { return 15; }
+    public static func RefusedTruce() -> Int32 { return 10; }
+    public static func BrokeTruce() -> Int32 { return 25; }
+    public static func WonAgainstV() -> Int32 { return 20; }
+
+    // What lowers it.
+    public static func TributePaid() -> Int32 { return 10; }
+    public static func DemandPaid() -> Int32 { return 8; }
+    public static func TruceMade() -> Int32 { return 20; }
+    public static func WonWithV() -> Int32 { return 30; }
+    public static func BloodMoneyPaid() -> Int32 { return 40; }
+
+    // What it does.
+    public static func DemandCostDivisor() -> Int32 { return 2; }    // percent dearer = grudge / this
+    public static func AttackDivisor() -> Int32 { return 5; }
+    public static func ThresholdDivisor() -> Int32 { return 10; }
+    public static func AngryGrudge() -> Int32 { return 50; }         // one more attacker
+    public static func FuriousGrudge() -> Int32 { return 80; }       // two more, and the vendetta
+    public static func MaxAttackers() -> Int32 { return 12; }
+
+    public static func TauntGap() -> Int32 { return 2; }             // days between taunts from one boss
+
+    public static func TruceDays() -> Int32 { return 10; }
+    public static func TruceMaxGrudge() -> Int32 { return 30; }      // offered below this
+    public static func TruceMinPressure() -> Int32 { return 30; }
+    public static func TruceMaxPressure() -> Int32 { return 70; }
+    public static func TruceGap() -> Int32 { return 10; }            // days between offers from one boss
+    public static func TruceChance() -> Float { return 0.25; }       // a day, inside the window
+    public static func TruceWait() -> Int32 { return 3; }            // days V has to answer
+    public static func TruceCost() -> Int32 { return 5000; }
+    public static func TrucePerPressure() -> Int32 { return 60; }
+    public static func TrucePressure() -> Int32 { return 30; }       // pressure falls to this at most
+    public static func TruceThreshold() -> Int32 { return 1000; }    // no pressure reaches it
+
+    public static func VendettaReset() -> Int32 { return 50; }       // it can come again after falling below this
+    public static func VendettaWait() -> Int32 { return 3; }
+    public static func VendettaPressure() -> Int32 { return 20; }
+    public static func BloodMoney() -> Int32 { return 15000; }
+    public static func BloodMoneyPerGrudge() -> Int32 { return 100; }
+
+    // Invented characters, not the game's. The story's lieutenants work for them.
+    public static func Boss(gang: String) -> String {
+        if Equals(gang, "tyger") { return "Akemi Kurosu"; }                  // perfect manners, and every courtesy a threat
+        if Equals(gang, "valentinos") { return "Don Evaristo Quiroga"; }     // family, saints and long memories
+        if Equals(gang, "sixth") { return "Colonel Harlan Pruitt"; }         // talks like a parade ground
+        if Equals(gang, "animals") { return "Ursula \"Anvil\" Krall"; }      // short words, gym talk
+        if Equals(gang, "voodoo") { return "Anselme Dorvil"; }               // quiet, and always already knows
+        if Equals(gang, "barghest") { return "Major Ilse Rademaker"; }       // a contract for everything
+        return "";
+    }
+
+    // What a boss says, by what it is about (the numbers in CEBossFeature.LineFor).
+    public static func Lines(gang: String) -> array<String> {
+        if Equals(gang, "tyger") {
+            return [
+                "Forgive the mess. My people were asked to be thorough.",
+                "Your racket is in better hands now. Do send flowers.",
+                "Your payment arrived. How refreshing, a guest with manners.",
+                "You came to the door yourself. I shall remember your face with great care.",
+                "A small discourtesy. I have written it down with the others.",
+                "You gave me your word and then you spent it. I will not ask for it twice.",
+                "You stood beside us when it was not yet wise to. I do not forget a kindness.",
+                "You chose the losing guest at my table. We will speak about the bill.",
+                "This quarrel bores us both. Shall we be civil for ten days? There is a small fee, for the tea.",
+                "I have run out of polite words for you. Pay for what you did, or I will send people who never had any.",
+                "The {enemy} have forgotten themselves. I would be grateful for your company, and I am generous when grateful.",
+                "So the house is yours. Please do not touch the garden. Goodbye."
+            ];
+        }
+        if Equals(gang, "valentinos") {
+            return [
+                "My boys broke some things. Things can be fixed. Remember that while it is still only things.",
+                "That place belongs to the family now. We lit a candle for you.",
+                "Good. A debt paid is a night's sleep for both of us.",
+                "You bled my sons with your own hands. Their mothers know your name.",
+                "One more scar for the family. We count them every Sunday.",
+                "We shook hands. My grandfather buried men for less, and he was the gentle one.",
+                "You stood with us like blood. My table has a chair for you.",
+                "You carried a gun for the people who shot at my family. The saints forgive. I am not a saint.",
+                "Too many funerals. Ten days of peace, a gift for the widows, and nobody touches what is yours.",
+                "Every candle in my church has your name on it. Put money in the plate, or I come to collect the rest.",
+                "The {enemy} came for my family. Stand with us, and you will never eat alone in Heywood.",
+                "They took my house, not my name. Bury us properly. It is all I ask."
+            ];
+        }
+        if Equals(gang, "sixth") {
+            return [
+                "Be advised: your establishment has been inspected. It failed.",
+                "Position taken and held. Your people may collect their boots.",
+                "Payment received and logged. That is how an orderly street runs.",
+                "You led from the front. Noted. Next time I send people who can shoot.",
+                "Minor losses on our side. The after-action report has your name in it. Twice.",
+                "We had terms. You broke them. In my outfit there's a wall for that.",
+                "You held the line with us. That buys you a salute, and I don't hand those out.",
+                "You armed the other side of my war. I keep a list. Congratulations on your promotion.",
+                "Proposal: ten-day ceasefire. You cover our costs, my people stand down. Answer yes or no.",
+                "Final notice. Pay reparations, or every rifle I've got gets your address.",
+                "We're in the field against the {enemy}. I need allies, not spectators. Are you in or not?",
+                "Command post lost. Colors struck. You fought a clean war. Dismissed."
+            ];
+        }
+        if Equals(gang, "animals") {
+            return [
+                "Smashed your place. Good warm-up.",
+                "Yours was weak. Ours now. That's how it works.",
+                "You paid. Smart. Weak, but smart.",
+                "You hit hard. I like that. I'm still going to fold you.",
+                "That stung. Stings make you bigger.",
+                "You said truce. Then you swung. Okay. No more talking.",
+                "You lifted with us. Heavy stuff. Respect.",
+                "You spotted for the other side. We won anyway. You're next set.",
+                "Everybody's sore. Rest ten days. You buy the juice, we stay home.",
+                "I see you when I hit the bag. Every night. Pay up, or I stop hitting the bag.",
+                "Big fight. Us and the {enemy}. You want to stand next to the big ones, yeah?",
+                "Huh. Didn't think anybody could. Go on, then. You're the big one now."
+            ];
+        }
+        if Equals(gang, "voodoo") {
+            return [
+                "Your cameras went dark a minute before we came. You may wonder about that.",
+                "We were inside that place long before we walked in. Now you see it too.",
+                "The transfer cleared. I knew the amount before you did.",
+                "I watched you do it, through eleven different eyes. You favor your left.",
+                "A small loss. I had already moved what mattered.",
+                "I heard you decide to break it. I was hoping to be wrong.",
+                "You were a good signal in a great deal of noise. We will keep your line open.",
+                "I read every message you sent them. We won. Now I am reading the rest.",
+                "Your people are tired, I hear them say so. Ten quiet days, for a price. I will know your answer first.",
+                "I have your voice, your routes and your doors. Buy them back, or I share them with my angriest friends.",
+                "The {enemy} are pulling at our wires. Help us cut them loose, and I will stop listening to your calls.",
+                "You found the one room I could not see. Well done. I am going quiet now."
+            ];
+        }
+        return [
+            "Damage was inflicted on your premises under standing orders. No compensation is due.",
+            "The asset has changed ownership. Dispute it in person, armed.",
+            "Funds received. Your account is in good standing, for now.",
+            "You engaged my unit personally. Your file has been moved to a shorter list.",
+            "Losses are inside the margin. The margin is getting thinner, and so am I.",
+            "You were under contract. Breach has one penalty clause, and I wrote it.",
+            "Your support was effective. I have recorded it as a favor owed. I pay those.",
+            "You financed the other party. We won, and the costs are being passed on to you.",
+            "Terms: ten days without hostilities, one payment, no extension. Sign or decline.",
+            "Your balance with us is past due. Settle it in eddies, or we collect it in people.",
+            "Operations have begun against the {enemy}. I am hiring partners. You know the terms.",
+            "All contracts are void. That includes mine. You were an expensive opponent."
+        ];
+    }
+}
+
+// Codes for what V did last (bosslast_<gang>), kept in saves, so never renumber:
+//  1 beat them in person   2 guards beat them    3 struck them        4 hit a stash
+//  5 took a racket back    6 backed their enemy  7 refused a truce    8 broke a truce
+//  9 paid tribute         10 paid a demand      11 made a truce      12 backed them and won
+// 13 paid blood money     14 refused to         15 bought a racket back
+// 16 backed the losers against them
+// Taunts also use 20 (they trashed a racket) and 21 (they took one).
+public class CEBossFeature extends CEFeature {
+    private let m_testing: Bool;
+
+    public static func Taunt() -> Int32 { return 300; }
+    public static func Truce() -> Int32 { return 301; }
+    public static func Vendetta() -> Int32 { return 302; }
+    public static func War() -> Int32 { return 303; }
+    public static func Farewell() -> Int32 { return 304; }
+
+    public func Owner() -> Int32 { return 3; }
+
+    public func FactKeys(sys: ref<CrimeEmpireSystem>) -> array<String> {
+        let keys: array<String>;
+        let gangs = sys.GetGangs();
+        for g in gangs {
+            // The day facts hold day + 1. bossdue: pressure to add on the next day.
+            for prefix in ["grudge_", "bosslast_", "bossday_", "truce_", "bosstaunt_", "bossoffer_", "bossvend_", "bossdue_", "bossgone_"] {
+                ArrayPush(keys, prefix + g.id);
+            }
+        }
+        return keys;
+    }
+
+    // The rest of the self-test checks the plain rules, so the bosses sit it out.
+    private func IsOn(sys: ref<CrimeEmpireSystem>) -> Bool {
+        return sys.GetSettings().rivalBosses && (this.m_testing || !sys.IsQuiet());
+    }
+
+    private func IsAlive(sys: ref<CrimeEmpireSystem>, gang: String) -> Bool { return IsDefined(sys.FindGang(gang)) && !sys.IsBroken(gang); }
+
+    private func GangAt(sys: ref<CrimeEmpireSystem>, index: Int32) -> String {
+        let gangs = sys.GetGangs();
+        return index >= 0 && index < ArraySize(gangs) ? gangs[index].id : "";
+    }
+
+    private func GangOf(sys: ref<CrimeEmpireSystem>, racket: String) -> String {
+        let b = sys.FindBusiness(racket);
+        return IsDefined(b) ? b.gang : "";
+    }
+
+    public func GetGrudge(sys: ref<CrimeEmpireSystem>, gang: String) -> Int32 { return sys.GetFact("grudge_" + gang); }
+
+    // The last day of a truce still counts.
+    public func InTruce(sys: ref<CrimeEmpireSystem>, gang: String) -> Bool { return sys.GetFact("truce_" + gang) > sys.GetDay(); }
+
+    // ---- the grudge ----------------------------------------------------------
+
+    // code: what V did, or 0 when it is nothing to remember.
+    private func Move(sys: ref<CrimeEmpireSystem>, gang: String, delta: Int32, code: Int32) -> Void {
+        if !this.IsAlive(sys, gang) { return; }
+        sys.SetFact("grudge_" + gang, Clamp(this.GetGrudge(sys, gang) + delta, 0, CEBossConfig.GrudgeMax()));
+        if code > 0 {
+            sys.SetFact("bosslast_" + gang, code);
+            sys.SetFact("bossday_" + gang, sys.GetDay() + 1);
+        }
+    }
+
+    // Pressure is never touched here: this can be the middle of the day loop.
+    public func Heard(sys: ref<CrimeEmpireSystem>, event: String, id: String, amount: Int32) -> Void {
+        if !this.IsOn(sys) { return; }
+        if Equals(event, "defended") {
+            this.Did(sys, this.GangOf(sys, id), amount == 1 ? CEBossConfig.BeatenInPerson() : CEBossConfig.BeatenByGuards(), amount == 1 ? 1 : 2);
+        } else if Equals(event, "retaken") {
+            this.Did(sys, this.GangOf(sys, id), CEBossConfig.Retaken(), 5);
+        } else if Equals(event, "bought_back") {
+            this.Did(sys, this.GangOf(sys, id), 0, 15);
+        } else if Equals(event, "demand_paid") {
+            this.Did(sys, this.GangOf(sys, id), -CEBossConfig.DemandPaid(), 10);
+        } else if Equals(event, "tribute") {
+            this.Did(sys, id, -CEBossConfig.TributePaid(), 9);
+        } else if Equals(event, "strike") {
+            // Even one that failed breaks a truce.
+            if amount == 1 { this.Move(sys, id, CEBossConfig.Struck(), 3); }
+            if !this.BreakTruce(sys, id) && amount == 1 { this.TauntAbout(sys, id, 3); }
+        } else if Equals(event, "stash_hit") {
+            this.Move(sys, id, amount == 1 ? CEBossConfig.StashByV() : CEBossConfig.StashByCrew(), 4);
+            if !this.BreakTruce(sys, id) { this.TauntAbout(sys, id, 4); }
+        } else if Equals(event, "truce") {
+            this.Move(sys, id, amount == 1 ? -CEBossConfig.TruceMade() : CEBossConfig.RefusedTruce(), amount == 1 ? 11 : 7);
+        } else if Equals(event, "trashed") {
+            this.TauntAbout(sys, this.GangOf(sys, id), 20);
+        } else if Equals(event, "lost") {
+            this.TauntAbout(sys, this.GangOf(sys, id), 21);
+        } else if Equals(event, "war_start") {
+            this.AskForHelp(sys, id, this.GangAt(sys, amount));
+            this.AskForHelp(sys, this.GangAt(sys, amount), id);
+        } else if Equals(event, "war_backed") {
+            if !sys.IsAtWar(id) { return; }
+            let enemy = Equals(sys.GetWarA(), id) ? sys.GetWarB() : sys.GetWarA();
+            this.Move(sys, enemy, CEBossConfig.BackedEnemy(), 6);
+            this.BreakTruce(sys, enemy);
+        } else if Equals(event, "war_end") && amount != 0 {
+            this.Move(sys, id, amount > 0 ? -CEBossConfig.WonWithV() : CEBossConfig.WonAgainstV(), amount > 0 ? 12 : 16);
+            this.Say(sys, id, amount > 0 ? 12 : 16);
+        } else if Equals(event, "broken") {
+            this.SayGoodbye(sys, id);
+        }
+    }
+
+    private func Did(sys: ref<CrimeEmpireSystem>, gang: String, delta: Int32, code: Int32) -> Void {
+        this.Move(sys, gang, delta, code);
+        this.TauntAbout(sys, gang, code);
+    }
+
+    // True when there was one to break. The boss always says so.
+    private func BreakTruce(sys: ref<CrimeEmpireSystem>, gang: String) -> Bool {
+        if !this.IsAlive(sys, gang) || !this.InTruce(sys, gang) { return false; }
+        sys.SetFact("truce_" + gang, 0);
+        this.Move(sys, gang, CEBossConfig.BrokeTruce(), 8);
+        this.Say(sys, gang, 8);
+        return true;
+    }
+
+    private func AskForHelp(sys: ref<CrimeEmpireSystem>, gang: String, enemy: String) -> Void {
+        if this.IsAlive(sys, gang) && this.GetGrudge(sys, gang) < CEBossConfig.FuriousGrudge() {
+            CEPhone.Send(sys, CEBossFeature.War(), sys.GangIndex(gang), sys.GangIndex(enemy));
+        }
+    }
+
+    // The gang is finished: one last message, and everything about it is forgotten.
+    private func SayGoodbye(sys: ref<CrimeEmpireSystem>, gang: String) -> Void {
+        if !sys.IsBroken(gang) || sys.GetFact("bossgone_" + gang) > 0 { return; }
+        let index = sys.GangIndex(gang);
+        for prefix in ["grudge_", "bosslast_", "bossday_", "truce_", "bosstaunt_", "bossoffer_", "bossvend_", "bossdue_"] { sys.SetFact(prefix + gang, 0); }
+        for kind in [300, 301, 302, 303] { CEPhone.Forget(sys, kind, index); }
+        sys.SetFact("bossgone_" + gang, 1);
+        CEPhone.Send(sys, CEBossFeature.Farewell(), index, 0);
+    }
+
+    // ---- taunts --------------------------------------------------------------
+
+    private func TauntAbout(sys: ref<CrimeEmpireSystem>, gang: String, code: Int32) -> Void {
+        let last = sys.GetFact("bosstaunt_" + gang);
+        if last == 0 || sys.GetDay() + 1 - last >= CEBossConfig.TauntGap() { this.Say(sys, gang, code); }
+    }
+
+    // Replaces what that boss said before, so the inbox holds one of these per gang.
+    private func Say(sys: ref<CrimeEmpireSystem>, gang: String, code: Int32) -> Int32 {
+        if !this.IsAlive(sys, gang) { return -1; }
+        let index = sys.GangIndex(gang);
+        CEPhone.Forget(sys, CEBossFeature.Taunt(), index);
+        sys.SetFact("bosstaunt_" + gang, sys.GetDay() + 1);
+        return CEPhone.Send(sys, CEBossFeature.Taunt(), index, code);
+    }
+
+    // Which of the boss's lines goes with a code.
+    private func LineFor(code: Int32) -> Int32 {
+        switch code {
+            case 1: return 3;
+            case 8: return 5;
+            case 9: return 2;
+            case 10: return 2;
+            case 11: return 2;
+            case 12: return 6;
+            case 13: return 2;
+            case 15: return 2;
+            case 16: return 7;
+            case 20: return 0;
+            case 21: return 1;
+        }
+        return 4;
+    }
+
+    private func Line(gang: String, n: Int32) -> String {
+        let lines = CEBossConfig.Lines(gang);
+        return lines[n];
+    }
+
+    // ---- the day -------------------------------------------------------------
+
+    public func RunDay(sys: ref<CrimeEmpireSystem>, day: Int32) -> Void {
+        if !this.IsOn(sys) { return; }
+        let gangs = sys.GetGangs();
+        for g in gangs {
+            if !sys.IsBroken(g.id) {
+                let due = sys.GetFact("bossdue_" + g.id);
+                if due > 0 {
+                    sys.SetPressure(g.id, sys.GetPressure(g.id) + due);
+                    sys.SetFact("bossdue_" + g.id, 0);
+                }
+                let grudge = this.GetGrudge(sys, g.id);
+                if grudge < CEBossConfig.VendettaReset() {
+                    sys.SetFact("bossvend_" + g.id, 0);
+                } else if grudge >= CEBossConfig.FuriousGrudge() && sys.GetFact("bossvend_" + g.id) == 0 && !this.InTruce(sys, g.id) {
+                    sys.SetFact("bossvend_" + g.id, 1);
+                    CEPhone.Send(sys, CEBossFeature.Vendetta(), sys.GangIndex(g.id), sys.Price(CEBossConfig.BloodMoney() + CEBossConfig.BloodMoneyPerGrudge() * grudge));
+                }
+                if this.WantsTruce(sys, g.id, day) && sys.Roll(CEBossConfig.TruceChance()) { this.OfferTruce(sys, g.id); }
+                this.Move(sys, g.id, -CEBossConfig.DailyFall(), 0);
+            }
+        }
+    }
+
+    private func WantsTruce(sys: ref<CrimeEmpireSystem>, gang: String, day: Int32) -> Bool {
+        let last = sys.GetFact("bossoffer_" + gang);
+        let pressure = sys.GetPressure(gang);
+        return this.GetGrudge(sys, gang) < CEBossConfig.TruceMaxGrudge()
+            && pressure >= CEBossConfig.TruceMinPressure() && pressure <= CEBossConfig.TruceMaxPressure()
+            && (last == 0 || day + 1 - last >= CEBossConfig.TruceGap())
+            && this.CanOffer(sys, gang);
+    }
+
+    // No truce while they are attacking, at war, or already keeping one.
+    private func CanOffer(sys: ref<CrimeEmpireSystem>, gang: String) -> Bool {
+        return !sys.GangIsAttacking(gang) && !sys.IsAtWar(gang) && !this.InTruce(sys, gang);
+    }
+
+    // The price is set when the offer is made.
+    private func OfferTruce(sys: ref<CrimeEmpireSystem>, gang: String) -> Int32 {
+        CEPhone.Forget(sys, CEBossFeature.Truce(), sys.GangIndex(gang));
+        let cost = sys.Price(CEBossConfig.TruceCost() + CEBossConfig.TrucePerPressure() * sys.GetPressure(gang));
+        let slot = CEPhone.Send(sys, CEBossFeature.Truce(), sys.GangIndex(gang), cost);
+        if slot >= 0 { sys.SetFact("bossoffer_" + gang, sys.GetDay() + 1); }
+        return slot;
+    }
+
+    // ---- what a grudge does --------------------------------------------------
+
+    public func Modify(sys: ref<CrimeEmpireSystem>, what: String, id: String, value: Int32) -> Int32 {
+        if !this.IsOn(sys) { return value; }
+        let byRacket = Equals(what, "attackers") || Equals(what, "threshold");
+        if !byRacket && !Equals(what, "demand_cost") && !Equals(what, "attack") && !Equals(what, "pressure_gain") && !Equals(what, "hit_chance") { return value; }
+        let gang = byRacket ? this.GangOf(sys, id) : id;
+        if !this.IsAlive(sys, gang) { return value; }
+        let grudge = this.GetGrudge(sys, gang);
+        if Equals(what, "demand_cost") { return value + value * (grudge / CEBossConfig.DemandCostDivisor()) / 100; }
+        if Equals(what, "attack") { return value + grudge / CEBossConfig.AttackDivisor(); }
+        if Equals(what, "attackers") {
+            let extra = grudge >= CEBossConfig.FuriousGrudge() ? 2 : (grudge >= CEBossConfig.AngryGrudge() ? 1 : 0);
+            return Max(value, Min(value + extra, CEBossConfig.MaxAttackers()));
+        }
+        let truce = this.InTruce(sys, gang);
+        if Equals(what, "threshold") { return truce ? CEBossConfig.TruceThreshold() : value - grudge / CEBossConfig.ThresholdDivisor(); }
+        return truce ? 0 : value;   // pressure_gain and hit_chance
+    }
+
+    // ---- the phone -----------------------------------------------------------
+
+    public func SenderName(sys: ref<CrimeEmpireSystem>, sender: String) -> String {
+        if !StrBeginsWith(sender, "gang:") || !this.IsOn(sys) { return ""; }
+        let gang = StrAfterFirst(sender, ":");
+        return this.IsAlive(sys, gang) ? this.Signature(sys, gang) : "";
+    }
+
+    private func Signature(sys: ref<CrimeEmpireSystem>, gang: String) -> String { return CEBossConfig.Boss(gang) + ", " + sys.FindGang(gang).name; }
+
+    public func Write(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
+        let gang = this.GangAt(sys, m.a);
+        if StrLen(gang) == 0 || !this.IsOn(sys) { return false; }
+        if m.kind == CEBossFeature.Farewell() {
+            if !sys.IsBroken(gang) { return false; }
+            m.sender = this.Signature(sys, gang);   // by name: nobody answers for the gang any more
+            m.text = this.Line(gang, 11);
+            return true;
+        }
+        if sys.IsBroken(gang) { return false; }
+        m.sender = "gang:" + gang;
+        if m.kind == CEBossFeature.Taunt() {
+            m.text = this.Line(gang, this.LineFor(m.b));
+            return true;
+        }
+        if m.kind == CEBossFeature.Truce() {
+            if m.answered == 0 && !this.CanOffer(sys, gang) { return false; }
+            m.text = this.Line(gang, 8);
+            m.days = CEBossConfig.TruceWait();
+            m.Reply("Agreed", m.b);
+            m.Reply("No", 0);
+            return true;
+        }
+        if m.kind == CEBossFeature.Vendetta() {
+            if m.answered == 0 && this.GetGrudge(sys, gang) < CEBossConfig.VendettaReset() { return false; }
+            m.text = this.Line(gang, 9);
+            m.days = CEBossConfig.VendettaWait();
+            m.Reply("Blood money", m.b);
+            m.Reply("Come and get me", 0);
+            return true;
+        }
+        if m.kind == CEBossFeature.War() {
+            let enemy = sys.FindGang(this.GangAt(sys, m.b));
+            if !IsDefined(enemy) { return false; }
+            if m.answered == 0 && (!sys.IsAtWar(gang) || !sys.IsAtWar(enemy.id) || sys.GetWarSide() != 0) { return false; }
+            m.text = StrReplace(this.Line(gang, 10), "{enemy}", enemy.name);
+            m.days = CETerritory.WarDays();
+            m.Reply("I'm with you (E$" + CEFormat.Eddies(sys.GetWarBackCost()) + ")", 0);   // BackGang takes it
+            m.Reply("Stay out of it", 0);
+            return true;
+        }
+        return false;
+    }
+
+    public func Answered(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>, choice: Int32) -> String {
+        let gang = this.GangAt(sys, m.a);
+        if m.kind == CEBossFeature.War() { return choice == 0 ? sys.BackGang(gang) : ""; }
+        if m.kind == CEBossFeature.Truce() {
+            if choice == 1 {
+                this.Move(sys, gang, CEBossConfig.RefusedTruce(), 7);
+                return "";
+            }
+            if this.IsCrewComing(sys, gang) { return "Your crew is already on the way to hit them"; }
+            sys.SetFact("truce_" + gang, sys.GetDay() + CEBossConfig.TruceDays() + 1);
+            sys.SetPressure(gang, Min(sys.GetPressure(gang), CEBossConfig.TrucePressure()));
+            this.Move(sys, gang, -CEBossConfig.TruceMade(), 11);
+        } else if m.kind == CEBossFeature.Vendetta() {
+            if choice == 0 {
+                this.Move(sys, gang, -CEBossConfig.BloodMoneyPaid(), 13);
+            } else {
+                this.Move(sys, gang, 0, 14);
+                sys.SetPressure(gang, sys.GetPressure(gang) + CEBossConfig.VendettaPressure());
+            }
+        }
+        return "";
+    }
+
+    // This can be the middle of the day loop, so the pressure waits for RunDay.
+    public func Ignored(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
+        let gang = this.GangAt(sys, m.a);
+        if !this.IsOn(sys) || !this.IsAlive(sys, gang) { return; }
+        if m.kind == CEBossFeature.Truce() {
+            this.Move(sys, gang, CEBossConfig.RefusedTruce(), 7);
+        } else if m.kind == CEBossFeature.Vendetta() {
+            this.Move(sys, gang, 0, 14);
+            sys.AddFact("bossdue_" + gang, CEBossConfig.VendettaPressure());
+        }
+    }
+
+    // A strike or a stash job against them is under way and would break the truce.
+    private func IsCrewComing(sys: ref<CrimeEmpireSystem>, gang: String) -> Bool {
+        let crew = sys.GetCrew();
+        for c in crew {
+            if sys.GetFact("strike_" + c.id) == sys.GangIndex(gang) + 1 { return true; }
+            let code = sys.GetFact("crewjob_" + c.id) - 1;
+            if code >= 0 {
+                let job = sys.MakeJob(code / 10, code % 10);
+                if Equals(job.gang, gang) { return true; }
+            }
+        }
+        return false;
+    }
+
+    // ---- pages ---------------------------------------------------------------
+
+    private func Mood(grudge: Int32) -> String {
+        if grudge >= CEBossConfig.FuriousGrudge() { return "Out for blood"; }
+        if grudge >= CEBossConfig.AngryGrudge() { return "Angry"; }
+        if grudge >= CEBossConfig.TruceMaxGrudge() { return "Sore"; }
+        return grudge > 0 ? "Wary" : "No grudge";
+    }
+
+    private func Memory(code: Int32) -> String {
+        switch code {
+            case 1: return "you beat their attack in person";
+            case 2: return "your guards beat them";
+            case 3: return "your crew struck them";
+            case 4: return "their stash was hit";
+            case 5: return "you took a racket back";
+            case 6: return "you backed their enemy";
+            case 7: return "you turned down a truce";
+            case 8: return "you broke a truce";
+            case 9: return "you paid tribute";
+            case 10: return "you paid what they demanded";
+            case 11: return "you made a truce";
+            case 12: return "you stood with them and they won";
+            case 13: return "you paid blood money";
+            case 14: return "you dared them to come";
+            case 15: return "you bought a racket back";
+            case 16: return "you backed the losing side against them";
+        }
+        return "";
+    }
+
+    public func Rows(sys: ref<CrimeEmpireSystem>, page: String) -> array<ref<CERow>> {
+        let rows: array<ref<CERow>>;
+        if !this.IsOn(sys) { return rows; }
+        if Equals(page, "turf") {
+            let gangs = sys.GetGangs();
+            for g in gangs {
+                if !sys.IsBroken(g.id) { ArrayPush(rows, this.MakeRow(sys, g.id)); }
+            }
+        } else if Equals(page, "testing") {
+            let gang = this.Angriest(sys);
+            if StrLen(gang) > 0 {
+                ArrayPush(rows, CERow.Make(this.Signature(sys, gang) + ": grudge " + IntToString(this.GetGrudge(sys, gang)), "", 0)
+                    .Button("Grudge +30", "grudge:" + gang, true)
+                    .Button("Send a truce offer", "truce:" + gang, this.CanOffer(sys, gang))
+                    .Button("Send a taunt", "taunt:" + gang, true));
+            }
+        }
+        return rows;
+    }
+
+    private func MakeRow(sys: ref<CrimeEmpireSystem>, gang: String) -> ref<CERow> {
+        let grudge = this.GetGrudge(sys, gang);
+        let note = this.Mood(grudge) + " (" + IntToString(grudge) + " of " + IntToString(CEBossConfig.GrudgeMax()) + ").";
+        let last = this.Memory(sys.GetFact("bosslast_" + gang));
+        if StrLen(last) > 0 { note += " Remembers day " + IntToString(sys.GetFact("bossday_" + gang) - 1) + ": " + last + "."; }
+        let truce = this.InTruce(sys, gang);
+        if truce {
+            let left = sys.GetFact("truce_" + gang) - 1 - sys.GetDay();
+            note += left > 0 ? " Truce: " + CEFormat.Days(left) + " left." : " Truce: ends today.";
+        }
+        let tone = grudge >= CEBossConfig.FuriousGrudge() ? 3 : (grudge >= CEBossConfig.AngryGrudge() ? 2 : (truce ? 1 : 0));
+        return CERow.Make(this.Signature(sys, gang), note, tone);
+    }
+
+    // The biggest grudge, and between equals the most pressure.
+    private func Angriest(sys: ref<CrimeEmpireSystem>) -> String {
+        let best = "";
+        let most = -1;
+        let gangs = sys.GetGangs();
+        for g in gangs {
+            let anger = this.GetGrudge(sys, g.id) * 1000 + sys.GetPressure(g.id);
+            if !sys.IsBroken(g.id) && anger > most {
+                best = g.id;
+                most = anger;
+            }
+        }
+        return best;
+    }
+
+    public func Command(sys: ref<CrimeEmpireSystem>, command: String) -> String {
+        let act = StrBeforeFirst(command, ":");
+        let gang = StrAfterFirst(command, ":");
+        if !this.IsOn(sys) { return "Rival bosses are turned off"; }
+        if !this.IsAlive(sys, gang) { return "Nobody speaks for that gang"; }
+        if Equals(act, "grudge") {
+            this.Move(sys, gang, 30, 0);
+            return "";
+        }
+        if Equals(act, "truce") { return this.OfferTruce(sys, gang) >= 0 ? "" : "Not while they are attacking, at war or keeping a truce"; }
+        if Equals(act, "taunt") {
+            let last = sys.GetFact("bosslast_" + gang);
+            return this.Say(sys, gang, last > 0 ? last : 20) >= 0 ? "" : "It would not send";
+        }
+        return "Unknown command";
+    }
+
+    // ---- self-test -----------------------------------------------------------
+
+    public func SelfTest(sys: ref<CrimeEmpireSystem>) -> Void {
+        let s = sys.GetSettings();
+        let bosses = s.rivalBosses;
+        let takeovers = s.takeoversEnabled;
+        let hits = s.gangHitsEnabled;
+        let wars = s.gangWars;
+        s.rivalBosses = true;
+        this.m_testing = true;
+        this.TestGrudge(sys);
+        this.TestNumbers(sys);
+        this.TestTaunts(sys);
+        this.TestTruce(sys);
+        this.TestVendetta(sys);
+        this.TestWar(sys);
+        this.TestEnd(sys);
+        this.m_testing = false;
+        s.rivalBosses = bosses;
+        s.takeoversEnabled = takeovers;
+        s.gangHitsEnabled = hits;
+        s.gangWars = wars;
+    }
+
+    // One event, from a grudge of 40.
+    private func Expect(sys: ref<CrimeEmpireSystem>, event: String, id: String, amount: Int32, delta: Int32, code: Int32, label: String) -> Void {
+        sys.SetFact("grudge_tyger", 40);
+        sys.SetFact("bosslast_tyger", 0);
+        sys.SetFact("bossday_tyger", 0);
+        sys.SetPressure("tyger", 44);
+        sys.Emit(event, id, amount);
+        sys.Check(this.GetGrudge(sys, "tyger") == 40 + delta && sys.GetFact("bosslast_tyger") == code && sys.GetFact("bossday_tyger") == (code > 0 ? sys.GetDay() + 1 : 0) && sys.GetPressure("tyger") == 44, "bosses: " + label);
+    }
+
+    private func TestGrudge(sys: ref<CrimeEmpireSystem>) -> Void {
+        sys.TestBlank();
+        sys.TestForce(1);
+        sys.Check(this.GetGrudge(sys, "tyger") == 0 && !this.InTruce(sys, "tyger") && sys.GetFact("bosslast_tyger") == 0, "bosses: a new empire has no grudge, truce or memory");
+        this.Expect(sys, "defended", "kabuki_bd", 1, CEBossConfig.BeatenInPerson(), 1, "beating their attack in person angers them");
+        this.Expect(sys, "defended", "kabuki_bd", 0, CEBossConfig.BeatenByGuards(), 2, "guards doing it angers them less");
+        this.Expect(sys, "strike", "tyger", 1, CEBossConfig.Struck(), 3, "so does a strike that worked");
+        this.Expect(sys, "strike", "tyger", 0, 0, 0, "but not one that failed");
+        this.Expect(sys, "stash_hit", "tyger", 1, CEBossConfig.StashByV(), 4, "a stash hit by V");
+        this.Expect(sys, "stash_hit", "tyger", 0, CEBossConfig.StashByCrew(), 4, "a stash hit by the crew");
+        this.Expect(sys, "retaken", "kabuki_bd", 0, CEBossConfig.Retaken(), 5, "a racket taken back");
+        this.Expect(sys, "truce", "tyger", 0, CEBossConfig.RefusedTruce(), 7, "an Inbox truce refused");
+        this.Expect(sys, "war_end", "tyger", -1, CEBossConfig.WonAgainstV(), 16, "a war won with V on the other side");
+        this.Expect(sys, "truce", "tyger", 1, -CEBossConfig.TruceMade(), 11, "an Inbox truce calms them");
+        this.Expect(sys, "tribute", "tyger", 100, -CEBossConfig.TributePaid(), 9, "tribute calms them");
+        this.Expect(sys, "demand_paid", "kabuki_bd", 100, -CEBossConfig.DemandPaid(), 10, "a demand paid calms them");
+        this.Expect(sys, "bought_back", "kabuki_bd", 100, 0, 15, "buying back is only remembered");
+        this.Expect(sys, "war_end", "tyger", 1, -CEBossConfig.WonWithV(), 12, "a war won with V calms them most");
+        sys.Check(this.GetGrudge(sys, "valentinos") == 0, "bosses: other gangs don't care");
+        sys.SetFact("grudge_tyger", 98);
+        sys.Emit("strike", "tyger", 1);
+        let top = this.GetGrudge(sys, "tyger");
+        sys.SetFact("grudge_tyger", 3);
+        sys.Emit("tribute", "tyger", 1);
+        sys.Check(top == CEBossConfig.GrudgeMax() && this.GetGrudge(sys, "tyger") == 0, "bosses: a grudge stays between 0 and 100");
+        sys.SetFact("grudge_tyger", 20);
+        sys.RunDays(3);
+        sys.Check(this.GetGrudge(sys, "tyger") == 20 - 3 * CEBossConfig.DailyFall() && this.GetGrudge(sys, "valentinos") == 0, "bosses: it fades a little every day");
+    }
+
+    private func TestNumbers(sys: ref<CrimeEmpireSystem>) -> Void {
+        sys.TestBlank();
+        sys.SetFact("lvl_kabuki_bd", 1);
+        sys.SetPressure("tyger", 60);
+        let cost = sys.GetDemandCost("tyger");
+        let attack = sys.GetAttack("tyger");
+        let count = sys.AttackerCount("kabuki_bd");
+        let line = sys.TakeoverThresholdFor("kabuki_bd");
+        sys.GetSettings().rivalBosses = false;
+        sys.Check(cost == sys.GetDemandCost("tyger") && attack == sys.GetAttack("tyger") && count == sys.AttackerCount("kabuki_bd") && line == sys.TakeoverThresholdFor("kabuki_bd"), "bosses: without a grudge no number changes");
+        sys.GetSettings().rivalBosses = true;
+        for grudge in [50, 80] {
+            sys.SetFact("grudge_tyger", grudge);
+            let label = " at a grudge of " + IntToString(grudge);
+            sys.Check(sys.GetDemandCost("tyger") == cost + cost * (grudge / 2) / 100, "bosses: demands cost more" + label);
+            sys.Check(sys.GetAttack("tyger") == attack + grudge / 5, "bosses: attacks are stronger" + label);
+            sys.Check(sys.AttackerCount("kabuki_bd") == count + (grudge == 80 ? 2 : 1), "bosses: more of them come" + label);
+            sys.Check(sys.TakeoverThresholdFor("kabuki_bd") == line - grudge / 10, "bosses: they demand sooner" + label);
+        }
+        sys.Check(sys.Modify("attackers", "kabuki_bd", 11) == CEBossConfig.MaxAttackers(), "bosses: never more than twelve");
+        sys.Check(sys.Modify("pressure_gain", "tyger", 7) == 7 && sys.Modify("hit_chance", "tyger", 7) == 7 && sys.GetAttack("valentinos") == sys.FindGang("valentinos").strength, "bosses: a grudge changes nothing else");
+    }
+
+    private func Count(sys: ref<CrimeEmpireSystem>, kind: Int32) -> Int32 {
+        let n = 0;
+        let list = CEPhone.Messages(sys);
+        for m in list {
+            if m.kind == kind { n += 1; }
+        }
+        return n;
+    }
+
+    private func TestTaunts(sys: ref<CrimeEmpireSystem>) -> Void {
+        sys.TestBlank();
+        sys.TestForce(1);
+        let tyger = sys.GangIndex("tyger");
+        sys.Emit("trashed", "kabuki_bd", 100);
+        let m = CEPhone.Find(sys, CEBossFeature.Taunt(), tyger);
+        sys.Check(IsDefined(m) && m.b == 20 && StrLen(m.text) > 0 && ArraySize(m.replies) == 0 && Equals(m.sender, "gang:tyger"), "bosses: a trashed racket gets a taunt");
+        sys.Emit("tribute", "tyger", 100);
+        m = CEPhone.Find(sys, CEBossFeature.Taunt(), tyger);
+        sys.Check(IsDefined(m) && m.b == 20, "bosses: no second taunt the same day");
+        sys.RunDays(CEBossConfig.TauntGap());
+        sys.Emit("tribute", "tyger", 100);
+        m = CEPhone.Find(sys, CEBossFeature.Taunt(), tyger);
+        sys.Check(IsDefined(m) && m.b == 9 && this.Count(sys, CEBossFeature.Taunt()) == 1, "bosses: two days later a new one replaces it");
+        let texts: array<String>;
+        let same = false;
+        let gangs = sys.GetGangs();
+        for g in gangs {
+            let lines = CEBossConfig.Lines(g.id);
+            if ArraySize(lines) != 12 || StrLen(CEBossConfig.Boss(g.id)) == 0 { same = true; }
+            for line in lines {
+                if ArrayContains(texts, line) { same = true; }
+                ArrayPush(texts, line);
+            }
+        }
+        sys.Check(!same, "bosses: six names, and a voice for each");
+        let turf = this.Rows(sys, "turf");
+        let testing = this.Rows(sys, "testing");
+        sys.Check(ArraySize(turf) == ArraySize(gangs) && ArraySize(testing) == 1, "bosses: a row for each on the Turf page, one for testing");
+    }
+
+    // Whether the Tyger Claws offer a truce after a day with these numbers.
+    private func IsOffered(sys: ref<CrimeEmpireSystem>, pressure: Int32, grudge: Int32, war: Bool, attack: Bool) -> Bool {
+        sys.TestBlank();
+        sys.SetFact("lvl_kabuki_bd", 1);
+        sys.SetPressure("tyger", pressure);
+        sys.SetFact("grudge_tyger", grudge);
+        if war {
+            sys.SetFact("war_a", sys.GangIndex("tyger") + 1);
+            sys.SetFact("war_b", sys.GangIndex("valentinos") + 1);
+            sys.SetFact("war_end", 10);
+        }
+        if attack { sys.SetFact("threat_kabuki_bd", 10); }
+        sys.TestForce(2);
+        sys.RunDays(1);
+        return IsDefined(CEPhone.Find(sys, CEBossFeature.Truce(), sys.GangIndex("tyger")));
+    }
+
+    private func TestTruce(sys: ref<CrimeEmpireSystem>) -> Void {
+        let s = sys.GetSettings();
+        let tyger = sys.GangIndex("tyger");
+        let truce = CEBossFeature.Truce();
+        sys.Check(!this.IsOffered(sys, 20, 0, false, false) && !this.IsOffered(sys, 80, 0, false, false) && !this.IsOffered(sys, 50, 30, false, false), "bosses: no truce offer outside its window");
+        sys.Check(!this.IsOffered(sys, 50, 0, true, false) && !this.IsOffered(sys, 50, 0, false, true), "bosses: nor at war or with a demand out");
+        sys.Check(this.IsOffered(sys, 50, 21, false, false), "bosses: inside it they offer one");
+
+        let m = CEPhone.Find(sys, truce, tyger);
+        if !IsDefined(m) { return; }
+        sys.SetFact("crew_brick", 1);
+        sys.SetFact("strike_brick", tyger + 1);
+        let money = sys.GetMoney();
+        let why = CEPhone.Answer(sys, m.slot, 0);
+        sys.Check(!Equals(why, "") && sys.GetMoney() == money && !this.InTruce(sys, "tyger"), "bosses: no truce with a strike on the way");
+        sys.SetFact("crew_brick", 0);
+        sys.SetFact("strike_brick", 0);
+        why = CEPhone.Answer(sys, m.slot, 0);
+        sys.Check(Equals(why, "") && m.costs[0] > 0 && sys.GetMoney() == money - m.costs[0], "bosses: agreeing costs what it says");
+        sys.Check(this.InTruce(sys, "tyger") && sys.GetPressure("tyger") == CEBossConfig.TrucePressure() && this.GetGrudge(sys, "tyger") == 0 && sys.GetFact("bosslast_tyger") == 11, "bosses: and lowers pressure and grudge");
+
+        // Real dice: the chance of a hit has to be nothing at all.
+        s.takeoversEnabled = true;
+        s.gangHitsEnabled = true;
+        sys.TestForce(0);
+        let quiet = true;
+        let day = 0;
+        while day < CEBossConfig.TruceDays() {
+            sys.SetPressure("tyger", 100);
+            sys.RunDays(1);
+            if sys.GangIsAttacking("tyger") || sys.GetPressure("tyger") >= 100 { quiet = false; }
+            day += 1;
+        }
+        sys.Check(quiet && this.Count(sys, truce) <= 1, "bosses: ten days without a demand, a hit or more pressure");
+        s.gangHitsEnabled = false;
+        sys.TestForce(1);
+        sys.SetPressure("tyger", 100);
+        sys.RunDays(1);
+        sys.Check(!this.InTruce(sys, "tyger") && sys.IsThreatened("kabuki_bd"), "bosses: then it is over");
+
+        for event in ["strike", "failed", "stash_hit"] {
+            sys.TestBlank();
+            sys.SetFact("truce_tyger", sys.GetDay() + 5);
+            sys.Emit(Equals(event, "failed") ? "strike" : event, "tyger", Equals(event, "failed") ? 0 : 1);
+            m = CEPhone.Find(sys, CEBossFeature.Taunt(), tyger);
+            sys.Check(!this.InTruce(sys, "tyger") && this.GetGrudge(sys, "tyger") == CEBossConfig.BrokeTruce() + (Equals(event, "failed") ? 0 : 10) && sys.GetFact("bosslast_tyger") == 8 && IsDefined(m) && m.b == 8, "bosses: a truce is broken by a " + event);
+        }
+
+        sys.TestBlank();
+        sys.TestForce(1);
+        let slot = this.OfferTruce(sys, "tyger");
+        why = CEPhone.Answer(sys, slot, 1);
+        sys.Check(Equals(why, "") && !this.InTruce(sys, "tyger") && this.GetGrudge(sys, "tyger") == CEBossConfig.RefusedTruce() && sys.GetFact("bosslast_tyger") == 7, "bosses: refusing a truce angers them");
+        sys.SetFact("grudge_tyger", 0);
+        this.OfferTruce(sys, "tyger");
+        sys.RunDays(CEBossConfig.TruceWait());
+        sys.Check(this.GetGrudge(sys, "tyger") == CEBossConfig.RefusedTruce() - CEBossConfig.DailyFall(), "bosses: so does not answering");
+        sys.SetPressure("tyger", 50);
+        sys.TestForce(2);
+        sys.RunDays(1);
+        sys.Check(!IsDefined(CEPhone.Find(sys, truce, tyger)), "bosses: they don't ask again for ten days");
+    }
+
+    private func TestVendetta(sys: ref<CrimeEmpireSystem>) -> Void {
+        let tyger = sys.GangIndex("tyger");
+        let kind = CEBossFeature.Vendetta();
+        sys.TestBlank();
+        sys.TestForce(1);
+        sys.SetFact("grudge_tyger", 79);
+        sys.RunDays(1);
+        let early = this.Count(sys, kind);
+        sys.SetFact("grudge_tyger", 80);
+        sys.RunDays(1);
+        sys.SetFact("grudge_tyger", 90);
+        sys.RunDays(1);
+        sys.Check(early == 0 && this.Count(sys, kind) == 1, "bosses: a vendetta is declared once, at 80");
+        let m = CEPhone.Find(sys, kind, tyger);
+        if !IsDefined(m) { return; }
+        sys.SetFact("grudge_tyger", 90);
+        let money = sys.GetMoney();
+        let why = CEPhone.Answer(sys, m.slot, 0);
+        sys.Check(Equals(why, "") && m.costs[0] > 0 && sys.GetMoney() == money - m.costs[0] && this.GetGrudge(sys, "tyger") == 90 - CEBossConfig.BloodMoneyPaid(), "bosses: blood money settles much of it");
+        sys.SetFact("grudge_tyger", 85);
+        sys.RunDays(1);
+        let again = IsDefined(CEPhone.Find(sys, kind, tyger));
+        sys.SetFact("grudge_tyger", 49);
+        sys.RunDays(1);
+        sys.SetFact("grudge_tyger", 85);
+        sys.RunDays(1);
+        m = CEPhone.Find(sys, kind, tyger);
+        sys.Check(!again && IsDefined(m), "bosses: another only after they have calmed down");
+        if !IsDefined(m) { return; }
+        sys.SetPressure("tyger", 10);
+        why = CEPhone.Answer(sys, m.slot, 1);
+        sys.Check(Equals(why, "") && sys.GetPressure("tyger") == 10 + CEBossConfig.VendettaPressure(), "bosses: 'Come and get me' brings pressure");
+        CEPhone.Send(sys, kind, tyger, 100);
+        sys.SetPressure("tyger", 0);
+        sys.RunDays(CEBossConfig.VendettaWait());
+        sys.Check(sys.GetPressure("tyger") == CEBossConfig.VendettaPressure() && sys.GetFact("bossdue_tyger") == 0, "bosses: so does not answering it");
+    }
+
+    private func TestWar(sys: ref<CrimeEmpireSystem>) -> Void {
+        let war = CEBossFeature.War();
+        let gangs = sys.GetGangs();
+        sys.TestBlank();
+        sys.TestForce(1);
+        for g in gangs { sys.SetFact("grudge_" + g.id, 80); }
+        sys.DebugWar();
+        sys.Check(sys.IsWarOn() && this.Count(sys, war) == 0, "bosses: nobody out for blood asks V for help");
+
+        sys.TestBlank();
+        sys.TestForce(1);
+        sys.DebugWar();
+        let a = sys.GetWarA();
+        let b = sys.GetWarB();
+        let m = CEPhone.Find(sys, war, sys.GangIndex(a));
+        let other = CEPhone.Find(sys, war, sys.GangIndex(b));
+        sys.Check(IsDefined(m) && IsDefined(other) && !StrContains(m.text, "{") && StrContains(m.text, sys.FindGang(b).name), "bosses: both sides of a war ask V for help");
+        if !IsDefined(m) || !IsDefined(other) { return; }
+        sys.SetFact("truce_" + b, sys.GetDay() + 5);
+        let money = sys.GetMoney();
+        let why = CEPhone.Answer(sys, m.slot, 0);
+        sys.Check(Equals(why, "") && sys.GetWarSide() == 1 && sys.GetMoney() == money - sys.GetWarBackCost(), "bosses: 'I'm with you' backs them, paid once");
+        sys.Check(!IsDefined(CEPhone.Find(sys, war, sys.GangIndex(b))), "bosses: and the other side stops asking");
+        sys.Check(!this.InTruce(sys, b) && this.GetGrudge(sys, b) == CEBossConfig.BackedEnemy() + CEBossConfig.BrokeTruce(), "bosses: and holds it against V, more so in a truce");
+        sys.AddWarScore(50);
+        sys.SetFact("grudge_" + a, 60);
+        sys.RunDays(CETerritory.WarDays());
+        m = CEPhone.Find(sys, CEBossFeature.Taunt(), sys.GangIndex(a));
+        sys.Check(!sys.IsWarOn() && this.GetGrudge(sys, a) == 60 - CEBossConfig.WonWithV() - CETerritory.WarDays() * CEBossConfig.DailyFall() && IsDefined(m) && m.b == 12, "bosses: the winner thanks V");
+        sys.Emit("war_end", b, -1);
+        m = CEPhone.Find(sys, CEBossFeature.Taunt(), sys.GangIndex(b));
+        sys.Check(IsDefined(m) && m.b == 16, "bosses: a winner V stood against makes a promise");
+    }
+
+    private func TestEnd(sys: ref<CrimeEmpireSystem>) -> Void {
+        sys.TestBlank();
+        sys.TestForce(1);
+        let tyger = sys.GangIndex("tyger");
+        sys.Check(Equals(CEPhone.SenderName(sys, "gang:tyger"), CEBossConfig.Boss("tyger") + ", Tyger Claws") && Equals(this.SenderName(sys, "fixer"), ""), "bosses: a gang's texts are signed by its boss");
+        sys.Emit("strike", "tyger", 1);
+        sys.SetFact("truce_tyger", 5);
+        sys.SetFact("broken_tyger", 1);
+        sys.Emit("broken", "tyger", 0);
+        sys.Emit("broken", "tyger", 0);
+        sys.Emit("strike", "tyger", 1);
+        sys.RunDays(1);
+        let bye = this.Count(sys, CEBossFeature.Farewell());
+        sys.Check(bye == 1 && !IsDefined(CEPhone.Find(sys, CEBossFeature.Taunt(), tyger)), "bosses: a broken gang's boss says goodbye once");
+        sys.Check(this.GetGrudge(sys, "tyger") == 0 && !this.InTruce(sys, "tyger") && Equals(this.SenderName(sys, "gang:tyger"), ""), "bosses: and is heard from no more");
+
+        sys.TestBlank();
+        sys.TestForce(2);
+        sys.SetFact("lvl_kabuki_bd", 1);
+        sys.SetPressure("tyger", 50);
+        sys.SetFact("grudge_tyger", 85);
+        sys.SetFact("truce_tyger", 20);
+        sys.GetSettings().rivalBosses = false;
+        let same = true;
+        for what in ["demand_cost", "attack", "pressure_gain", "hit_chance"] {
+            if sys.Modify(what, "tyger", 7) != 7 { same = false; }
+        }
+        for what in ["attackers", "threshold"] {
+            if sys.Modify(what, "kabuki_bd", 7) != 7 { same = false; }
+        }
+        sys.Emit("strike", "tyger", 1);
+        sys.RunDays(1);
+        sys.Check(same && this.GetGrudge(sys, "tyger") == 85 && sys.GetFact("bosslast_tyger") == 0, "bosses: turned off, nothing moves and every number is as it was");
+        let texts = 0;
+        let list = CEPhone.Messages(sys);
+        for m in list {
+            if m.kind / 100 == this.Owner() { texts += 1; }
+        }
+        let rows = this.Rows(sys, "turf");
+        sys.Check(texts == 0 && ArraySize(rows) == 0 && CEPhone.Send(sys, CEBossFeature.Taunt(), tyger, 1) == -1 && Equals(this.SenderName(sys, "gang:tyger"), ""), "bosses: and nobody texts");
+        sys.GetSettings().rivalBosses = true;
+    }
+}
