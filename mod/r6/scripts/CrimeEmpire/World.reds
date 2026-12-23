@@ -229,6 +229,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_centerNav: Vector4;       // the mark snapped to walkable ground
     private let m_waitLogged: Bool;
     private let m_doomed: array<EntityID>;  // to delete once they finish spawning
+    private let m_newborn: array<EntityID>; // asked for, and not seen in the world yet
+    private let m_newbornAge: array<Float>;
 
     private let m_rivals: array<EntityID>;  // street fight: the second gang
     private let m_rivalGang: String;
@@ -312,6 +314,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let empire = this.Empire();
         let player = GetPlayer(this.GetGameInstance());
         if !IsDefined(empire) || !IsDefined(player) { return; }
+        this.AgeNewborn(dt);
         this.FinishDespawns();
         if !this.m_announced {
             this.m_announced = true;
@@ -1263,6 +1266,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         spec.active = true;
         ArrayPush(spec.tags, n"CrimeEmpire.Ride");
         this.m_ride = GameInstance.GetDynamicEntitySystem().CreateEntity(spec);
+        this.Expect(this.m_ride);
         this.Log("ride " + record + " at (" + FloatToString(pos.X) + ", " + FloatToString(pos.Y) + ", " + FloatToString(pos.Z) + ") yaw " + FloatToString(yaw));
         return EntityID.IsDefined(this.m_ride);
     }
@@ -1479,13 +1483,15 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.End(true);
     }
 
-    // Deleting an entity while it is still spawning is suspected of leaving the
-    // engine (its audio thread, by the 2026-12-22 crash dump) with a dangling
-    // pointer. Such entities are deleted on a later tick, once they are in.
+    // Deleting an entity before it is in crashes the game: its data goes, but the
+    // engine's population system still has the request to spawn it, and reads it
+    // (both crash dumps of 2026-12-22). Codeware hands that request over a moment
+    // after CreateEntity, and until then IsSpawning says false, so the world keeps
+    // its own list. Such entities are deleted on a later tick, once they are in.
     public func Despawn(id: EntityID) -> Void {
         this.Untag(id);
         let des = GameInstance.GetDynamicEntitySystem();
-        if des.IsSpawning(id) {
+        if this.IsComing(id) {
             if !ArrayContains(this.m_doomed, id) { ArrayPush(this.m_doomed, id); }
         } else {
             des.DeleteEntity(id);
@@ -1497,12 +1503,41 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         for id in ids { this.Despawn(id); }
     }
 
+    // Asked for, and not in the world yet.
+    public func IsComing(id: EntityID) -> Bool {
+        return EntityID.IsDefined(id) && (ArrayContains(this.m_newborn, id) || GameInstance.GetDynamicEntitySystem().IsSpawning(id));
+    }
+
+    private func Expect(id: EntityID) -> Void {
+        if !EntityID.IsDefined(id) { return; }
+        ArrayPush(this.m_newborn, id);
+        ArrayPush(this.m_newbornAge, 0.0);
+    }
+
+    // Off the list once in, or when the game has clearly turned them down.
+    private func AgeNewborn(dt: Float) -> Void {
+        let des = GameInstance.GetDynamicEntitySystem();
+        let ids: array<EntityID>;
+        let ages: array<Float>;
+        let i = 0;
+        while i < ArraySize(this.m_newborn) {
+            let age = this.m_newbornAge[i] + dt;
+            if !des.IsSpawned(this.m_newborn[i]) && age < 10.0 {
+                ArrayPush(ids, this.m_newborn[i]);
+                ArrayPush(ages, age);
+            }
+            i += 1;
+        }
+        this.m_newborn = ids;
+        this.m_newbornAge = ages;
+    }
+
     private func FinishDespawns() -> Void {
         if ArraySize(this.m_doomed) == 0 { return; }
         let des = GameInstance.GetDynamicEntitySystem();
         let waiting: array<EntityID>;
         for id in this.m_doomed {
-            if des.IsSpawning(id) { ArrayPush(waiting, id); } else { des.DeleteEntity(id); }
+            if this.IsComing(id) { ArrayPush(waiting, id); } else { des.DeleteEntity(id); }
         }
         this.m_doomed = waiting;
     }
@@ -1514,7 +1549,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let des = GameInstance.GetDynamicEntitySystem();
         let left = 0;
         for id in group {
-            if des.IsSpawned(id) || des.IsSpawning(id) {
+            if des.IsSpawned(id) || this.IsComing(id) {
                 let npc = des.GetEntity(id) as ScriptedPuppet;
                 if !IsDefined(npc) || (!npc.IsDead() && !ScriptedPuppet.IsDefeated(npc)) { left += 1; }
             }
@@ -1592,6 +1627,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         ArrayPush(spec.tags, tag);
         ArrayPush(spec.tags, n"CrimeEmpire.Spawned");
         let entity = GameInstance.GetDynamicEntitySystem().CreateEntity(spec);
+        this.Expect(entity);
         this.Log("spawn " + record + " at (" + FloatToString(pos.X) + ", " + FloatToString(pos.Y) + ", " + FloatToString(pos.Z) + ") -> " + (EntityID.IsDefined(entity) ? "requested" : "refused"));
         return entity;
     }

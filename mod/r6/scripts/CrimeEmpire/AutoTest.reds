@@ -25,6 +25,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
     private let m_fallenB: Int32;
     private let m_racket: String;
     private let m_note: Float;        // when to log the next observation
+    private let m_brief: array<EntityID>;
     private let m_subject: EntityID;  // who V faces in the next picture
     private let m_shot: String;       // a picture still to take
 
@@ -119,6 +120,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         if this.m_phase == 0 { this.Say("INFO  test: " + test); }
         if Equals(test, "selftest") { this.RunSelfTest(); }
         else if Equals(test, "spots") { this.RunSpots(); }
+        else if Equals(test, "despawn") { this.RunDespawn(player); }
         else if Equals(test, "guards") { this.RunGuards(player); }
         else if StrBeginsWith(test, "attack") { this.RunAttack(player, StringToInt(StrAfterFirst(test, "attack"))); }
         else if StrBeginsWith(test, "job") { this.RunJobTest(player, StringToInt(StrAfterFirst(test, "job"))); }
@@ -281,6 +283,37 @@ public class CrimeEmpireTest extends ScriptableSystem {
             if StrBeginsWith(line, "FAIL") { this.Say(line); }
         }
         this.Expect(ArraySize(lines) > 0 && StrContains(lines[0], "passed"), "rules: " + (ArraySize(lines) > 0 ? lines[0] : "no result"));
+        this.Next();
+    }
+
+    // Sends for people and thinks better of it in the same tick, which used to
+    // crash the game (see Despawn in World.reds). One more stays, as a check.
+    private func RunDespawn(player: ref<PlayerPuppet>) -> Void {
+        let world = this.World();
+        let des = GameInstance.GetDynamicEntitySystem();
+        if this.m_phase == 0 {
+            let records = CEWorldConfig.GuardRecords();
+            let here = player.GetWorldPosition();
+            ArrayClear(this.m_brief);
+            let n = 0;
+            while n < 5 {
+                ArrayPush(this.m_brief, world.Spawn(records[0], here, here + new Vector4(1.0, 0.0, 0.0, 0.0), n"CrimeEmpire.Enemy"));
+                if n < 4 { world.Despawn(this.m_brief[n]); }
+                n += 1;
+            }
+            this.Expect(world.IsComing(this.m_brief[0]) && world.IsComing(this.m_brief[4]), "despawn: just asked for counts as on the way");
+            this.Enter(1);
+            return;
+        }
+        if this.m_time < 12.0 { return; }
+        let left = 0;
+        let i = 0;
+        while i < 4 {
+            if des.IsSpawned(this.m_brief[i]) { left += 1; }
+            i += 1;
+        }
+        this.Expect(left == 0, "despawn: called back in the same tick, " + IntToString(left) + " of 4 are left");
+        this.Expect(des.IsSpawned(this.m_brief[4]), "despawn: the one who was not is there");
         this.Next();
     }
 
