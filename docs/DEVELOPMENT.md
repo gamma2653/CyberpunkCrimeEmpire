@@ -120,7 +120,7 @@ Versions and the changelog come from small files in `.changeset/`, in the format
 
 1. A pull request that players would notice adds a file to `.changeset/`. [Its README](../.changeset/README.md) shows how and says which step to take. CI fails on one that is not well formed.
 2. Once that is on `main`, `.github/workflows/release.yml` opens the pull request **Version Crime Empire**, or updates it. It uses up the files, raises the version in `release.json` and `config.lua` and writes `CHANGELOG.md`. Do not edit any of those by hand.
-3. Merging it runs CI, tags `v<version>` and makes a GitHub release with `CrimeEmpire-<version>.zip` attached.
+3. Merging it runs CI, tags `v<version>` and makes a GitHub release with `CrimeEmpire-<version>.zip` attached and how to install it in the notes.
 
 Neither CI nor the release can compile redscript. Before merging the version pull request, run `tools/check-redscript.ps1` and the [automated test](#automated-test) on what is on `main`.
 

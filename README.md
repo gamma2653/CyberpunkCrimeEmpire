@@ -109,16 +109,20 @@ No computer handy? Answer texts wherever you stand, or make any spot in the city
 
 ## // Getting in
 
-| You need | For |
-|---|---|
-| Cyberpunk 2077 **2.51** | the city |
-| [redscript](https://github.com/jac3km4/redscript) | the rules |
-| [Cyber Engine Tweaks](https://github.com/maximegmd/CyberEngineTweaks) 1.39 or newer | the day clock, terminal spots and the overlay |
-| Browser Extension | Endersité. The rest works without it. |
-| [Codeware](https://github.com/psiberx/cp2077-codeware) | everything that happens in the street. Without it you still have the business, just nobody in it. |
-| Mod Settings | the settings page. Optional, but Browser Extension needs it. |
+1. **The tools.** Cyberpunk 2077 **2.51** with [redscript](https://www.nexusmods.com/cyberpunk2077/mods/1511) and [Cyber Engine Tweaks](https://www.nexusmods.com/cyberpunk2077/mods/107) 1.39 or newer. Then, for the full operation:
 
-`mod/` is laid out like the game folder. In Mod Organizer 2, create an empty mod (for example "Crime Empire (dev)"), copy what is in `mod/` into it, and enable it in the profile you play. Load a save, find a computer, take your first racket.
+   | Add | And you get |
+   |---|---|
+   | [Codeware](https://www.nexusmods.com/cyberpunk2077/mods/7780) | everything that happens in the street. Without it you still have the business, just nobody in it. |
+   | [Browser Extension](https://www.nexusmods.com/cyberpunk2077/mods/10038) and [Mod Settings](https://www.nexusmods.com/cyberpunk2077/mods/4885) | Endersité, and the settings page |
+
+2. **The goods.** Download `CrimeEmpire-<version>.zip` from the [latest release](https://github.com/gamma2653/CyberpunkCrimeEmpire/releases/latest).
+3. **The drop.**
+   - **Mod Organizer 2:** *Install a new mod from an archive*, pick the zip, **OK**, tick it, and start the game from MO2.
+   - **By hand:** extract it into the game folder.
+4. **The first racket.** Load a save, find a computer, go to work.
+
+Checking that it works, updating and removing it: [**Getting in**](docs/INSTALL.md).
 
 Too brutal? Too soft? **Settings > Mods > Crime Empire** turns nearly all of it up, down or off.
 
@@ -126,6 +130,7 @@ Too brutal? Too soft? **Settings > Mods > Crime Empire** turns nearly all of it 
 
 | | |
 |---|---|
+| [**Getting in**](docs/INSTALL.md) | Installing, updating and removing it, with Mod Organizer 2 or by hand. |
 | [**The operator's manual**](docs/GUIDE.md) | Every rule, number and price. Has quest spoilers. |
 | [**Balance**](docs/BALANCE.md) | How fast you rise, simulated 100 times over. |
 | [**Under the hood**](docs/DEVELOPMENT.md) | Building, testing, adding a feature, and **SiteKit**, the page builder behind Endersité. |

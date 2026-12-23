@@ -50,3 +50,23 @@ jobs:
         with:
           tag: ${{ needs.version.outputs.tag }}
           files: dist/CrimeEmpire-*.zip
+      # The notes are the changelog's; a new player also needs to know what to do with the zip.
+      - name: Add how to install it to the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          guide="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/docs/INSTALL.md"
+          {
+            gh release view "$TAG" --json body --jq .body
+            echo
+            echo "### Install"
+            echo
+            echo "Download \`CrimeEmpire-${TAG#v}.zip\` below, not the source code."
+            echo
+            echo "- **Mod Organizer 2:** *Install a new mod from an archive*, pick the zip, OK, tick it, and start the game from MO2."
+            echo "- **By hand:** extract it into the game folder."
+            echo
+            echo "It needs redscript and Cyber Engine Tweaks; Codeware, Browser Extension and Mod Settings are recommended. [The full guide]($guide) has the links, updating and removing."
+          } > notes.md
+          gh release edit "$TAG" --notes-file notes.md
