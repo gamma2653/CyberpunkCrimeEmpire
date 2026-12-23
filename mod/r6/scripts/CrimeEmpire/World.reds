@@ -879,11 +879,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     }
 
     private func Tag(id: EntityID, icon: gamedataMappinVariant) -> Void {
+        if ArrayContains(this.m_tagged, id) { return; }
         let npc = GameInstance.GetDynamicEntitySystem().GetEntity(id) as GameObject;
         if !IsDefined(npc) { return; }
-        // Sent again on every update, in case the game dropped it.
         this.Outline(npc, Equals(icon, gamedataMappinVariant.BountyHuntVariant), true);
-        if ArrayContains(this.m_tagged, id) { return; }
         let data: MappinData;
         data.mappinType = t"Mappins.QuestDynamicMappinDefinition";
         data.variant = icon;

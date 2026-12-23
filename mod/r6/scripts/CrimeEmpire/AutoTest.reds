@@ -25,7 +25,8 @@ public class CrimeEmpireTest extends ScriptableSystem {
     private let m_fallenB: Int32;
     private let m_racket: String;
     private let m_note: Float;        // when to log the next observation
-    private let m_look: Vector4;      // what V faces in the next picture
+    private let m_subject: EntityID;  // who V faces in the next picture
+    private let m_shot: String;       // a picture still to take
 
     private func Empire() -> ref<CrimeEmpireSystem> { return CrimeEmpireSystem.GetInstance(this.GetGameInstance()); }
     private func World() -> ref<CrimeEmpireWorld> {
@@ -68,6 +69,15 @@ public class CrimeEmpireTest extends ScriptableSystem {
         }
         if this.m_wait > 0.0 {
             this.m_wait -= dt;
+            this.Aim();
+            if this.m_wait < 2.5 && StrLen(this.m_shot) > 0 {
+                this.Say("SHOT " + this.m_shot);
+                this.m_shot = "";
+            }
+            if this.m_wait <= 0.0 {
+                let nobody: EntityID;
+                this.m_subject = nobody;
+            }
             return;
         }
         this.m_time += dt;
@@ -109,25 +119,33 @@ public class CrimeEmpireTest extends ScriptableSystem {
         this.m_wait = 5.0;
     }
 
-    // Turns V to the nearest of these, for the picture.
+    // Whoever of these is nearest is in the next picture.
     private func Face(ids: array<EntityID>) -> Void {
-        let game = this.GetGameInstance();
-        let player = GetPlayer(game);
-        let here = player.GetWorldPosition();
+        let here = GetPlayer(this.GetGameInstance()).GetWorldPosition();
         let best = 9999.0;
         for id in ids {
             let npc = this.Npc(id);
             if this.Up(npc) && Vector4.Distance(npc.GetWorldPosition(), here) < best {
                 best = Vector4.Distance(npc.GetWorldPosition(), here);
-                this.m_look = npc.GetWorldPosition();
+                this.m_subject = id;
             }
         }
         if best < 9999.0 { this.Say("INFO  facing someone " + IntToString(RoundF(best)) + " m away"); }
-        if best < 9999.0 { GameInstance.GetTeleportationFacility(game).Teleport(player, here, Vector4.ToRotation(this.m_look - here)); }
     }
 
+    // Keeps V turned to them, since they move.
+    private func Aim() -> Void {
+        let npc = this.Npc(this.m_subject);
+        if !IsDefined(npc) { return; }
+        let game = this.GetGameInstance();
+        let player = GetPlayer(game);
+        let here = player.GetWorldPosition();
+        GameInstance.GetTeleportationFacility(game).Teleport(player, here, Vector4.ToRotation(npc.GetWorldPosition() - here));
+    }
+
+    // Half a second to turn, then the picture, then time for the script to take it.
     private func Shot(name: String) -> Void {
-        this.Say("SHOT " + name);
+        this.m_shot = name;
         this.m_wait = 3.0;
     }
 
