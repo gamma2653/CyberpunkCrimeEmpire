@@ -1,0 +1,72 @@
+name: Release
+
+# Every push to main opens or updates "Version Crime Empire" while changesets
+# are waiting. When there are none and the version on main has no release yet,
+# it is released with the mod's zip. See docs/DEVELOPMENT.md; the steps are in
+# gamma2653/workflows.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# One at a time, and never cut short.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  version:
+    needs: ci
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: read
+    uses: gamma2653/workflows/.github/workflows/versions.yml@v1
+    with:
+      pr-title: Version Crime Empire
+      # The job above is the CI.
+      local-ci: false
+
+  release:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pack the mod
+        shell: pwsh
+        run: ./tools/package.ps1
+      - uses: gamma2653/workflows/publish@v1
+        with:
+          tag: ${{ needs.version.outputs.tag }}
+          files: dist/CrimeEmpire-*.zip
+      # The notes are the changelog's; a new player also needs to know what to do with the zip.
+      - name: Add how to install it to the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          guide="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/docs/INSTALL.md"
+          {
+            gh release view "$TAG" --json body --jq .body
+            echo
+            echo "### Install"
+            echo
+            echo "Download \`CrimeEmpire-${TAG#v}.zip\` below, not the source code."
+            echo
+            echo "- **Mod Organizer 2:** *Install a new mod from an archive*, pick the zip, OK, tick it, and start the game from MO2."
+            echo "- **By hand:** extract it into the game folder."
+            echo
+            echo "It needs redscript and Cyber Engine Tweaks; Codeware, Browser Extension and Mod Settings are recommended. [The full guide]($guide) has the links, updating and removing."
+          } > notes.md
+          gh release edit "$TAG" --notes-file notes.md

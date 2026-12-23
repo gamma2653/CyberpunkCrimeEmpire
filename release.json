@@ -1,0 +1,11 @@
+{
+  "name": "crime-empire",
+  "version": "0.0.0",
+  "title": "Crime Empire",
+  "versionIn": [
+    {
+      "file": "mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/modules/config.lua",
+      "text": "Config.version = \"{version}\""
+    }
+  ]
+}

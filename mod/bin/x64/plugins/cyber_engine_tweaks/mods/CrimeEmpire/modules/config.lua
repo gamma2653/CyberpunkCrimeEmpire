@@ -3,6 +3,9 @@
 
 local Config = {}
 
+-- Written by the release workflow from release.json. Do not change it by hand.
+Config.version = "0.0.0"
+
 -- How often the day clock is checked, in real seconds.
 Config.tickInterval = 2.0
 

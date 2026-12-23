@@ -3,6 +3,7 @@
 [<< back to the front page](../README.md)
 
 - [Development](#development) and [adding a feature](#adding-a-feature)
+- [Releases](#releases)
 - [Layout](#layout) of the repository
 - [Testing](#testing) in game and [the automated test](#automated-test)
 - [Console helpers](#console-helpers-cet-console)
@@ -16,7 +17,7 @@ Scripts in `tools/` run in PowerShell 7 (`pwsh`) on the modding PC. Paths defaul
 - Redscript quirk, found in game: indexing or counting a function's result directly (`ArraySize(this.GetJobs())`, `this.GetList()[0]`) gives wrong values at runtime even though it compiles. Put the result in a local first.
 - `tools/deploy.ps1` mirrors `mod/` into the MO2 mod folder `Crime Empire (dev)`. It refuses to run while the game or MO2 is open. It keeps `meta.ini` and `terminals.json` and replaces everything else. `-DryRun` shows what it would do.
 - `tools/simulate.py` (Python 3, standard library only) calculates how the economy plays out. `python tools/simulate.py --check` lists every number it reads from the `.reds` files and exits 1 when one is missing or a formula it copies has changed; run it before committing a change to a number or a rule. When a formula changes on purpose, change its copy in the script too.
-- `tools/package.ps1 -Version 0.1.0` writes `dist/CrimeEmpire-0.1.0.zip` with `bin/` and `r6/` at the root.
+- `tools/package.ps1` writes `dist/CrimeEmpire-<version>.zip` with `bin/` and `r6/` at the root. The version is the one in `release.json`; `-Version dev` gives another name.
 
 ### Adding a feature
 
@@ -112,6 +113,20 @@ Things to know:
 - Automated-test names must not start with `attack` or `job`, or hold a comma.
 
 CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks Lua syntax with `luac5.1 -p`, runs luacheck (settings in `.luacheckrc`) and checks that `.reds` files are non-empty UTF-8. It cannot compile redscript, because that needs the game's copyrighted scripts; run `tools/check-redscript.ps1` before pushing.
+
+## Releases
+
+Versions and the changelog come from small files in `.changeset/`, in the format of [Changesets](https://changesets.dev) but without Node or a `package.json`. The workflow and its tools are shared: [gamma2653/workflows](https://github.com/gamma2653/workflows#without-a-packagejson).
+
+1. A pull request that players would notice adds a file to `.changeset/`. [Its README](../.changeset/README.md) shows how and says which step to take. CI fails on one that is not well formed.
+2. Once that is on `main`, `.github/workflows/release.yml` opens the pull request **Version Crime Empire**, or updates it. It uses up the files, raises the version in `release.json` and `config.lua` and writes `CHANGELOG.md`. Do not edit any of those by hand.
+3. Merging it runs CI, tags `v<version>` and makes a GitHub release with `CrimeEmpire-<version>.zip` attached and how to install it in the notes.
+
+Neither CI nor the release can compile redscript. Before merging the version pull request, run `tools/check-redscript.ps1` and the [automated test](#automated-test) on what is on `main`.
+
+GitHub starts no CI for a pull request that a workflow opened; the release runs it after the merge. The repository needs one setting: *Settings > Actions > General > Allow GitHub Actions to create and approve pull requests*.
+
+The CET log says which version is loaded.
 
 ## Layout
 

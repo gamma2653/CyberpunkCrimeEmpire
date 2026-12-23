@@ -4,19 +4,21 @@
 
 .DESCRIPTION
     The zip root holds bin\ and r6\ (laid out like the game folder), so it can be
-    installed with MO2 or extracted into the game folder.
+    installed with MO2 or extracted into the game folder. The version is the one in
+    release.json unless another is given.
 
 .EXAMPLE
-    pwsh tools/package.ps1 -Version 0.1.0
+    pwsh tools/package.ps1
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = 'dev'
+    [string]$Version
 )
 
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
+if (-not $Version) { $Version = (Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'release.json') | ConvertFrom-Json).version }
 $source = Join-Path $repoRoot 'mod'
 $dist = Join-Path $repoRoot 'dist'
 $zip = Join-Path $dist "CrimeEmpire-$Version.zip"
@@ -33,7 +35,8 @@ if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 $exclude = @('terminals.json', '*.log')
 
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-$srcFull = [System.IO.Path]::GetFullPath($source).TrimEnd('\') + '\'
+$separator = [System.IO.Path]::DirectorySeparatorChar
+$srcFull = [System.IO.Path]::GetFullPath($source).TrimEnd($separator) + $separator
 $entries = 0
 $archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
 try {

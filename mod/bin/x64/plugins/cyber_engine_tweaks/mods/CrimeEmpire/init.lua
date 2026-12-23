@@ -82,7 +82,7 @@ registerForEvent("onInit", function()
     if not ok then reportError("terminal menu init", err) end
     ok, err = pcall(AutoTest.init)
     if not ok then reportError("autotest init", err) end
-    print(string.format("[CrimeEmpire] loaded; %d terminal spot(s)", #Terminals.spots))
+    print(string.format("[CrimeEmpire] %s loaded; %d terminal spot(s)", Config.version, #Terminals.spots))
 end)
 
 registerForEvent("onUpdate", function(delta)
