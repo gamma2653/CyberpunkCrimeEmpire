@@ -65,11 +65,15 @@ function Get-SaveState {
     $state
 }
 
-# The test profile follows the normal one, with the runner on top.
+# The test profile follows the normal one, with the runner on top and the dev
+# copy on, whichever of the dev copy and a released one the normal one uses.
 function Update-TestModList {
     $lines = @(Get-Content -LiteralPath (Join-Path $baseDir 'modlist.txt') | Where-Object { $_ -notmatch "^[+-]$([regex]::Escape($runnerMod))$" })
     $head = @($lines | Where-Object { $_ -like '#*' })
-    $rest = @($lines | Where-Object { $_ -notlike '#*' })
+    $rest = @($lines | Where-Object { $_ -notlike '#*' } | ForEach-Object {
+        if ($_ -match '^[+-]Crime Empire \(dev\)$') { '+Crime Empire (dev)' } elseif ($_ -match '^[+-]Crime Empire$') { '-Crime Empire' } else { $_ }
+    })
+    if ($rest -notcontains '+Crime Empire (dev)') { Stop-WithMessage 'The profile has no mod "Crime Empire (dev)": deploy it first.' }
     Set-Content -LiteralPath (Join-Path $testDir 'modlist.txt') -Value ($head + "+$runnerMod" + $rest)
 }
 

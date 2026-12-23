@@ -5,6 +5,7 @@
 -- calls the system directly.
 
 local G = require("modules/gameapi")
+local Config = require("modules/config")
 
 local E = {}
 
@@ -55,7 +56,13 @@ function E.restore(id) return result(system():DebugRestore(id)) end
 function E.war() return result(system():DebugWar()) end
 function E.story() return result(system():DebugStory()) end
 function E.stronghold() return result(system():DebugStronghold()) end
-function E.reset() system():Reset() end
+function E.reset() system():Reset(); return true end
+function E.wash() return result(system():Wash()) end
+function E.drawClean() return result(system():WithdrawClean()) end
+-- Testing: changes one number (CrimeEmpireSystem.DebugSet says which there are).
+function E.set(what, id, value) return result(system():DebugSet(what, id, value)) end
+function E.go(id) return result(system():DebugGo(id)) end
+function E.facts() return system():DebugFacts() or {} end
 function E.lastMessage() return system():GetLastMessage() end
 function E.giveMoney(amount) system():DebugGiveMoney(amount) end
 
@@ -85,12 +92,14 @@ function E.abortFight()
     return true
 end
 
--- Runs the redscript self-test and returns its lines (summary first).
-function E.selfTest()
+-- Runs the redscript self-test, or one group of it, and returns its lines (summary first).
+function E.selfTest(group)
     local s = system()
     if not s then return { "FAIL  Crime Empire system not found (are the redscript files installed?)" } end
-    return s:SelfTest() or {}
+    return (group and s:SelfTestGroup(group) or s:SelfTest()) or {}
 end
+
+local testGroups = nil   -- the same all session
 
 -- Snapshot for the UIs, so drawing never calls the game.
 function E.view()
@@ -99,7 +108,24 @@ function E.view()
     if not s then return nil end
     local w = world()
 
+    if not testGroups then
+        testGroups = {}
+        for _, g in ipairs(s:TestGroups() or {}) do table.insert(testGroups, tostring(g)) end
+    end
+    local pos = G.player():GetWorldPosition()
+
     local v = {
+        version = Config.version,
+        pos = { x = pos.x, y = pos.y, z = pos.z },
+        testGroups = testGroups,
+        clean = s:GetClean(),
+        washing = s:GetWashing(),
+        washDays = s:WashDaysLeft(),
+        washCut = s:WashCut(),
+        washCap = s:WashCap(),
+        hitThreshold = s:GetGangHitThreshold(),
+        gangs = {},
+        crew = {},
         money = s:GetMoney(),
         cred = s:GetStreetCred(),
         heat = s:GetHeat(),
@@ -133,6 +159,12 @@ function E.view()
     if s:IsWarOn() then
         v.war = string.format("Gang war: %s against %s, %d day(s) left (pick a side on the Turf page)",
             s:FindGang(s:GetWarA()).name, s:FindGang(s:GetWarB()).name, s:GetWarDays())
+    end
+    for _, g in ipairs(s:GetGangs() or {}) do
+        table.insert(v.gangs, { id = g.id, name = g.name, pressure = s:GetPressure(g.id), broken = s:IsBroken(g.id) })
+    end
+    for _, c in ipairs(s:GetCrew() or {}) do
+        table.insert(v.crew, { id = c.id, name = c.name, hired = s:IsHired(c.id), loyalty = s:GetLoyalty(c.id) })
     end
     for _, d in ipairs(s:GetDistricts() or {}) do
         table.insert(v.districts, { name = d, owned = s:DistrictOwned(d), total = s:DistrictTotal(d) })

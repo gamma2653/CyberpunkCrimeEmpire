@@ -11,7 +11,7 @@ read_globals = {
     "Observe", "ObserveAfter", "ObserveBefore", "Override",
     "NewObject", "IsDefined", "FromVariant", "ToVariant",
     "json", "spdlog", "dir",
-    "ImGui", "ImGuiWindowFlags", "ImGuiCol", "ImGuiStyleVar",
+    "ImGui", "ImGuiWindowFlags", "ImGuiCol", "ImGuiCond", "ImGuiStyleVar",
 
     -- Game types and singletons exposed through RTTI
     "Game", "GetPlayer", "GetAllBlackboardDefs",

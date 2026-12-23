@@ -210,12 +210,12 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
-    @runtimeProperty("ModSettings.displayName", "Site size (%)")
-    @runtimeProperty("ModSettings.description", "How large the Endersité site is drawn. Lower it if the page runs off the edge on smaller in-game screens, like V's laptops. Reopen the site to apply.")
-    @runtimeProperty("ModSettings.step", "10")
-    @runtimeProperty("ModSettings.min", "60")
-    @runtimeProperty("ModSettings.max", "250")
-    public let siteScale: Int32 = 140;
+    @runtimeProperty("ModSettings.displayName", "Endersité text size (%)")
+    @runtimeProperty("ModSettings.description", "The site fits itself to every computer's window. Higher makes everything on it larger and shows less at once; lower shows more. Reopen the site to apply.")
+    @runtimeProperty("ModSettings.step", "5")
+    @runtimeProperty("ModSettings.min", "70")
+    @runtimeProperty("ModSettings.max", "115")
+    public let siteZoom: Int32 = 100;   // not siteScale: Mod Settings keeps old values, and those were of a fixed size
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Story and territory")

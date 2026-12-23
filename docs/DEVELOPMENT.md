@@ -46,7 +46,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 | `FightBegan`, `FightEnded(world, sys, kind, id, ...)` | a fight at a racket, `"stronghold"` or `"job"`; `kind` as in `CrimeEmpireWorld.m_kind` |
 | `AutoTest(t, name, player)` | its world tests for `tools/autotest.ps1`, one step per call |
 
-**Pages** for `Rows`: the site's tabs `ops`, `rackets`, `upgrades`, `crew`, `turf`, `jobs`, `inbox`, `story`, `money`, `ledger`; `testing` (the overlay's Testing section); and `prompt` (offered as a choice prompt wherever V stands, with "Later" to put it off until its text changes). The overlay also shows `ops`, `crew`, `turf`, `jobs`, `inbox` and `money`; a terminal shows `inbox`, `crew`, `turf` and `money`. Build a row with `CERow.Make(text, note, tone).Button(label, command, enabled)`.
+**Pages** for `Rows`: the site's tabs `ops`, `rackets`, `upgrades`, `crew`, `turf`, `jobs`, `inbox`, `story`, `money`, `ledger`; `testing` (the overlay's **Debug > Events** tab); and `prompt` (offered as a choice prompt wherever V stands, with "Later" to put it off until its text changes). The overlay also shows `ops`, `crew`, `turf`, `jobs`, `inbox` and `money`; a terminal shows `inbox`, `crew`, `turf` and `money`. Build a row with `CERow.Make(text, note, tone).Button(label, command, enabled)`.
 
 **Events** (`Heard`):
 
@@ -164,7 +164,7 @@ tools/
 
 ## Testing
 
-The CET overlay window has a **Testing** section: advance 1, 3 or 7 days, give E$50,000, run the self-test, see the district names the game reports where V stands, make a gang attack one of your rackets now (as angry as it is, or as hotheads, a crew or in force) or take it, give back one a gang holds, and call off a fight (despawns everyone it spawned, cancels every demand, attack and retake; a wear-down stays off until V walks away). It can also start or end a gang war, move the story on a step, and open a stronghold in the district V is in. The features add rows of their own: test texts, Brick at a racket, with V, restless or turning, a boss's grudge, truce and taunt, standing and an alliance offer, every city power and the crew, and each kind of trouble (each is described in its feature's section). Each racket also has **Mark its spot here**. Marking checks that V is in the racket's district; with Ignore Street Cred on, it marks anywhere.
+The CET overlay window has a **Debug** tab; its parts are listed under "In the CET overlay" in the guide. A feature's rows for the page `testing` appear under **Events**. An attack is as angry as the gang is, or picked as hotheads, a crew or in force. Calling off a fight despawns everyone it spawned and cancels every demand, attack and retake; a wear-down stays off until V walks away. **Take V there** holds V at the spot for four seconds, until the ground is loaded. Marking a racket's spot checks that V is in its district; with Ignore Street Cred on, it marks anywhere. Numbers go through `CrimeEmpireSystem.DebugSet(what, id, value)`: add a case there and a button in `modules/ui.lua`.
 
 The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank, district control, gang wars, the story, jobs in person, loyalty, clean money, the headquarters, the plug-in points; each later feature lists its own checks in its own section, and ends by checking that a blank empire holds none of its facts) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
 
@@ -213,7 +213,8 @@ GetMod("CrimeEmpire").district()  -- print the district names where V stands
 
 - `Layout.reds` measures. A `SiteLayout` is a list of `SiteBlock` rows made of texts, buttons and bars. Sizes are estimated before anything is drawn, so a test can ask `Faults(room)` whether something is too wide or too tall.
 - `View.reds` draws. Extend `SiteView`, return a layout from `Header()`, `Body()` and `Footer(long)`, and act on a button in `Pressed(action)`. The header and footer stay in place and the body scrolls: mouse wheel, W and S, the arrows, or buttons with the actions `SiteView.Up()` and `SiteView.Down()`. `Tone`, `Dark` and `Font` can be overridden for another look.
-- `Build(game, width, height, scale)` returns the widget to hand to Browser Extension. Call `Close()` when the page goes away, or it keeps listening to the wheel.
+- `BuildToFit(game, width, zoom)` returns the widget to hand to Browser Extension, for a page made for this width. It reads the browser window's size a moment later and draws the page again to fit; a zoom above 1 makes everything larger on a narrower page, so lay pages out for `m_width` and not for a fixed one. `SiteFit` has the numbers, and the CET log says what each window came to.
+- `Build(game, width, height, scale)` does the same at a fixed size. It returns the widget to hand to Browser Extension. Call `Close()` when the page goes away, or it keeps listening to the wheel.
 
 ```swift
 public class MyPage extends SiteView {

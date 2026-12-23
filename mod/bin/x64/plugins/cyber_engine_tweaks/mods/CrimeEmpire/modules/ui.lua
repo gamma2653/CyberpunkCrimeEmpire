@@ -1,12 +1,48 @@
 -- CET overlay window. Draws from a snapshot (Empire.view) and returns the clicked
 -- action, so no game call or error can happen between ImGui.Begin and ImGui.End.
+-- One tab per part of the empire, as on the Endersité site; Debug has tabs of its own.
 
-local UI = {}
+local UI = {
+    racket = nil,      -- picked on the Debug tab
+    wipe = false,      -- the wipe button was pressed once
+}
+
+local WHITE, GOOD, WARN, BAD, QUIET = { 1, 1, 1 }, { 0.4, 1, 0.6 }, { 1, 0.85, 0.3 }, { 1, 0.35, 0.3 }, { 0.6, 0.6, 0.6 }
+local TONES = { [0] = WHITE, GOOD, WARN, BAD, QUIET }
 
 local function fmt(n)
-    local s = tostring(math.floor(n))
-    local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
-    return (out:gsub("^,", ""))
+    local s = tostring(math.floor(math.abs(n)))
+    local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+    return (n < 0 and "-" or "") .. out
+end
+
+-- Text that breaks at the window's edge.
+local function say(text, color)
+    color = color or WHITE
+    ImGui.PushStyleColor(ImGuiCol.Text, color[1], color[2], color[3], 1)
+    ImGui.TextWrapped(tostring(text))
+    ImGui.PopStyleColor()
+end
+
+-- Buttons side by side, on as many lines as the window needs. Call the result
+-- with a label; true when pressed. One that is off is drawn as grey text.
+local function line()
+    local room = ImGui.GetContentRegionAvail()
+    local used = 0
+    return function(label, enabled)
+        local width = ImGui.CalcTextSize((label:gsub("##.*", ""))) + 16
+        if used > 0 and used + width <= room then
+            ImGui.SameLine()
+        else
+            used = 0
+        end
+        used = used + width + 8
+        if enabled == false then
+            ImGui.TextColored(0.6, 0.6, 0.6, 1, (label:gsub("##.*", "")))
+            return false
+        end
+        return ImGui.Button(label)
+    end
 end
 
 -- The rackets of one district. Returns the clicked action, or nil.
@@ -16,31 +52,20 @@ local function drawRackets(v, district)
         local b = row.def
         if b.district == district then
             ImGui.PushID(b.id)
+            local button
             if row.level > 0 then
-                local title = string.format("%s  [%s]  level %d", b.name, b.district, row.level)
-                if row.state then
-                    ImGui.TextColored(1, 0.35, 0.3, 1, title .. "  " .. row.state)
-                else
-                    ImGui.TextColored(0.4, 1, 0.6, 1, title)
+                say(string.format("%s, level %d, E$%s a day%s", b.name, row.level, fmt(row.income), row.state and ("  " .. row.state) or ""), row.state and BAD or GOOD)
+                button = line()
+                if row.upgradeCost and row.owned and button(string.format("Expand (E$%s)", fmt(row.upgradeCost))) then
+                    action = { kind = "upgrade", id = b.id }
                 end
-                ImGui.Text(string.format("    E$%s per day", fmt(row.income)))
-                if row.upgradeCost and row.owned then
-                    ImGui.SameLine()
-                    if ImGui.Button(string.format("Expand (E$%s)", fmt(row.upgradeCost))) then
-                        action = { kind = "upgrade", id = b.id }
-                    end
-                end
-                ImGui.SameLine()
-                if ImGui.Button(row.marked and "Move its spot here" or "Mark its spot here") then
+                if button(row.marked and "Move its spot here" or "Mark its spot here") then
                     action = { kind = "mark", id = b.id }
                 end
             else
-                ImGui.Text(string.format("%s  [%s]", b.name, b.district))
-                ImGui.Text(string.format("    E$%s per day", fmt(row.income)))
-                ImGui.SameLine()
-                if row.locked then
-                    ImGui.TextColored(0.6, 0.6, 0.6, 1, string.format("needs Street Cred %d", b.cred))
-                elseif ImGui.Button(string.format("Take over (E$%s)", fmt(b.cost))) then
+                say(string.format("%s, E$%s a day", b.name, fmt(row.income)))
+                button = line()
+                if button(row.locked and string.format("Needs Street Cred %d", b.cred) or string.format("Take over (E$%s)", fmt(b.cost)), not row.locked) then
                     action = { kind = "buy", id = b.id }
                 end
             end
@@ -50,22 +75,16 @@ local function drawRackets(v, district)
     return action
 end
 
--- Row colours by tone: plain, good, warning, bad.
-local TONES = { [0] = { 1, 1, 1 }, { 0.4, 1, 0.6 }, { 1, 0.85, 0.3 }, { 1, 0.35, 0.3 } }
-
 -- The features' rows for one page. Returns the clicked action, or nil.
 local function drawRows(rows)
     local action = nil
     for i, row in ipairs(rows) do
         ImGui.PushID("row" .. row.owner .. "." .. i)
-        local c = TONES[row.tone] or TONES[0]
-        ImGui.TextColored(c[1], c[2], c[3], 1, row.text)
-        if row.note ~= "" then ImGui.TextColored(0.6, 0.6, 0.6, 1, "    " .. row.note) end
+        say(row.text, TONES[row.tone])
+        if row.note ~= "" then say(row.note, QUIET) end
+        local button = line()
         for n, b in ipairs(row.buttons) do
-            if n > 1 then ImGui.SameLine() end
-            if not b.enabled then
-                ImGui.TextColored(0.6, 0.6, 0.6, 1, b.label)
-            elseif ImGui.Button(b.label .. "##" .. n) then
+            if button(b.label .. "##" .. n, b.enabled) then
                 action = { kind = "command", id = { row.owner, b.command } }
             end
         end
@@ -74,112 +93,279 @@ local function drawRows(rows)
     return action
 end
 
-local ROW_HEADERS = {
-    { page = "ops", title = "Operations" },
-    { page = "crew", title = "Crew" },
-    { page = "turf", title = "Turf" },
-    { page = "jobs", title = "Jobs" },
-    { page = "inbox", title = "Messages and offers" },
-    { page = "money", title = "Money" },
+local function rowsOr(rows, nothing)
+    if #rows == 0 then say(nothing, QUIET) end
+    return drawRows(rows)
+end
+
+-- ---- the tabs ------------------------------------------------------------------
+
+local function home(v)
+    local action = nil
+    if v.fight ~= "" then say(v.fight, BAD) end
+    for _, text in ipairs(v.alerts) do say(text, WARN) end
+    if v.war then say(v.war, WARN) end
+    if v.job then say(v.job, WARN) end
+    say(string.format("Income E$%s a day. Uncollected E$%s.", fmt(v.perDay), fmt(v.takings)))
+    local button = line()
+    if button("Collect as street money", v.takings > 0) then action = { kind = "collect" } end
+    if button(string.format("Launder (-%d%%)", v.washCut), v.takings > 0 and v.washing == 0) then action = { kind = "wash" } end
+    ImGui.ProgressBar(v.heat / v.heatMax, 360, 0, string.format("Heat %d / %d", v.heat, v.heatMax))
+    if v.heat >= v.raidThreshold then say("NCPD is watching. Raids possible each day.", BAD) end
+    button = line()
+    if button(string.format("Bribe NCPD (E$%s)", fmt(v.bribeCost)), v.heat > 0) then action = { kind = "bribe" } end
+    ImGui.Separator()
+    say("Story: " .. v.story)
+    action = drawRows(v.rows.ops) or action
+    if #v.log > 0 then
+        ImGui.Separator()
+        for _, text in ipairs(v.log) do say(text, QUIET) end
+    end
+    return action
+end
+
+local function rackets(v)
+    local action = nil
+    for _, d in ipairs(v.districts) do
+        -- "###" keeps the header's identity (and open state) when the count changes.
+        if ImGui.CollapsingHeader(string.format("%s  %d/%d###district%s", d.name, d.owned, d.total, d.name)) then
+            action = drawRackets(v, d.name) or action
+        end
+    end
+    return action
+end
+
+local function people(v)
+    local action = rowsOr(v.rows.crew, "Nobody on the crew. Hire at Endersité, under People.")
+    ImGui.Separator()
+    return rowsOr(v.rows.jobs, "Jobs are on the board at Endersité, under People.") or action
+end
+
+local function money(v)
+    local action = nil
+    say(string.format("Street E$%s", fmt(v.money)))
+    say("What's in your pocket. Buys rackets, gear, crew and bribes.", QUIET)
+    say(string.format("Clean E$%s%s", fmt(v.clean), v.washing > 0 and string.format(", and E$%s in %d day(s)", fmt(v.washing), v.washDays) or ""), GOOD)
+    say("Takings you laundered. Officials, a headquarters and city power take nothing else.", QUIET)
+    say(string.format("Takings E$%s", fmt(v.takings)))
+    say("Collect them as street money, or launder them. What's in your pocket can't be laundered.", QUIET)
+    local button = line()
+    if button("Collect as street money", v.takings > 0) then action = { kind = "collect" } end
+    if button(string.format("Launder (-%d%%, up to E$%s)", v.washCut, fmt(v.washCap)), v.takings > 0 and v.washing == 0) then action = { kind = "wash" } end
+    if button("Draw the clean money as eddies", v.clean > 0) then action = { kind = "drawClean" } end
+    ImGui.Separator()
+    return drawRows(v.rows.money) or action
+end
+
+local function setup(v)
+    local action = nil
+    say("Terminals: stand at one of these spots to run the empire without a computer.")
+    if ImGui.Button("Make this spot a terminal") then action = { kind = "placeTerminal" } end
+    for i, spot in ipairs(v.terminals or {}) do
+        ImGui.PushID("terminal" .. i)
+        ImGui.Text(string.format("%s  (%.0f, %.0f, %.0f)", spot.name or ("Terminal " .. i), spot.x, spot.y, spot.z))
+        ImGui.SameLine()
+        if ImGui.Button("Remove") then action = { kind = "removeTerminal", id = i } end
+        ImGui.PopID()
+    end
+    ImGui.Separator()
+    say("Everything else is under Settings > Mods > Crime Empire.", QUIET)
+    return action
+end
+
+-- ---- debug ---------------------------------------------------------------------
+
+local function set(what, id, value) return { kind = "set", id = { what, id or "", value or 0 } } end
+
+local function debugTime(v)
+    local action = nil
+    say(string.format("Empire day %d", v.day))
+    local button = line()
+    for _, days in ipairs({ 1, 3, 7, 14 }) do
+        if button(string.format("+%d day%s", days, days > 1 and "s" or "")) then action = { kind = "advance", id = days } end
+    end
+    say(string.format("Street money E$%s", fmt(v.money)))
+    button = line()
+    for _, n in ipairs({ 50000, 1000000 }) do
+        if button("+E$" .. fmt(n) .. "##street") then action = { kind = "giveMoney", id = n } end
+    end
+    say(string.format("Takings E$%s", fmt(v.takings)))
+    button = line()
+    if button("+E$40,000##takings") then action = set("takings", nil, 40000) end
+    if button("None##takings") then action = set("takings", nil, -v.takings) end
+    say(string.format("Clean money E$%s, in the books E$%s", fmt(v.clean), fmt(v.washing)))
+    button = line()
+    if button("+E$100,000##clean") then action = set("clean", nil, 100000) end
+    if button("None##clean") then action = set("clean", nil, -v.clean) end
+    if button("Finish laundering on the next day", v.washing > 0) then action = set("washed") end
+    say(string.format("Heat %d", v.heat))
+    button = line()
+    for _, n in ipairs({ -100, -10, 10, 50 }) do
+        if button((n == -100 and "None" or string.format("%+d", n)) .. "##heat") then action = set("heat", nil, n) end
+    end
+    return action
+end
+
+local function debugRackets(v)
+    local action = nil
+    local row = v.businesses[1]
+    for _, r in ipairs(v.businesses) do
+        if r.def.id == UI.racket then row = r end
+    end
+    if not row then return nil end
+    if ImGui.BeginCombo("Racket", row.def.name) then
+        for _, r in ipairs(v.businesses) do
+            local label = string.format("%s (%s)%s", r.def.name, r.def.district, r.held and ", held" or (r.owned and ", yours" or ""))
+            -- CET answers true for the one already picked as well, pressed or not.
+            local current = r.def.id == row.def.id
+            if ImGui.Selectable(label .. "##" .. r.def.id, current) and not current then UI.racket = r.def.id end
+        end
+        ImGui.EndCombo()
+    end
+    local id = row.def.id
+    say(string.format("%s, %s", row.def.district, row.state or (row.owned and "quiet" or "not yours")), QUIET)
+    local button = line()
+    if button("Take V there", row.marked) then action = { kind = "go", id = id } end
+    if button("Give it to V", not row.owned) then action = set("own", id) end
+    if button("Level +1", row.owned and row.level < 3) then action = set("level", id, 1) end
+    if button("Level -1", row.owned and row.level > 1) then action = set("level", id, -1) end
+    if button("Give it up", row.level > 0) then action = set("drop", id) end
+    say("The gang attacks it now:")
+    button = line()
+    for force, label in ipairs({ "As angry as they are", "Hotheads", "A crew", "In force" }) do
+        if button(label, row.owned) then action = { kind = "attack", id = { id, force - 1 } } end
+    end
+    button = line()
+    if button("The gang takes it", row.owned) then action = { kind = "lose", id = id } end
+    if button("The gang gives it back", row.held) then action = { kind = "restore", id = id } end
+    ImGui.Separator()
+    button = line()
+    if button("Give V every racket") then action = set("ownall") end
+    if button("Call off every fight and send everyone away") then action = { kind = "abortFight" } end
+    return action
+end
+
+local function debugPeople(v)
+    local action = nil
+    say(string.format("Gang pressure. From %d hotheads may come, from 65 a crew, from 75 they come to take a racket.", v.hitThreshold))
+    for _, g in ipairs(v.gangs) do
+        ImGui.PushID(g.id)
+        say(string.format("%s: %s", g.name, g.broken and "broken" or tostring(g.pressure)), g.broken and QUIET or WHITE)
+        if not g.broken then
+            local button = line()
+            if button("None") then action = set("pressure", g.id, -g.pressure) end
+            if button("+10") then action = set("pressure", g.id, 10) end
+            if button("+40") then action = set("pressure", g.id, 40) end
+        end
+        ImGui.PopID()
+    end
+    ImGui.Separator()
+    say("Loyalty of the crew.")
+    local hired = false
+    for _, c in ipairs(v.crew) do
+        if c.hired then
+            hired = true
+            ImGui.PushID(c.id)
+            say(string.format("%s: %d", c.name, c.loyalty))
+            local button = line()
+            for _, n in ipairs({ -20, 20, 100 }) do
+                if button(n == 100 and "Full" or string.format("%+d", n)) then action = set("loyalty", c.id, n) end
+            end
+            ImGui.PopID()
+        end
+    end
+    if not hired then say("Nobody hired.", QUIET) end
+    ImGui.Separator()
+    local button = line()
+    if button(v.war and "End the gang war today" or "Start a gang war") then action = { kind = "war" } end
+    if button("Advance the story") then action = { kind = "story" } end
+    if button("Open a stronghold in this district") then action = { kind = "stronghold" } end
+    return action
+end
+
+local function debugChecks(v)
+    local action = nil
+    say(string.format("Crime Empire %s, empire day %d", v.version, v.day))
+    say("V is in " .. (v.district ~= "" and v.district or "(no district reported)") .. string.format(" at %.1f, %.1f, %.1f", v.pos.x, v.pos.y, v.pos.z))
+    say("Fight: " .. (v.fight ~= "" and v.fight or "none"))
+    local button = line()
+    if button("Print the save's empire to the console") then action = { kind = "facts" } end
+    ImGui.Separator()
+    say("Self-test: checks the rules on a blank empire, then puts yours back. Results are in the CET console.")
+    button = line()
+    if button("Run all") then action = { kind = "selfTest" } end
+    for _, group in ipairs(v.testGroups) do
+        if button(group) then action = { kind = "selfTest", id = group } end
+    end
+    ImGui.Separator()
+    say("Start over: wipes the empire in this save. Eddies stay.")
+    button = line()
+    if not UI.wipe then
+        if button("Wipe the empire") then UI.wipe = true end
+    else
+        if button("Yes, wipe it") then
+            UI.wipe = false
+            action = { kind = "reset" }
+        end
+        if button("Keep it") then UI.wipe = false end
+    end
+    return action
+end
+
+-- ---- the window -----------------------------------------------------------------
+
+-- Draws a bar of { title, id, draw } and returns what the open tab's buttons did.
+local function tabs(name, list, v)
+    local action = nil
+    if ImGui.BeginTabBar(name) then
+        for _, t in ipairs(list) do
+            if ImGui.BeginTabItem(t[1] .. "###" .. t[2]) then
+                action = t[3](v) or action
+                ImGui.EndTabItem()
+            end
+        end
+        ImGui.EndTabBar()
+    end
+    return action
+end
+
+local DEBUG = {
+    { "Time and money", "time", debugTime },
+    { "Rackets and fights", "rackets", debugRackets },
+    { "Gangs and crew", "people", debugPeople },
+    { "Events", "events", function(v) return drawRows(v.rows.testing) end },
+    { "Checks", "checks", debugChecks },
 }
+
+local function debugTab(v)
+    say("For testing. These change your save.", WARN)
+    return tabs("crimeempire.debug", DEBUG, v)
+end
 
 -- Returns nil or { kind = "buy"|"upgrade"|"collect"|"bribe"|..., id = ... }
 function UI.draw(v, status)
     local action = nil
-    if ImGui.Begin("Crime Empire", ImGuiWindowFlags.AlwaysAutoResize) then
+    ImGui.SetNextWindowSize(620, 640, ImGuiCond.FirstUseEver)
+    if ImGui.Begin("Crime Empire") then
         if v == nil then
             ImGui.Text("Load a save to run your empire.")
         else
-            ImGui.Text(string.format("Eddies: E$%s    Street Cred: %d    Raids so far: %d", fmt(v.money), v.cred, v.raids))
-            ImGui.Text(string.format("Rank: %s    Empire day %d    Offers waiting: %d (see the Endersité site)", v.rank, v.day, v.offers))
-            ImGui.Text(string.format("Income: E$%s per day    Uncollected: E$%s", fmt(v.perDay), fmt(v.takings)))
-            if ImGui.Button("Collect takings") then action = { kind = "collect" } end
-            ImGui.SameLine()
-            if v.heat > 0 then
-                if ImGui.Button(string.format("Bribe NCPD (E$%s)", fmt(v.bribeCost))) then action = { kind = "bribe" } end
-            else
-                ImGui.TextColored(0.6, 0.6, 0.6, 1, "No heat to cool")
-            end
-
-            ImGui.ProgressBar(v.heat / v.heatMax, 360, 0, string.format("Heat %d / %d", v.heat, v.heatMax))
-            if v.heat >= v.raidThreshold then
-                ImGui.TextColored(1, 0.35, 0.3, 1, "NCPD is watching. Raids possible each day.")
-            end
-
-            if v.fight ~= "" then
-                ImGui.TextColored(1, 0.35, 0.3, 1, v.fight)
-            end
-            for _, line in ipairs(v.alerts) do ImGui.TextColored(1, 0.85, 0.3, 1, line) end
-
-            if v.war then ImGui.TextColored(1, 0.85, 0.3, 1, v.war) end
-            if v.job then ImGui.TextColored(1, 0.85, 0.3, 1, v.job) end
-            ImGui.Text("Story: " .. v.story)
-
-            ImGui.Separator()
-            for _, d in ipairs(v.districts) do
-                -- "###" keeps the header's identity (and open state) when the count changes.
-                if ImGui.CollapsingHeader(string.format("%s  %d/%d###district%s", d.name, d.owned, d.total, d.name)) then
-                    action = drawRackets(v, d.name) or action
-                end
-            end
-            for _, h in ipairs(ROW_HEADERS) do
-                if #v.rows[h.page] > 0 and ImGui.CollapsingHeader(h.title .. "###rows" .. h.page) then
-                    action = drawRows(v.rows[h.page]) or action
-                end
-            end
-            ImGui.Separator()
-            ImGui.Text("Terminals (stand here to run the empire in game)")
-            if ImGui.Button("Make this spot a terminal") then action = { kind = "placeTerminal" } end
-            for i, spot in ipairs(v.terminals or {}) do
-                ImGui.PushID("terminal" .. i)
-                ImGui.Text(string.format("    %s  (%.0f, %.0f, %.0f)", spot.name or ("Terminal " .. i), spot.x, spot.y, spot.z))
-                ImGui.SameLine()
-                if ImGui.Button("Remove") then action = { kind = "removeTerminal", id = i } end
-                ImGui.PopID()
-            end
-
-            ImGui.Separator()
-            if ImGui.CollapsingHeader("Testing") then
-                ImGui.Text("Simulate days, add eddies, or run the rules self-test (results in the CET console).")
-                if ImGui.Button("Advance 1 day") then action = { kind = "advance", id = 1 } end
-                ImGui.SameLine()
-                if ImGui.Button("Advance 3 days") then action = { kind = "advance", id = 3 } end
-                ImGui.SameLine()
-                if ImGui.Button("Advance 7 days") then action = { kind = "advance", id = 7 } end
-                if ImGui.Button("Give E$50,000") then action = { kind = "giveMoney", id = 50000 } end
-                ImGui.SameLine()
-                if ImGui.Button("Run self-test") then action = { kind = "selfTest" } end
-                ImGui.Text("You are in: " .. (v.district ~= "" and v.district or "(no district reported)"))
-                ImGui.Text("Fights: attack one of your rackets now (as hard as the gang is angry, or pick), hand it to its gang, or take a held one back.")
-                for _, row in ipairs(v.businesses) do
-                    if row.owned then
-                        ImGui.PushID("test" .. row.def.id)
-                        if ImGui.Button("Attack " .. row.def.name) then action = { kind = "attack", id = { row.def.id, 0 } } end
-                        for force, label in ipairs({ "Hotheads", "Crew", "In force" }) do
-                            ImGui.SameLine()
-                            if ImGui.Button(label) then action = { kind = "attack", id = { row.def.id, force } } end
-                        end
-                        ImGui.SameLine()
-                        if ImGui.Button("Lose it") then action = { kind = "lose", id = row.def.id } end
-                        ImGui.PopID()
-                    elseif row.held then
-                        ImGui.PushID("test" .. row.def.id)
-                        if ImGui.Button("Give back the " .. row.def.name) then action = { kind = "restore", id = row.def.id } end
-                        ImGui.PopID()
-                    end
-                end
-                if ImGui.Button(v.war and "End the gang war today" or "Start a gang war") then action = { kind = "war" } end
-                ImGui.SameLine()
-                if ImGui.Button("Advance the story") then action = { kind = "story" } end
-                ImGui.SameLine()
-                if ImGui.Button("Open a stronghold in this district") then action = { kind = "stronghold" } end
-                if ImGui.Button("Call off the fight and despawn everyone") then action = { kind = "abortFight" } end
-                action = drawRows(v.rows.testing) or action
-            end
-
-            ImGui.Separator()
-            if status then ImGui.TextColored(1, 0.85, 0.3, 1, status) end
-            for _, line in ipairs(v.log) do ImGui.Text(line) end
+            say(string.format("Street E$%s    Clean E$%s    Heat %d    Street Cred %d    %s", fmt(v.money), fmt(v.clean), v.heat, v.cred, v.rank))
+            if status then say(status, WARN) end
+            local waiting = v.offers > 0 and string.format("Messages (%d)", v.offers) or "Messages"
+            action = tabs("crimeempire.main", {
+                { "Home", "home", home },
+                { "Rackets", "rackets", rackets },
+                { "People", "people", people },
+                { "City", "city", function(s) return rowsOr(s.rows.turf, "Nothing to say about the gangs yet.") end },
+                { "Money", "money", money },
+                { waiting, "messages", function(s)
+                    if s.offers > 0 then say(string.format("%d offer(s) waiting at Endersité, under Messages.", s.offers), WARN) end
+                    return rowsOr(s.rows.inbox, "No texts.")
+                end },
+                { "Setup", "setup", setup },
+                { "Debug", "debug", debugTab },
+            }, v)
         end
     end
     ImGui.End()

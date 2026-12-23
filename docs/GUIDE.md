@@ -165,7 +165,7 @@ Attack one and the whole post fights. Each guard V kills costs 3 standing with t
 
 **V's ground.** In a district V controls nobody else posts guards; with a foothold there each gang neighbourhood has one post fewer. A broken gang has none anywhere.
 
-**Testing:** the overlay's Testing section puts a post beside V as passers-by, enemies, neutral, friends or allies, whoever's ground it is, and sends it away again. Killing those has no consequences. `ground.*.rules` check the map, control, how they take V, the warning's clock, the choice of posts, the fallen and the setting. `ground.passive.world` walks up to a real post without a racket and stands among them; `ground.enemy.world`, `ground.linger.world`, `ground.friend.world` and `ground.ally.world` check the rest on a staged one. The other automated tests run with gang guards off.
+**Testing:** the overlay's **Debug > Events** tab puts a post beside V as passers-by, enemies, neutral, friends or allies, whoever's ground it is, and sends it away again. Killing those has no consequences. `ground.*.rules` check the map, control, how they take V, the warning's clock, the choice of posts, the fallen and the setting. `ground.passive.world` walks up to a real post without a racket and stands among them; `ground.enemy.world`, `ground.linger.world`, `ground.friend.world` and `ground.ally.world` check the rest on a staged one. The other automated tests run with gang guards off.
 
 ## Rival bosses
 
@@ -208,7 +208,7 @@ They speak through the phone, and every text from a gang is signed by its boss. 
 
 **Rival bosses** in the settings (Danger) turns all of it off: no texts from them, no change to any number, and grudges stay where they are.
 
-**Testing:** the overlay's Testing section has a row for the angriest gang: **Grudge +30**, **Send a truce offer** and **Send a taunt**. A vendetta follows on the next simulated day once the grudge is at 80.
+**Testing:** the overlay's **Debug > Events** tab has a row for the angriest gang: **Grudge +30**, **Send a truce offer** and **Send a taunt**. A vendetta follows on the next simulated day once the grudge is at 80.
 
 **Self-test:** each event's effect on the grudge and the memory; the limits and the daily fall; every number at a grudge of 0, 50 and 80; taunts and their gap; when a truce is offered, its price, ten days at 100 pressure without a demand, its end, each way to break it, refusing and ignoring it; the vendetta, once, with both replies and none; war texts, backing by text, thanks and the promise; the goodbye; names; and everything with the setting off. The bosses sit out the rest of the self-test, which checks the plain rules. They put nothing in the world, so there is no automated-test scenario.
 
@@ -249,7 +249,7 @@ How it ends:
 
 **Alliances** in the settings (Danger) turns the deals off; standing still moves, and being friendly still helps. An alliance is made with a boss, so turning **Rival bosses** off does the same. Either way an alliance already made is on hold: no share, no benefits, and it goes on when the switch is back on.
 
-**Testing:** the overlay's Testing section has a row with **Least +40** (standing with the gang that likes V least) and **Alliance offer from the most**.
+**Testing:** the overlay's **Debug > Events** tab has a row with **Least +40** (standing with the gang that likes V least) and **Alliance offer from the most**.
 
 **Tests:** `standing.*.rules` cover what each event does, the drift, the levels and the friendly numbers. `ally.*.rules` cover everything that stands in the way of signing, the price and what signing does, offers accepted, refused, ignored and too late, ten days of peace at full pressure, the share, a missed one, leaving, each betrayal, and both switches. `ally.fight.world` has the Tyger Claws attack a racket while V is allied with the Valentinos, and checks that two Valentinos turn up on V's side and leave afterwards.
 
@@ -311,7 +311,15 @@ What V does in the game's own quests changes how the gangs stand with V. Each ro
 
 ## Clean money
 
-Late-game uses for eddies, on the Money page. Collecting takings in cash works as before.
+Every eddie is street money until it has been through the books. That goes for V's pocket too.
+
+| | Where it comes from | What it buys |
+|---|---|---|
+| **Street money** (V's eddies) | collecting takings, and everything else V earns | rackets, gear, crew, bribes, tribute: anything the street sells |
+| **Clean money** | takings you launder instead of collecting | officials, a headquarters, city power. They take nothing else |
+
+So takings go one way or the other. Income is never locked: collect it and spend it at once. Laundering is the slow, lossy way, for the few people whose bank asks questions. What is already in V's pocket can't be laundered, so eddies from the rest of the game don't buy the mayor's office on day one.
+
 - **Laundering**: up to E$40,000 of takings per batch, one batch at a time, clean after 2 days, for a 25% cut. Each laundering front you own (a racket upgrade) takes 5% off the cut (10% at least) and adds E$30,000 to the batch. Money in the books is out of reach of raids and gangs. Clean money can be drawn as eddies.
 - **Officials**, paid from clean money, a first envelope and then daily. Miss a day and they leave and talk (heat +15).
   - Desk sergeant (E$10,000, then E$1,500): heat falls 3 a day faster.
@@ -342,7 +350,7 @@ Left out:
 - Wanted levels set by quests. They are set directly, and stay as the game wants them.
 - `SetVendorPriceMultiplierRequest`. It changes the multiplier a vendor keeps, so a discount would have to be undone again; changing the answer to `GetBuyPrice` leaves nothing behind.
 
-Testing: **Grant every city power** and **Call the crew (no limit)** in the overlay's Testing section. The automated test `power.oncall.world` calls the crew at a racket, checks that three appear, stand on the ground and are friendly, then has the racket attacked and checks that they fight beside its own guards. The self-test covers rank, district and clean money as requirements, the price and the daily cost, a day that can't be paid, where NCPD looks away and where shops charge less, both settings, the heat of rackets in and out of controlled districts, and one call a day.
+Testing: **Grant every city power** and **Call the crew (no limit)** in the overlay's **Debug > Events** tab. The automated test `power.oncall.world` calls the crew at a racket, checks that three appear, stand on the ground and are friendly, then has the racket attacked and checks that they fight beside its own guards. The self-test covers rank, district and clean money as requirements, the price and the daily cost, a day that can't be paid, where NCPD looks away and where shops charge less, both settings, the heat of rackets in and out of controlled districts, and one call a day.
 
 ## Loyalty
 
@@ -386,7 +394,7 @@ Turn all of it off with **Lieutenants in person** in the settings (Story and ter
 - *Following* gives them the game's own follower role: `AIHumanComponent.SetCurrentRole` with an `AIFollowerRole` aimed at V, and an `AINoRole` to end it. Names and arguments were confirmed by compiling; how well they keep up is unknown. Nothing depends on it: when a fight begins, one who is not within 25 m is put beside V.
 - *Left out:* one who walks off does not run anywhere; they stop following and are gone six seconds later. Their post is still theirs, but they do not stand there again until V has left the place. One who holds back stops following for the length of the fight; whether they then really keep out of it has to be seen in game.
 
-**Testing:** the overlay's Testing section has **Hire Brick and post him at the nearest racket**, **Brick comes with V**, **Make Brick restless (loyalty 10, warned yesterday)** and **Brick turns on V now** (no warning, no roll). The automated test has two scenarios: `crew.company.world` (Brick at his post, on the ground and outlined; he comes along, fights beside V, survives and is more loyal) and `crew.betrayal.world` (a warned, restless Brick is announced, turns hostile, dies and is off the crew; his red outline is in the picture, not checked).
+**Testing:** the overlay's **Debug > Events** tab has **Hire Brick and post him at the nearest racket**, **Brick comes with V**, **Make Brick restless (loyalty 10, warned yesterday)** and **Brick turns on V now** (no warning, no roll). The automated test has two scenarios: `crew.company.world` (Brick at his post, on the ground and outlined; he comes along, fights beside V, survives and is more loyal) and `crew.betrayal.world` (a warned, restless Brick is announced, turns hostile, dies and is off the crew; his red outline is in the picture, not checked).
 
 **Self-test:** where they are (posted, headquarters, a racket with a spot, nowhere while away); coming and staying, one at a time, not while away, by phone only from two hired; checking in once a day and its cap; what loyal, steady and restless ones do in a fight, with rolls forced both ways; walking off; going down, and a loyal one getting up; winning together; the warning, sent once and forgotten at 50; turning only with low loyalty, a day-old warning and the roll, and not after a bonus; the generic guards they replace; the setting off.
 
@@ -443,7 +451,7 @@ There is room for twelve texts. A new one pushes out the oldest that needs no an
 - The list of replies is written again just before `Answered`, so work out what `choice` means from the same list.
 - Anything sent from `Ignored` should be news without replies, or a full inbox could keep pushing itself out.
 
-**Self-test:** the empty inbox; sending, reading back, order and the read mark; finding and withdrawing; who is waiting; an answer's cost, refusal and refund, and no second answer; a stale button; running out of days once; a full inbox; a matter that is over; sender names; a demand with nobody, one and two hired (paying, posting, striking); attack, raid and lost-racket texts; the prompt and its setting; takings and job texts with and without crew; doing a job and collecting by reply. It cannot check the on-screen notice. The phone puts nothing in the world, so it has no automated-test scenario; **Send a test message** and **Clear messages** are in the overlay's Testing section.
+**Self-test:** the empty inbox; sending, reading back, order and the read mark; finding and withdrawing; who is waiting; an answer's cost, refusal and refund, and no second answer; a stale button; running out of days once; a full inbox; a matter that is over; sender names; a demand with nobody, one and two hired (paying, posting, striking); attack, raid and lost-racket texts; the prompt and its setting; takings and job texts with and without crew; doing a job and collecting by reply. It cannot check the on-screen notice. The phone puts nothing in the world, so it has no automated-test scenario; **Send a test message** and **Clear messages** are in the overlay's **Debug > Events** tab.
 
 ## In the world (terminals)
 
@@ -461,7 +469,14 @@ Terminal spots are saved in `terminals.json` in the mod folder and shared by all
 
 ## In the CET overlay
 
-Open the CET overlay with a save loaded and the "Crime Empire" window appears. It has every action the terminal has, plus terminal placement.
+Open the CET overlay with a save loaded and the "Crime Empire" window appears, with a tab for each part of the empire:
+
+- **Home**: what needs you, income and takings, heat, the story and the latest events.
+- **Rackets**, **People**, **City**, **Money** and **Messages**: what the site has under the same names, shorter.
+- **Setup**: terminal spots.
+- **Debug**: for testing; it changes your save. **Time and money** (skip days; street money, takings, clean money, heat), **Rackets and fights** (pick a racket: go there, get it, level it, give it up, have it attacked, lost or given back), **Gangs and crew** (pressure, loyalty, wars, the story, strongholds), **Events** (each feature's own test buttons) and **Checks** (where V is, the self-test whole or by group, the save's empire printed to the console, and wiping it).
+
+The basics:
 
 - **Take over** a business for a one-off price. Each needs some Street Cred.
 - Every in-game day, each business adds its income to your **uncollected takings** and adds **heat**.
@@ -478,5 +493,5 @@ With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 - **Economy:** racket income, prices and crew wages, as percentages.
 - **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back, rival bosses, alliances and gang wars on or off; **Trouble (%)**, the chance of the smaller troubles (0 turns them off).
 - **Story and territory:** the story on or off, starting it before The Heist, **Story ties** (what V did in the game's own quests), rackets finding their own spots, guards on the street, **Gang guards** (each gang's posts on its own ground), **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
-- **Messages:** on-screen notices on or off; **Phone messages on screen** and **Answer texts from anywhere**; the daily chance of a new offer; the site's size (lower it if the page runs off the edge on V's laptops).
+- **Messages:** on-screen notices on or off; **Phone messages on screen** and **Answer texts from anywhere**; the daily chance of a new offer; **Endersité text size** (the site fits itself to every computer's window; higher makes everything larger and shows less at once).
 - **Testing:** ignore Street Cred requirements.

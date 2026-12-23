@@ -1953,6 +1953,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // Takings can go through the books instead of into V's pocket: a cut is
     // lost, the rest comes back clean after two days. Officials and the
     // headquarters are paid for in clean money only.
+    public static func NeedClean() -> String { return "Not enough clean money. Launder takings first (Empire > Books on Endersité)"; }
     public func GetClean() -> Int32 { return this.GetFact("clean"); }
     public func GetWashing() -> Int32 { return this.GetFact("wash_amt"); }
     public func WashDaysLeft() -> Int32 { return Max(this.GetFact("wash_end") - this.GetDay(), 0); }
@@ -2005,7 +2006,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         for o in this.GetOfficials() {
             if o.bit == bit {
                 if this.HasOfficial(bit) { return this.Fail("Already on the payroll"); }
-                if !this.TakeClean(this.OfficialPrice(o)) { return this.Fail("Not enough clean money"); }
+                if !this.TakeClean(this.OfficialPrice(o)) { return this.Fail(CrimeEmpireSystem.NeedClean()); }
                 this.SetFact("officials", this.GetFact("officials") | CEConfig.Bit(bit));
                 this.Notify("On the payroll: " + o.name);
                 return "";
@@ -2074,7 +2075,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if StrLen(this.GetBase()) > 0 { return this.Fail("You already have a headquarters"); }
         if !this.CanBeBase(id) { return this.Fail("It has to be yours, in a district you control"); }
         this.SetFact("base_lvl", 0);
-        if !this.TakeClean(this.Price(CEConfig.BaseCost())) { return this.Fail("Not enough clean money"); }
+        if !this.TakeClean(this.Price(CEConfig.BaseCost())) { return this.Fail(CrimeEmpireSystem.NeedClean()); }
         this.SetFact("base_id", this.BusinessIndex(id) + 1);
         this.SetFact("base_lvl", 1);
         this.Notify("The " + this.FindBusiness(id).name + " is your headquarters now");
@@ -2085,7 +2086,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let cost = this.BaseCost();
         if this.BaseLevel() == 0 { return this.Fail("You have no headquarters to build on"); }
         if cost < 0 { return this.Fail("There is nothing left to build"); }
-        if !this.TakeClean(cost) { return this.Fail("Not enough clean money"); }
+        if !this.TakeClean(cost) { return this.Fail(CrimeEmpireSystem.NeedClean()); }
         this.AddFact("base_lvl", 1);
         this.Notify("Headquarters: " + CEConfig.BaseStep(this.BaseLevel()));
         return "";
@@ -3491,6 +3492,89 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.GiveMoney(amount);
     }
 
+    // Testing: change one number. id: a racket, gang or crew member, where it takes one.
+    public func DebugSet(what: String, id: String, value: Int32) -> String {
+        if Equals(what, "heat") { this.AddHeat(value); return ""; }
+        if Equals(what, "takings") { this.AddFact("takings", value); return ""; }
+        if Equals(what, "clean") { this.AddFact("clean", value); return ""; }
+        if Equals(what, "washed") {
+            if this.GetWashing() <= 0 { return this.Fail("Nothing is being laundered"); }
+            this.SetFact("wash_end", this.GetDay());
+            this.Notify("The books close on the next day (test)");
+            return "";
+        }
+        if Equals(what, "pressure") {
+            if !IsDefined(this.FindGang(id)) { return this.Fail("No such gang"); }
+            this.SetPressure(id, this.GetPressure(id) + value);
+            return "";
+        }
+        if Equals(what, "loyalty") {
+            if !this.IsHired(id) { return this.Fail("Not on the crew"); }
+            this.AddLoyalty(id, value);
+            return "";
+        }
+        if Equals(what, "own") {
+            if !IsDefined(this.FindBusiness(id)) { return this.Fail("No such racket"); }
+            this.TestOwn(id);
+            return "";
+        }
+        if Equals(what, "ownall") {
+            let list = this.GetBusinesses();
+            for b in list { this.TestOwn(b.id); }
+            this.Notify("Every racket is yours (test)");
+            return "";
+        }
+        if Equals(what, "level") {
+            if !this.IsOwned(id) { return this.Fail("Not yours"); }
+            this.SetFact("lvl_" + id, Clamp(this.GetLevel(id) + value, 1, 3));
+            return "";
+        }
+        if Equals(what, "drop") {
+            if this.GetLevel(id) <= 0 { return this.Fail("Not yours"); }
+            if Equals(this.GetBase(), id) { return this.Fail("That's your headquarters"); }
+            for key in ["lvl_", "upg_", "held_", "retake_", "closed_", "boost_", "threat_", "siege_", "force_", "worn_"] { this.SetFact(key + id, 0); }
+            let crew = this.GetCrew();
+            for c in crew {
+                if Equals(this.GetCrewPost(c.id), id) { this.SetFact("crewpost_" + c.id, 0); }
+            }
+            return "";
+        }
+        return this.Fail("Unknown test: " + what);
+    }
+
+    // Testing: puts V at a racket's spot. The overlay repeats it until the ground is there.
+    public func DebugGo(id: String) -> String {
+        let player = this.Player();
+        if !IsDefined(player) { return this.Fail("Load a save first"); }
+        if !this.HasLocation(id) { return this.Fail("No spot on the map yet"); }
+        if VehicleComponent.IsMountedToVehicle(this.GetGameInstance(), player) { return this.Fail("Get out of the car first"); }
+        let turn: EulerAngles;
+        GameInstance.GetTeleportationFacility(this.GetGameInstance()).Teleport(player, this.GetLocation(id), turn);
+        return "";
+    }
+
+    // Testing: every fact this save holds, a few to a line, for the console.
+    public func DebugFacts() -> array<String> {
+        let out: array<String>;
+        let line = "";
+        let n = 0;
+        let keys = this.AllFactKeys();
+        for key in keys {
+            let value = this.GetFact(key);
+            if value != 0 {
+                line += (StrLen(line) > 0 ? "  " : "") + key + "=" + IntToString(value);
+                n += 1;
+                if n % 8 == 0 {
+                    ArrayPush(out, line);
+                    line = "";
+                }
+            }
+        }
+        if StrLen(line) > 0 { ArrayPush(out, line); }
+        ArrayPush(out, IntToString(n) + " of " + IntToString(ArraySize(keys)) + " facts set");
+        return out;
+    }
+
     // Testing: the racket's gang attacks it right now. force: 1 to 3, or 0 for
     // as hard as it would at its present pressure.
     public func DebugAttack(id: String, force: Int32) -> String {
@@ -3603,6 +3687,30 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.GiveMoney(1000000);
     }
 
+    // The overlay's Debug tab.
+    private func TestDebug() -> Void {
+        this.Check(Equals(this.DebugSet("own", "kabuki_bd", 0), "") && this.IsOwned("kabuki_bd") && this.GetLevel("kabuki_bd") == 1, "debug: a racket for nothing");
+        this.Check(Equals(this.DebugSet("level", "kabuki_bd", 5), "") && this.GetLevel("kabuki_bd") == 3, "debug: and expanded, no further than it goes");
+        this.DebugSet("heat", "", 500);
+        this.DebugSet("takings", "", 900);
+        this.DebugSet("clean", "", 700);
+        this.Check(this.GetHeat() == this.GetHeatMax() && this.GetTakings() == 900 && this.GetClean() == 700, "debug: heat, takings and clean money");
+        this.SetFact("wash_amt", 300);
+        this.SetFact("wash_end", 50);
+        this.Check(Equals(this.DebugSet("washed", "", 0), "") && this.WashDaysLeft() == 0, "debug: the books done early");
+        let gang = this.FindBusiness("kabuki_bd").gang;
+        this.DebugSet("pressure", gang, 30);
+        this.SetFact("crew_brick", 1);
+        let loyalty = this.GetLoyalty("brick");
+        this.DebugSet("loyalty", "brick", 5);
+        this.Check(this.GetPressure(gang) == 30 && this.GetLoyalty("brick") == loyalty + 5, "debug: pressure and loyalty");
+        let facts = this.DebugFacts();
+        this.Check(ArraySize(facts) > 1 && StrContains(facts[0], "="), "debug: the save's empire can be printed");
+        this.Check(Equals(this.DebugSet("drop", "kabuki_bd", 0), "") && this.GetLevel("kabuki_bd") == 0 && !Equals(this.DebugSet("drop", "kabuki_bd", 0), "") && !Equals(this.DebugSet("nonsense", "", 0), ""), "debug: given up again, and nonsense is refused");
+        let groups = this.TestGroups();
+        this.Check(ArrayContains(groups, "money") && ArrayContains(groups, "site") && ArraySize(this.m_testOut) > 0, "debug: the tests can be run a group at a time");
+    }
+
     // The plug-in points, tried with a feature that exists only in here.
     private func TestPlugIns() -> Void {
         this.m_forceRoll = 1;
@@ -3701,6 +3809,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             CETest.Of("jobs.witness.rules", "heat"),
             CETest.Of("jobs.late.rules", ""),
             CETest.Of("core.plugins.rules", ""),
+            CETest.Of("core.debug.rules", ""),
             CETest.Of("core.despawn.world", ""),
             CETest.Of("rackets.guards.world", ""),
             CETest.Of("rackets.spots.world", ""),
@@ -3727,6 +3836,27 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let list = this.Tests();
         for test in list {
             if StrEndsWith(test.name, ".rules") { ArrayPush(names, test.name); }
+        }
+        return this.RunRules(names);
+    }
+
+    // What the rules tests are about: the first part of their names, each once.
+    public func TestGroups() -> array<String> {
+        let out: array<String>;
+        let list = this.Tests();
+        for test in list {
+            let group = StrBeforeFirst(test.name, ".");
+            if StrEndsWith(test.name, ".rules") && !ArrayContains(out, group) { ArrayPush(out, group); }
+        }
+        return out;
+    }
+
+    // The rules tests of one group.
+    public func SelfTestGroup(group: String) -> array<String> {
+        let names: array<String>;
+        let list = this.Tests();
+        for test in list {
+            if StrEndsWith(test.name, ".rules") && StrBeginsWith(test.name, group + ".") { ArrayPush(names, test.name); }
         }
         return this.RunRules(names);
     }
@@ -3855,6 +3985,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if Equals(name, "jobs.witness.rules") { this.TestWitnessJob(); return true; }
         if Equals(name, "jobs.late.rules") { this.TestLateJob(); return true; }
         if Equals(name, "core.plugins.rules") { this.TestPlugIns(); return true; }
+        if Equals(name, "core.debug.rules") { this.TestDebug(); return true; }
         return false;
     }
 

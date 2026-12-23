@@ -49,10 +49,39 @@ public abstract class SiteScroll {
     }
 }
 
+// How large a page is drawn in a browser window of a given size, as numbers only.
+// All in the browser's units. The page keeps clear of the edges by these.
+public abstract class SiteFit {
+    public static func Left() -> Float { return 60.0; }
+    public static func Top() -> Float { return 40.0; }
+    // Beside the page, in its own units: the scroll bar and the corner mark.
+    public static func Beside() -> Float { return 30.0; }
+    // The window of V's computer in Megabuilding H10, below the address bar. Used until the real one is known.
+    public static func UsualRoom() -> Vector2 { return new Vector2(3138.0, 1240.0); }
+    // What the address bar takes off the window's height, measured there too.
+    public static func Bar() -> Float { return 200.0; }
+
+    // zoom 1 fits a page this wide; more makes everything larger on a narrower page.
+    public static func Scale(room: Vector2, width: Float, zoom: Float) -> Float {
+        return ClampF((room.X - SiteFit.Left() - 40.0) / (width + SiteFit.Beside()) * zoom, 0.2, 5.0);
+    }
+    public static func Width(room: Vector2, scale: Float) -> Float { return (room.X - SiteFit.Left() - 40.0) / scale - SiteFit.Beside(); }
+    public static func Height(room: Vector2, scale: Float) -> Float { return (room.Y - SiteFit.Top() - 30.0) / scale; }
+}
+
+public class SiteFitting extends DelayCallback {
+    public let view: wref<SiteView>;
+
+    public func Call() -> Void { if IsDefined(this.view) { this.view.FitWindow(); } }
+}
+
 public class SiteView extends IScriptable {
     protected let m_game: GameInstance;
-    private let m_width: Float;
+    protected let m_width: Float;
     private let m_height: Float;
+    private let m_base: Float;                 // the width it was made for; 0 for a fixed size
+    private let m_zoom: Float;
+    private let m_window: Vector2;             // the room it is fitted to
     private let m_root: ref<inkCanvas>;
     private let m_page: ref<inkCanvas>;        // scaled; everything below is in its units
     private let m_body: ref<inkCanvas>;        // slides
@@ -103,6 +132,53 @@ public class SiteView extends IScriptable {
 
     // ---- building ---------------------------------------------------------------------
 
+    // A page made for this width in its own units, drawn to fit the browser's window.
+    public func BuildToFit(game: GameInstance, width: Float, zoom: Float) -> ref<inkCompoundWidget> {
+        this.m_base = width;
+        this.m_zoom = zoom;
+        this.m_window = SiteFit.UsualRoom();
+        let scale = SiteFit.Scale(this.m_window, width, zoom);
+        let root = this.Build(game, SiteFit.Width(this.m_window, scale), SiteFit.Height(this.m_window, scale), scale);
+        // The window's size is known once the page is in it and laid out.
+        for wait in [0.05, 0.3, 0.9] {
+            let fitting = new SiteFitting();
+            fitting.view = this;
+            GameInstance.GetDelaySystem(game).DelayCallback(fitting, wait, false);
+        }
+        return root;
+    }
+
+    // Reads the window's size, and draws the page again if it is not the one it was drawn for.
+    public func FitWindow() -> Void {
+        if this.m_base <= 0.0 || !IsDefined(this.m_root) { return; }
+        let room = this.Window();
+        if room.X <= 0.0 || (AbsF(room.X - this.m_window.X) < 2.0 && AbsF(room.Y - this.m_window.Y) < 2.0) { return; }
+        this.m_window = room;
+        let scale = SiteFit.Scale(room, this.m_base, this.m_zoom);
+        this.m_width = SiteFit.Width(room, scale);
+        this.m_height = SiteFit.Height(room, scale);
+        this.m_page.SetSize(new Vector2(this.m_width, this.m_height));
+        this.m_page.SetScale(new Vector2(scale, scale));
+        this.Log("fitted to " + IntToString(RoundF(room.X)) + " x " + IntToString(RoundF(room.Y)) + ": page " + IntToString(RoundF(this.m_width)) + " x " + IntToString(RoundF(this.m_height)) + ", scale " + FloatToString(scale));
+        this.Refresh();
+    }
+
+    // The nearest thing around the page that has a size, less what lies above the page. 0 when nothing has one yet.
+    private func Window() -> Vector2 {
+        let above = 0.0;
+        let w = this.m_root.GetParentWidget();
+        let i = 0;
+        while IsDefined(w) && i < 8 {
+            let size = w.GetSize();
+            if size.X > 400.0 && size.Y > 400.0 { return new Vector2(size.X, size.Y - MaxF(above, SiteFit.Bar())); }
+            let margin = w.GetMargin();
+            above += MaxF(margin.top, 0.0);
+            w = w.GetParentWidget();
+            i += 1;
+        }
+        return new Vector2(0.0, 0.0);
+    }
+
     // A page this large in its own units, drawn at this scale.
     public func Build(game: GameInstance, width: Float, height: Float, scale: Float) -> ref<inkCompoundWidget> {
         this.m_game = game;
@@ -121,7 +197,7 @@ public class SiteView extends IScriptable {
         this.m_page = new inkCanvas();
         this.m_page.SetSize(new Vector2(width, height));
         this.m_page.SetAnchor(inkEAnchor.TopLeft);
-        this.m_page.SetMargin(new inkMargin(60.0, 40.0, 40.0, 40.0));
+        this.m_page.SetMargin(new inkMargin(SiteFit.Left(), SiteFit.Top(), 40.0, 40.0));
         // From the top-left corner: scaling about the centre pushed the page off
         // the left edge on smaller screens.
         this.m_page.SetRenderTransformPivot(new Vector2(0.0, 0.0));
@@ -291,8 +367,7 @@ public class SiteView extends IScriptable {
         ArrayClear(this.m_probes);
     }
 
-    // The sizes of what the browser puts the page in, up to the top. The page has a
-    // fixed size until these are known for the game's different screens.
+    // The sizes of what the browser puts the page in, up to the top, to see how it was fitted.
     public func LogFrame() -> Void {
         if !IsDefined(this.m_root) { return; }
         let w = this.m_root.GetParentWidget();
@@ -301,8 +376,9 @@ public class SiteView extends IScriptable {
             let size = w.GetSize();
             let want = w.GetDesiredSize();
             let scale = w.GetScale();
+            let margin = w.GetMargin();
             this.Log("frame " + IntToString(i) + " " + NameToString(w.GetName()) + ": " + IntToString(RoundF(size.X)) + " x " + IntToString(RoundF(size.Y))
-                + ", wants " + IntToString(RoundF(want.X)) + " x " + IntToString(RoundF(want.Y)) + ", scale " + FloatToString(scale.X));
+                + ", wants " + IntToString(RoundF(want.X)) + " x " + IntToString(RoundF(want.Y)) + ", scale " + FloatToString(scale.X) + ", " + IntToString(RoundF(margin.top)) + " from the top");
             w = w.GetParentWidget();
             i += 1;
         }
