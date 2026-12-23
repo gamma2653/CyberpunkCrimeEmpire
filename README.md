@@ -20,7 +20,7 @@ The mod lives in `mod/`, laid out like the game folder. In Mod Organizer 2, crea
 
 ### On V's computer
 
-Use any computer with a NET tab (the one in V's apartment works) and open **Endersité** on the browser's home page (`NETdir://endersite.net`). The name is "Undercity" said with an accent. Anything that needs you now (a gang's demand, an attack under way) is listed at the top of every page. The site has nine pages:
+Use any computer with a NET tab (the one in V's apartment works) and open **Endersité** on the browser's home page (`NETdir://endersite.net`). The name is "Undercity" said with an accent. Anything that needs you now (a gang's demand, an attack under way) is listed at the top of every page. The site has ten pages:
 
 - **Operations**: eddies, Street Cred, income per day, uncollected takings, a heat bar, and buttons to collect takings and pay off NCPD.
 - **Rackets**: pick a district (each shows how many of its three rackets are yours), then every business there with its income, district and gang, and a button to take it over or expand it, or the Street Cred it needs. A business hit by a gang shows as closed. For each of yours: its defense against its gang, who guards it, a button to post your best free crew member there, and **Mark it where I stand** (where fights happen). A racket a gang took shows as held, with **Buy back** and **Take it back**.
@@ -42,6 +42,7 @@ Use any computer with a NET tab (the one in V's apartment works) and open **Ende
   - a street clinic asks for a donation (every gang -15 pressure, heat -5)
   - hot Militech cargo needs moving (eddies to the takings, heat +15)
 - **Story**: the current chapter, its goal and the fixer's message. See [The story](#the-story).
+- **Money**: launder takings, pay officials and build a headquarters. See [Clean money](#clean-money).
 - **Ledger**: your rank, lifetime earnings and totals for jobs, raids, gang hits, bribes and tribute. Rank rises with lifetime earnings (Street hustler, Corner boss at E$25,000, Block boss at E$100,000, District kingpin at E$300,000, Kingpin of Night City at E$750,000); Block boss and Kingpin of Night City each add a job to the daily board.
 
 Recent events (payouts, raids, purchases) are listed at the bottom.
@@ -84,6 +85,16 @@ Five chapters from a fixer, Ines Varga, starting after The Heist (or at once, wi
 3. **Two dogs, one bone** (Block boss): a gang war starts; back the winner. Lose, and another follows.
 4. **Heat wave** (District kingpin): +30 heat and a 7-day crackdown (raids 1.5 times as likely; at 90 heat a raid is MaxTac, taking double and closing the place for 4 days). Get heat under 20 while controlling a district.
 5. **The house always falls** (Kingpin of Night City): lock down a district and storm the stronghold there.
+
+### Clean money
+
+Late-game uses for eddies, on the Money page. Collecting takings in cash works as before.
+- **Laundering**: up to E$40,000 of takings per batch, one batch at a time, clean after 2 days, for a 25% cut. Each laundering front you own (a racket upgrade) takes 5% off the cut (10% at least) and adds E$30,000 to the batch. Money in the books is out of reach of raids and gangs. Clean money can be drawn as eddies.
+- **Officials**, paid from clean money, a first envelope and then daily. Miss a day and they leave and talk (heat +15).
+  - Desk sergeant (E$10,000, then E$1,500): heat falls 3 a day faster.
+  - Judge (E$25,000, then E$2,500): raids seize half as much.
+  - Councilwoman (E$60,000, then E$5,000): raids 40% less likely, controlled districts earn 5% more.
+- **Headquarters**: one racket in a district you control, in three steps (E$100,000, E$200,000, E$400,000 clean). Each step gives every racket 5% more income and the place 15 more defense; two more people stand outside. Step 2 lets steady pay alone bring crew loyalty to 80; step 3 halves what raids seize. A gang that takes the place wrecks a step, and nothing works until it is yours again.
 
 ### Loyalty
 
@@ -148,7 +159,7 @@ With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 
 The CET overlay window has a **Testing** section: advance 1, 3 or 7 days, give E$50,000, run the self-test, see the district names the game reports where V stands, make a gang attack one of your rackets now or take it, give back one a gang holds, and call off a fight (despawns everyone it spawned, cancels every demand, attack and retake; a wear-down stays off until V walks away). It can also start or end a gang war, move the story on a step, and open a stronghold in the district V is in. Each racket also has **Mark its spot here**. Marking checks that V is in the racket's district; with Ignore Street Cred on, it marks anywhere.
 
-The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank, district control, gang wars, the story, jobs in person, loyalty) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
+The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank, district control, gang wars, the story, jobs in person, loyalty, clean money, the headquarters) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
 
 ## Console helpers (CET console)
 
@@ -186,6 +197,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 - 2026-12-20: CET prototype. Overlay confirmed in game on 2026-12-21 (eddies, Street Cred and the business list read correctly).
 - 2026-12-21: standing terminals. Confirmed in game (menu shows, scrolls, switches pages, greys out locked rows).
 - 2026-12-21: crew, gang turf, the jobs board, inbox offers, ranks, Mod Settings options and an in-game self-test added. Compiles; not yet run in game, and the numbers are first guesses.
+- 2026-12-22: laundering, officials and a headquarters. **Not yet run in game.**
 - 2026-12-22: crew loyalty. **Not yet run in game.** The numbers are first guesses.
 - 2026-12-22: guards standing at V's rackets. **Not yet run in game.**
 - 2026-12-22: jobs V does in person. **Not yet run in game.** Unverified: that the car spawns on clear ground and its doors open for V, and how the witness behaves under fire.
@@ -208,7 +220,7 @@ CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks L
 
 1. **Prototype (this).** Tune numbers until a run from first purchase to the full set feels right.
 2. **In-world access.** Done: player-placed terminal spots with a native choice menu, and the Endersité site on V's computer. Still open: fixer texts for raids and payouts (needs Phone Extension Framework).
-3. **Turf.** Done: gang pressure and hits, tribute, lieutenants with perks, takeovers with fights at player-marked racket spots, hostile turf, upgrades. Also done: default spots, district control, gang wars, strongholds, the story. Also done: crew loyalty.
+3. **Turf.** Done: gang pressure and hits, tribute, lieutenants with perks, takeovers with fights at player-marked racket spots, hostile turf, upgrades. Also done: default spots, district control, gang wars, strongholds, the story. Also done: crew loyalty, laundering, officials, a headquarters.
 4. **Jobs.** Done as a jobs board resolved by crew. Still open: jobs V plays in person, delivered by phone.
 
 ## Design questions still open

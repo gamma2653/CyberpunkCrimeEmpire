@@ -276,6 +276,33 @@ public abstract class CEConfig {
     public static func InjuryDays() -> Int32 { return 2; }
     public static func MyJobDays() -> Int32 { return 2; }
 
+    public static func WashDays() -> Int32 { return 2; }
+    public static func WashMin() -> Int32 { return 2000; }
+    public static func WashCut() -> Int32 { return 25; }
+    public static func WashCutMin() -> Int32 { return 10; }
+    public static func WashCap() -> Int32 { return 40000; }
+    public static func WashCapPerFront() -> Int32 { return 30000; }
+    public static func OfficialUnpaidHeat() -> Int32 { return 15; }
+    public static func BaseCost() -> Int32 { return 100000; }
+
+    // price is the first envelope, upkeep the daily one; both in clean money.
+    public static func Officials() -> array<ref<CEUpgrade>> {
+        let list: array<ref<CEUpgrade>>;
+        ArrayPush(list, CEUpgrade.Make(0, "Desk sergeant", "Files go missing: heat falls 3 a day faster.", 10000, 0, 1500));
+        ArrayPush(list, CEUpgrade.Make(1, "Judge", "Warrants come back narrow: raids seize half as much.", 25000, 0, 2500));
+        ArrayPush(list, CEUpgrade.Make(2, "Councilwoman", "Raids are 40% less likely, and districts you control earn 5% more.", 60000, 0, 5000));
+        return list;
+    }
+
+    public static func BaseStep(step: Int32) -> String {
+        switch step {
+            case 1: return "The back office. Every racket earns 5% more, and the place has 15 more defense and two more people outside.";
+            case 2: return "The clubhouse. Another 5% and 15 defense. Steady pay alone brings the crew's loyalty to 80.";
+            case 3: return "The top floor. Another 5% and 15 defense. Raids seize half as much, everywhere.";
+        }
+        return "";
+    }
+
     // Crew loyalty, 0 to 100.
     public static func LoyaltyStart() -> Int32 { return 50; }
     public static func LoyaltyPaidCap() -> Int32 { return 60; }    // steady pay alone gets them this far
@@ -647,6 +674,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         // The locals pay up where V runs the district.
         let control = this.GetControl(b.district);
         if control >= 3 { income += base / 5; } else if control == 2 { income += base / 10; }
+        if control >= 2 && this.HasOfficial(2) { income += base / 20; }
+        income += base * 5 * this.BaseLevel() / 100;
         return income;
     }
 
@@ -733,7 +762,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func StreetGuards(id: String) -> Int32 {
         if !this.IsOwned(id) { return 0; }
         let posted = this.GetGuards(id);
-        return Min(1 + ArraySize(posted) + (this.HasUpgrade(id, 3) ? 2 : 0), 5);
+        let extra = Equals(id, this.GetBase()) ? 2 : 0;
+        return Min(1 + ArraySize(posted) + (this.HasUpgrade(id, 3) ? 2 : 0) + extra, 6);
     }
 
     public func GetDefense(id: String) -> Int32 {
@@ -747,6 +777,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             if Equals(c.id, "brick") { defense += CEConfig.GuardMuscleBonus(); }
             if this.HasEmpireUpgrade(2) { defense += 10; }
         }
+        if Equals(id, this.GetBase()) { defense += 15 * this.BaseLevel(); }
         if this.IsWeak(id) { defense -= CEConfig.WeakDefense(); }
         return Max(defense, 0);
     }
@@ -1665,6 +1696,149 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return n;
     }
 
+    // ---- clean money --------------------------------------------------------
+
+    // Takings can go through the books instead of into V's pocket: a cut is
+    // lost, the rest comes back clean after two days. Officials and the
+    // headquarters are paid for in clean money only.
+    public func GetClean() -> Int32 { return this.GetFact("clean"); }
+    public func GetWashing() -> Int32 { return this.GetFact("wash_amt"); }
+    public func WashDaysLeft() -> Int32 { return Max(this.GetFact("wash_end") - this.GetDay(), 0); }
+
+    private func WashFronts() -> Int32 {
+        let n = 0;
+        for b in this.OwnedAll() {
+            if this.HasUpgrade(b.id, 6) { n += 1; }
+        }
+        return n;
+    }
+
+    // Percent lost, and the most one batch can hold: more fronts, better terms.
+    public func WashCut() -> Int32 { return Max(CEConfig.WashCut() - 5 * this.WashFronts(), CEConfig.WashCutMin()); }
+    public func WashCap() -> Int32 { return CEConfig.WashCap() + CEConfig.WashCapPerFront() * this.WashFronts(); }
+
+    public func Wash() -> String {
+        if this.GetWashing() > 0 { return this.Fail("The books are busy with the last batch"); }
+        let amount = Min(this.GetTakings(), this.WashCap());
+        if amount < CEConfig.WashMin() { return this.Fail("Not worth it for less than E$" + CEFormat.Eddies(CEConfig.WashMin())); }
+        let back = amount - amount * this.WashCut() / 100;
+        this.SetFact("takings", this.GetTakings() - amount);
+        this.SetFact("wash_amt", back);
+        this.SetFact("wash_end", this.GetDay() + CEConfig.WashDays());
+        this.Notify("E$" + CEFormat.Eddies(amount) + " went into the books. E$" + CEFormat.Eddies(back) + " comes out clean in " + CEFormat.Days(CEConfig.WashDays()) + ".");
+        return "";
+    }
+
+    public func WithdrawClean() -> String {
+        let clean = this.GetClean();
+        if clean <= 0 { return this.Fail("Nothing clean to draw"); }
+        if !this.GiveMoney(clean) { return this.Fail("Could not hand over the eddies"); }
+        this.SetFact("clean", 0);
+        this.Notify("Drew E$" + CEFormat.Eddies(clean) + ", clean as rain");
+        return "";
+    }
+
+    private func TakeClean(amount: Int32) -> Bool {
+        if this.GetClean() < amount { return false; }
+        this.AddFact("clean", -amount);
+        return true;
+    }
+
+    public func GetOfficials() -> array<ref<CEUpgrade>> { return CEConfig.Officials(); }
+    public func HasOfficial(bit: Int32) -> Bool { return (this.GetFact("officials") & CEConfig.Bit(bit)) != 0; }
+    public func OfficialWage(o: ref<CEUpgrade>) -> Int32 { return this.Percent(o.upkeep, this.GetSettings().wagePercent); }
+    public func OfficialPrice(o: ref<CEUpgrade>) -> Int32 { return this.Price(o.price); }
+
+    public func BuyOfficial(bit: Int32) -> String {
+        for o in this.GetOfficials() {
+            if o.bit == bit {
+                if this.HasOfficial(bit) { return this.Fail("Already on the payroll"); }
+                if !this.TakeClean(this.OfficialPrice(o)) { return this.Fail("Not enough clean money"); }
+                this.SetFact("officials", this.GetFact("officials") | CEConfig.Bit(bit));
+                this.Notify("On the payroll: " + o.name);
+                return "";
+            }
+        }
+        return this.Fail("Unknown official");
+    }
+
+    public func DropOfficial(bit: Int32) -> String {
+        if !this.HasOfficial(bit) { return this.Fail("Not on the payroll"); }
+        this.SetFact("officials", this.GetFact("officials") & ~CEConfig.Bit(bit));
+        this.Notify("Off the payroll. They'll remember you kindly.");
+        return "";
+    }
+
+    // One day of the books. Returns the heat it adds.
+    private func RunMoney(day: Int32) -> Int32 {
+        let washing = this.GetWashing();
+        if washing > 0 && day >= this.GetFact("wash_end") {
+            this.SetFact("wash_amt", 0);
+            this.AddFact("clean", washing);
+            this.AddFact("stat_washed", washing);
+            this.Notify("E$" + CEFormat.Eddies(washing) + " came out clean");
+        }
+        let heat = 0;
+        for o in this.GetOfficials() {
+            if this.HasOfficial(o.bit) && !this.TakeClean(this.OfficialWage(o)) {
+                this.SetFact("officials", this.GetFact("officials") & ~CEConfig.Bit(o.bit));
+                heat += CEConfig.OfficialUnpaidHeat();
+                this.Notify(o.name + ": the envelope was empty. They talked. Heat +" + IntToString(CEConfig.OfficialUnpaidHeat()));
+            }
+        }
+        return heat;
+    }
+
+    // ---- headquarters -------------------------------------------------------
+
+    // One racket, in a district V controls, built up in three steps. Its
+    // benefits stop while a gang holds it, and losing it costs a step.
+    public func GetBase() -> String {
+        let index = this.GetFact("base_id") - 1;
+        let list = this.GetBusinesses();
+        return index >= 0 && index < ArraySize(list) && this.GetLevel(list[index].id) > 0 ? list[index].id : "";
+    }
+
+    // Steps built, whoever holds the place.
+    public func GetBaseSteps() -> Int32 { return StrLen(this.GetBase()) > 0 ? this.GetFact("base_lvl") : 0; }
+
+    // Steps V gets the benefit of.
+    public func BaseLevel() -> Int32 {
+        let id = this.GetBase();
+        return StrLen(id) > 0 && this.IsOwned(id) ? this.GetFact("base_lvl") : 0;
+    }
+
+    public func BaseCost() -> Int32 {
+        let steps = this.GetBaseSteps();
+        return steps >= 3 ? -1 : this.Price(CEConfig.BaseCost() * (steps == 0 ? 1 : 2 * steps));
+    }
+
+    public func CanBeBase(id: String) -> Bool {
+        let b = this.FindBusiness(id);
+        return IsDefined(b) && this.IsOwned(id) && this.GetControl(b.district) >= 2;
+    }
+
+    public func FoundBase(id: String) -> String {
+        if StrLen(this.GetBase()) > 0 { return this.Fail("You already have a headquarters"); }
+        if !this.CanBeBase(id) { return this.Fail("It has to be yours, in a district you control"); }
+        this.SetFact("base_lvl", 0);
+        if !this.TakeClean(this.Price(CEConfig.BaseCost())) { return this.Fail("Not enough clean money"); }
+        this.SetFact("base_id", this.BusinessIndex(id) + 1);
+        this.SetFact("base_lvl", 1);
+        this.Notify("The " + this.FindBusiness(id).name + " is your headquarters now");
+        return "";
+    }
+
+    public func BuildBase() -> String {
+        let cost = this.BaseCost();
+        if this.BaseLevel() == 0 { return this.Fail("You have no headquarters to build on"); }
+        if cost < 0 { return this.Fail("There is nothing left to build"); }
+        if !this.TakeClean(cost) { return this.Fail("Not enough clean money"); }
+        this.AddFact("base_lvl", 1);
+        this.Notify("Headquarters: " + CEConfig.BaseStep(this.BaseLevel()));
+        return "";
+    }
+
     // ---- loyalty -----------------------------------------------------------
 
     // loyal_ holds loyalty + 1, so 0 means never set.
@@ -2342,7 +2516,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                             this.Notify(c.name + " worked for nothing today, and won't many times more");
                         }
                     }
-                    if paid && this.GetLoyalty(c.id) < CEConfig.LoyaltyPaidCap() { this.AddLoyalty(c.id, 1); }
+                    if paid && this.GetLoyalty(c.id) < (this.BaseLevel() >= 2 ? CEConfig.LoyaltyLoyal() : CEConfig.LoyaltyPaidCap()) { this.AddLoyalty(c.id, 1); }
                     takings = this.RunRestless(c, day, takings);
                 }
             }
@@ -2362,7 +2536,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 }
             }
 
+            heatGain += Cast<Float>(this.RunMoney(day));
             let decay = CEConfig.HeatDecayPerDay();
+            if this.HasOfficial(0) { decay += 3.0; }
             if this.IsHired("static") { decay += CEConfig.NetrunnerHeatDecay() + (this.IsLoyal("static") ? 1.0 : 0.0); }
             if this.HasEmpireUpgrade(5) { decay += 1.0; }
             heat = ClampF(heat + heatGain - decay, 0.0, Cast<Float>(CEConfig.HeatMax()));
@@ -2380,12 +2556,15 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             if settings.raidsEnabled && heat >= Cast<Float>(CEConfig.RaidThreshold()) && ArraySize(owned) > 0 {
                 let chance = MinF(CEConfig.RaidMaxChance(), (heat - Cast<Float>(CEConfig.RaidBase())) / 100.0);
                 if this.HasEmpireUpgrade(1) { chance *= 0.7; }
+                if this.HasOfficial(2) { chance *= 0.6; }
                 if this.IsCrackdown() { chance *= 1.5; }
                 if this.GetChapter() > 4 { chance *= 0.8; }   // friends on the force after chapter 4
                 if this.Roll(chance) {
                     let target = owned[RandRange(0, ArraySize(owned))];
                     let share = this.IsHired("kenji") ? CEConfig.WheelmanSeizeShare() * (this.IsLoyal("kenji") ? 0.5 : 1.0) : CEConfig.RaidSeizeShare();
                     if this.HasEmpireUpgrade(0) { share /= 2.0; }
+                    if this.HasOfficial(1) { share /= 2.0; }
+                    if this.BaseLevel() >= 3 { share /= 2.0; }
                     if this.HasUpgrade(target.id, 5) { share /= 2.0; }
                     let maxtac = this.IsCrackdown() && heat >= Cast<Float>(CEStory.MaxTacHeat());
                     if maxtac { share = MinF(share * 2.0, 1.0); }
@@ -2601,6 +2780,12 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private func LoseRacket(b: ref<CEBusiness>) -> Void {
         let g = this.FindGang(b.gang);
         let day = this.GetDay();
+        if Equals(b.id, this.GetBase()) {
+            // They wreck the headquarters: a step is lost, and with the last one the whole thing.
+            let steps = this.GetFact("base_lvl") - 1;
+            this.SetFact("base_lvl", steps);
+            if steps <= 0 { this.SetFact("base_id", 0); }
+        }
         this.SetFact("held_" + b.id, 1);
         this.SetFact("retake_" + b.id, 0);
         this.SetFact("closed_" + b.id, 0);
@@ -2917,6 +3102,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             "stat_warswon", "stat_broken", "war_a", "war_b", "war_end", "war_score", "war_side", "war_skirm", "war_cool",
             "story", "story_step", "story_g", "story_hits", "story_wait", "story_mark", "crackdown",
             "hold_g", "holdx", "holdy", "holdz",
+            "clean", "wash_amt", "wash_end", "stat_washed", "officials", "base_id", "base_lvl",
             "my_job", "my_end", "my_drop", "myax", "myay", "myaz", "mybx", "myby", "mybz"];
         for b in this.GetBusinesses() {
             for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "weak_", "worn_", "posx_", "posy_", "posz_", "posset_", "turf_", "turfx_", "turfy_", "turfz_"] {
@@ -3401,6 +3587,35 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.RunRestless(mara, this.GetDay(), 0);
         this.m_forceRoll = 0;
         this.Check(!this.IsHired("static") && this.GetPressure("tyger") == 65 && this.IsWeak("kabuki_bd"), "or sell you out to the gang leaning hardest");
+
+        // Clean money, officials and the headquarters.
+        for key in keys { this.SetFact(key, 0); }
+        this.m_forceRoll = 1;
+        this.SetFact("takings", 50000);
+        this.Check(Equals(this.Wash(), "") && this.GetTakings() == 50000 - CEConfig.WashCap() && this.GetWashing() == CEConfig.WashCap() * 3 / 4, "laundering takes its cut, up to the cap");
+        this.Check(!Equals(this.Wash(), "") && this.GetClean() == 0, "one batch at a time");
+        this.RunDays(CEConfig.WashDays());
+        this.Check(this.GetClean() == CEConfig.WashCap() * 3 / 4 && this.GetWashing() == 0, "it comes out clean two days later");
+        this.SetFact("clean", 12000);
+        this.Check(Equals(this.BuyOfficial(0), "") && this.HasOfficial(0) && this.GetClean() == 2000, "the sergeant takes clean money");
+        this.Check(!Equals(this.BuyOfficial(1), "") && !this.HasOfficial(1), "the judge won't come cheap");
+        this.SetFact("heat", 50);
+        this.RunDays(1);
+        this.Check(this.HasOfficial(0) && this.GetClean() == 500 && this.GetHeat() == 50 - 3 - RoundF(CEConfig.HeatDecayPerDay()), "he is paid daily and heat falls faster");
+        this.RunDays(1);
+        this.Check(!this.HasOfficial(0) && this.GetHeat() > 50, "miss a payment and he talks");
+        this.SetFact("clean", 300000);
+        this.SetFact("lvl_kabuki_bd", 1);
+        this.Check(!Equals(this.FoundBase("kabuki_bd"), ""), "no headquarters without a district");
+        this.SetFact("lvl_lc_clinic", 1);
+        let before = this.GetDefense("kabuki_bd");
+        this.Check(Equals(this.FoundBase("kabuki_bd"), "") && this.BaseLevel() == 1 && this.GetClean() == 200000 && this.GetDefense("kabuki_bd") == before + 15, "found a headquarters");
+        this.Check(Equals(this.BuildBase(), "") && this.BaseLevel() == 2 && this.GetClean() == 0, "and build it up");
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        this.Check(this.BaseLevel() == 0 && this.GetBaseSteps() == 1, "a gang in it stops the benefits and costs a step");
+        this.SetFact("held_kabuki_bd", 0);
+        this.Check(this.BaseLevel() == 1, "taking it back restores the rest");
+        this.m_forceRoll = 0;
 
         // Jobs V does in person: find a stash hit and a witness among the coming days.
         for key in keys { this.SetFact(key, 0); }
