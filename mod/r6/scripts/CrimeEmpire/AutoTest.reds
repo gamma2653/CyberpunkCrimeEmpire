@@ -80,6 +80,8 @@ public class CrimeEmpireTest extends ScriptableSystem {
             if this.m_total < 20.0 { return; }
             GameInstance.GetGodModeSystem(game).AddGodMode(player.GetEntityID(), gameGodModeType.Invulnerable, n"CrimeEmpireTest");
             this.Empire().GetSettings().ignoreStreetCred = true;
+            // Nobody extra in the other tests; Ground.reds turns it on for its own.
+            this.Empire().GetSettings().gangGuards = false;
             this.Say("INFO  saving is blocked, V cannot be hurt");
             this.m_ready = true;
         }

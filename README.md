@@ -127,6 +127,37 @@ At a racket V can simply turn up: it is on the map until V leaves it to somebody
 - **Turf wars.** If a gang attacks a racket in a district you control while V is in it, the fight breaks out at the fast-travel point nearest V instead of at the racket.
 - **Strongholds.** Lock a district down and (from chapter 5) storm its gang's stronghold, at the point farthest from your rackets: three waves, the last with a boss, with any hired crew who are free beside you. Win and that gang is **broken**: no pressure, demands, hits or wars from it again.
 
+### Gang ground
+
+Each gang holds certain neighbourhoods from the start, with more of its people standing there:
+
+| Gang | Home | Theirs | A presence |
+|---|---|---|---|
+| Tyger Claws | Japantown | Kabuki | Little China, Arasaka Waterfront, Charter Hill |
+| Valentinos | Vista del Rey | The Glen | Wellsprings |
+| 6th Street | Rancho Coronado | Arroyo | |
+| Voodoo Boys | Coastview | | |
+| Animals | | West Wind Estate | |
+| Barghest | Dogtown | | |
+
+The rest of the city is nobody's: Northside belongs to Maelstrom and City Center to the corporations, and neither is in this mod. A gang can run a racket on another's ground, as in Pacifica. The Turf page says whose ground V is on.
+
+**Posts.** A home has four guarded places of five people, a neighbourhood that is theirs three of four, a presence two of three. Each is a few steps from a fast-travel point V has found, always the same ones, at least 60 m from V's rackets and 120 m from anywhere a fight may start. One post is out at a time: it appears when V comes within 80 m (never closer than 30 m) and leaves beyond 120 m. Whoever falls stays gone for the rest of the day. A fight of the mod's own within 150 m sends the others home.
+
+**How they take V** depends on how the gang stands with V:
+
+- **No racket yet:** they are only more people in the street, and fight when provoked.
+- **Neutral:** they watch V. Hang around within 6 m of a post and they warn V off; 12 seconds later they attack. Walking off resets it.
+- **Enemy:** they shoot on sight (with **Hostile turf** off, they only watch).
+- **Friendly:** they leave V be. The gang's other people keep the peace on that ground too.
+- **Ally:** they are on V's side, and join in when V is fighting within 50 m, unless it is against their own gang.
+
+Attack one and the whole post fights. Each guard V kills costs 3 standing with the gang and, once V owns a racket, adds 2 pressure. Get away from them and the next time they start afresh.
+
+**V's ground.** In a district V controls nobody else posts guards; with a foothold there each gang neighbourhood has one post fewer. A broken gang has none anywhere.
+
+**Testing:** the overlay's Testing section puts a post beside V as passers-by, enemies, neutral, friends or allies, whoever's ground it is, and sends it away again. Killing those has no consequences. `ground.*.rules` check the map, control, how they take V, the warning's clock, the choice of posts, the fallen and the setting. `ground.passive.world` walks up to a real post without a racket and stands among them; `ground.enemy.world`, `ground.linger.world`, `ground.friend.world` and `ground.ally.world` check the rest on a staged one. The other automated tests run with gang guards off.
+
 ### Rival bosses
 
 Each gang has a boss, who remembers what V did to them. All six are invented for this mod:
@@ -358,7 +389,7 @@ State is stored in quest facts (`crimeempire_*`), which are written into the sav
 With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 - **Economy:** racket income, prices and crew wages, as percentages.
 - **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back, rival bosses and gang wars on or off; **Trouble (%)**, the chance of the smaller troubles (0 turns them off).
-- **Story and territory:** the story on or off, starting it before The Heist, rackets finding their own spots, guards on the street, **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
+- **Story and territory:** the story on or off, starting it before The Heist, rackets finding their own spots, guards on the street, **Gang guards** (each gang's posts on its own ground), **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
 - **Messages:** on-screen notices on or off; **Phone messages on screen** and **Answer texts from anywhere**; the daily chance of a new offer; the site's size (lower it if the page runs off the edge on V's laptops).
 - **Testing:** ignore Street Cred requirements.
 
@@ -499,6 +530,7 @@ mod/r6/scripts/CrimeEmpire/
   Bosses.reds          rival bosses: grudges, truces, vendettas
   Power.reds           city power: the precinct, the crew on call, the discount
   Pins.reds            our map pins: badge, name, never hidden behind another icon
+  Ground.reds          the ground each gang holds, and its guards
   Trouble.reds         drive-bys, sabotage, kidnappings, stash raids
   Territory.reds       fast-travel spots, war and story data and text
   World.reds           hostile turf, and every street fight (Codeware spawning, map pins)
@@ -519,6 +551,7 @@ tools/
 
 - 2026-12-23: the site has five tabs with sub-pages, a new look, and formatting tests (`SitePages.reds`, `Layout.reds`, `SiteTest.reds`). **Not yet run in game.**
 - 2026-12-23: a kidnapping's hideout can be in any of the gang's districts and never twice running in the same place. **Not yet run in game.**
+- 2026-12-23: gang ground (`Ground.reds`): who holds which neighbourhood, and guards posted there who treat V as their gang does. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game**, its tests included. Unverified until then: where the posts end up standing, how they look at V, and allies joining a fight. The numbers are first guesses.
 - 2026-12-23: map pins (`Pins.reds`) have their own badge (a dark diamond with a red edge) and name, and stay visible next to a fast-travel point, where the map used to hide them. A right click on one sets a route instead of removing it. Seen in game on the kidnapping.
 - 2026-12-23: the whole stack (phone, crew in person, rival bosses, city power, more trouble, balance) ran in game: all 98 automated tests passed, 598 checks, no crash. This replaces "not yet run in game" in the lines below. The tests do not cover whether NCPD ignores V, prices on the vendor screen, how the phone notices and pages look, or how hard and how much fun it is.
 - 2026-12-22: balance pass from a simulation (`tools/simulate.py`, see [Balance](#balance)); it replaces the first guesses named below. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Nothing in this stack (phone, crew in person, rival bosses, city power, more trouble, balance) has been run in game.**
