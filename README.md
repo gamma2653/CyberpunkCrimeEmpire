@@ -78,6 +78,36 @@ In a fight that ends when nobody is left, the last two get a red outline that sh
 
 NCPD feeds into it: a raid leaves the racket weak for 3 days (rivals need 15 less pressure to come for it), and above 80 heat a raid also closes the place for 2 days.
 
+### More trouble
+
+Besides demands and attacks, four smaller things can go wrong, one at a time. None of them can take a racket or touch clean money.
+
+**When.** With at least two rackets, 12% a day, times **Trouble (%)** in the settings (0 to 300; 0 turns it off, and an open one then goes away without harm). The kind is drawn from those possible that day. A broken gang, one at war and one already demanding or attacking stay out of it. After any trouble there are 3 quiet days.
+
+| Trouble | Needs | Text from | Replies | Time |
+|---|---|---|---|---|
+| **Drive-by** at a racket | an open racket whose gang has 30 pressure | your lookout | **On my way**, **The guards can handle it** | 1 day |
+| **Sabotage** at a racket | four rackets, and an open one with an upgrade | your lookout | **I'll handle it**, **Send (best free crew)** with two hired, **Leave it** | 1 day |
+| **Kidnapped lieutenant** | rank 2 (Block boss), a lieutenant who is not away | the gang | **Pay** (E$5,000 and ten days of their wage), **I'm coming for them**, **They knew the risks** | 2 days |
+| **Raid on the stash** | E$20,000 of uncollected takings | your lookout | **On my way**, **Lock it down** | 1 day |
+
+**How each one ends:**
+
+- **Drive-by.** Four of them come, five from a gang of strength 45. Beat them and the gang's pressure drops by 10. Otherwise the racket's usual chance to hold is rolled at the deadline: held, nothing happens; failed, the place is shut for a day, and every lieutenant posted there is laid up and loses 8 loyalty.
+- **Sabotage.** Three saboteurs, and 120 seconds from the moment the fight starts. All down in time and nothing is lost. Send crew instead and it is settled at once (50% plus their skill): they are away a day, and failing costs them 8 loyalty. Too late, V walked away, or nobody went: the racket loses one security upgrade (or is shut for 2 days if it has none), and earns 30% less for 3 days.
+- **Kidnapping.** The lieutenant is away and off their guard post. Paid, they are back the next day (loyalty +5). **I'm coming** pins a fast-travel point in one of the gang's districts, at least 150 m from V's rackets, with six of them there (eight from strength 45). Win and the lieutenant is back at once (loyalty +15) and the gang's pressure drops by 10. Refused, or out of time: they come back after 5 more days with 40 less loyalty.
+- **Stash raid.** At the headquarters, or without one at V's best earner that has a spot. Five come, up to eight from a stronger gang. Win and nothing is lost (pressure -10). Otherwise the place's chance to hold is rolled; failed, they take 35% of the takings, half of that with a back-room vault there. Collecting or laundering the takings first leaves them little to take.
+
+At a racket V can simply turn up: it is on the map until V leaves it to somebody else, so nobody needs a computer to answer first. A rescue only starts with the reply. While V is fighting, the deadline waits. A racket without a spot cannot be defended in person, so the dice settle it at the deadline, and the text says so; with no place to hold a rescue, the lieutenant has a 25% chance to slip away. The open trouble and its time left are listed with the alerts and on the Turf page. If the racket is lost, the lieutenant leaves the crew or the gang is broken, the matter is simply over.
+
+**On the street** it is a fight like the others: within 120 m (80 m for a rescue) they appear on walkable ground, with the racket's posted guards, hired guns and whoever is standing outside on V's side. The last two get the red outline. The drive-by crew comes on foot; no car is staged.
+
+**Testing buttons:** a drive-by or sabotage at the nearest racket, a kidnapping, a stash raid, and **Settle the open trouble by the dice**. They skip the requirements, but not the need for a racket (with a spot, for the first two) or a lieutenant. Calling off a fight ends the trouble without an outcome, and whoever was held walks free.
+
+**Automated scenarios:** `trouble1` to `trouble4` (part of `features`), one per kind: V says V is coming, the right number appear on the ground, the last two are marked, and winning brings what it should.
+
+**Self-test:** the setting, the roll, the number of rackets and the quiet days; what each kind needs; one at a time; each text and its replies; the drive-by won, held and failed; sabotage stopped, lost, ignored and left to crew both ways, and the income cut for exactly 3 days; the lieutenant held, paid for, rescued, refused, forgotten and slipping away; the stash held, robbed, and robbed with a vault; clean money untouched; the text and the place gone once it is over; and no fight for V where there should be none.
+
 ### Territory
 
 - **Spots.** Every racket gets a place in the world by itself: a shop or service of the right kind in its neighbourhood, from the game's own map pins (a clinic goes to a ripperdoc, a gun table to a gun shop, a card room to a bar), or failing that a fast-travel point there (metro stations are skipped). The Kabuki BD den has its real address. V hears when one of V's own rackets moves, and the Rackets page shows how far each one is. **Mark it where I stand** overrides it; **Use the default spot** goes back. Only places within 500 m of a fast-travel point V has found count, so spots improve as V explores. If the neighbourhood has no known point, one elsewhere in the district stands in until there is.
@@ -377,6 +407,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 
 - 2026-12-22: crew in person (`Crew.reds`): lieutenants at your rackets, bringing one along, and loyalty deciding what they do in a fight. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the character records chosen, their looks, following V, and the prompt beside a lieutenant.
 - 2026-12-22: rival bosses (`Bosses.reds`): a named boss per gang with a grudge and a memory, taunts, truces, vendettas and calls for help in wars, all by phone. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game**, the self-test checks included. The numbers are first guesses.
+- 2026-12-22: more trouble (`Trouble.reds`): drive-bys, sabotage, a kidnapped lieutenant and raids on the stash. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the new fight kind in the world, the sabotage clock, the rescue's spot, and the self-test checks. The numbers are first guesses.
 - 2026-12-22: the phone (`Phone.reds`): texts from lieutenants and gangs with replies, and a prompt to answer from anywhere. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the on-screen notice, the prompt, and that object fields (rows, buttons) reach the Lua side as expected.
 - 2026-12-22: city power (`Power.reds`): friends at the precinct, a crew on call, the neighbourhood discount. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: that NCPD ignores V, that prices fall on the vendor screen, and that the called crew fights V's enemies outside the mod's own fights. The prices are first guesses.
 - 2026-12-22: plug-in points for features (`Features.reds`): events, number modifiers, rows and buttons on the site, the overlay and the terminal menu, world and automated-test hooks. No feature uses them yet, so play is unchanged. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.**
