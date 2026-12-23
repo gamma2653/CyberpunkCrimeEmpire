@@ -325,7 +325,8 @@ public class CEPhoneFeature extends CEFeature {
             CEPhone.Forget(sys, CEPhoneFeature.Attack(), sys.BusinessIndex(id));
             CEPhone.SendSilently(sys, CEPhoneFeature.Attack(), sys.BusinessIndex(id), amount);
         } else if Equals(event, "raid") {
-            CEPhone.SendSilently(sys, CEPhoneFeature.Raid(), sys.BusinessIndex(id), amount);
+            // Kenji drove, or he did not: that stays as it was, whoever is hired later.
+            CEPhone.SendSilently(sys, CEPhoneFeature.Raid(), sys.BusinessIndex(id) + (sys.IsHired("kenji") ? 100 : 0), amount);
         } else if Equals(event, "payday") {
             let from = this.Accountant(sys);
             if from >= 0 {
@@ -465,9 +466,9 @@ public class CEPhoneFeature extends CEFeature {
     }
 
     private func WriteRaid(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
-        let b = this.RacketAt(sys, m.a);
+        let b = this.RacketAt(sys, m.a % 100);
         if !IsDefined(b) { return false; }
-        if sys.IsHired("kenji") {
+        if m.a >= 100 {
             m.sender = "crew:kenji";
             m.text = "Badges at the " + b.name + ". I drove off with what I could; they still got E$" + CEFormat.Eddies(m.b) + ".";
         } else {
@@ -495,9 +496,10 @@ public class CEPhoneFeature extends CEFeature {
     private func WriteJob(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
         let job = sys.MakeJob(m.a / 10, m.a % 10);
         let c = this.CrewAt(sys, m.b - 1);
+        let free: ref<CECrew>;
         if m.answered == 0 {
             if job.day == sys.GetDay() && sys.IsJobTaken(job.slot) { return false; }
-            let free = sys.BestFreeCrew();
+            free = sys.BestFreeCrew();
             if IsDefined(free) { c = free; }
             if IsDefined(c) && !sys.IsHired(c.id) { return false; }
         }
@@ -505,7 +507,7 @@ public class CEPhoneFeature extends CEFeature {
         m.sender = "crew:" + c.id;
         m.days = CEPhoneConfig.JobDays();
         m.text = "Heard about a job. " + job.title + (job.payout > 0 ? ", E$" + CEFormat.Eddies(job.payout) : ", and the heat drops") + ".";
-        if m.answered == 0 { m.text += " I'd call it " + IntToString(sys.SuccessChance(job, c)) + "%. Do I go?"; }
+        if m.answered == 0 { m.text += IsDefined(free) ? " I'd call it " + IntToString(sys.SuccessChance(job, c)) + "%. Do I go?" : " Nobody's free to go right now, though."; }
         m.Reply("Do it", 0);
         m.Reply("I'll do it myself", 0);
         m.Reply("Pass", 0);
@@ -832,6 +834,13 @@ public class CEPhoneFeature extends CEFeature {
         sys.Emit("raid", "kabuki_bd", 500);
         m = CEPhone.Find(sys, CEPhoneFeature.Raid(), about);
         sys.Check(IsDefined(m) && Equals(m.sender, "lookout") && m.b == 500, "phone: a raid is reported");
+        sys.SetFact("crew_kenji", 1);
+        m = CEPhone.Find(sys, CEPhoneFeature.Raid(), about);
+        sys.Check(IsDefined(m) && Equals(m.sender, "lookout"), "phone: by whoever was there, not whoever is hired since");
+        sys.Emit("raid", "kabuki_bd", 400);
+        sys.SetFact("crew_kenji", 0);
+        m = CEPhone.Find(sys, CEPhoneFeature.Raid(), about + 100);
+        sys.Check(IsDefined(m) && Equals(m.sender, "crew:kenji") && m.b == 400, "phone: Kenji's stays Kenji's");
     }
 
     private func NewestOf(sys: ref<CrimeEmpireSystem>, kind: Int32) -> ref<CEMessage> {
