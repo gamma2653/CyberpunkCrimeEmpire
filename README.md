@@ -74,7 +74,7 @@ From 75 pressure a gang comes to take one of your rackets on its turf (the worst
 
 Where fighters appear: fights wait until the walkable ground (navmesh) around the mark has loaded. Each spawn point must sit on that ground within 4 m of the mark's height and have a walking route to the mark (`CalculatePathOnlyHumanNavmesh`), which keeps them out of sealed rooms. Anyone who still has not come within 30 m of V after 60 seconds is assumed stuck and replaced; a replaced one does not count as a kill.
 
-In a fight that ends when nobody is left, the last two get a marker, and are set on V again every 15 seconds. At a racket, one that is still more than 20 m from V after 90 seconds without a kill is replaced.
+In a fight that ends when nobody is left, the last two get a red outline that shows through walls, and are set on V again every 15 seconds. At a racket, one that is still more than 20 m from V after 90 seconds without a kill is replaced.
 
 NCPD feeds into it: a raid leaves the racket weak for 3 days (rivals need 15 less pressure to come for it), and above 80 heat a raid also closes the place for 2 days.
 
@@ -124,7 +124,7 @@ Each crew member has loyalty from 0 to 100, starting at 50.
 
 ### Your people on the street
 
-Come within 70 m of a racket you run and its people are outside: a lookout, whoever is posted there, and its hired guns (five at most). They are on V's side, with a marker over their heads when V is within 40 m (**Guard markers** in the settings). If the place is attacked, or the lieutenant turns up, while they are there, they fight; anyone killed is not replaced until V has been 120 m away. Turn it off with **Guards on the street** in the settings.
+Come within 70 m of a racket you run and its people are outside: a lookout, whoever is posted there, and its hired guns (five at most). They are on V's side, with a green outline when V is within 40 m (**Guard markers** in the settings). If the place is attacked, or the lieutenant turns up, while they are there, they fight; anyone killed is not replaced until V has been 120 m away. Turn it off with **Guards on the street** in the settings.
 
 ### Jobs in person
 
