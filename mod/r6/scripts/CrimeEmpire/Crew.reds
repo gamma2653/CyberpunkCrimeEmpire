@@ -1,6 +1,6 @@
 // Crime Empire: the crew in person. Lieutenants stand at V's rackets or the
 // headquarters, one of them can come along to a fight, and how loyal they are
-// decides what they do there. See "Crew in person" in the README.
+// decides what they do there. See "Crew in person" in docs/GUIDE.md.
 
 module CrimeEmpire
 

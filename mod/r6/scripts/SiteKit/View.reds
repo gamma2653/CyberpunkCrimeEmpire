@@ -1,6 +1,6 @@
 // SiteKit, the drawing half: a page with a header and a footer that stay, and a
 // body that scrolls between them with the mouse wheel. Extend SiteView, say what
-// is in the three parts and what a button does; see "SiteKit" in the README.
+// is in the three parts and what a button does; see "SiteKit" in docs/DEVELOPMENT.md.
 
 module SiteKit
 

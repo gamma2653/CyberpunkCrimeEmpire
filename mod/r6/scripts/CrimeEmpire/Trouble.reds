@@ -2,11 +2,11 @@
 // sabotage, a kidnapped lieutenant or a raid on the uncollected takings. Each
 // arrives as a text, can be settled in person (World.reds, fight kind 9), and
 // otherwise runs out. None of them can take a racket or touch clean money.
-// See "More trouble" in the README.
+// See "More trouble" in docs/GUIDE.md.
 
 module CrimeEmpire
 
-// Tuning. See "Balance" in the README.
+// Tuning. See docs/BALANCE.md.
 public abstract class CETroubleConfig {
     public static func BaseChance() -> Int32 { return 12; }        // percent a day, before the setting
     public static func QuietDays() -> Int32 { return 3; }          // after any trouble

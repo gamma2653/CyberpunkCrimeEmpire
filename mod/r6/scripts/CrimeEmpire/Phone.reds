@@ -1,6 +1,6 @@
 // Crime Empire: the phone. Lieutenants and gangs text V, and V answers from
 // there. Other features send through CEPhone and write their own messages in
-// CEFeature.Write(). See "The phone" in the README.
+// CEFeature.Write(). See "The phone" in docs/GUIDE.md.
 
 module CrimeEmpire
 

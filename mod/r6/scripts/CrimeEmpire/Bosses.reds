@@ -1,7 +1,7 @@
 // Crime Empire: rival bosses. Each gang has a boss who remembers what V did,
 // taunts, offers truces and holds grudges. They speak through the phone and
 // change how their gang behaves; nothing here spawns anybody. See "Rival bosses"
-// in the README.
+// in docs/GUIDE.md.
 
 module CrimeEmpire
 

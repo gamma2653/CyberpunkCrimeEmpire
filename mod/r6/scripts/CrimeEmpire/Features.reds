@@ -1,7 +1,7 @@
 // Crime Empire: plug-in points. A feature is one class in a file of its own,
 // with one line in CrimeEmpireSystem.Features(). It hears what happens, changes
 // numbers, runs its own day, and puts rows with buttons on the site, in the
-// overlay and in the terminal menu. See "Adding a feature" in the README.
+// overlay and in the terminal menu. See "Adding a feature" in docs/DEVELOPMENT.md.
 
 module CrimeEmpire
 

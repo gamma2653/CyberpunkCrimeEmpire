@@ -1,10 +1,10 @@
 // Crime Empire: power over the city, bought with clean money. NCPD looks away in
 // districts V controls, a crew comes when called, and shops there charge less.
-// See "City power" in the README.
+// See "City power" in docs/GUIDE.md.
 
 module CrimeEmpire
 
-// Tuning. See "Balance" in the README.
+// Tuning. See docs/BALANCE.md.
 public abstract class CEPowerConfig {
     public static func Rank() -> Int32 { return 3; }      // District kingpin
     public static func Control() -> Int32 { return 2; }   // a district that is V's

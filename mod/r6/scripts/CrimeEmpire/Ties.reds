@@ -1,6 +1,6 @@
 // Crime Empire: what V did in the game's own quests, and what the empire makes of
 // it. Reads the game's quest facts and journal, and never writes them. Each tie
-// counts once per playthrough. See "What the streets remember" in the README for
+// counts once per playthrough. See "What the streets remember" in docs/GUIDE.md for
 // how each source was checked.
 
 module CrimeEmpire
