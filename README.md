@@ -152,7 +152,7 @@ The rest of the city is nobody's: Northside belongs to Maelstrom and City Center
 - **Friendly:** they leave V be. The gang's other people keep the peace on that ground too.
 - **Ally:** they are on V's side, and join in when V is fighting within 50 m, unless it is against their own gang.
 
-Attack one and the whole post fights. Each guard V kills costs 3 standing with the gang and, once V owns a racket, adds 2 pressure. Get away from them and the next time they start afresh.
+Attack one and the whole post fights. Each guard V kills costs 3 standing with the gang and, once V owns a racket, adds 2 pressure. Not when they shot on sight: then V only defends. Get away from them and the next time they start afresh.
 
 **V's ground.** In a district V controls nobody else posts guards; with a foothold there each gang neighbourhood has one post fewer. A broken gang has none anywhere.
 

@@ -623,24 +623,31 @@ public abstract class CESite {
     private static func Districts(sys: ref<CrimeEmpireSystem>, page: ref<CELayout>) -> Void {
         page.Head("WHO RUNS WHAT", "Two of a district's rackets make it yours, all three lock it down.");
         let list = sys.GetDistricts();
-        let all = sys.GetBusinesses();
         for d in list {
             let control = sys.GetControl(d);
-            let gangs = "";
-            let seen: array<String>;
-            for b in all {
-                if Equals(b.district, d) && !ArrayContains(seen, b.gang) {
-                    ArrayPush(seen, b.gang);
-                    gangs += (StrLen(gangs) > 0 ? ", " : "") + sys.FindGang(b.gang).name;
-                }
-            }
             let tone = control >= 2 ? 1 : (control == 1 ? 2 : 0);
             page.Add(CEBlock.Row(tone)
                 .Text(d, 34, tone, 360.0)
                 .Text(CETerritory.ControlName(control) + "  " + IntToString(sys.DistrictOwned(d)) + "/" + IntToString(sys.DistrictTotal(d)), 32, tone, 360.0)
-                .Text(gangs, 30, 4, 0.0)
+                .Text(CESite.GroundIn(sys, d), 28, 4, 0.0)
                 .Button("Rackets", "go:" + d, true, false));
         }
+    }
+
+    // "Voodoo Boys: Coastview.  Animals: West Wind Estate."
+    private static func GroundIn(sys: ref<CrimeEmpireSystem>, district: String) -> String {
+        if sys.GetControl(district) >= 2 { return "Your ground."; }
+        let holds = CEGround.List(sys);
+        let gangs = sys.GetGangs();
+        let text = "";
+        for g in gangs {
+            let places = "";
+            for h in holds {
+                if Equals(h.district, district) && Equals(h.gang, g.id) { places += (StrLen(places) > 0 ? ", " : "") + h.name; }
+            }
+            if StrLen(places) > 0 { text += (StrLen(text) > 0 ? "  " : "") + g.name + ": " + places + "."; }
+        }
+        return StrLen(text) > 0 ? text : "Nobody's ground.";
     }
 
     private static func Gangs(sys: ref<CrimeEmpireSystem>, page: ref<CELayout>) -> Void {

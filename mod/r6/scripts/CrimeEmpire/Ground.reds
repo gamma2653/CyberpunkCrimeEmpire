@@ -251,6 +251,7 @@ public class CEGroundFeature extends CEFeature {
     private let m_age: Float;
     private let m_provoked: Bool;   // V started it, or outstayed the warning
     private let m_alarm: Bool;      // they know V is there, and fight
+    private let m_theyBegan: Bool;  // shot on sight: V only defends
     private let m_linger: Float;
     private let m_warned: Bool;
     private let m_staged: Int32;    // mode + 1 when put there by hand, 0 otherwise
@@ -457,6 +458,7 @@ public class CEGroundFeature extends CEFeature {
         this.m_age = 0.0;
         this.m_provoked = false;
         this.m_alarm = false;
+        this.m_theyBegan = false;
         this.m_linger = 0.0;
         this.m_warned = false;
         this.m_staged = 0;
@@ -521,6 +523,7 @@ public class CEGroundFeature extends CEFeature {
             this.m_alarm = true;
         } else if mode == 0 && distance < CEGroundConfig.SightRange() {
             this.m_provoked = true;
+            this.m_theyBegan = true;
             this.m_alarm = true;
         } else if mode == 1 {
             this.Watch(world, sys, player, distance, dt);
@@ -550,7 +553,8 @@ public class CEGroundFeature extends CEFeature {
             let killer: wref<GameObject> = npc.GetMyKiller();
             let byV = IsDefined(killer) && killer.IsPlayer();
             if byV { this.m_provoked = true; }
-            if this.m_staged == 0 { CEGround.Fallen(sys, this.m_zone, this.m_post, this.m_gang, byV); }
+            // Self-defence costs nothing, or an angry gang could never calm down.
+            if this.m_staged == 0 { CEGround.Fallen(sys, this.m_zone, this.m_post, this.m_gang, byV && !this.m_theyBegan); }
             return;
         }
         // The game itself turns someone hostile when V hits, rams or hacks them.
