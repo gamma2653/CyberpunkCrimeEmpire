@@ -720,6 +720,8 @@ public class CECrewFeature extends CEFeature {
         this.m_outcome = 0;
         if !CECrewRules.IsOn(sys) { return; }
         if kind == 1 || kind == 6 { this.JoinDefense(world, sys, kind, id, center); }
+        // Trouble at a racket goes by its own name; a rescue is not at one.
+        if kind == 9 && CETrouble.Kind(sys) != 3 { this.JoinDefense(world, sys, kind, CETrouble.Racket(sys), center); }
         let who = CECrewRules.With(sys);
         // The world gives nobody a side in a street fight between gangs.
         if StrLen(who) == 0 || kind == 5 { return; }
@@ -753,7 +755,7 @@ public class CECrewFeature extends CEFeature {
                 if posted && EntityID.IsDefined(b.npc) { came += 1; }
             }
         }
-        if kind == 1 { this.SendHome(world, came); }
+        if kind == 1 || kind == 9 { this.SendHome(world, came); }
     }
 
     // Takes away this many of the generic guards sent for this fight.

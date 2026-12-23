@@ -564,7 +564,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     // Seconds before sabotage goes off, for the notices; "" in any other fight.
     private func ClockText(empire: ref<CrimeEmpireSystem>) -> String {
-        if this.m_kind != 9 || CETrouble.Kind(empire) != 2 { return ""; }
+        if this.m_kind != 9 || CETrouble.Kind(empire) != 2 || !CETrouble.IsTakenOn(empire) { return ""; }
         return ", " + IntToString(Max(RoundF(CETroubleConfig.SabotageSeconds() - this.m_waveTimer), 0)) + " s to go";
     }
 
@@ -634,8 +634,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let range = this.m_kind == 4 ? CEWorldConfig.WearLeaveRange() : CEWorldConfig.AbortRange();
         if !stillOn || distance > range || player.IsDead() {
             if stillOn { this.Say("You left the fight at the " + place + "."); }
-            // Nobody else will stop the charges.
-            if stillOn && this.m_kind == 9 && CETrouble.Kind(empire) == 2 && !player.IsDead() { CETrouble.Report(empire, false); }
+            // Nobody else will stop the charges, if V had taken it on.
+            if stillOn && this.m_kind == 9 && CETrouble.Kind(empire) == 2 && CETrouble.IsTakenOn(empire) && !player.IsDead() { CETrouble.Report(empire, false); }
             this.End(true);
             return;
         }
@@ -704,7 +704,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             }
         }
 
-        if this.m_kind == 9 && CETrouble.Kind(empire) == 2 {
+        if this.m_kind == 9 { CETrouble.Approach(empire, distance); }
+        if this.m_kind == 9 && CETrouble.Kind(empire) == 2 && CETrouble.IsTakenOn(empire) {
             this.m_waveTimer += dt;
             if this.m_waveTimer >= CETroubleConfig.SabotageSeconds() && left > 0 {
                 this.Log("out of time at " + place);

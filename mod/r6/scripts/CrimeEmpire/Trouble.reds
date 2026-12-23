@@ -24,6 +24,7 @@ public abstract class CETroubleConfig {
     public static func SabotageDays() -> Int32 { return 1; }
     public static func SabotageSize() -> Int32 { return 3; }
     public static func SabotageSeconds() -> Float { return 120.0; }
+    public static func SabotageNear() -> Float { return 40.0; }    // metres: V this close is in it, reply or not
     public static func SabotageCloseDays() -> Int32 { return 2; }  // with no security left to lose
     public static func SabotageCut() -> Int32 { return 30; }       // percent off that racket's income
     public static func SabotageCutDays() -> Int32 { return 3; }
@@ -107,6 +108,13 @@ public abstract class CETrouble {
         if CETrouble.IsMoot(sys) || !CETrouble.HasSpot(sys) { return false; }
         let go = sys.GetFact("trouble_go");
         return CETrouble.Kind(sys) == 3 ? go == 1 : go != 2;
+    }
+
+    // Whether V has taken it on: said so, or walked right up to it. Until then the
+    // charges wait, and driving past a sabotaged racket costs nothing.
+    public static func IsTakenOn(sys: ref<CrimeEmpireSystem>) -> Bool { return sys.GetFact("trouble_go") == 1; }
+    public static func Approach(sys: ref<CrimeEmpireSystem>, distance: Float) -> Void {
+        if CETrouble.Kind(sys) == 2 && sys.GetFact("trouble_go") == 0 && distance < CETroubleConfig.SabotageNear() { sys.SetFact("trouble_go", 1); }
     }
 
     public static func Where(sys: ref<CrimeEmpireSystem>) -> Vector4 {
@@ -213,12 +221,12 @@ public abstract class CETrouble {
         return best;
     }
 
-    // Someone hired who is not away.
+    // Someone hired who is not away, nor at V's side.
     private static func Victim(sys: ref<CrimeEmpireSystem>) -> ref<CECrew> {
         let fit: array<ref<CECrew>>;
         let crew = sys.GetCrew();
         for c in crew {
-            if sys.IsHired(c.id) && sys.CrewDaysLeft(c.id) == 0 { ArrayPush(fit, c); }
+            if sys.IsHired(c.id) && sys.CrewDaysLeft(c.id) == 0 && !Equals(CECrewRules.With(sys), c.id) { ArrayPush(fit, c); }
         }
         let n = ArraySize(fit);
         return n > 0 ? fit[RandRange(0, n)] : null;
@@ -476,7 +484,9 @@ public abstract class CETrouble {
                 sys.AddLoyalty(c.id, -CETroubleConfig.DriveByLoyalty());
             }
             sys.CloseFor(id, day, CETroubleConfig.DriveByCloseDays());
-            sys.Notify("The " + gang + " shot up the " + place + ". It's shut" + (ArraySize(guards) > 0 ? ", and your guards are hurt." : "."));
+            // A bolt-hole can save it the day.
+            let shut = sys.ClosedDays(id) > 0 ? " It's shut." : " It stays open.";
+            sys.Notify("The " + gang + " shot up the " + place + "." + shut + (ArraySize(guards) > 0 ? " Your guards are hurt." : ""));
         } else if kind == 2 {
             let lost = CETrouble.LoseSecurity(sys, id);
             if StrLen(lost) == 0 { sys.CloseFor(id, day, CETroubleConfig.SabotageCloseDays()); }
@@ -890,6 +900,13 @@ public class CETroubleFeature extends CEFeature {
         CETrouble.Report(sys, true);
         sys.Check(there && CETrouble.Kind(sys) == 0 && sys.HasUpgrade("kabuki_bd", 0) && sys.GetFact("trouble_cut") == 0, "trouble: stopped in person, nothing is lost");
 
+        this.Setup(sys, 1);
+        CETrouble.Stage(sys, 2, "kabuki_bd");
+        CETrouble.Approach(sys, CETroubleConfig.SabotageNear() + 1.0);
+        let passing = sys.HasFightLocation("trouble") && !CETrouble.IsTakenOn(sys);
+        CETrouble.Approach(sys, CETroubleConfig.SabotageNear() - 1.0);
+        sys.Check(passing && CETrouble.IsTakenOn(sys), "trouble: passing by commits V to nothing, walking up does");
+
         let mode = 2;
         while mode > 0 {
             this.Setup(sys, 1);
@@ -990,6 +1007,14 @@ public class CETroubleFeature extends CEFeature {
         CETrouble.Dice(sys);
         sys.Check(CETrouble.Kind(sys) == 0 && sys.CrewDaysLeft("brick") == 1, "trouble: but they may slip away");
 
+        this.Setup(sys, 1);
+        sys.SetFact("crew_brick", 1);
+        let person = sys.GetSettings().crewInPerson;
+        sys.GetSettings().crewInPerson = true;
+        CECrewRules.Join(sys, "brick");
+        sys.Check(!Equals(CETrouble.Stage(sys, 3, ""), "") && CETrouble.Kind(sys) == 0, "trouble: nobody is taken from V's side");
+        sys.GetSettings().crewInPerson = person;
+
         this.StageKidnap(sys);
         this.CallOff(sys);
         sys.Check(CETrouble.Kind(sys) == 0 && sys.IsFree("brick") && this.NoTexts(sys), "trouble: called off, they walk free");
@@ -1058,9 +1083,14 @@ public class CETroubleFeature extends CEFeature {
             sys.SetPressure(gang, 50);
             sys.SetFact("takings", 50000);
             sys.SetFact("upg_" + racket, CEConfig.Bit(0));
-            if kind == 3 {
+            if kind == 1 || kind == 3 {
+                CECrewRules.Release(sys);
                 sys.Dismiss("brick");
                 sys.SetFact("crew_brick", 1);
+            }
+            if kind == 1 {
+                sys.GetSettings().crewInPerson = true;
+                sys.PostGuard("brick", racket);
             }
             CETrouble.Clear(sys);
             let why = CETrouble.Stage(sys, kind, racket);
@@ -1087,6 +1117,13 @@ public class CETroubleFeature extends CEFeature {
             }
             t.Expect(world.TestSeen() == this.m_expected, name + IntToString(this.m_expected) + " of them appeared");
             t.Expect(t.Grounded(foes), name + "they are on the ground");
+            if kind == 1 {
+                let crew = GameInstance.GetDynamicEntitySystem().GetTaggedIDs(n"CrimeEmpire.Crew");
+                let guards = world.Guards();
+                let joined = false;
+                for one in crew { if ArrayContains(guards, one) { joined = true; } }
+                t.Expect(joined, name + "Brick, posted there, fights in person");
+            }
             t.Enter(2);
             t.Face(foes);
             t.Shot("trouble" + IntToString(kind));
