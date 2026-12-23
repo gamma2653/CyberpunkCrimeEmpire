@@ -317,7 +317,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
                 data.visibleThroughWalls = true;
                 let side = (Cast<Float>(n) - Cast<Float>(ArraySize(icons) - 1) / 2.0) * 1.1;
                 ArrayPush(this.m_pins, mappins.RegisterMappin(data, player.GetWorldPosition() + ahead * 6.0 + right * side + new Vector4(0.0, 0.0, 1.6, 0.0)));
-                this.Say("INFO  icon " + IntToString(n + 1) + ": " + EnumValueToString("gamedataMappinVariant", EnumInt(icons[n])));
+                this.Say("INFO  icon " + IntToString(n + 1) + ": " + EnumValueToString("gamedataMappinVariant", Cast<Int64>(EnumInt(icons[n]))));
                 n += 1;
             }
             this.Enter(2);
