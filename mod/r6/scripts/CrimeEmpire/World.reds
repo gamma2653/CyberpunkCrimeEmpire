@@ -879,15 +879,16 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     }
 
     private func Tag(id: EntityID, icon: gamedataMappinVariant) -> Void {
-        if ArrayContains(this.m_tagged, id) { return; }
         let npc = GameInstance.GetDynamicEntitySystem().GetEntity(id) as GameObject;
         if !IsDefined(npc) { return; }
+        // Sent again on every update, in case the game dropped it.
+        this.Outline(npc, Equals(icon, gamedataMappinVariant.BountyHuntVariant), true);
+        if ArrayContains(this.m_tagged, id) { return; }
         let data: MappinData;
         data.mappinType = t"Mappins.QuestDynamicMappinDefinition";
         data.variant = icon;
         data.active = true;
         data.visibleThroughWalls = true;
-        this.Outline(npc, Equals(icon, gamedataMappinVariant.BountyHuntVariant), true);
         ArrayPush(this.m_tagged, id);
         ArrayPush(this.m_tagPins, GameInstance.GetMappinSystem(this.GetGameInstance()).RegisterMappinWithObject(data, npc, n"poi_mappin", new Vector3(0.0, 0.0, 2.0)));
     }
@@ -971,6 +972,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     public func TestRivals() -> array<EntityID> { return this.m_rivals; }
     public func TestStanding() -> array<EntityID> { return this.m_standing; }
     public func TestIsTagged(id: EntityID) -> Bool { return ArrayContains(this.m_tagged, id); }
+    public func TestOutline(id: EntityID, foe: Bool, on: Bool) -> Void {
+        this.Outline(GameInstance.GetDynamicEntitySystem().GetEntity(id) as GameObject, foe, on);
+    }
     public func TestRide() -> EntityID { return this.m_ride; }
     public func TestWitness() -> EntityID { return this.m_witness; }
     public func TestDriving() -> Bool { return this.m_driving; }

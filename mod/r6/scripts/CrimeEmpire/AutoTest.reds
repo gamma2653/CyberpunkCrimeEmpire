@@ -122,6 +122,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
                 this.m_look = npc.GetWorldPosition();
             }
         }
+        if best < 9999.0 { this.Say("INFO  facing someone " + IntToString(RoundF(best)) + " m away"); }
         if best < 9999.0 { GameInstance.GetTeleportationFacility(game).Teleport(player, here, Vector4.ToRotation(this.m_look - here)); }
     }
 
@@ -279,6 +280,17 @@ public class CrimeEmpireTest extends ScriptableSystem {
             this.Shot("guards");
             return;
         }
+        if this.m_phase == 3 {
+            // The enemies' red on someone calm, to tell colour from combat.
+            this.Enter(4);
+            this.m_time = 6.0;
+            this.World().TestOutline(guards[0], false, false);
+            this.World().TestOutline(guards[0], true, true);
+            this.Face(guards);
+            this.Shot("guardred");
+            return;
+        }
+        this.World().TestOutline(guards[0], true, false);
         this.Expect(true, "guards: " + IntToString(want) + " of " + IntToString(want) + " turned up");
         this.Expect(this.Grounded(guards), "guards stand on the ground");
         this.Expect(this.Nearest(guards, empire.GetLocation(this.m_racket)) < 10.0, "guards are at the racket");
@@ -395,6 +407,11 @@ public class CrimeEmpireTest extends ScriptableSystem {
                 this.Expect(!car.IsDestroyed() && up.Z > 0.9, name + "the vehicle is upright and whole at " + this.Where(car.GetWorldPosition()));
             }
             this.Enter(2);
+            if kind == 2 {
+                let witness: array<EntityID>;
+                ArrayPush(witness, world.TestWitness());
+                this.Face(witness);
+            }
             this.Shot("job" + IntToString(kind));
             return;
         }
