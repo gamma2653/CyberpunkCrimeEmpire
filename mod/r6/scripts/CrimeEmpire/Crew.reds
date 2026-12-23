@@ -228,6 +228,7 @@ public class CECrewFeature extends CEFeature {
     private let m_bodies: array<ref<CECrewBody>>;
     private let m_fighter: String;    // who came along to the fight under way
     private let m_outcome: Int32;     // and what they do there, as Outcome()
+    private let m_walked: String;     // who walked off, until V has left the place
     private let m_turnCrew: String;   // who is about to turn on V
     private let m_turnIn: Float;
     private let m_turnNow: String;    // Testing button: turn them on the next tick
@@ -623,7 +624,9 @@ public class CECrewFeature extends CEFeature {
         let crew = sys.GetCrew();
         for c in crew {
             let place = CECrewRules.PlaceOf(sys, c.id);
-            if StrLen(place) > 0 && !IsDefined(this.Body(c.id)) && sys.HasLocation(place) && !sys.IsUnderSiege(place) {
+            // Not back at the door the moment the fight they left is over.
+            if Equals(this.m_walked, c.id) && (StrLen(place) == 0 || Vector4.Distance(here, sys.GetLocation(place)) > CEWorldConfig.StandLeaveRange()) { this.m_walked = ""; }
+            if StrLen(place) > 0 && !Equals(this.m_walked, c.id) && !IsDefined(this.Body(c.id)) && sys.HasLocation(place) && !sys.IsUnderSiege(place) {
                 let at = sys.GetLocation(place);
                 if Vector4.Distance(here, at) < CEWorldConfig.StandRange() && nav.IsNavmeshStreamedInLocation(at, CEWorldConfig.NavmeshRadius()) {
                     world.Log("crew: " + c.id + " at " + place);
@@ -676,9 +679,11 @@ public class CECrewFeature extends CEFeature {
             world.Befriend(npc, player);
         }
         let along = Equals(CECrewRules.With(sys), b.crew);
-        if NotEquals(along, b.following) {
-            b.following = along;
-            this.Follow(npc, player, along);
+        // A follower may fight for V, so one who holds back does not follow until it is over.
+        let follow = along && !(fight && this.m_outcome == 1 && Equals(this.m_fighter, b.crew));
+        if NotEquals(follow, b.following) {
+            b.following = follow;
+            this.Follow(npc, player, follow);
             world.Befriend(npc, player);   // a change of role may change sides
         }
         if along {
@@ -770,6 +775,7 @@ public class CECrewFeature extends CEFeature {
         if ArraySize(foes) == 0 || 2 * world.Standing(foes) > ArraySize(foes) { return; }
         let b = this.Body(this.m_fighter);
         CECrewRules.WalkOff(sys, this.m_fighter);
+        this.m_walked = this.m_fighter;
         if IsDefined(b) && !b.down {
             let npc = GameInstance.GetDynamicEntitySystem().GetEntity(b.npc) as ScriptedPuppet;
             if IsDefined(npc) && b.following { this.Follow(npc, sys.Player(), false); }
@@ -796,7 +802,12 @@ public class CECrewFeature extends CEFeature {
         this.m_turnCrew = id;
         this.m_turnIn = CECrewConfig.TurnSeconds();
         this.m_testTold = true;
-        this.Tell(world, sys, sys.FindCrew(id).name + " isn't covering you any more. That gun is coming round to you.");
+        this.WarnTurn(world, sys);
+    }
+
+    @if(ModuleExists("Codeware"))
+    private func WarnTurn(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>) -> Void {
+        this.Tell(world, sys, sys.FindCrew(this.m_turnCrew).name + " isn't covering you any more. That gun is coming round to you.");
     }
 
     // The seconds only run while they are there to be seen.
@@ -813,6 +824,8 @@ public class CECrewFeature extends CEFeature {
         if !IsDefined(npc) || !b.greeted { return; }
         if this.m_turnIn > 0.0 {
             this.m_turnIn -= dt;
+            // The fight's own count would replace it on the next tick.
+            if this.m_turnIn > 0.0 { this.WarnTurn(world, sys); }
             return;
         }
         this.m_turnCrew = "";
