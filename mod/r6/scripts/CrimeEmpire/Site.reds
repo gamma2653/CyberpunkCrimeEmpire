@@ -186,7 +186,7 @@ public class CrimeEmpirePage extends IScriptable {
             let g = system.FindGang(b.gang);
             if system.IsUnderSiege(b.id) && system.IsOwned(b.id) {
                 let where = system.HasFightLocation(b.id) ? " It's marked on your map." : " (No location marked: your guards are on their own.)";
-                this.AddText(this.m_body, "UNDER ATTACK: the " + g.name + " are storming the " + b.name + ". Get there today." + where, 40, CrimeEmpirePage.Red());
+                this.AddText(this.m_body, (system.GetForce(b.id) >= 3 ? "UNDER ATTACK: the " + g.name + " are storming the " + b.name + ". Get there today." : (system.GetForce(b.id) == 2 ? "TROUBLE: a " + g.name + " crew is" : "TROUBLE: a few " + g.name + " hotheads are") + " at the " + b.name + ". Run them off today, or they trash it.") + where, 40, CrimeEmpirePage.Red());
             } else if system.IsThreatened(b.id) && system.IsOwned(b.id) {
                 this.AddText(this.m_body, "The " + g.name + " want the " + b.name + ". They attack in " + CEFormat.Days(system.ThreatDays(b.id)) + ".", 38, CrimeEmpirePage.Yellow());
             }
@@ -363,7 +363,7 @@ public class CrimeEmpirePage extends IScriptable {
         if owned || held {
             let detail = "      ";
             if owned {
-                detail += "Defense " + IntToString(system.GetDefense(b.id)) + " vs " + gang.name + " " + IntToString(system.GetAttack(b.gang)) + " (guards alone hold " + IntToString(system.HoldChance(b.id)) + "%)";
+                detail += "Defense " + IntToString(system.GetDefense(b.id)) + " vs " + gang.name + " " + IntToString(system.GetAttackOn(b.id)) + " (guards alone hold " + IntToString(system.HoldChance(b.id)) + "%)";
                 let guards = system.GetGuards(b.id);
                 if ArraySize(guards) > 0 {
                     detail += ".  Guards:";
@@ -474,7 +474,7 @@ public class CrimeEmpirePage extends IScriptable {
     }
 
     private func AddTurf(system: ref<CrimeEmpireSystem>) -> Void {
-        this.AddText(this.m_body, "Gangs lean on rackets in their turf. Past " + IntToString(system.GetGangHitThreshold()) + " pressure they hit them; past 75 they come to take one.", 34, CrimeEmpirePage.Grey());
+        this.AddText(this.m_body, "Gangs lean on rackets in their turf. Past " + IntToString(system.GetGangHitThreshold()) + " pressure a few hotheads come to trash one, past 65 a crew. Past 75 they come in force to take it.", 34, CrimeEmpirePage.Grey());
         this.AddWar(system);
         let striker = system.BestFreeCrew();
         for g in system.GetGangs() {
@@ -502,7 +502,7 @@ public class CrimeEmpirePage extends IScriptable {
             for b in system.GetBusinesses() {
                 if Equals(b.gang, g.id) && system.IsOwned(b.id) {
                     if system.IsUnderSiege(b.id) {
-                        news += "Storming your " + b.name + " now.  ";
+                        news += (system.GetForce(b.id) >= 3 ? "Storming your " : "Making trouble at your ") + b.name + " now.  ";
                     } else if system.IsThreatened(b.id) {
                         news += "Want your " + b.name + ", attack in " + CEFormat.Days(system.ThreatDays(b.id)) + ".  ";
                     }
