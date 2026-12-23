@@ -21,19 +21,30 @@ The mod lives in `mod/`, laid out like the game folder. In Mod Organizer 2, crea
 
 ### On V's computer
 
-Use any computer with a NET tab (the one in V's apartment works) and open **Endersité** on the browser's home page (`NETdir://endersite.net`). The name is "Undercity" said with an accent. Anything that needs you now (a gang's demand, an attack under way) is listed at the top of every page. The site has ten pages:
+Use any computer with a NET tab (the one in V's apartment works) and open **Endersité** on the browser's home page (`NETdir://endersite.net`). The name is "Undercity" said with an accent. It looks like the dark markets it is modelled on: plain listings, black background, a session line and a motto of the day, with some neon. The five tabs each have a second row of pages:
 
-- **Operations**: eddies, Street Cred, income per day, uncollected takings, a heat bar, and buttons to collect takings and pay off NCPD.
+| Tab | Pages |
+|---|---|
+| **HOME** | Overview, Story, Ledger |
+| **EMPIRE** | Rackets, Fit-out, Network, Books, Headquarters, City power |
+| **PEOPLE** | Crew, Jobs |
+| **CITY** | Districts, Gangs, War |
+| **MESSAGES** | Texts, Offers (each tab counts what waits) |
+
+A page too long for the screen is split: **More** and **Back** at the bottom. Anything that needs you now (a gang's demand, an attack under way) is listed in full on the overview, and the two worst at the top of every other page. The latest events are in the feed on the overview. What the pages do:
+
+
+- **Overview**: eddies, Street Cred, income per day, uncollected takings, a heat bar, and buttons to collect takings and pay off NCPD.
 - **Rackets**: pick a district (each shows how many of its three rackets are yours), then every business there with its income, district and gang, and a button to take it over or expand it, or the Street Cred it needs. A business hit by a gang shows as closed. For each of yours: its defense against its gang, who guards it, a button to post your best free crew member there, and **Mark it where I stand** (where fights happen). A racket a gang took shows as held, with **Buy back** and **Take it back**.
-- **Upgrades**: fit out each racket (cameras, reinforced doors, lookouts, hired guns, an auto-turret, a vault, a laundering front, better stock, a neon fit-out, a bolt-hole) and buy empire-wide upgrades (safehouse, police scanner, armory, ripperdoc on call, getaway fleet, netrunner den, war chest, informants). A gang that takes a racket tears out its security (the first six).
+- **Fit-out** and **Network**: fit out each racket (cameras, reinforced doors, lookouts, hired guns, an auto-turret, a vault, a laundering front, better stock, a neon fit-out, a bolt-hole) and, on the second page, buy empire-wide upgrades (safehouse, police scanner, armory, ripperdoc on call, getaway fleet, netrunner den, war chest, informants). A gang that takes a racket tears out its security (the first six).
 - **Crew**: four lieutenants to hire, each with a daily wage, a Street Cred requirement and a perk. Wages come out of the takings, then out of V's eddies. See [Loyalty](#loyalty) for what happens when they don't.
   - Dex "Brick" Alvarez, Muscle: gangs ease off faster, and he may fight off a gang hit while he is free.
   - Kenji Mori, Wheelman: NCPD raids seize 10% instead of 25%.
   - Mara "Static" Okafor, Netrunner: heat falls 2 a day faster.
   - Juniper Hale, Fixer: rackets earn 15% more.
-- **Turf**: each gang's pressure on you. Running rackets on a gang's turf raises it every day (more for expanded rackets; a single one that was never expanded is beneath their notice). From 50 on, the gang may come for one of them (see [How angry they are](#how-angry-they-are)). Pay tribute to cut pressure by 30, or **Strike first**: send your best free crew member after them (back the next day; success cuts pressure by 40 and calls off any move they are making, but draws heat). What each gang is doing to you (demands, attacks, rackets they hold) is listed under it. A gang war under way and strongholds you can storm are at the top.
+- **Gangs**: each gang's pressure on you. Running rackets on a gang's turf raises it every day (more for expanded rackets; a single one that was never expanded is beneath their notice). From 50 on, the gang may come for one of them (see [How angry they are](#how-angry-they-are)). Pay tribute to cut pressure by 30, or **Strike first**: send your best free crew member after them (back the next day; success cuts pressure by 40 and calls off any move they are making, but draws heat). What each gang is doing to you (demands, attacks, rackets they hold) is listed under it. A gang war under way and strongholds you can storm are on **War**; **Districts** shows who runs what.
 - **Jobs**: three contracts a day (stash hits on a gang, shipments, leaning on a witness, car boosts). **Do it yourself** (see [Jobs in person](#jobs-in-person)), or send the free crew member with the best odds; they come back in a day or two with the payout added to the takings, or botch it, which adds heat and puts them out for 2 days (1 with a ripperdoc on call). A stash hit also cuts that gang's pressure by 30.
-- **Inbox**: offers that turn up as the days go by (35% a day by default, up to three waiting, each expires after 3 days). Accept, often for a price, or pass:
+- **Offers**: what turns up as the days go by (35% a day by default, up to three waiting, each expires after 3 days). Accept, often for a price, or pass:
   - a gang offers a truce (pressure to 0; refusing adds 10)
   - an NCPD sergeant loses your file (heat -40)
   - a supplier sells cheap product (one racket earns 50% more for 3 days)
@@ -43,10 +54,10 @@ Use any computer with a NET tab (the one in V's apartment works) and open **Ende
   - a street clinic asks for a donation (every gang -15 pressure, heat -5)
   - hot Militech cargo needs moving (eddies to the takings, heat +15)
 - **Story**: the current chapter, its goal and the fixer's message. See [The story](#the-story).
-- **Money**: launder takings, pay officials and build a headquarters. See [Clean money](#clean-money).
+- **Books**, **Headquarters** and **City power**: launder takings, pay officials, build a headquarters and buy power over the city. See [Clean money](#clean-money).
 - **Ledger**: your rank, lifetime earnings and totals for jobs, raids, gang hits, bribes and tribute. Rank rises with lifetime earnings (Street hustler, Corner boss at E$25,000, Block boss at E$100,000, District kingpin at E$300,000, Kingpin of Night City at E$750,000); Block boss and Kingpin of Night City each add a job to the daily board.
 
-Recent events (payouts, raids, purchases) are listed at the bottom.
+The rest of this text calls some pages by their older names, which the overlay and the terminals still use: Operations is Overview, Turf is Gangs and War, Upgrades is Fit-out and Network, Inbox is Texts and Offers, and Money is Books, Headquarters and City power.
 
 ### How angry they are
 
@@ -376,12 +387,14 @@ pwsh tools/autotest.ps1 -Tests trouble.driveby,jobs+world    # one thing, and th
 pwsh tools/autotest.ps1 -Tests fight -Skip car               # by tag, less another
 ```
 
+**The site's formatting** (`-Tests site`): the rules tests build every page with four empires behind it (blank, a first racket, everything V can have, everything going wrong) in every district, and fail when a text or button does not fit its column, the page's edge or the screen, when a heading is left alone at the foot of a screen, or when a button does nothing. They go by an estimate of the font's widths. `site.look.world` draws each page over the screen, compares the estimate with the width the game reports, and takes a picture of every screen. It does not open a real computer, so the browser's own frame is not covered; its size is written to the log each time V opens the site.
+
 A word matches a tag or any whole part of a name; `a+b` needs both. A word that matches nothing stops the script before the game starts. After a failure or a crash it prints the command that runs only what failed or was not reached.
 
 - It uses its own save, `ManualSave-900`, in its own MO2 profile, "Crime Empire Test". The profile follows the mod list of "Default Modified" on each run.
 - MO2 only lays a profile's saves over the real ones, so the mod loads the test save by exact name, stops if saving cannot be blocked, and the script backs up the real saves first and compares them by hash afterwards.
 - The mod only does any of this when `autotest.json` is in its folder. The script puts it there for one run, in a mod only the test profile enables.
-- It drives nothing: job vehicles are set down at the drop. Feel, balance and the site's pages still need a person.
+- It drives nothing: job vehicles are set down at the drop. Feel and balance still need a person.
 
 ## Balance
 
@@ -475,8 +488,11 @@ GetMod("CrimeEmpire").district()  -- print the district names where V stands
 ```
 mod/r6/scripts/CrimeEmpire/
   Empire.reds          the rules: CrimeEmpireSystem (businesses, takings, heat, raids, buy, expand, collect, bribe)
-  Site.reds            the Endersité site for Browser Extension, built from ink widgets
+  Site.reds            draws the Endersité site for Browser Extension with ink widgets, and its buttons
   Settings.reds        Mod Settings options
+  SitePages.reds       what each page of the site says, as blocks
+  Layout.reds          how blocks are measured, fitted and split over screens
+  SiteTest.reds        the site's formatting tests
   Features.reds        plug-in points: the base class for a feature in a file of its own
   Phone.reds           texts with replies, and the prompt to answer from anywhere
   Crew.reds            lieutenants in person: standing, coming along, turning on V
@@ -501,6 +517,8 @@ tools/
 
 ## Status
 
+- 2026-12-23: the site has five tabs with sub-pages, a new look, and formatting tests (`SitePages.reds`, `Layout.reds`, `SiteTest.reds`). **Not yet run in game.**
+- 2026-12-23: a kidnapping's hideout can be in any of the gang's districts and never twice running in the same place. **Not yet run in game.**
 - 2026-12-23: map pins (`Pins.reds`) have their own badge (a dark diamond with a red edge) and name, and stay visible next to a fast-travel point, where the map used to hide them. A right click on one sets a route instead of removing it. Seen in game on the kidnapping.
 - 2026-12-23: the whole stack (phone, crew in person, rival bosses, city power, more trouble, balance) ran in game: all 98 automated tests passed, 598 checks, no crash. This replaces "not yet run in game" in the lines below. The tests do not cover whether NCPD ignores V, prices on the vendor screen, how the phone notices and pages look, or how hard and how much fun it is.
 - 2026-12-22: balance pass from a simulation (`tools/simulate.py`, see [Balance](#balance)); it replaces the first guesses named below. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Nothing in this stack (phone, crew in person, rival bosses, city power, more trouble, balance) has been run in game.**

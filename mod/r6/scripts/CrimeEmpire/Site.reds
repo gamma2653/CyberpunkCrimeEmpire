@@ -70,6 +70,14 @@ public class CrimeEmpireRefreshCallback extends DelayCallback {
     }
 }
 
+public class CrimeEmpireFrameCallback extends DelayCallback {
+    public let page: wref<CrimeEmpirePage>;
+
+    public func Call() -> Void {
+        if IsDefined(this.page) { this.page.LogFrame(); }
+    }
+}
+
 public class CrimeEmpirePage extends IScriptable {
     private let m_game: GameInstance;
     private let m_root: ref<inkCanvas>;
@@ -79,6 +87,8 @@ public class CrimeEmpirePage extends IScriptable {
     private let m_selected: String;              // racket picked on the fit-out page
     private let m_screen: Int32;                 // of a page too long for one
     private let m_y: Float;                      // where the next block goes
+    private let m_drawn: array<ref<CECell>>;     // what the last Refresh drew, for the tests
+    private let m_probes: array<ref<inkText>>;
 
     public static func Address() -> String { return "NETdir://endersite.net"; }
 
@@ -131,6 +141,9 @@ public class CrimeEmpirePage extends IScriptable {
         this.m_body.Reparent(this.m_root);
 
         this.Refresh();
+        let frame = new CrimeEmpireFrameCallback();
+        frame.page = this;
+        GameInstance.GetDelaySystem(game).DelayCallback(frame, 1.0, false);
         return this.m_root;
     }
 
@@ -150,6 +163,8 @@ public class CrimeEmpirePage extends IScriptable {
         if !IsDefined(this.m_body) { return; }
         this.m_body.RemoveAllChildren();
         this.m_y = 0.0;
+        ArrayClear(this.m_drawn);
+        ArrayClear(this.m_probes);
 
         let system = CrimeEmpireSystem.GetInstance(this.m_game);
         if !IsDefined(system) || !system.InSession() {
@@ -177,6 +192,71 @@ public class CrimeEmpirePage extends IScriptable {
         this.Corners();
     }
 
+    // ---- measuring, for the tests ------------------------------------------------
+
+    // Draws every text once more, next to invisible and free to be as wide as it likes.
+    public func Probe() -> Void {
+        for c in this.m_drawn {
+            let t = new inkText();
+            t.SetText(c.text);
+            t.SetFontFamily(CrimeEmpirePage.Font());
+            t.SetFontStyle(c.kind == 1 ? n"Semi-Bold" : n"Medium");
+            t.SetFontSize(c.size);
+            t.SetFitToContent(true);
+            t.SetOpacity(0.01);
+            t.SetAnchor(inkEAnchor.TopLeft);
+            t.Reparent(this.m_body);
+            ArrayPush(this.m_probes, t);
+        }
+    }
+
+    // A moment later: what is wider than its place, "" for nothing.
+    public func Measured() -> String {
+        let i = 0;
+        let seen = 0;
+        while i < ArraySize(this.m_probes) {
+            let c = this.m_drawn[i];
+            let real = this.m_probes[i].GetDesiredWidth();
+            if real > 0.0 { seen += 1; }
+            // One line has its column; several were broken by the estimate.
+            let room = c.width;
+            if c.kind == 1 { room = c.width - 16.0; }
+            if c.kind == 2 { room = c.width - 28.0; }
+            if c.kind == 0 && CELayout.Lines(c.text, c.size, c.width) > 1 { room = CELayout.TextWidth(c.text, c.size); }
+            if real > room + 1.0 { return ": " + IntToString(RoundF(real)) + " in " + IntToString(RoundF(room)) + ", " + c.text; }
+            i += 1;
+        }
+        return seen > 0 ? "" : ": nothing could be measured";
+    }
+
+    // How near the estimate came to the real width, at its worst.
+    public func Closest() -> String {
+        let most = 0.0;
+        let text = "";
+        let i = 0;
+        while i < ArraySize(this.m_probes) {
+            let c = this.m_drawn[i];
+            let guess = CELayout.TextWidth(c.text, c.size);
+            if guess > 0.0 && this.m_probes[i].GetDesiredWidth() / guess > most {
+                most = this.m_probes[i].GetDesiredWidth() / guess;
+                text = c.text;
+            }
+            i += 1;
+        }
+        return "at most " + IntToString(RoundF(most * 100.0)) + "% of the estimate (" + text + ")";
+    }
+
+    // The browser's own frame, for the log: the page is drawn to a fixed size.
+    public func LogFrame() -> Void {
+        let system = CrimeEmpireSystem.GetInstance(this.m_game);
+        if !IsDefined(this.m_root) || !IsDefined(system) { return; }
+        let parent = this.m_root.GetParentWidget();
+        if !IsDefined(parent) { return; }
+        let size = parent.GetSize();
+        let want = parent.GetDesiredSize();
+        system.Debug("the browser's page frame is " + FloatToString(size.X) + " x " + FloatToString(size.Y) + ", wants " + FloatToString(want.X) + " x " + FloatToString(want.Y));
+    }
+
     // ---- drawing --------------------------------------------------------------
 
     private func DrawBlocks(page: ref<CELayout>, first: Int32, end: Int32) -> Void {
@@ -193,6 +273,7 @@ public class CrimeEmpirePage extends IScriptable {
             this.Rule(0.0, this.m_y, 5.0, b.height, b.edge, 0.9);
         }
         for c in b.cells {
+            ArrayPush(this.m_drawn, c);
             let top = this.m_y + (b.height - c.height) / 2.0;
             if c.kind == 1 {
                 this.DrawButton(c, top);

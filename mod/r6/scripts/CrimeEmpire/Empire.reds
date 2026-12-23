@@ -537,6 +537,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPush(this.m_features, new CECrewFeature());
             ArrayPush(this.m_features, new CEBossFeature());
             ArrayPush(this.m_features, new CETroubleFeature());
+            ArrayPush(this.m_features, new CESiteFeature());
             this.SortFeatures();
         }
         return this.m_features;
@@ -1744,11 +1745,11 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 return who + " is looking for one of your rackets that has a spot on the map" + tally + ".";
             case 3:
                 if !this.IsWarOn() { return "Wait for the next gang war, back a side and win it."; }
-                return this.GetWarSide() == 0 ? "Pick a side in the war (Turf page)." : "See your side through the war. Their fights are on your map.";
+                return this.GetWarSide() == 0 ? "Pick a side in the war (City, War)." : "See your side through the war. Their fights are on your map.";
             case 4: return "Get heat under " + IntToString(CEStory.CoolHeat()) + " (now " + IntToString(this.GetHeat()) + ") while running most of a district.";
         }
         if this.IsStrongholdOpen() { return "Storm the " + this.PlaceName("stronghold") + "."; }
-        return this.BestControl() >= 3 ? "Open the assault on the stronghold (Turf page)." : "Run every racket in one district, then storm the gang's stronghold there.";
+        return this.BestControl() >= 3 ? "Open the assault on the stronghold (City, War)." : "Run every racket in one district, then storm the gang's stronghold there.";
     }
 
     // The racket where chapter 2's lieutenant is waiting for V, "" when nowhere.

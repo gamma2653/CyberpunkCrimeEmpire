@@ -26,6 +26,15 @@ public abstract class CESite {
         return "home";
     }
 
+    // Whether Site.reds has something to do for a button.
+    public static func Knows(action: String) -> Bool {
+        let whole: array<String> = ["collect", "bribe", "wash", "drawclean", "buildbase", "dropjob", "armboth", "unstorm"];
+        if ArrayContains(whole, action) { return true; }
+        let kinds: array<String> = ["tab", "sub", "screen", "go", "f", "buy", "up", "hire", "fire", "tribute", "accept", "decline", "official", "offdrop", "base", "bonus", "myjob", "job", "guard", "recall",
+            "strike", "buyback", "retake", "unretake", "mark", "autospot", "district", "back", "storm", "sel", "upg", "hq"];
+        return StrContains(action, ":") && ArrayContains(kinds, StrBeforeFirst(action, ":")) && StrLen(StrAfterFirst(action, ":")) > 0;
+    }
+
     public static func Label(sys: ref<CrimeEmpireSystem>, id: String) -> String {
         if Equals(id, "messages") {
             let n = sys.GetOfferCount() + CEPhone.Waiting(sys);
