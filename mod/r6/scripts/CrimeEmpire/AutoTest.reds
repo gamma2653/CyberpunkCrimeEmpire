@@ -71,6 +71,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         if !IsDefined(player) || !IsDefined(this.Empire()) || !IsDefined(this.World()) { return; }
         this.m_total += dt;
         if !this.m_ready {
+            this.Empire().GetSettings().storyTies = false;   // what the test save's V did would move the standings
             let locks: array<gameSaveLock>;
             if !GameInstance.IsSavingLocked(game, locks) {
                 if this.m_total > 5.0 { this.Say("ABORT saving could not be blocked"); }
@@ -80,13 +81,15 @@ public class CrimeEmpireTest extends ScriptableSystem {
             if this.m_total < 20.0 { return; }
             GameInstance.GetGodModeSystem(game).AddGodMode(player.GetEntityID(), gameGodModeType.Invulnerable, n"CrimeEmpireTest");
             this.Empire().GetSettings().ignoreStreetCred = true;
+            // Nobody extra in the other tests; Ground.reds turns it on for its own.
+            this.Empire().GetSettings().gangGuards = false;
             this.Say("INFO  saving is blocked, V cannot be hurt");
             this.m_ready = true;
         }
         if this.m_wait > 0.0 {
             this.m_wait -= dt;
             this.Aim();
-            if this.m_wait < 2.5 && StrLen(this.m_shot) > 0 {
+            if this.m_wait < 1.5 && StrLen(this.m_shot) > 0 {
                 this.Say("SHOT " + this.m_shot);
                 this.m_shot = "";
             }
@@ -104,7 +107,11 @@ public class CrimeEmpireTest extends ScriptableSystem {
             return;
         }
         let test = this.m_tests[this.m_index];
-        if this.m_phase == 0 { this.Say("INFO  test: " + test); }
+        // Once: a test may stay in its first phase for a while.
+        if this.m_said <= this.m_index {
+            this.m_said = this.m_index + 1;
+            this.Say("INFO  test: " + test);
+        }
         if StrEndsWith(test, ".rules") {
             this.RunRules(test);
             return;
@@ -131,6 +138,8 @@ public class CrimeEmpireTest extends ScriptableSystem {
     public func Say(line: String) -> Void { ArrayPush(this.m_out, line); }
     public func Expect(ok: Bool, label: String) -> Void { this.Say((ok ? "PASS  " : "FAIL  ") + label); }
 
+    private let m_said: Int32;   // tests announced
+
     public func Enter(phase: Int32) -> Void {
         this.m_phase = phase;
         this.m_time = 0.0;
@@ -141,7 +150,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         this.m_moving = false;
         this.m_index += 1;
         this.Enter(0);
-        this.m_wait = 5.0;
+        this.m_wait = 3.0;   // the world looks every 2 seconds
     }
 
     // Whoever of these is nearest is in the next picture.
@@ -171,7 +180,13 @@ public class CrimeEmpireTest extends ScriptableSystem {
     // Half a second to turn, then the picture, then time for the script to take it.
     public func Shot(name: String) -> Void {
         this.m_shot = name;
-        this.m_wait = 3.0;
+        this.m_wait = 2.0;
+    }
+
+    // The same without anyone to turn to.
+    public func ShotNow(name: String) -> Void {
+        this.m_shot = name;
+        this.m_wait = 1.4;
     }
 
     public func MoveTo(pos: Vector4) -> Void {

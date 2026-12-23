@@ -2,11 +2,11 @@
 // sabotage, a kidnapped lieutenant or a raid on the uncollected takings. Each
 // arrives as a text, can be settled in person (World.reds, fight kind 9), and
 // otherwise runs out. None of them can take a racket or touch clean money.
-// See "More trouble" in the README.
+// See "More trouble" in docs/GUIDE.md.
 
 module CrimeEmpire
 
-// Tuning. See "Balance" in the README.
+// Tuning. See docs/BALANCE.md.
 public abstract class CETroubleConfig {
     public static func BaseChance() -> Int32 { return 12; }        // percent a day, before the setting
     public static func QuietDays() -> Int32 { return 3; }          // after any trouble
@@ -173,7 +173,7 @@ public abstract class CETrouble {
 
     // Gangs with their hands free.
     private static func CanCome(sys: ref<CrimeEmpireSystem>, gang: String) -> Bool {
-        return !sys.IsBroken(gang) && !sys.IsAtWar(gang) && !sys.GangIsAttacking(gang);
+        return !sys.IsBroken(gang) && !sys.IsAtWar(gang) && !sys.GangIsAttacking(gang) && !CEStanding.IsAlly(sys, gang);
     }
 
     // The kinds that could happen today.
@@ -278,11 +278,12 @@ public abstract class CETrouble {
         if IsDefined(g) { CETrouble.FindHideout(sys, g.id); }
     }
 
-    // A fast-travel point in one of the gang's districts, away from V's rackets.
+    // A fast-travel point in any of the gang's districts, away from V's rackets
+    // and not where the last one was.
     private static func FindHideout(sys: ref<CrimeEmpireSystem>, gang: String) -> Void {
         sys.SetFact("trouble_set", 0);
-        let anywhere = new Vector4(0.0, 0.0, 0.0, 1.0);
-        let pick = sys.Hash(sys.GetDay(), 71);
+        let fit: array<ref<CESpot>>;
+        let zones: array<String>;   // the district of each
         let tried: array<String>;
         let list = sys.GetBusinesses();
         let owned = sys.OwnedAll();
@@ -291,26 +292,51 @@ public abstract class CETrouble {
             let open = !Equals(b.district, "Dogtown") || sys.DistrictOwned(b.district) > 0;
             if open && Equals(b.gang, gang) && !ArrayContains(tried, b.district) {
                 ArrayPush(tried, b.district);
-                let i = 0;
-                while i < 12 {
-                    let spot = sys.JobSpot(CETerritory.EnumOf(b.district), anywhere, 0.0, pick + i);
-                    if !IsDefined(spot) {
-                        i = 12;
-                    } else {
-                        let clear = true;
-                        for mine in owned {
-                            if sys.HasLocation(mine.id) && Vector4.Distance(sys.GetLocation(mine.id), spot.pos) < CETroubleConfig.RescueGap() { clear = false; }
-                        }
-                        if clear {
-                            sys.PosTo("trouble_x", "trouble_y", "trouble_z", spot.pos);
-                            sys.SetFact("trouble_set", 1);
-                            return;
-                        }
+                let there = sys.SpotsIn(CETerritory.EnumOf(b.district));
+                for spot in there {
+                    let clear = true;
+                    for mine in owned {
+                        if sys.HasLocation(mine.id) && Vector4.Distance(sys.GetLocation(mine.id), spot.pos) < CETroubleConfig.RescueGap() { clear = false; }
                     }
-                    i += 1;
+                    if clear {
+                        ArrayPush(fit, spot);
+                        ArrayPush(zones, b.district);
+                    }
                 }
             }
         }
+        let spot = CETrouble.PickHideout(fit, zones, sys.PosFrom("trouble_lx", "trouble_ly", "trouble_lz"), RandRange(0, 1000), RandRange(0, 1000));
+        if !IsDefined(spot) { return; }
+        sys.PosTo("trouble_x", "trouble_y", "trouble_z", spot.pos);
+        sys.PosTo("trouble_lx", "trouble_ly", "trouble_lz", spot.pos);
+        sys.SetFact("trouble_set", 1);
+    }
+
+    // A district first, so one full of fast-travel points comes up no more often
+    // than the others, then a point in it. The last hideout only if it is all there is.
+    // zones: the district of each spot. The rolls are any numbers from 0 up.
+    public static func PickHideout(spots: array<ref<CESpot>>, zones: array<String>, last: Vector4, district: Int32, point: Int32) -> ref<CESpot> {
+        let fresh: array<ref<CESpot>>;
+        let where: array<String>;
+        let names: array<String>;
+        let i = 0;
+        while i < ArraySize(spots) {
+            if Vector4.Distance(spots[i].pos, last) > 5.0 {
+                ArrayPush(fresh, spots[i]);
+                ArrayPush(where, zones[i]);
+                if !ArrayContains(names, zones[i]) { ArrayPush(names, zones[i]); }
+            }
+            i += 1;
+        }
+        if ArraySize(fresh) == 0 { return ArraySize(spots) > 0 ? spots[0] : null; }
+        let zone = names[district % ArraySize(names)];
+        let there: array<ref<CESpot>>;
+        i = 0;
+        while i < ArraySize(fresh) {
+            if Equals(where[i], zone) { ArrayPush(there, fresh[i]); }
+            i += 1;
+        }
+        return there[point % ArraySize(there)];
     }
 
     public static func CrewIndex(sys: ref<CrimeEmpireSystem>, id: String) -> Int32 {
@@ -583,7 +609,7 @@ public class CETroubleFeature extends CEFeature {
     }
 
     public func FactKeys(sys: ref<CrimeEmpireSystem>) -> array<String> {
-        let keys: array<String> = ["trouble", "trouble_at", "trouble_gang", "trouble_end", "trouble_who", "trouble_amt", "trouble_go", "trouble_set", "trouble_x", "trouble_y", "trouble_z", "trouble_next", "trouble_cut", "trouble_cutend"];
+        let keys: array<String> = ["trouble", "trouble_at", "trouble_gang", "trouble_end", "trouble_who", "trouble_amt", "trouble_go", "trouble_set", "trouble_x", "trouble_y", "trouble_z", "trouble_lx", "trouble_ly", "trouble_lz", "trouble_next", "trouble_cut", "trouble_cutend"];
         let crew = sys.GetCrew();
         for c in crew { ArrayPush(keys, "trouble_sour_" + c.id); }
         return keys;
@@ -997,7 +1023,39 @@ public class CETroubleFeature extends CEFeature {
         return why;
     }
 
+    // Three made-up points: two in one district, one in another.
+    private func TestHideouts(sys: ref<CrimeEmpireSystem>) -> Void {
+        let spots: array<ref<CESpot>>;
+        let zones: array<String> = ["Watson", "Watson", "Westbrook"];
+        let i = 0;
+        while i < 3 {
+            let spot = new CESpot();
+            spot.pos = new Vector4(100.0 * Cast<Float>(i + 1), 0.0, 0.0, 1.0);
+            ArrayPush(spots, spot);
+            i += 1;
+        }
+        let nowhere = new Vector4(0.0, 0.0, 0.0, 1.0);
+        let a = CETrouble.PickHideout(spots, zones, nowhere, 0, 0);
+        let b = CETrouble.PickHideout(spots, zones, nowhere, 0, 1);
+        let c = CETrouble.PickHideout(spots, zones, nowhere, 1, 5);
+        sys.Check(a == spots[0] && b == spots[1] && c == spots[2], "trouble: a hideout can be in any of the gang's districts, at any point there");
+        let again = false;
+        i = 0;
+        while i < 12 {
+            if CETrouble.PickHideout(spots, zones, spots[0].pos, i / 3, i) == spots[0] { again = true; }
+            i += 1;
+        }
+        sys.Check(!again, "trouble: never the same hideout twice running");
+        ArrayResize(spots, 1);
+        ArrayResize(zones, 1);
+        let only = CETrouble.PickHideout(spots, zones, spots[0].pos, 4, 4);
+        ArrayClear(spots);
+        ArrayClear(zones);
+        sys.Check(IsDefined(only) && !IsDefined(CETrouble.PickHideout(spots, zones, nowhere, 0, 0)), "trouble: unless it is the only one, and none is none");
+    }
+
     private func TestKidnap(sys: ref<CrimeEmpireSystem>) -> Void {
+        this.TestHideouts(sys);
         let why = this.StageKidnap(sys);
         let ransom = CETroubleConfig.RansomBase() + CETroubleConfig.RansomWages() * sys.WageOf(sys.FindCrew("brick"));
         let m = this.Open(sys);

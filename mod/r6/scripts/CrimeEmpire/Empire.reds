@@ -537,6 +537,10 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPush(this.m_features, new CECrewFeature());
             ArrayPush(this.m_features, new CEBossFeature());
             ArrayPush(this.m_features, new CETroubleFeature());
+            ArrayPush(this.m_features, new CESiteFeature());
+            ArrayPush(this.m_features, new CEStandingFeature());
+            ArrayPush(this.m_features, new CEGroundFeature());
+            ArrayPush(this.m_features, new CETiesFeature());
             this.SortFeatures();
         }
         return this.m_features;
@@ -1450,6 +1454,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("holdy", RoundF(best.pos.Y * 10.0));
         this.SetFact("holdz", RoundF(best.pos.Z * 10.0));
         this.SetFact("hold_g", this.GangIndex(gang) + 1);
+        this.Emit("storm", gang, 0);
         this.Notify("The " + this.FindGang(gang).name + " stronghold is by " + best.name + ". It's on your map. Bring everything.");
         return "";
     }
@@ -1744,11 +1749,11 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 return who + " is looking for one of your rackets that has a spot on the map" + tally + ".";
             case 3:
                 if !this.IsWarOn() { return "Wait for the next gang war, back a side and win it."; }
-                return this.GetWarSide() == 0 ? "Pick a side in the war (Turf page)." : "See your side through the war. Their fights are on your map.";
+                return this.GetWarSide() == 0 ? "Pick a side in the war (City, War)." : "See your side through the war. Their fights are on your map.";
             case 4: return "Get heat under " + IntToString(CEStory.CoolHeat()) + " (now " + IntToString(this.GetHeat()) + ") while running most of a district.";
         }
         if this.IsStrongholdOpen() { return "Storm the " + this.PlaceName("stronghold") + "."; }
-        return this.BestControl() >= 3 ? "Open the assault on the stronghold (Turf page)." : "Run every racket in one district, then storm the gang's stronghold there.";
+        return this.BestControl() >= 3 ? "Open the assault on the stronghold (City, War)." : "Run every racket in one district, then storm the gang's stronghold there.";
     }
 
     // The racket where chapter 2's lieutenant is waiting for V, "" when nowhere.
@@ -1888,7 +1893,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func GetTributeDrop() -> Int32 { return CEConfig.TributeDrop(); }
 
     public func GetTributeCost(gang: String) -> Int32 {
-        return this.Price(CEConfig.TributeBase() + CEConfig.TributePerPressure() * this.GetPressure(gang));
+        return this.Modify("tribute_cost", gang, this.Price(CEConfig.TributeBase() + CEConfig.TributePerPressure() * this.GetPressure(gang)));
     }
 
     // Owned rackets on a gang's turf.
@@ -2175,7 +2180,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             j.turf = place.gang;
         }
         if j.kind == 0 {
-            j.title = "Hit a " + gang.name + " stash";
+            j.title = (Equals(gang.id, "animals") ? "Hit an " : "Hit a ") + gang.name + " stash";
             j.turf = gang.id;
             for b in businesses {
                 if StrLen(j.district) == 0 && Equals(b.gang, gang.id) { j.district = b.district; }
@@ -2279,14 +2284,25 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return this.DistrictOwned("Dogtown") > 0 || StrContains(this.GetPlayerDistrictChain(), "Dogtown");
     }
 
-    // A fast-travel point for a job: in the zone ("" for anywhere outside
-    // Dogtown), away from V's rackets and at least minDistance from a point.
-    public func JobSpot(zone: String, away: Vector4, minDistance: Float, pick: Int32) -> ref<CESpot> {
+    // Every fast-travel point in the zone ("" for anywhere outside Dogtown) that
+    // is not at a racket.
+    public func SpotsIn(zone: String) -> array<ref<CESpot>> {
         let fit: array<ref<CESpot>>;
         if ArraySize(this.m_spots) == 0 { this.LoadSpots(); }
         for spot in this.m_spots {
             let there = StrLen(zone) == 0 ? !StrContains(spot.chain, "Dogtown") : StrContains(spot.chain, zone);
-            if there && !this.SpotTaken("", spot.pos) && Vector4.Distance(spot.pos, away) >= minDistance { ArrayPush(fit, spot); }
+            if there && !this.SpotTaken("", spot.pos) { ArrayPush(fit, spot); }
+        }
+        return fit;
+    }
+
+    // A fast-travel point for a job: in the zone ("" for anywhere outside
+    // Dogtown), away from V's rackets and at least minDistance from a point.
+    public func JobSpot(zone: String, away: Vector4, minDistance: Float, pick: Int32) -> ref<CESpot> {
+        let fit: array<ref<CESpot>>;
+        let there = this.SpotsIn(zone);
+        for spot in there {
+            if Vector4.Distance(spot.pos, away) >= minDistance { ArrayPush(fit, spot); }
         }
         if ArraySize(fit) == 0 { return null; }
         return fit[pick % ArraySize(fit)];

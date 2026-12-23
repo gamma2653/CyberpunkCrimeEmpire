@@ -88,6 +88,7 @@ public class CEHostileTurfCheck extends DelayCallback {
         }
         // Where V runs the district, the local gang keeps its head down.
         let respect = system.GangRespectIn(gang, chain);
+        if respect == 0 && CEGround.KeepsPeace(system, gang, chain) { respect = 1; }
         if respect > 0 { CEWorldUtil.SetStance(npc, player, respect > 1 ? EAIAttitude.AIA_Friendly : EAIAttitude.AIA_Neutral); }
     }
 }

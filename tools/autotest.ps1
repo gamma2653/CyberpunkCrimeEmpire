@@ -245,7 +245,7 @@ try {
         $lines = @()
         $nextKey = Get-Date
         while (-not $game.HasExited) {
-            Start-Sleep -Milliseconds 400
+            Start-Sleep -Milliseconds 200
             if ($shot = Find-Written 'autotest-shot.txt') {
                 $name = (Get-Content -LiteralPath $shot -TotalCount 1) -replace '[^\w-]', ''
                 Remove-Item -LiteralPath $shot

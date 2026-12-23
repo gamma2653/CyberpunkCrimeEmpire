@@ -1,0 +1,343 @@
+// Crime Empire: tests of the site's pages. The rules tests read every page's
+// blocks (Layout.reds) with several empires behind it, so they catch text or
+// buttons that don't fit without a computer in sight. The world test draws the
+// pages over the screen, measures the real text and takes pictures.
+
+module CrimeEmpire
+
+import CrimeEmpire.Site.*
+import SiteKit.*
+
+public class CESiteFeature extends CEFeature {
+    private let m_pages: array<String>;
+    private let m_page: ref<CrimeEmpirePage>;
+    private let m_root: ref<inkCompoundWidget>;
+    private let m_screens: Int32;
+    private let m_screen: Int32;
+    private let m_bosses: Bool;      // V's settings
+    private let m_alliances: Bool;
+    private let m_ties: Bool;
+    private let m_kept: array<Int32>;   // every fact, as AllFactKeys()
+
+    public func Owner() -> Int32 { return 10; }
+
+    public func Tests() -> array<ref<CETest>> {
+        return [
+            CETest.Of("site.measure.rules", "format"),
+            CETest.Of("site.scroll.rules", "format"),
+            CETest.Of("site.faults.rules", "format"),
+            CETest.Of("site.tabs.rules", "format"),
+            CETest.Of("site.fit.rules", "format"),
+            CETest.Of("site.look.world", "format")
+        ];
+    }
+
+    public func SelfTest(sys: ref<CrimeEmpireSystem>, name: String) -> Void {
+        if Equals(name, "site.measure.rules") { this.TestMeasure(sys); }
+        else if Equals(name, "site.scroll.rules") { this.TestScroll(sys); }
+        else if Equals(name, "site.faults.rules") { this.TestFaults(sys); }
+        else if Equals(name, "site.tabs.rules") { this.TestTabs(sys); }
+        else if Equals(name, "site.fit.rules") { this.TestFit(sys); }
+    }
+
+    private func TestMeasure(sys: ref<CrimeEmpireSystem>) -> Void {
+        let one = SiteLayout.TextWidth("Tribute", 30);
+        let two = SiteLayout.TextWidth("TributeTribute", 30);
+        sys.Check(one > 0.0 && AbsF(two - 2.0 * one) < 0.1 && AbsF(SiteLayout.TextWidth("Tribute", 60) - two) < 0.1, "site: a text's width grows with its length and size");
+        sys.Check(SiteLayout.TextWidth("TRIBUTE", 30) > one && SiteLayout.TextWidth("", 30) == 0.0, "site: capitals are wider, nothing is nothing");
+        let word = SiteLayout.TextWidth("aaaa", 30);
+        sys.Check(SiteLayout.Lines("aaaa aaaa aaaa", 30, word * 5.0) == 1 && SiteLayout.Lines("aaaa aaaa aaaa", 30, word * 1.5) == 3 && SiteLayout.Lines("aaaa aaaa aaaa", 30, word * 2.5) == 2, "site: a long text breaks between its words");
+        let b = SiteBlock.Row(0).Text("aaaa", 30, 0, 500.0).Text("rest", 30, 0, 0.0).Button("Go", "x", true, false);
+        b.Close(CESiteConfig.Width());
+        let last = b.cells[2];
+        sys.Check(AbsF(last.x + last.width + SiteMetrics.Gap() - CESiteConfig.Width()) < 0.5, "site: the open column takes what the others leave");
+    }
+
+    private func TestScroll(sys: ref<CrimeEmpireSystem>) -> Void {
+        sys.Check(SiteScroll.Limit(1000.0, 400.0) == 600.0 && SiteScroll.Limit(300.0, 400.0) == 0.0, "site: a page scrolls until its last line is in sight, a short one not at all");
+        sys.Check(SiteScroll.To(-50.0, 1000.0, 400.0) == 0.0 && SiteScroll.To(5000.0, 1000.0, 400.0) == 600.0 && SiteScroll.To(130.0, 1000.0, 400.0) == 130.0, "site: and never past either end");
+        sys.Check(SiteScroll.Shows(100.0, 60.0, 130.0, 400.0) && !SiteScroll.Shows(100.0, 60.0, 160.0, 400.0) && SiteScroll.Shows(500.0, 60.0, 130.0, 400.0) && !SiteScroll.Shows(530.0, 60.0, 130.0, 400.0), "site: what is out of sight is hidden");
+    }
+
+    private func TestFaults(sys: ref<CrimeEmpireSystem>) -> Void {
+        let good = SiteLayout.Of(1000.0);
+        good.Head("HEAD", "a note");
+        good.Add(SiteBlock.Row(0).Text("Line", 30, 0, 0.0).Button("Go", "x", true, false));
+        let fine = good.Faults(400.0);
+        let tall = good.Faults(20.0);
+        sys.Check(Equals(fine, "") && !Equals(tall, ""), "site: a page that fits passes");
+        let wide = SiteLayout.Of(1000.0);
+        wide.Add(SiteBlock.Row(0).Text("x", 30, 0, 1100.0));
+        let word = SiteLayout.Of(1000.0);
+        word.Add(SiteBlock.Row(0).Text("Incomprehensibilities", 40, 0, 120.0));
+        let mute = SiteLayout.Of(1000.0);
+        mute.Add(SiteBlock.Row(0).Button("Press", "", true, false));
+        let a = wide.Faults(400.0);
+        let b = word.Faults(400.0);
+        let c = mute.Faults(400.0);
+        sys.Check(!Equals(a, "") && !Equals(b, "") && !Equals(c, ""), "site: and the check notices what does not");
+    }
+
+    private func TestTabs(sys: ref<CrimeEmpireSystem>) -> Void {
+        let seen: array<String>;
+        let feature: array<String>;
+        let ok = true;
+        let tabs = CESite.Tabs();
+        for tab in tabs {
+            let subs = CESite.Subs(tab);
+            if ArraySize(subs) == 0 { ok = false; }
+            for sub in subs {
+                if ArrayContains(seen, sub) || !Equals(CESite.TabOf(sub), tab) { ok = false; }
+                ArrayPush(seen, sub);
+                ArrayPush(feature, CESite.FeaturePage(sub));
+            }
+        }
+        sys.Check(ok && ArraySize(tabs) == 5, "site: five tabs, and each page under exactly one of them");
+        let missing = "";
+        for page in ["ops", "crew", "turf", "jobs", "inbox", "money"] {
+            if !ArrayContains(feature, page) { missing += " " + page; }
+        }
+        sys.Check(Equals(missing, ""), "site: everything the features have to say has a page" + missing);
+        // Every button does something Site.reds knows.
+        this.Stage(sys, 2);
+        this.ShowAll(sys);
+        let odd = "";
+        let districts = sys.GetDistricts();
+        for sub in seen {
+            for d in districts {
+                let page = CESite.Page(sys, sub, d, "");
+                for b in page.blocks {
+                    for c in b.cells {
+                        if c.kind == 1 && !CESite.Knows(c.action) { odd += " " + c.action; }
+                    }
+                }
+            }
+        }
+        this.ShowBack(sys);
+        sys.Check(Equals(odd, ""), "site: every button does something" + odd);
+    }
+
+    // Facts only: the settings and V's eddies are the runner's business.
+    private func Wipe(sys: ref<CrimeEmpireSystem>) -> Void {
+        let keys = sys.AllFactKeys();
+        for key in keys { sys.SetFact(key, 0); }
+    }
+
+    // The world test leaves the empire as it found it: other tests come after it.
+    private func Keep(sys: ref<CrimeEmpireSystem>) -> Void {
+        ArrayClear(this.m_kept);
+        let keys = sys.AllFactKeys();
+        for key in keys { ArrayPush(this.m_kept, sys.GetFact(key)); }
+    }
+
+    private func PutBack(sys: ref<CrimeEmpireSystem>) -> Void {
+        let keys = sys.AllFactKeys();
+        let i = 0;
+        while i < ArraySize(keys) && i < ArraySize(this.m_kept) {
+            sys.SetFact(keys[i], this.m_kept[i]);
+            i += 1;
+        }
+    }
+
+    // The features with rows of their own, whatever V's settings say.
+    private func ShowAll(sys: ref<CrimeEmpireSystem>) -> Void {
+        let s = sys.GetSettings();
+        this.m_bosses = s.rivalBosses;
+        this.m_alliances = s.alliances;
+        this.m_ties = s.storyTies;
+        s.rivalBosses = true;
+        s.alliances = true;
+        s.storyTies = true;
+    }
+
+    private func ShowBack(sys: ref<CrimeEmpireSystem>) -> Void {
+        let s = sys.GetSettings();
+        s.rivalBosses = this.m_bosses;
+        s.alliances = this.m_alliances;
+        s.storyTies = this.m_ties;
+    }
+
+    // 0 blank, 1 a first racket, 2 everything V can have, 3 everything going wrong.
+    public func Stage(sys: ref<CrimeEmpireSystem>, state: Int32) -> Void {
+        let list = sys.GetBusinesses();
+        let crew = sys.GetCrew();
+        let gangs = sys.GetGangs();
+        let day = sys.GetDay();
+        this.Wipe(sys);
+        if state == 0 { return; }
+        sys.SetFact("lvl_kabuki_bd", 1);
+        sys.SetFact("takings", 1200);
+        if state == 1 {
+            sys.SetFact("standing_tyger", 60);   // would sign an alliance
+            return;
+        }
+        for g in gangs { sys.SetFact("standing_" + g.id, state == 2 ? 100 : -100); }
+        let ties = CETies.Table();
+        let n = 0;
+        while n < ArraySize(ties) {
+            // The longest lines come last, so they are the ones shown.
+            let place = 1;
+            let k = 0;
+            while k < ArraySize(ties) {
+                if StrLen(ties[k].line) < StrLen(ties[n].line) || (StrLen(ties[k].line) == StrLen(ties[n].line) && k < n) { place += 1; }
+                k += 1;
+            }
+            sys.SetFact("tie_" + ties[n].id, place);
+            n += 1;
+        }
+        sys.SetFact("tie_seq", ArraySize(ties));
+        if state == 2 {
+            sys.SetFact("ally_tyger", day + 1);
+            sys.SetFact("ally_sixth", day + 1);
+        }
+        for b in list {
+            sys.SetFact("lvl_" + b.id, 3);
+            sys.SetFact("upg_" + b.id, state == 2 ? 1023 : 0);
+            sys.SetFact("posset_" + b.id, 1);
+            sys.SetFact("posx_" + b.id, 99999);
+        }
+        for c in crew { sys.SetFact("crew_" + c.id, 1); }
+        for g in gangs { sys.SetFact("press_" + g.id, state == 2 ? 49 : 100); }
+        sys.SetFact("takings", 98765432);
+        sys.SetFact("clean", 98765432);
+        sys.SetFact("heat", 100);
+        sys.SetFact("stat_earned", 987654321);
+        sys.SetFact("rank", 5);
+        let slot = 0;
+        while slot < CEConfig.OfferSlots() {
+            sys.SetFact("offer_" + IntToString(slot), day * 100 + slot + 1 + (state == 2 ? 0 : 3));
+            slot += 1;
+        }
+        CEPhone.SendSilently(sys, CEPhoneFeature.Test(), 0, 0);
+        if state == 2 {
+            sys.SetFact("war_a", 1);
+            sys.SetFact("war_b", 2);
+            sys.SetFact("war_end", day + 4);
+            sys.SetFact("officials", 7);
+            sys.SetFact("wash_amt", 40000);
+            sys.SetFact("wash_end", day + 2);
+            return;
+        }
+        let i = 0;
+        for b in list {
+            if i % 3 == 0 {
+                sys.SetFact("held_" + b.id, 1);
+                sys.SetFact("worn_" + b.id, 25);
+            } else if i % 3 == 1 {
+                sys.SetFact("siege_" + b.id, day + 1);
+                sys.SetFact("force_" + b.id, 3);
+                sys.SetFact("closed_" + b.id, day + 5);
+                sys.SetFact("boost_" + b.id, day + 5);
+                sys.SetFact("weak_" + b.id, day + 5);
+            } else {
+                sys.SetFact("threat_" + b.id, day + 3);
+            }
+            i += 1;
+        }
+        // All of them at one racket: the longest line of guards there is.
+        for c in crew { sys.SetFact("crewpost_" + c.id, 2); }
+    }
+
+    // Every page, in every district, with each of those empires.
+    private func TestFit(sys: ref<CrimeEmpireSystem>) -> Void {
+        let names: array<String> = ["a blank empire", "a first racket", "everything V can have", "everything going wrong"];
+        let districts = sys.GetDistricts();
+        let story = sys.GetSettings().storyEnabled;
+        this.ShowAll(sys);
+        let state = 0;
+        while state < 4 {
+            this.Stage(sys, state);
+            sys.GetSettings().storyEnabled = true;
+            sys.SetFact("story", state + 1);
+            sys.SetFact("story_step", state > 0 ? 1 : 0);
+            sys.SetFact("story_g", 1);
+            let fault = "";
+            let pages = 0;
+            let tabs = CESite.Tabs();
+            for tab in tabs {
+                let subs = CESite.Subs(tab);
+                for sub in subs {
+                    let header = CESite.Header(sys, sub);
+                    let room = CESite.Room(sys, header);
+                    let wrong = header.Faults(CESiteConfig.Height());
+                    if Equals(wrong, "") && room < 400.0 { wrong = "the header leaves only " + IntToString(RoundF(room)); }
+                    if !Equals(wrong, "") && Equals(fault, "") { fault = ": " + sub + ", header, " + wrong; }
+                    let picks = Equals(sub, "rackets") || Equals(sub, "fitout");
+                    let i = 0;
+                    while i < (picks ? ArraySize(districts) : 1) {
+                        let page = CESite.Page(sys, sub, districts[i], "");
+                        wrong = page.Faults(room);
+                        if !Equals(wrong, "") && Equals(fault, "") { fault = ": " + sub + ", " + districts[i] + ", " + wrong; }
+                        pages += 1;
+                        i += 1;
+                    }
+                }
+            }
+            sys.Check(Equals(fault, ""), "site: " + IntToString(pages) + " pages fit with " + names[state] + fault);
+            state += 1;
+        }
+        sys.GetSettings().storyEnabled = story;
+        this.ShowBack(sys);
+    }
+
+    // ---- on screen ----------------------------------------------------------------
+
+    @if(ModuleExists("Codeware"))
+    public func AutoTest(t: ref<CrimeEmpireTest>, name: String, player: ref<PlayerPuppet>) -> Bool {
+        if !Equals(name, "site.look.world") { return false; }
+        let sys = t.Empire();
+        if t.Phase() == 0 {
+            ArrayClear(this.m_pages);
+            let tabs = CESite.Tabs();
+            for tab in tabs {
+                let subs = CESite.Subs(tab);
+                for sub in subs { ArrayPush(this.m_pages, sub); }
+            }
+            this.Keep(sys);
+            this.ShowAll(sys);
+            this.Stage(sys, 2);
+            this.m_page = new CrimeEmpirePage();
+            // The whole page on a 1080p screen; what is measured is in the page's own units.
+            this.m_root = this.m_page.Build(player.GetGame(), CESiteConfig.Width(), CESiteConfig.Height(), 0.7);
+            let window = GameInstance.GetInkSystem().GetLayer(n"inkHUDLayer").GetVirtualWindow();
+            this.m_root.Reparent(window);
+            this.m_screen = 0;
+            t.Enter(1);
+            return true;
+        }
+        // Even phases draw a screen, odd ones measure it.
+        if t.Phase() % 2 == 1 {
+            if t.Time() < 0.1 { return true; }
+            if ArraySize(this.m_pages) == 0 {
+                GameInstance.GetInkSystem().GetLayer(n"inkHUDLayer").GetVirtualWindow().RemoveChild(this.m_root);
+                this.m_root = null;
+                this.m_page.Close();
+                this.m_page = null;
+                this.ShowBack(sys);
+                this.PutBack(sys);
+                t.Next();
+                return true;
+            }
+            if this.m_screen == 0 { this.m_page.Show(this.m_pages[0], "Watson"); } else { this.m_page.Turn(1); }
+            this.m_screens = this.m_page.Pages();
+            this.m_page.Probe();
+            t.Enter(t.Phase() + 1);
+            return true;
+        }
+        if t.Time() < 0.5 { return true; }
+        let what = this.m_pages[0] + ", part " + IntToString(this.m_screen + 1) + " of " + IntToString(this.m_screens);
+        let wrong = this.m_page.Measured();
+        t.Say("INFO  site: " + what + ": " + this.m_page.Closest());
+        this.m_page.ProbeDone();
+        if this.m_screen > 0 { t.Expect(this.m_page.Offset() > 0.0, "site: " + what + " is scrolled"); }
+        t.Expect(Equals(wrong, ""), "site: " + what + " is drawn as measured" + wrong);
+        t.ShotNow("site-" + this.m_pages[0] + IntToString(this.m_screen + 1));
+        this.m_screen += 1;
+        if this.m_screen >= this.m_screens {
+            this.m_screen = 0;
+            ArrayErase(this.m_pages, 0);
+        }
+        t.Enter(t.Phase() + 1);
+        return true;
+    }
+}

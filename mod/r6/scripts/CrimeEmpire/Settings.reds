@@ -99,6 +99,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Danger")
     @runtimeProperty("ModSettings.category.order", "1")
+    @runtimeProperty("ModSettings.displayName", "Alliances")
+    @runtimeProperty("ModSettings.description", "A gang that likes V can become an ally: no trouble from them and fighters at V's side, for a price and a daily share. Needs Rival bosses. Turn off to put any alliance on hold.")
+    public let alliances: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Danger")
+    @runtimeProperty("ModSettings.category.order", "1")
     @runtimeProperty("ModSettings.displayName", "Gang wars")
     @runtimeProperty("ModSettings.description", "Neighbouring gangs go to war now and then. Back one, arm both, or stay out of it.")
     public let gangWars: Bool = true;
@@ -130,6 +137,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Story and territory")
     @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Story ties")
+    @runtimeProperty("ModSettings.description", "What you did in the game's own quests changes how the gangs see you. Turning it off keeps what already counted.")
+    public let storyTies: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Story and territory")
+    @runtimeProperty("ModSettings.category.order", "2")
     @runtimeProperty("ModSettings.displayName", "Rackets find their own spots")
     @runtimeProperty("ModSettings.description", "Places each racket at a fast-travel point in its neighbourhood. Spots you mark yourself are kept.")
     public let autoSpots: Bool = true;
@@ -140,6 +154,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.displayName", "Guards on the street")
     @runtimeProperty("ModSettings.description", "Your lookouts, posted crew and hired guns stand at your rackets when V is near.")
     public let guardsOnStreet: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Story and territory")
+    @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Gang guards")
+    @runtimeProperty("ModSettings.description", "Each gang posts guards in the neighbourhoods it holds. Until you own a racket they are only more people in the street. Needs Codeware.")
+    public let gangGuards: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Story and territory")
@@ -194,7 +215,7 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.step", "10")
     @runtimeProperty("ModSettings.min", "60")
     @runtimeProperty("ModSettings.max", "250")
-    public let siteScale: Int32 = 160;
+    public let siteScale: Int32 = 140;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Story and territory")

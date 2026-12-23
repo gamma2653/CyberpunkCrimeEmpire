@@ -1,6 +1,6 @@
 // Crime Empire: the phone. Lieutenants and gangs text V, and V answers from
 // there. Other features send through CEPhone and write their own messages in
-// CEFeature.Write(). See "The phone" in the README.
+// CEFeature.Write(). See "The phone" in docs/GUIDE.md.
 
 module CrimeEmpire
 
@@ -650,7 +650,7 @@ public class CEPhoneFeature extends CEFeature {
     public func Alerts(sys: ref<CrimeEmpireSystem>) -> array<String> {
         let out: array<String>;
         let n = CEPhone.Waiting(sys);
-        if n > 0 { ArrayPush(out, n == 1 ? "A message is waiting for your answer in the Inbox." : IntToString(n) + " messages are waiting for your answer in the Inbox."); }
+        if n > 0 { ArrayPush(out, n == 1 ? "A text is waiting for your answer, under Messages." : IntToString(n) + " texts are waiting for your answer, under Messages."); }
         return out;
     }
 
