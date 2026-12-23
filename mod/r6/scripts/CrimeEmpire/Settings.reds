@@ -165,6 +165,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Story and territory")
     @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Attackers drive in")
+    @runtimeProperty("ModSettings.description", "Gangs who attack a racket, do a drive-by or raid your stash come by car. Where no road leads they come on foot. Off: they appear at the fight. Needs Codeware.")
+    public let driveIn: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Story and territory")
+    @runtimeProperty("ModSettings.category.order", "2")
     @runtimeProperty("ModSettings.displayName", "Guard markers")
     @runtimeProperty("ModSettings.description", "A green outline on your own people through walls and crowds when V is close.")
     public let guardMarkers: Bool = true;

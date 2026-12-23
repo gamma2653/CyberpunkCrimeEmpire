@@ -56,17 +56,22 @@ public abstract class SiteFit {
     public static func Top() -> Float { return 40.0; }
     // Beside the page, in its own units: the scroll bar and the corner mark.
     public static func Beside() -> Float { return 30.0; }
-    // The window of V's computer in Megabuilding H10, below the address bar. Used until the real one is known.
-    public static func UsualRoom() -> Vector2 { return new Vector2(3138.0, 1240.0); }
+    // The window of V's computer in Megabuilding H10, and what the page takes above it. Used until the real one is known.
+    public static func UsualRoom() -> Vector2 { return new Vector2(3138.0, 1240.0 + SiteFit.UsualRise()); }
     // What the address bar takes off the window's height, measured there too.
     public static func Bar() -> Float { return 200.0; }
+    // The page begins above its place in the window: over the address bar, which it
+    // hides anyway, and the strip of desktop over that. This much there.
+    public static func UsualRise() -> Float { return 460.0; }
+    // above: from the top of the screen to where the browser puts the page.
+    public static func Rise(above: Float) -> Float { return ClampF(above - 90.0, 0.0, SiteFit.UsualRise()); }
 
     // zoom 1 fits a page this wide; more makes everything larger on a narrower page.
     public static func Scale(room: Vector2, width: Float, zoom: Float) -> Float {
         return ClampF((room.X - SiteFit.Left() - 40.0) / (width + SiteFit.Beside()) * zoom, 0.2, 5.0);
     }
     public static func Width(room: Vector2, scale: Float) -> Float { return (room.X - SiteFit.Left() - 40.0) / scale - SiteFit.Beside(); }
-    public static func Height(room: Vector2, scale: Float) -> Float { return (room.Y - SiteFit.Top() - 30.0) / scale; }
+    public static func Height(room: Vector2, scale: Float) -> Float { return (room.Y - SiteFit.Top() - 10.0) / scale - 16.0; }
 }
 
 public class SiteFitting extends DelayCallback {
@@ -81,6 +86,7 @@ public class SiteView extends IScriptable {
     private let m_height: Float;
     private let m_base: Float;                 // the width it was made for; 0 for a fixed size
     private let m_zoom: Float;
+    private let m_rise: Float;                 // how far above its place it begins
     private let m_window: Vector2;             // the room it is fitted to
     private let m_root: ref<inkCanvas>;
     private let m_page: ref<inkCanvas>;        // scaled; everything below is in its units
@@ -137,6 +143,7 @@ public class SiteView extends IScriptable {
         this.m_base = width;
         this.m_zoom = zoom;
         this.m_window = SiteFit.UsualRoom();
+        this.m_rise = SiteFit.UsualRise();
         let scale = SiteFit.Scale(this.m_window, width, zoom);
         let root = this.Build(game, SiteFit.Width(this.m_window, scale), SiteFit.Height(this.m_window, scale), scale);
         // The window's size is known once the page is in it and laid out.
@@ -151,16 +158,43 @@ public class SiteView extends IScriptable {
     // Reads the window's size, and draws the page again if it is not the one it was drawn for.
     public func FitWindow() -> Void {
         if this.m_base <= 0.0 || !IsDefined(this.m_root) { return; }
+        let rise = SiteFit.Rise(this.Above());
         let room = this.Window();
-        if room.X <= 0.0 || (AbsF(room.X - this.m_window.X) < 2.0 && AbsF(room.Y - this.m_window.Y) < 2.0) { return; }
+        room.Y += rise;
+        if room.X <= 0.0 || (AbsF(rise - this.m_rise) < 2.0 && AbsF(room.X - this.m_window.X) < 2.0 && AbsF(room.Y - this.m_window.Y) < 2.0) { return; }
         this.m_window = room;
+        this.m_rise = rise;
+        this.PlacePage();
         let scale = SiteFit.Scale(room, this.m_base, this.m_zoom);
         this.m_width = SiteFit.Width(room, scale);
         this.m_height = SiteFit.Height(room, scale);
         this.m_page.SetSize(new Vector2(this.m_width, this.m_height));
         this.m_page.SetScale(new Vector2(scale, scale));
-        this.Log("fitted to " + IntToString(RoundF(room.X)) + " x " + IntToString(RoundF(room.Y)) + ": page " + IntToString(RoundF(this.m_width)) + " x " + IntToString(RoundF(this.m_height)) + ", scale " + FloatToString(scale));
+        this.Log("fitted to " + IntToString(RoundF(room.X)) + " x " + IntToString(RoundF(room.Y)) + ": page " + IntToString(RoundF(this.m_width)) + " x " + IntToString(RoundF(this.m_height)) + ", scale " + FloatToString(scale) + ", " + IntToString(RoundF(rise)) + " up");
         this.Refresh();
+    }
+
+    public func Risen() -> Float { return this.m_rise; }
+    private func PlacePage() -> Void { this.m_page.SetMargin(new inkMargin(SiteFit.Left(), SiteFit.Top() - this.m_rise, 40.0, 40.0)); }
+
+    // From the top of the screen to where the browser puts the page, in the page's
+    // units: margins, and frames drawn smaller about their middle. The outermost
+    // frame is the screen itself.
+    private func Above() -> Float {
+        let y = 0.0;
+        let scale = 1.0;
+        let w = this.m_root.GetParentWidget();
+        let i = 0;
+        while IsDefined(w) && IsDefined(w.GetParentWidget()) && i < 16 {
+            let s = w.GetScale().Y;
+            let want = w.GetDesiredSize();
+            let half = s < 0.99 ? want.Y / 2.0 : 0.0;
+            y = MaxF(w.GetMargin().top, 0.0) + half + (y - half) * s;
+            scale *= s;
+            w = w.GetParentWidget();
+            i += 1;
+        }
+        return scale > 0.01 ? y / scale : 0.0;
     }
 
     // The nearest thing around the page that has a size, less what lies above the page. 0 when nothing has one yet.
@@ -197,7 +231,7 @@ public class SiteView extends IScriptable {
         this.m_page = new inkCanvas();
         this.m_page.SetSize(new Vector2(width, height));
         this.m_page.SetAnchor(inkEAnchor.TopLeft);
-        this.m_page.SetMargin(new inkMargin(SiteFit.Left(), SiteFit.Top(), 40.0, 40.0));
+        this.PlacePage();
         // From the top-left corner: scaling about the centre pushed the page off
         // the left edge on smaller screens.
         this.m_page.SetRenderTransformPivot(new Vector2(0.0, 0.0));
@@ -246,6 +280,9 @@ public class SiteView extends IScriptable {
         if long { footer = this.Footer(true); }
         this.m_room = this.m_height - this.m_top - footer.Height();
 
+        // The page reaches above the background.
+        this.m_into = this.m_page;
+        this.Cover(-24.0, this.m_height + 20.0);
         // The body lies under the header and the footer, which hide what sticks out.
         this.m_body = this.Canvas(this.m_page, 0.0, this.m_top, this.m_width, this.m_tall);
         let y = 0.0;
@@ -258,7 +295,7 @@ public class SiteView extends IScriptable {
             y += b.height + SiteMetrics.RowGap();
         }
         this.m_into = this.Canvas(this.m_page, 0.0, 0.0, this.m_width, this.m_height);
-        this.Cover(-400.0, this.m_top);
+        this.Cover(-24.0, this.m_top);
         this.Cover(this.m_height - footer.Height(), footer.Height() + 1000.0);
         y = 0.0;
         for b in header.blocks {

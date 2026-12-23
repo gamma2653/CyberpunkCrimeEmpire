@@ -1211,7 +1211,7 @@ public class CETroubleFeature extends CEFeature {
         let foes = world.TestEnemies();
         if t.Phase() == 1 {
             if world.TestKind() != 9 || world.TestSeen() < this.m_expected {
-                if t.Time() > 40.0 {
+                if t.Time() > 100.0 {
                     t.Expect(false, name + IntToString(world.TestSeen()) + " of " + IntToString(this.m_expected) + " appeared");
                     t.Next();
                 }

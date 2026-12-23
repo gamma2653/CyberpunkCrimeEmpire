@@ -29,7 +29,8 @@ public class CESiteFeature extends CEFeature {
             CETest.Of("site.window.rules", "format"),
             CETest.Of("site.tabs.rules", "format"),
             CETest.Of("site.fit.rules", "format"),
-            CETest.Of("site.look.world", "format")
+            CETest.Of("site.look.world", "format"),
+            CETest.Of("site.computer.world", "format")
         ];
     }
 
@@ -93,6 +94,7 @@ public class CESiteFeature extends CEFeature {
             }
         }
         sys.Check(ok, "site: the page ends inside its window, whatever the window and the text size");
+        sys.Check(SiteFit.Rise(0.0) == 0.0 && SiteFit.Rise(200.0) < 200.0 && SiteFit.Rise(5000.0) == SiteFit.UsualRise(), "site: it only begins higher where the screen has the room");
         let usual = SiteFit.Scale(SiteFit.UsualRoom(), CESiteConfig.Width(), 1.0);
         sys.Check(AbsF(SiteFit.Width(SiteFit.UsualRoom(), usual) - CESiteConfig.Width()) < 1.0, "site: at 100% it has the width it was made for");
     }
@@ -307,10 +309,57 @@ public class CESiteFeature extends CEFeature {
         this.ShowBack(sys);
     }
 
+    // The site on V's own computer in Megabuilding H10, through its browser.
+    @if(ModuleExists("Codeware"))
+    private func RunComputer(t: ref<CrimeEmpireTest>) -> Void {
+        if t.Phase() == 0 {
+            t.Enter(1);
+            t.MoveTo(new Vector4(-1380.0, 1274.0, 123.1, 1.0));
+            return;
+        }
+        let screen = t.Computer(60.0);
+        let owner = IsDefined(screen) ? screen.GetOwnerEntity() as Computer : null;
+        if t.Phase() == 1 {
+            if t.Time() < 6.0 || (!IsDefined(owner) && t.Time() < 30.0) { return; }
+            t.Expect(IsDefined(owner), "computer: there is one nearby");
+            if !IsDefined(owner) { t.Next(); return; }
+            let at = owner.GetWorldPosition();
+            t.Say("INFO  computer: at " + FloatToString(at.X) + ", " + FloatToString(at.Y) + ", " + FloatToString(at.Z));
+            owner.CrimeEmpireZoom(true);
+            screen.ShowInternet();
+            t.Enter(2);
+            return;
+        }
+        let browser = t.Browser();
+        if t.Phase() == 2 {
+            if t.Time() < 4.0 || (!IsDefined(browser) && t.Time() < 20.0) { return; }
+            if !IsDefined(browser) {
+                t.Expect(false, "computer: its browser opens");
+                t.Enter(4);
+                return;
+            }
+            browser.CrimeEmpireOpen();
+            t.Enter(3);
+            return;
+        }
+        if t.Phase() == 3 {
+            if t.Time() < 4.0 { return; }
+            let page = browser.CrimeEmpirePage();
+            t.Expect(IsDefined(page), "computer: the site opens");
+            if IsDefined(page) { t.Expect(page.Risen() > 100.0, "computer: it begins " + IntToString(RoundF(page.Risen())) + " above the browser's page"); }
+            t.ShotNow("computer");
+            t.Enter(4);
+            return;
+        }
+        if IsDefined(owner) { owner.CrimeEmpireZoom(false); }
+        t.Next();
+    }
+
     // ---- on screen ----------------------------------------------------------------
 
     @if(ModuleExists("Codeware"))
     public func AutoTest(t: ref<CrimeEmpireTest>, name: String, player: ref<PlayerPuppet>) -> Bool {
+        if Equals(name, "site.computer.world") { this.RunComputer(t); return true; }
         if !Equals(name, "site.look.world") { return false; }
         let sys = t.Empire();
         if t.Phase() == 0 {

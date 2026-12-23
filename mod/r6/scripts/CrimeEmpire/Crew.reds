@@ -774,7 +774,7 @@ public class CECrewFeature extends CEFeature {
     private func WatchFight(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>) -> Void {
         if this.m_outcome != 2 || StrLen(this.m_fighter) == 0 || !Equals(CECrewRules.With(sys), this.m_fighter) { return; }
         let foes = world.Enemies();
-        if ArraySize(foes) == 0 || 2 * world.Standing(foes) > ArraySize(foes) { return; }
+        if ArraySize(foes) == 0 || 2 * (world.Standing(foes) + world.Riding()) > ArraySize(foes) + world.Riding() { return; }
         let b = this.Body(this.m_fighter);
         CECrewRules.WalkOff(sys, this.m_fighter);
         this.m_walked = this.m_fighter;
