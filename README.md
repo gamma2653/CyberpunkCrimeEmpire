@@ -178,6 +178,21 @@ The CET overlay window has a **Testing** section: advance 1, 3 or 7 days, give E
 
 The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank, district control, gang wars, the story, jobs in person, loyalty, clean money, the headquarters) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
 
+### Automated test
+
+`tools/autotest.ps1` launches the game and plays the mod's fights by itself: the self-test, default spots, guards, the three attack levels, the four jobs and a gang war street fight. It moves V around, checks who spawned, whether they stand on the ground, are marked and come for V, finishes each fight, takes screenshots and quits. Results go to `test-results/` (not committed).
+
+```
+pwsh tools/autotest.ps1 -Setup -FromSave ManualSave-12   # once
+pwsh tools/autotest.ps1                                  # everything
+pwsh tools/autotest.ps1 -Tests guards,attack1            # some of it
+```
+
+- It uses its own save, `ManualSave-900`, in its own MO2 profile, "Crime Empire Test". The profile follows the mod list of "Default Modified" on each run.
+- MO2 only lays a profile's saves over the real ones, so the mod loads the test save by exact name, stops if saving cannot be blocked, and the script backs up the real saves first and compares them by hash afterwards.
+- The mod only does any of this when `autotest.json` is in its folder. The script puts it there for one run, in a mod only the test profile enables.
+- It drives nothing: job vehicles are set down at the drop. Feel, balance and the site's pages still need a person.
+
 ## Console helpers (CET console)
 
 ```lua

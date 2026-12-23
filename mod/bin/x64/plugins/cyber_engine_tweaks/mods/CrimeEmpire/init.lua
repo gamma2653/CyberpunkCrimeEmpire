@@ -12,6 +12,7 @@ local Empire = require("modules/empire")
 local Terminals = require("modules/terminals")
 local TerminalMenu = require("modules/terminalmenu")
 local UI = require("modules/ui")
+local AutoTest = require("modules/autotest")
 
 local mod = {
     overlayOpen = false,
@@ -78,12 +79,19 @@ registerForEvent("onInit", function()
     if not ok then reportError("loading terminals", err) end
     ok, err = pcall(TerminalMenu.init)
     if not ok then reportError("terminal menu init", err) end
+    ok, err = pcall(AutoTest.init)
+    if not ok then reportError("autotest init", err) end
     print(string.format("[CrimeEmpire] loaded; %d terminal spot(s)", #Terminals.spots))
 end)
 
 registerForEvent("onUpdate", function(delta)
     local ok, err = pcall(TerminalMenu.update, delta)
     if not ok then reportError("terminal menu", err) end
+
+    if AutoTest.active then
+        ok, err = pcall(AutoTest.update, delta)
+        if not ok then AutoTest.fail("script error: " .. tostring(err)) end
+    end
 
     mod.timer = mod.timer + delta
     if mod.timer < Config.tickInterval then return end

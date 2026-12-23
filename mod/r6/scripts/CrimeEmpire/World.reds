@@ -932,6 +932,18 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
     }
 
+    // ---- read-only, for the automated test (AutoTest.reds) -----------------
+
+    public func TestKind() -> Int32 { return this.m_kind; }
+    public func TestSeen() -> Int32 { return this.m_seen; }
+    public func TestEnemies() -> array<EntityID> { return this.m_enemies; }
+    public func TestRivals() -> array<EntityID> { return this.m_rivals; }
+    public func TestStanding() -> array<EntityID> { return this.m_standing; }
+    public func TestIsTagged(id: EntityID) -> Bool { return ArrayContains(this.m_tagged, id); }
+    public func TestRide() -> EntityID { return this.m_ride; }
+    public func TestWitness() -> EntityID { return this.m_witness; }
+    public func TestDriving() -> Bool { return this.m_driving; }
+
     // V's side: V's friends and V's enemies are theirs.
     private func Befriend(npc: ref<ScriptedPuppet>, player: ref<PlayerPuppet>) -> Void {
         let agent = npc.GetAttitudeAgent();
