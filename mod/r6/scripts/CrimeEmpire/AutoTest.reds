@@ -24,6 +24,8 @@ public class CrimeEmpireTest extends ScriptableSystem {
     private let m_fallenA: Int32;
     private let m_fallenB: Int32;
     private let m_racket: String;
+    private let m_note: Float;        // when to log the next observation
+    private let m_look: Vector4;      // what V faces in the next picture
 
     private func Empire() -> ref<CrimeEmpireSystem> { return CrimeEmpireSystem.GetInstance(this.GetGameInstance()); }
     private func World() -> ref<CrimeEmpireWorld> {
@@ -105,6 +107,22 @@ public class CrimeEmpireTest extends ScriptableSystem {
         this.m_index += 1;
         this.Enter(0);
         this.m_wait = 5.0;
+    }
+
+    // Turns V to the nearest of these, for the picture.
+    private func Face(ids: array<EntityID>) -> Void {
+        let game = this.GetGameInstance();
+        let player = GetPlayer(game);
+        let here = player.GetWorldPosition();
+        let best = 9999.0;
+        for id in ids {
+            let npc = this.Npc(id);
+            if this.Up(npc) && Vector4.Distance(npc.GetWorldPosition(), here) < best {
+                best = Vector4.Distance(npc.GetWorldPosition(), here);
+                this.m_look = npc.GetWorldPosition();
+            }
+        }
+        if best < 9999.0 { GameInstance.GetTeleportationFacility(game).Teleport(player, here, Vector4.ToRotation(this.m_look - here)); }
     }
 
     private func Shot(name: String) -> Void {
@@ -265,6 +283,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         this.Expect(friendly, "guards are friendly to V");
         this.Expect(this.Tagged(guards) == want, "guards have markers");
         this.Next();
+        this.Face(guards);
         this.Shot("guards");
     }
 
@@ -301,6 +320,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
             this.Expect(world.TestSeen() == this.m_expected, name + IntToString(this.m_expected) + " attackers appeared");
             this.Expect(this.Grounded(foes), name + "they are on the ground");
             this.Enter(3);
+            this.Face(foes);
             this.Shot("attack" + IntToString(force));
             return;
         }
@@ -318,6 +338,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
             let up = this.CountUp(foes);
             this.Expect(up <= 2 && this.Tagged(foes) == up, name + "the last " + IntToString(up) + " are marked");
             this.Enter(5);
+            this.Face(foes);
             this.Shot("last" + IntToString(force));
             return;
         }
@@ -376,16 +397,29 @@ public class CrimeEmpireTest extends ScriptableSystem {
             this.KillDownTo(foes, 0);
             if kind == 2 {
                 let witness = this.Npc(world.TestWitness());
-                if IsDefined(witness) {
-                    this.m_goal = witness.GetWorldPosition();
-                    this.Put();
-                }
+                this.Expect(world.TestIsTagged(world.TestWitness()), name + "the witness is marked");
+                if IsDefined(witness) { this.Say("INFO  the witness is " + this.Metres(witness, empire) + " m from where they started"); }
+                this.m_note = 0.0;
             }
             if kind == 1 || kind == 3 { this.Board(player, world.TestRide(), true); }
             this.Enter(3);
             return;
         }
         if kind == 0 || kind == 2 {
+            if kind == 2 && empire.HasMyJob() {
+                // Stay with the witness, as a player would.
+                let witness = this.Npc(world.TestWitness());
+                if IsDefined(witness) {
+                    if Vector4.Distance(witness.GetWorldPosition(), player.GetWorldPosition()) > 3.0 {
+                        this.m_goal = witness.GetWorldPosition();
+                        this.Put();
+                    }
+                    if this.m_time >= this.m_note {
+                        this.m_note += 5.0;
+                        this.Say("INFO  the witness is " + this.Metres(witness, empire) + " m from where they started");
+                    }
+                }
+            }
             if empire.HasMyJob() && this.m_time < 30.0 { return; }
             this.Expect(!empire.HasMyJob(), name + "finished and paid");
             this.Next();
@@ -436,6 +470,10 @@ public class CrimeEmpireTest extends ScriptableSystem {
         this.Next();
     }
 
+    private func Metres(npc: ref<NPCPuppet>, empire: ref<CrimeEmpireSystem>) -> String {
+        return IntToString(RoundF(Vector4.Distance(npc.GetWorldPosition(), empire.GetFightLocation("job"))));
+    }
+
     private func Board(player: ref<PlayerPuppet>, car: EntityID, inside: Bool) -> Void {
         let info: MountingInfo;
         let slot: MountingSlotId;
@@ -478,6 +516,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
                 return;
             }
             this.Say("INFO  gang war at " + site);
+            this.m_expected = 0;
             this.Enter(1);
             this.MoveTo(empire.GetFightLocation(site));
             return;
@@ -490,6 +529,12 @@ public class CrimeEmpireTest extends ScriptableSystem {
                     this.Expect(false, "gang war: the street fight never started");
                     this.Next();
                 }
+                return;
+            }
+            // Someone who has only just spawned has no position yet.
+            if this.m_expected == 0 {
+                this.m_expected = 1;
+                this.m_wait = 3.0;
                 return;
             }
             this.Expect(true, "gang war: " + IntToString(ArraySize(a)) + " against " + IntToString(ArraySize(b)));
@@ -506,6 +551,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         if this.m_phase == 2 {
             if this.m_time < 10.0 { return; }
             this.Enter(3);
+            this.Face(a);
             this.Shot("war");
             return;
         }

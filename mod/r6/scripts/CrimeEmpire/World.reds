@@ -855,6 +855,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if this.MarksLastFew() && this.m_seen > 0 && this.EnemiesLeft() <= CEWorldConfig.LastFew() {
             for id in this.m_enemies { if this.IsUp(id, here, CEWorldConfig.AbortRange()) { ArrayPush(foes, id); } }
         }
+        // The witness runs when shooting starts; V has to be able to follow.
+        if this.m_kind == 8 && this.m_jobKind == 2 && this.IsUp(this.m_witness, here, CEWorldConfig.AbortRange()) { ArrayPush(foes, this.m_witness); }
         let i = ArraySize(this.m_tagged) - 1;
         while i >= 0 {
             let id = this.m_tagged[i];

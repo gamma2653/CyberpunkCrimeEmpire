@@ -23,7 +23,7 @@
 param(
     [switch]$Setup,
     [string]$FromSave,
-    [string[]]$Tests = @('selftest', 'spots', 'guards', 'attack1', 'attack2', 'attack3', 'job0', 'job1', 'job2', 'job3', 'war'),
+    [string[]]$Tests = @('selftest', 'guards', 'attack1', 'attack2', 'attack3', 'job0', 'job1', 'job2', 'job3', 'war', 'spots'),
     [int]$MaxSeconds = 1200,
     [string]$Instance = 'E:\Modlists\PROJECT2077',
     [string]$BaseProfile = 'Default Modified',
@@ -47,7 +47,8 @@ function Stop-WithMessage([string]$Text) { Write-Host $Text -ForegroundColor Red
 
 function Get-SaveState {
     $state = @{}
-    foreach ($f in Get-ChildItem -LiteralPath $Saves -Recurse -File) {
+    # user.gls is the login session, not a save; the game renews it at every launch.
+    foreach ($f in Get-ChildItem -LiteralPath $Saves -Recurse -File | Where-Object { $_.Name -ne 'user.gls' }) {
         $state[$f.FullName.Substring($Saves.Length + 1)] = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
     }
     $state
@@ -136,12 +137,23 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace CE -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+[DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
 '@
-function Save-Screen([string]$Name, [int]$GameId) {
-    # Only when the game is in front, so nothing else on the desktop is captured.
+function Test-GameInFront([int]$GameId) {
     [uint32]$front = 0
     [void][CE.Win]::GetWindowThreadProcessId([CE.Win]::GetForegroundWindow(), [ref]$front)
-    if ($front -ne $GameId) { Write-Host "  no picture of ${Name}: the game is not in front" -ForegroundColor Yellow; return }
+    $front -eq $GameId
+}
+# The loading screen waits for a key. Only ever pressed with the game in front.
+function Send-Space([int]$GameId) {
+    if (-not (Test-GameInFront $GameId)) { return }
+    [CE.Win]::keybd_event(0x20, 0x39, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 80
+    [CE.Win]::keybd_event(0x20, 0x39, 2, [UIntPtr]::Zero)
+}
+function Save-Screen([string]$Name, [int]$GameId) {
+    # Only when the game is in front, so nothing else on the desktop is captured.
+    if (-not (Test-GameInFront $GameId)) { Write-Host "  no picture of ${Name}: the game is not in front" -ForegroundColor Yellow; return }
     $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
     $bmp = [System.Drawing.Bitmap]::new($b.Width, $b.Height)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -168,6 +180,8 @@ try {
         Write-Host "Game running (process $($game.Id))"
         $deadline = (Get-Date).AddSeconds($MaxSeconds + 180)
         $shown = 0
+        $lines = @()
+        $nextKey = Get-Date
         while (-not $game.HasExited) {
             Start-Sleep -Milliseconds 400
             if ($shot = Find-Written 'autotest-shot.txt') {
@@ -178,6 +192,10 @@ try {
             if ($file = Find-Written 'autotest-result.txt') {
                 $lines = @(Get-Content -LiteralPath $file)
                 for (; $shown -lt $lines.Count; $shown++) { Write-Host $lines[$shown] }
+            }
+            if (($lines -match 'loading ') -and -not ($lines -match 'test: ') -and (Get-Date) -ge $nextKey) {
+                Send-Space $game.Id
+                $nextKey = (Get-Date).AddSeconds(4)
             }
             if ((Get-Date) -gt $deadline) {
                 Write-Host 'The game did not quit in time; closing it.' -ForegroundColor Red
