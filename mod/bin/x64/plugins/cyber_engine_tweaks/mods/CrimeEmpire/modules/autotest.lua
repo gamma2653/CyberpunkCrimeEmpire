@@ -1,0 +1,105 @@
+-- The automated in-game test, Lua side: finds out whether to run, loads the test
+-- save by name, writes the results and quits. The tests are in AutoTest.reds.
+-- Only runs when autotest.json exists in this mod's folder; tools/autotest.ps1
+-- gives it to the "Crime Empire Test" MO2 profile and to no other.
+
+local G = require("modules/gameapi")
+
+local T = { active = false }
+
+local RESULT = "autotest-result.txt"
+local SHOT = "autotest-shot.txt"
+local cfg = nil
+local started = 0        -- os.time() when the game came up
+local loading = false
+local begun = false
+local finished = false
+
+local function write(path, mode, text)
+    local f = io.open(path, mode)
+    if f then
+        f:write(text .. "\n")
+        f:close()
+    end
+end
+
+local function log(line)
+    print("[CrimeEmpire] autotest: " .. line)
+    write(RESULT, "a", line)
+end
+
+local function finish(line)
+    if finished then return end
+    finished = true
+    log(line)
+    Game.GetSystemRequestsHandler():ExitGame()
+end
+
+function T.fail(why) finish("ABORT " .. why) end
+
+local function tester()
+    return Game.GetScriptableSystemsContainer():Get("CrimeEmpire.CrimeEmpireTest")
+end
+
+function T.init()
+    local f = io.open("autotest.json", "r")
+    if not f then return end
+    local text = f:read("*a")
+    f:close()
+    cfg = json.decode(text)
+    if type(cfg) ~= "table" or type(cfg.save) ~= "string" or type(cfg.tests) ~= "string" then
+        print("[CrimeEmpire] autotest.json is not usable; no test")
+        return
+    end
+    T.active = true
+    started = os.time()
+    write(RESULT, "w", "INFO  started")
+
+    -- The main menu asks for the list of saves. Load ours, by its exact name:
+    -- V's real saves are in the same list.
+    ObserveAfter("SingleplayerMenuGameController", "OnSavesForLoadReady", function(_, saves)
+        if loading or finished then return end
+        for i, name in ipairs(saves or {}) do
+            if name == cfg.save then
+                loading = true
+                log("INFO  loading " .. name .. " (" .. i .. " of " .. #saves .. ")")
+                Game.GetSystemRequestsHandler():LoadSavedGame(i - 1)
+                return
+            end
+        end
+        T.fail("save " .. cfg.save .. " is not in the list of " .. #(saves or {}))
+    end)
+end
+
+function T.update(delta)
+    if finished then return end
+    if os.time() - started > (cfg.maxSeconds or 1200) then
+        T.fail("out of time")
+        return
+    end
+    if not G.inSession() then return end
+    if not loading then
+        T.fail("a game was loaded that the test did not ask for")
+        return
+    end
+    local t = tester()
+    if not t then return end
+    if not begun then
+        begun = true
+        t:Start(cfg.tests)
+    end
+    for _, line in ipairs(t:Tick(delta) or {}) do
+        line = tostring(line)
+        if line == "DONE" then
+            finish("DONE")
+        elseif line:sub(1, 5) == "ABORT" then
+            finish(line)
+        elseif line:sub(1, 5) == "SHOT " then
+            write(SHOT, "w", line:sub(6))
+        else
+            log(line)
+        end
+    end
+end
+
+return T

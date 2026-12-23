@@ -74,7 +74,7 @@ From 75 pressure a gang comes to take one of your rackets on its turf (the worst
 
 Where fighters appear: fights wait until the walkable ground (navmesh) around the mark has loaded. Each spawn point must sit on that ground within 4 m of the mark's height and have a walking route to the mark (`CalculatePathOnlyHumanNavmesh`), which keeps them out of sealed rooms. Anyone who still has not come within 30 m of V after 60 seconds is assumed stuck and replaced; a replaced one does not count as a kill.
 
-In a fight that ends when nobody is left, the last two get a marker, and are set on V again every 15 seconds. At a racket, one that is still more than 20 m from V after 90 seconds without a kill is replaced.
+In a fight that ends when nobody is left, the last two get a red outline that shows through walls (not in plain view), and are set on V again every 15 seconds. At a racket, one that is still more than 20 m from V after 90 seconds without a kill is replaced.
 
 NCPD feeds into it: a raid leaves the racket weak for 3 days (rivals need 15 less pressure to come for it), and above 80 heat a raid also closes the place for 2 days.
 
@@ -124,7 +124,7 @@ Each crew member has loyalty from 0 to 100, starting at 50.
 
 ### Your people on the street
 
-Come within 70 m of a racket you run and its people are outside: a lookout, whoever is posted there, and its hired guns (five at most). They are on V's side, with a marker over their heads when V is within 40 m (**Guard markers** in the settings). If the place is attacked, or the lieutenant turns up, while they are there, they fight; anyone killed is not replaced until V has been 120 m away. Turn it off with **Guards on the street** in the settings.
+Come within 70 m of a racket you run and its people are outside: a lookout, whoever is posted there, and its hired guns (five at most). They are on V's side, with a green outline when they are behind something and V is within 40 m (**Guard markers** in the settings). If the place is attacked, or the lieutenant turns up, while they are there, they fight; anyone killed is not replaced until V has been 120 m away. Turn it off with **Guards on the street** in the settings.
 
 ### Jobs in person
 
@@ -177,6 +177,21 @@ With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 The CET overlay window has a **Testing** section: advance 1, 3 or 7 days, give E$50,000, run the self-test, see the district names the game reports where V stands, make a gang attack one of your rackets now (as angry as it is, or as hotheads, a crew or in force) or take it, give back one a gang holds, and call off a fight (despawns everyone it spawned, cancels every demand, attack and retake; a wear-down stays off until V walks away). It can also start or end a gang war, move the story on a step, and open a stronghold in the district V is in. Each racket also has **Mark its spot here**. Marking checks that V is in the racket's district; with Ignore Street Cred on, it marks anywhere.
 
 The self-test runs the rules on a blank empire (buying, expanding, income, collecting, bribes, crew and wages, jobs, gang pressure and tribute, closures, offers, demands, attacks, guards, losing and retaking a racket, buying back, wearing a gang down, striking first, upgrades, rank, district control, gang wars, the story, jobs in person, loyalty, clean money, the headquarters) and prints one PASS or FAIL line per check to the CET console. Afterwards it puts back every Crime Empire fact, V's eddies and the settings, so it is safe to run on a real save. Save first anyway.
+
+### Automated test
+
+`tools/autotest.ps1` launches the game and plays the mod's fights by itself: the self-test, default spots, guards, the three attack levels, the four jobs and a gang war street fight. It moves V around, checks who spawned, whether they stand on the ground, are marked and come for V, finishes each fight, takes screenshots and quits. Results go to `test-results/` (not committed).
+
+```
+pwsh tools/autotest.ps1 -Setup -FromSave ManualSave-12   # once
+pwsh tools/autotest.ps1                                  # everything
+pwsh tools/autotest.ps1 -Tests guards,attack1            # some of it
+```
+
+- It uses its own save, `ManualSave-900`, in its own MO2 profile, "Crime Empire Test". The profile follows the mod list of "Default Modified" on each run.
+- MO2 only lays a profile's saves over the real ones, so the mod loads the test save by exact name, stops if saving cannot be blocked, and the script backs up the real saves first and compares them by hash afterwards.
+- The mod only does any of this when `autotest.json` is in its folder. The script puts it there for one run, in a mod only the test profile enables.
+- It drives nothing: job vehicles are set down at the drop. Feel, balance and the site's pages still need a person.
 
 ## Console helpers (CET console)
 

@@ -855,6 +855,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if this.MarksLastFew() && this.m_seen > 0 && this.EnemiesLeft() <= CEWorldConfig.LastFew() {
             for id in this.m_enemies { if this.IsUp(id, here, CEWorldConfig.AbortRange()) { ArrayPush(foes, id); } }
         }
+        // The witness runs when shooting starts; V has to be able to follow.
+        if this.m_kind == 8 && this.m_jobKind == 2 && this.IsUp(this.m_witness, here, CEWorldConfig.AbortRange()) { ArrayPush(foes, this.m_witness); }
         let i = ArraySize(this.m_tagged) - 1;
         while i >= 0 {
             let id = this.m_tagged[i];
@@ -880,6 +882,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if ArrayContains(this.m_tagged, id) { return; }
         let npc = GameInstance.GetDynamicEntitySystem().GetEntity(id) as GameObject;
         if !IsDefined(npc) { return; }
+        this.Outline(npc, Equals(icon, gamedataMappinVariant.BountyHuntVariant), true);
         let data: MappinData;
         data.mappinType = t"Mappins.QuestDynamicMappinDefinition";
         data.variant = icon;
@@ -889,9 +892,37 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         ArrayPush(this.m_tagPins, GameInstance.GetMappinSystem(this.GetGameInstance()).RegisterMappinWithObject(data, npc, n"poi_mappin", new Vector3(0.0, 0.0, 2.0)));
     }
 
+    // The outline Ping draws, seen through walls. HUD mods may hide mappins
+    // (Limited HUD does, outside scanning and aiming); they leave this alone.
+    private func Outline(npc: ref<GameObject>, foe: Bool, on: Bool) -> Void {
+        if !IsDefined(npc) { return; }
+        let source = GetPlayer(this.GetGameInstance()).GetEntityID();
+        let look = new FocusForcedHighlightData();
+        look.sourceID = source;
+        look.sourceName = foe ? n"CrimeEmpire.Foe" : n"CrimeEmpire.Friend";
+        look.highlightType = foe ? EFocusForcedHighlightType.HOSTILE : EFocusForcedHighlightType.FRIENDLY;
+        look.outlineType = foe ? EFocusOutlineType.HOSTILE : EFocusOutlineType.FRIENDLY;
+        look.priority = EPriority.Absolute;
+        look.isRevealed = true;
+        let paint = new ForceVisionApperanceEvent();
+        paint.forcedHighlight = look;
+        paint.apply = on;
+        npc.QueueEvent(paint);
+        let why: gameVisionModeSystemRevealIdentifier;
+        why.sourceEntityId = source;
+        why.reason = look.sourceName;
+        let reveal = new RevealObjectEvent();
+        reveal.reveal = on;
+        reveal.reason = why;
+        npc.QueueEvent(reveal);
+    }
+
     private func Untag(id: EntityID) -> Void {
         let i = ArrayFindFirst(this.m_tagged, id);
         if i < 0 { return; }
+        let npc = GameInstance.GetDynamicEntitySystem().GetEntity(id) as GameObject;
+        this.Outline(npc, true, false);
+        this.Outline(npc, false, false);
         GameInstance.GetMappinSystem(this.GetGameInstance()).UnregisterMappin(this.m_tagPins[i]);
         ArrayErase(this.m_tagged, i);
         ArrayErase(this.m_tagPins, i);
@@ -931,6 +962,21 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             }
         }
     }
+
+    // ---- read-only, for the automated test (AutoTest.reds) -----------------
+
+    public func TestKind() -> Int32 { return this.m_kind; }
+    public func TestSeen() -> Int32 { return this.m_seen; }
+    public func TestEnemies() -> array<EntityID> { return this.m_enemies; }
+    public func TestRivals() -> array<EntityID> { return this.m_rivals; }
+    public func TestStanding() -> array<EntityID> { return this.m_standing; }
+    public func TestIsTagged(id: EntityID) -> Bool { return ArrayContains(this.m_tagged, id); }
+    public func TestOutline(id: EntityID, foe: Bool, on: Bool) -> Void {
+        this.Outline(GameInstance.GetDynamicEntitySystem().GetEntity(id) as GameObject, foe, on);
+    }
+    public func TestRide() -> EntityID { return this.m_ride; }
+    public func TestWitness() -> EntityID { return this.m_witness; }
+    public func TestDriving() -> Bool { return this.m_driving; }
 
     // V's side: V's friends and V's enemies are theirs.
     private func Befriend(npc: ref<ScriptedPuppet>, player: ref<PlayerPuppet>) -> Void {

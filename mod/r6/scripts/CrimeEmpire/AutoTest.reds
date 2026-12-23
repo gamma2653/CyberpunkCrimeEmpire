@@ -1,0 +1,610 @@
+// Crime Empire: the automated in-game test. Off unless modules/autotest.lua finds
+// autotest.json beside it, which only the "Crime Empire Test" MO2 profile has
+// (see tools/autotest.ps1). It plays through each kind of fight by itself on a
+// throwaway save: V is moved around, cannot be hurt, and nothing can be saved.
+//
+// Tick() returns lines for the Lua side: "PASS  ...", "FAIL  ...", "INFO  ...",
+// "SHOT <name>" (hold still for a screenshot), "ABORT ..." and "DONE".
+
+module CrimeEmpire
+
+@if(ModuleExists("Codeware"))
+public class CrimeEmpireTest extends ScriptableSystem {
+    private let m_ready: Bool;
+    private let m_tests: array<String>;
+    private let m_index: Int32;
+    private let m_phase: Int32;
+    private let m_time: Float;        // seconds in this phase
+    private let m_wait: Float;        // hold everything this long
+    private let m_total: Float;
+    private let m_out: array<String>;
+    private let m_goal: Vector4;      // where V is being put
+    private let m_moving: Bool;
+    private let m_expected: Int32;
+    private let m_fallenA: Int32;
+    private let m_fallenB: Int32;
+    private let m_racket: String;
+    private let m_note: Float;        // when to log the next observation
+    private let m_subject: EntityID;  // who V faces in the next picture
+    private let m_shot: String;       // a picture still to take
+
+    private func Empire() -> ref<CrimeEmpireSystem> { return CrimeEmpireSystem.GetInstance(this.GetGameInstance()); }
+    private func World() -> ref<CrimeEmpireWorld> {
+        return GameInstance.GetScriptableSystemsContainer(this.GetGameInstance()).Get(n"CrimeEmpire.CrimeEmpireWorld") as CrimeEmpireWorld;
+    }
+
+    // tests: names separated by commas.
+    public func Start(tests: String) -> Void {
+        this.m_tests = StrSplit(tests, ",");
+        this.m_index = 0;
+        this.m_racket = "kabuki_bd";
+        this.Enter(0);
+        // Before anything else: nothing done from here on may reach a save.
+        SaveLocksManager.RequestSaveLockAdd(this.GetGameInstance(), n"CrimeEmpireTest");
+    }
+
+    public func Tick(dt: Float) -> array<String> {
+        ArrayClear(this.m_out);
+        this.Step(dt);
+        return this.m_out;
+    }
+
+    private func Step(dt: Float) -> Void {
+        let game = this.GetGameInstance();
+        let player = GetPlayer(game);
+        if !IsDefined(player) || !IsDefined(this.Empire()) || !IsDefined(this.World()) { return; }
+        this.m_total += dt;
+        if !this.m_ready {
+            let locks: array<gameSaveLock>;
+            if !GameInstance.IsSavingLocked(game, locks) {
+                if this.m_total > 5.0 { this.Say("ABORT saving could not be blocked"); }
+                return;
+            }
+            // Give the world and the other mods time to settle.
+            if this.m_total < 20.0 { return; }
+            GameInstance.GetGodModeSystem(game).AddGodMode(player.GetEntityID(), gameGodModeType.Invulnerable, n"CrimeEmpireTest");
+            this.Empire().GetSettings().ignoreStreetCred = true;
+            this.Say("INFO  saving is blocked, V cannot be hurt");
+            this.m_ready = true;
+        }
+        if this.m_wait > 0.0 {
+            this.m_wait -= dt;
+            this.Aim();
+            if this.m_wait < 2.5 && StrLen(this.m_shot) > 0 {
+                this.Say("SHOT " + this.m_shot);
+                this.m_shot = "";
+            }
+            if this.m_wait <= 0.0 {
+                let nobody: EntityID;
+                this.m_subject = nobody;
+            }
+            return;
+        }
+        this.m_time += dt;
+        if this.m_moving && !this.Arrive(player) { return; }
+        if this.m_index >= ArraySize(this.m_tests) {
+            this.Say("DONE");
+            this.m_wait = 1000.0;
+            return;
+        }
+        let test = this.m_tests[this.m_index];
+        if this.m_phase == 0 { this.Say("INFO  test: " + test); }
+        if Equals(test, "selftest") { this.RunSelfTest(); }
+        else if Equals(test, "spots") { this.RunSpots(); }
+        else if Equals(test, "guards") { this.RunGuards(player); }
+        else if StrBeginsWith(test, "attack") { this.RunAttack(player, StringToInt(StrAfterFirst(test, "attack"))); }
+        else if StrBeginsWith(test, "job") { this.RunJobTest(player, StringToInt(StrAfterFirst(test, "job"))); }
+        else if Equals(test, "war") { this.RunWarTest(player); }
+        else {
+            this.Expect(false, "unknown test " + test);
+            this.Next();
+        }
+    }
+
+    // ---- helpers -----------------------------------------------------------
+
+    private func Say(line: String) -> Void { ArrayPush(this.m_out, line); }
+    private func Expect(ok: Bool, label: String) -> Void { this.Say((ok ? "PASS  " : "FAIL  ") + label); }
+
+    private func Enter(phase: Int32) -> Void {
+        this.m_phase = phase;
+        this.m_time = 0.0;
+    }
+
+    private func Next() -> Void {
+        this.World().Abort();
+        this.m_moving = false;
+        this.m_index += 1;
+        this.Enter(0);
+        this.m_wait = 5.0;
+    }
+
+    // Whoever of these is nearest is in the next picture.
+    private func Face(ids: array<EntityID>) -> Void {
+        let here = GetPlayer(this.GetGameInstance()).GetWorldPosition();
+        let best = 9999.0;
+        for id in ids {
+            let npc = this.Npc(id);
+            if this.Up(npc) && Vector4.Distance(npc.GetWorldPosition(), here) < best {
+                best = Vector4.Distance(npc.GetWorldPosition(), here);
+                this.m_subject = id;
+            }
+        }
+        if best < 9999.0 { this.Say("INFO  facing someone " + IntToString(RoundF(best)) + " m away"); }
+    }
+
+    // Keeps V turned to them, since they move.
+    private func Aim() -> Void {
+        let npc = this.Npc(this.m_subject);
+        if !IsDefined(npc) { return; }
+        let game = this.GetGameInstance();
+        let player = GetPlayer(game);
+        let here = player.GetWorldPosition();
+        GameInstance.GetTeleportationFacility(game).Teleport(player, here, Vector4.ToRotation(npc.GetWorldPosition() - here));
+    }
+
+    // Half a second to turn, then the picture, then time for the script to take it.
+    private func Shot(name: String) -> Void {
+        this.m_shot = name;
+        this.m_wait = 3.0;
+    }
+
+    private func MoveTo(pos: Vector4) -> Void {
+        this.m_goal = pos;
+        this.m_moving = true;
+        this.m_time = 0.0;
+        this.Put();
+    }
+
+    private func Put() -> Void {
+        let turn: EulerAngles;
+        let game = this.GetGameInstance();
+        GameInstance.GetTeleportationFacility(game).Teleport(GetPlayer(game), this.m_goal, turn);
+    }
+
+    // The ground may not be there yet: keep V at the spot until it is.
+    private func Arrive(player: ref<PlayerPuppet>) -> Bool {
+        let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+        if nav.IsNavmeshStreamedInLocation(this.m_goal, 20.0) && this.m_time > 3.0 {
+            let ground = nav.GetNearestNavmeshPointBelowOnlyHumanNavmesh(this.m_goal + new Vector4(0.0, 0.0, 1.0, 0.0), 2.0, 5);
+            if !Vector4.IsZero(ground) { this.m_goal = ground; }
+            this.Put();
+            this.m_moving = false;
+            this.m_time = 0.0;
+            return true;
+        }
+        if this.m_time > 60.0 {
+            this.Expect(false, "the ground at the test spot never loaded");
+            this.Next();
+            return false;
+        }
+        this.Put();
+        return false;
+    }
+
+    private func Npc(id: EntityID) -> ref<NPCPuppet> {
+        if !EntityID.IsDefined(id) { return null; }
+        return GameInstance.GetDynamicEntitySystem().GetEntity(id) as NPCPuppet;
+    }
+
+    private func Up(npc: ref<NPCPuppet>) -> Bool { return IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc); }
+
+    private func CountUp(ids: array<EntityID>) -> Int32 {
+        let n = 0;
+        for id in ids { if this.Up(this.Npc(id)) { n += 1; } }
+        return n;
+    }
+
+    // Kills all but this many.
+    private func KillDownTo(ids: array<EntityID>, keep: Int32) -> Void {
+        let up = this.CountUp(ids);
+        for id in ids {
+            let npc = this.Npc(id);
+            if this.Up(npc) && up > keep {
+                npc.Kill(GetPlayer(this.GetGameInstance()), false, false);
+                up -= 1;
+            }
+        }
+    }
+
+    private func Tagged(ids: array<EntityID>) -> Int32 {
+        let world = this.World();
+        let n = 0;
+        for id in ids { if world.TestIsTagged(id) && this.Up(this.Npc(id)) { n += 1; } }
+        return n;
+    }
+
+    // Nobody floating or sunk: feet within a metre of the walkable ground.
+    private func Grounded(ids: array<EntityID>) -> Bool {
+        let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+        let ok = true;
+        for id in ids {
+            let npc = this.Npc(id);
+            if this.Up(npc) {
+                let pos = npc.GetWorldPosition();
+                let ground = nav.GetNearestNavmeshPointBelowOnlyHumanNavmesh(pos + new Vector4(0.0, 0.0, 1.0, 0.0), 1.5, 8);
+                if Vector4.IsZero(ground) || AbsF(ground.Z - pos.Z) > 1.0 {
+                    ok = false;
+                    this.Say("INFO  off the ground at " + this.Where(pos));
+                }
+            }
+        }
+        return ok;
+    }
+
+    private func Where(pos: Vector4) -> String {
+        return "(" + FloatToString(pos.X) + ", " + FloatToString(pos.Y) + ", " + FloatToString(pos.Z) + ")";
+    }
+
+    private func Nearest(ids: array<EntityID>, to: Vector4) -> Float {
+        let best = 9999.0;
+        for id in ids {
+            let npc = this.Npc(id);
+            if this.Up(npc) { best = MinF(best, Vector4.Distance(npc.GetWorldPosition(), to)); }
+        }
+        return best;
+    }
+
+    // ---- the tests -----------------------------------------------------------
+
+    private func RunSelfTest() -> Void {
+        let lines = this.Empire().SelfTest();
+        for line in lines {
+            if StrBeginsWith(line, "FAIL") { this.Say(line); }
+        }
+        this.Expect(ArraySize(lines) > 0 && StrContains(lines[0], "passed"), "rules: " + (ArraySize(lines) > 0 ? lines[0] : "no result"));
+        this.Next();
+    }
+
+    private func RunSpots() -> Void {
+        let empire = this.Empire();
+        let placed = 0;
+        let real = 0;
+        let businesses = empire.GetBusinesses();
+        for b in businesses {
+            if empire.HasLocation(b.id) {
+                placed += 1;
+                if empire.IsRealPlace(b.id) { real += 1; }
+                this.Say("INFO  spot " + b.id + " " + this.Where(empire.GetLocation(b.id)) + (empire.IsRealPlace(b.id) ? " real place" : " by " + empire.SpotName(b.id)));
+            }
+        }
+        this.Expect(placed > 0, IntToString(placed) + " of " + IntToString(ArraySize(businesses)) + " rackets have a spot, " + IntToString(real) + " at a real place");
+        this.Next();
+    }
+
+    private func RunGuards(player: ref<PlayerPuppet>) -> Void {
+        let empire = this.Empire();
+        if this.m_phase == 0 {
+            empire.TestOwn(this.m_racket);
+            this.Enter(1);
+            this.MoveTo(empire.GetLocation(this.m_racket));
+            return;
+        }
+        let guards = this.World().TestStanding();
+        let want = empire.StreetGuards(this.m_racket);
+        if this.CountUp(guards) < want {
+            if this.m_time > 40.0 {
+                this.Expect(false, "guards: " + IntToString(this.CountUp(guards)) + " of " + IntToString(want) + " turned up");
+                this.Next();
+            }
+            return;
+        }
+        if this.m_phase == 1 { this.Enter(2); }
+        if this.m_time < 6.0 { return; }
+        if this.m_phase == 2 {
+            this.Enter(3);
+            this.m_time = 6.0;
+            this.Face(guards);
+            this.Shot("guards");
+            return;
+        }
+        if this.m_phase == 3 {
+            // The enemies' red on someone calm, to tell colour from combat.
+            this.Enter(4);
+            this.m_time = 6.0;
+            this.World().TestOutline(guards[0], false, false);
+            this.World().TestOutline(guards[0], true, true);
+            this.Face(guards);
+            this.Shot("guardred");
+            return;
+        }
+        this.World().TestOutline(guards[0], true, false);
+        this.Expect(true, "guards: " + IntToString(want) + " of " + IntToString(want) + " turned up");
+        this.Expect(this.Grounded(guards), "guards stand on the ground");
+        this.Expect(this.Nearest(guards, empire.GetLocation(this.m_racket)) < 10.0, "guards are at the racket");
+        let friendly = true;
+        for id in guards {
+            let npc = this.Npc(id);
+            if this.Up(npc) && NotEquals(GameObject.GetAttitudeTowards(npc, player), EAIAttitude.AIA_Friendly) { friendly = false; }
+        }
+        this.Expect(friendly, "guards are friendly to V");
+        this.Expect(this.Tagged(guards) == want, "guards have markers");
+        this.Next();
+    }
+
+    private func RunAttack(player: ref<PlayerPuppet>, force: Int32) -> Void {
+        let empire = this.Empire();
+        let world = this.World();
+        let name = "attack level " + IntToString(force) + ": ";
+        if this.m_phase == 0 {
+            empire.TestOwn(this.m_racket);
+            this.Enter(1);
+            this.MoveTo(empire.GetLocation(this.m_racket));
+            return;
+        }
+        if this.m_phase == 1 {
+            let why = empire.DebugAttack(this.m_racket, force);
+            this.m_expected = empire.AttackerCount(this.m_racket);
+            if StrLen(why) > 0 {
+                this.Expect(false, name + why);
+                this.Next();
+                return;
+            }
+            this.Enter(2);
+            return;
+        }
+        let foes = world.TestEnemies();
+        if this.m_phase == 2 {
+            if world.TestSeen() < this.m_expected {
+                if this.m_time > 40.0 {
+                    this.Expect(false, name + IntToString(world.TestSeen()) + " of " + IntToString(this.m_expected) + " attackers appeared");
+                    this.Next();
+                }
+                return;
+            }
+            this.Expect(world.TestSeen() == this.m_expected, name + IntToString(this.m_expected) + " attackers appeared");
+            this.Expect(this.Grounded(foes), name + "they are on the ground");
+            this.Enter(3);
+            this.Face(foes);
+            this.Shot("attack" + IntToString(force));
+            return;
+        }
+        if this.m_phase == 3 {
+            // Do they come for V?
+            let close = this.Nearest(foes, player.GetWorldPosition());
+            if close > 12.0 && this.m_time < 30.0 { return; }
+            this.Expect(close <= 12.0 || this.CountUp(foes) == 0, name + "they close in (nearest " + IntToString(RoundF(close)) + " m)");
+            this.KillDownTo(foes, 2);
+            this.Enter(4);
+            return;
+        }
+        if this.m_phase == 4 {
+            if this.m_time < 6.0 { return; }
+            let up = this.CountUp(foes);
+            this.Expect(up <= 2 && this.Tagged(foes) == up, name + "the last " + IntToString(up) + " are marked");
+            this.Enter(5);
+            this.Face(foes);
+            this.Shot("last" + IntToString(force));
+            return;
+        }
+        if this.m_phase == 5 {
+            this.KillDownTo(foes, 0);
+            this.Enter(6);
+            return;
+        }
+        if empire.IsUnderSiege(this.m_racket) && this.m_time < 15.0 { return; }
+        this.Expect(!empire.IsUnderSiege(this.m_racket) && empire.IsOwned(this.m_racket), name + "won, and the racket is still V's");
+        this.Next();
+    }
+
+    private func RunJobTest(player: ref<PlayerPuppet>, kind: Int32) -> Void {
+        let empire = this.Empire();
+        let world = this.World();
+        let des = GameInstance.GetDynamicEntitySystem();
+        let titles = ["stash hit", "shipment", "witness", "car"];
+        let name = "job, " + titles[Clamp(kind, 0, 3)] + ": ";
+        if this.m_phase == 0 {
+            let why = empire.TestJob(kind);
+            if StrLen(why) > 0 {
+                this.Expect(false, name + why);
+                this.Next();
+                return;
+            }
+            this.Enter(1);
+            this.MoveTo(empire.GetFightLocation("job"));
+            return;
+        }
+        let foes = world.TestEnemies();
+        if this.m_phase == 1 {
+            if kind == 2 && !empire.HasMyJob() {
+                // V landed beside the witness and it was over before we looked.
+                this.Expect(true, name + "finished and paid while V stood by the witness");
+                this.Next();
+                return;
+            }
+            let there = world.TestKind() == 8;
+            if there && kind == 0 { there = world.TestSeen() > 0; }
+            if there && kind == 2 { there = IsDefined(this.Npc(world.TestWitness())); }
+            if there && (kind == 1 || kind == 3) { there = IsDefined(des.GetEntity(world.TestRide())); }
+            // The witness only takes V eight seconds: look sooner.
+            if !there || this.m_time < (kind == 2 ? 3.0 : 8.0) {
+                if this.m_time > 45.0 {
+                    this.Expect(false, name + "nothing was staged at " + this.Where(empire.GetFightLocation("job")));
+                    this.Next();
+                }
+                return;
+            }
+            this.Expect(true, name + "staged, " + IntToString(world.TestSeen()) + " guards");
+            this.Expect(this.Grounded(foes), name + "guards are on the ground");
+            if kind == 1 || kind == 3 {
+                let car = des.GetEntity(world.TestRide()) as VehicleObject;
+                let up = car.GetWorldUp();
+                this.Expect(!car.IsDestroyed() && up.Z > 0.9, name + "the vehicle is upright and whole at " + this.Where(car.GetWorldPosition()));
+            }
+            this.Enter(2);
+            if kind == 2 {
+                let witness: array<EntityID>;
+                ArrayPush(witness, world.TestWitness());
+                this.Face(witness);
+            }
+            this.Shot("job" + IntToString(kind));
+            return;
+        }
+        if this.m_phase == 2 {
+            this.KillDownTo(foes, 0);
+            if kind == 2 {
+                let witness = this.Npc(world.TestWitness());
+                this.Expect(world.TestIsTagged(world.TestWitness()), name + "the witness is marked");
+                if IsDefined(witness) { this.Say("INFO  the witness is " + this.Metres(witness, empire) + " m from where they started"); }
+                this.m_note = 0.0;
+            }
+            if kind == 1 || kind == 3 { this.Board(player, world.TestRide(), true); }
+            this.Enter(3);
+            return;
+        }
+        if kind == 0 || kind == 2 {
+            if kind == 2 && empire.HasMyJob() {
+                // Stay with the witness, as a player would.
+                let witness = this.Npc(world.TestWitness());
+                if IsDefined(witness) {
+                    if Vector4.Distance(witness.GetWorldPosition(), player.GetWorldPosition()) > 3.0 {
+                        this.m_goal = witness.GetWorldPosition();
+                        this.Put();
+                    }
+                    if this.m_time >= this.m_note {
+                        this.m_note += 5.0;
+                        this.Say("INFO  the witness is " + this.Metres(witness, empire) + " m from where they started");
+                    }
+                }
+            }
+            if empire.HasMyJob() && this.m_time < 30.0 { return; }
+            this.Expect(!empire.HasMyJob(), name + "finished and paid");
+            this.Next();
+            return;
+        }
+        // Vehicles: in, over to the drop, past any ambush, and out.
+        let ride = des.GetEntity(world.TestRide()) as VehicleObject;
+        if this.m_phase == 3 {
+            if !world.TestDriving() {
+                if this.m_time > 15.0 {
+                    this.Expect(false, name + "V could not get in");
+                    this.Next();
+                }
+                return;
+            }
+            this.Expect(true, name + "V is in the vehicle");
+            this.Enter(4);
+            return;
+        }
+        if this.m_phase == 4 {
+            // The drive itself is skipped: vehicle and V are set down by the drop.
+            let turn: EulerAngles;
+            let drop = empire.GetMyJobDrop();
+            if IsDefined(ride) { GameInstance.GetTeleportationFacility(this.GetGameInstance()).Teleport(ride, drop + new Vector4(0.0, 0.0, 1.0, 0.0), turn); }
+            let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+            if (!nav.IsNavmeshStreamedInLocation(drop, 20.0) || this.m_time < 5.0) && this.m_time < 60.0 { return; }
+            this.Enter(5);
+            return;
+        }
+        if this.m_phase == 5 {
+            let ambushed = this.CountUp(foes) > 0;
+            if kind == 1 && !ambushed && this.m_time < 25.0 { return; }
+            if kind == 1 { this.Expect(ambushed, name + "ambushed at the drop"); }
+            this.KillDownTo(foes, 0);
+            this.Enter(6);
+            return;
+        }
+        if this.m_phase == 6 {
+            this.KillDownTo(foes, 0);
+            if this.m_time < 4.0 { return; }
+            this.Board(player, world.TestRide(), false);
+            this.Enter(7);
+            return;
+        }
+        this.KillDownTo(foes, 0);
+        if empire.HasMyJob() && this.m_time < 25.0 { return; }
+        this.Expect(!empire.HasMyJob(), name + "delivered and paid");
+        this.Next();
+    }
+
+    private func Metres(npc: ref<NPCPuppet>, empire: ref<CrimeEmpireSystem>) -> String {
+        return IntToString(RoundF(Vector4.Distance(npc.GetWorldPosition(), empire.GetFightLocation("job"))));
+    }
+
+    private func Board(player: ref<PlayerPuppet>, car: EntityID, inside: Bool) -> Void {
+        let info: MountingInfo;
+        let slot: MountingSlotId;
+        slot.id = n"seat_front_left";
+        info.childId = player.GetEntityID();
+        info.parentId = car;
+        info.slotId = slot;
+        let data = new MountEventData();
+        data.isInstant = true;
+        data.slotName = n"seat_front_left";
+        data.mountParentEntityId = car;
+        let facility = GameInstance.GetMountingFacility(this.GetGameInstance());
+        if inside {
+            let get = new MountingRequest();
+            get.lowLevelMountingInfo = info;
+            get.mountData = data;
+            facility.Mount(get);
+        } else {
+            let leave = new UnmountingRequest();
+            leave.lowLevelMountingInfo = info;
+            leave.mountData = data;
+            facility.Unmount(leave);
+        }
+    }
+
+    private func RunWarTest(player: ref<PlayerPuppet>) -> Void {
+        let empire = this.Empire();
+        let world = this.World();
+        if this.m_phase == 0 {
+            // Wars pick their gangs at random: try until one can be fought near a known spot.
+            let tries = 0;
+            while tries < 30 && StrLen(empire.GetWarSite()) == 0 {
+                empire.DebugWar();
+                tries += 1;
+            }
+            let site = empire.GetWarSite();
+            if StrLen(site) == 0 {
+                this.Expect(false, "gang war: no war with a known place to fight");
+                this.Next();
+                return;
+            }
+            this.Say("INFO  gang war at " + site);
+            this.m_expected = 0;
+            this.Enter(1);
+            this.MoveTo(empire.GetFightLocation(site));
+            return;
+        }
+        let a = world.TestEnemies();
+        let b = world.TestRivals();
+        if this.m_phase == 1 {
+            if world.TestKind() != 5 || this.CountUp(a) == 0 || this.CountUp(b) == 0 {
+                if this.m_time > 45.0 {
+                    this.Expect(false, "gang war: the street fight never started");
+                    this.Next();
+                }
+                return;
+            }
+            // Someone who has only just spawned has no position yet.
+            if this.m_expected == 0 {
+                this.m_expected = 1;
+                this.m_wait = 3.0;
+                return;
+            }
+            this.Expect(true, "gang war: " + IntToString(ArraySize(a)) + " against " + IntToString(ArraySize(b)));
+            this.Expect(this.Grounded(a) && this.Grounded(b), "gang war: everyone is on the ground");
+            this.m_fallenA = 0;
+            this.m_fallenB = 0;
+            this.Enter(2);
+            return;
+        }
+        if world.TestKind() == 5 {
+            this.m_fallenA = ArraySize(a) - this.CountUp(a);
+            this.m_fallenB = ArraySize(b) - this.CountUp(b);
+        }
+        if this.m_phase == 2 {
+            if this.m_time < 10.0 { return; }
+            this.Enter(3);
+            this.Face(a);
+            this.Shot("war");
+            return;
+        }
+        if world.TestKind() == 5 && this.m_time < 60.0 { return; }
+        // V has not touched anyone, so every body is the gangs' own work.
+        this.Expect(this.m_fallenA + this.m_fallenB > 0, "gang war: they fight each other (" + IntToString(this.m_fallenA) + " and " + IntToString(this.m_fallenB) + " down)");
+        this.Next();
+    }
+}

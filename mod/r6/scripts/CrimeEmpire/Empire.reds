@@ -3312,6 +3312,36 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return "";
     }
 
+    // For the automated test: V owns this racket, open and at peace.
+    public func TestOwn(id: String) -> Void {
+        this.SetFact("lvl_" + id, Max(this.GetLevel(id), 1));
+        for key in ["held_", "retake_", "closed_", "threat_", "siege_", "worn_"] { this.SetFact(key + id, 0); }
+        if !this.HasLocation(id) { this.UseAutoSpot(id); }
+    }
+
+    // For the automated test: moves the calendar to the next day with a job of
+    // this kind that can be staged, and takes it. "" when it worked.
+    public func TestJob(kind: Int32) -> String {
+        this.SetFact("my_job", 0);
+        let from = this.GetDay();
+        let why = "no job of that kind in 60 days";
+        let day = from;
+        while day < from + 60 {
+            this.SetFact("eday", day);
+            let slot = 0;
+            while slot < this.JobsPerDay() {
+                let job = this.MakeJob(day, slot);
+                if job.kind == kind {
+                    why = this.TakeJobMyself(slot);
+                    if StrLen(why) == 0 { return ""; }
+                }
+                slot += 1;
+            }
+            day += 1;
+        }
+        return why;
+    }
+
     // Testing: cancel every demand, attack and retake.
     public func DebugCallOff() -> Void {
         for b in this.GetBusinesses() {
