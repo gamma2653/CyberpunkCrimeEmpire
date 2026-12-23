@@ -221,12 +221,15 @@ public class CrimeEmpireTest extends ScriptableSystem {
     }
 
     // Kills all but this many.
+    // Nobody gets the credit: as V's kills they cost V humanity in Wannabe Edgerunner
+    // and set off True Cyberpsychosis, which then plays its episodes over the tests.
+    // The mod itself only looks at who is down, not at who did it.
     public func KillDownTo(ids: array<EntityID>, keep: Int32) -> Void {
         let up = this.CountUp(ids);
         for id in ids {
             let npc = this.Npc(id);
             if this.Up(npc) && up > keep {
-                npc.Kill(GetPlayer(this.GetGameInstance()), false, false);
+                npc.Kill(null, false, false);
                 up -= 1;
             }
         }
