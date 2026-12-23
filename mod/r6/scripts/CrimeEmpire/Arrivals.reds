@@ -24,6 +24,7 @@ public abstract class CEArrivalConfig {
     public static func WalkRange() -> Float { return 95.0; }      // further than this is no arrival
     public static func CloseRange() -> Float { return 55.0; }     // held up nearer than this they get out sooner
     public static func OutSeconds() -> Float { return 5.0; }      // then they are helped out
+    public static func LostSeconds() -> Float { return 25.0; }    // out of it and still nowhere near V: others come instead
     public static func LeaveRange() -> Float { return 70.0; }     // their cars go when V is this far off
 
     // A gang's own cars. The Animals have none.

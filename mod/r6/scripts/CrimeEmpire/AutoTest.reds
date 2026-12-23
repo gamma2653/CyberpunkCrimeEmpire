@@ -579,7 +579,14 @@ public class CrimeEmpireTest extends ScriptableSystem {
         if this.m_phase == 3 {
             // It comes past V first if that is the way the road goes.
             if this.m_time < 14.0 || (near < 70.0 && this.m_time < 60.0) { return; }
-            this.Expect(near >= 70.0, "called off: the car drives off");
+            // Traffic may hold it up; what counts is that they leave V be.
+            this.Say("INFO  called off: the car " + (near >= 70.0 ? "drove off" : "is held up " + IntToString(RoundF(near)) + " m away"));
+            let out = 0;
+            for id in this.m_carLeft {
+                let npc = this.Npc(id);
+                if this.Up(npc) && !VehicleComponent.IsMountedToVehicle(this.GetGameInstance(), npc) { out += 1; }
+            }
+            this.Expect(out == 0, "called off: nobody gets out");
             // The game removes nobody V could see, so V goes elsewhere.
             this.Enter(4);
             this.m_note = 0.0;

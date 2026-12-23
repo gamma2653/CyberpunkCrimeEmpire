@@ -1491,7 +1491,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                 drop = true;
             } else if Vector4.Distance(npc.GetWorldPosition(), here) < CEWorldConfig.StuckRange() {
                 drop = true;
-            } else if this.m_elapsed - this.m_watchSince[i] > CEWorldConfig.StuckSeconds() {
+            } else if this.m_elapsed - this.m_watchSince[i] > (ArrayContains(this.m_carPeople, id) ? CEArrivalConfig.LostSeconds() : CEWorldConfig.StuckSeconds()) {
                 drop = true;
                 this.Log("enemy stuck away from V; replacing it");
                 this.Despawn(id);
