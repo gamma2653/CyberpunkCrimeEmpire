@@ -364,19 +364,46 @@ public class CEPowerFeature extends CEFeature {
         }
     }
 
-    public func SelfTest(sys: ref<CrimeEmpireSystem>) -> Void {
+    public func Tests() -> array<ref<CETest>> {
+        return [
+            CETest.Of("power.buy.rules", "money"),
+            CETest.Of("power.police.rules", "heat"),
+            CETest.Of("power.daily.rules", "money"),
+            CETest.Of("power.shops.rules", "money"),
+            CETest.Of("power.crew.rules", "crew"),
+            CETest.Of("power.blank.rules", ""),
+            CETest.Of("power.oncall.world", "fight crew")
+        ];
+    }
+
+    public func SelfTest(sys: ref<CrimeEmpireSystem>, name: String) -> Void {
         let s = sys.GetSettings();
         let lookAway = s.policeLookAway;
         let discounts = s.shopDiscounts;
         s.policeLookAway = true;
         s.shopDiscounts = true;
+        if Equals(name, "power.buy.rules") { this.TestBuying(sys); }
+        else if Equals(name, "power.police.rules") { this.TestPolice(sys); }
+        else if Equals(name, "power.daily.rules") { this.TestDaily(sys); }
+        else if Equals(name, "power.shops.rules") { this.TestShops(sys); }
+        else if Equals(name, "power.crew.rules") { this.TestCalling(sys); }
+        else if Equals(name, "power.blank.rules") { this.CheckBlank(sys, "power"); }
+        s.policeLookAway = lookAway;
+        s.shopDiscounts = discounts;
+    }
+
+    // A District kingpin who controls Santo Domingo.
+    private func StageKingpin(sys: ref<CrimeEmpireSystem>) -> Void {
+        let thresholds = CEConfig.RankThresholds();
+        sys.SetFact("stat_earned", thresholds[3]);
+        this.Hold(sys, "Santo Domingo", 2);
+    }
+
+    private func TestBuying(sys: ref<CrimeEmpireSystem>) -> Void {
         let mine = "SantoDomingo ";
-        let other = "Northside Watson ";
         let thresholds = CEConfig.RankThresholds();
         let precinct = CEPowerConfig.Precinct();
-        let shops = CEPowerConfig.Shops();
         let buy = "buy:" + IntToString(precinct);
-
         sys.Check(!CEPower.Has(sys, 1) && !CEPower.Has(sys, 2) && !CEPower.Has(sys, 3), "power: an empty save holds none");
         this.Hold(sys, "Santo Domingo", 2);
         sys.SetFact("clean", 1000000);
@@ -394,17 +421,39 @@ public class CEPowerFeature extends CEFeature {
         sys.SetFact("clean", CEPowerConfig.PrecinctPrice() + CEPowerConfig.PrecinctDaily());
         sys.Check(Equals(this.Command(sys, buy), "") && CEPower.Has(sys, precinct) && sys.GetClean() == CEPowerConfig.PrecinctDaily(), "power: bought, and the price came out of clean money");
         sys.Check(!Equals(this.Command(sys, buy), ""), "power: cannot buy it twice");
+    }
+
+    private func TestPolice(sys: ref<CrimeEmpireSystem>) -> Void {
+        let s = sys.GetSettings();
+        let mine = "SantoDomingo ";
+        let other = "Northside Watson ";
+        let precinct = CEPowerConfig.Precinct();
+        this.StageKingpin(sys);
+        sys.SetFact("power_own", CEConfig.Bit(precinct));
         sys.Check(CEPower.BlindIn(sys, mine) && !CEPower.BlindIn(sys, other) && !CEPower.BlindIn(sys, ""), "power: NCPD looks away only in a controlled district");
         sys.Check(sys.Modify("heat", "arroyo_clinic", 1000) == 10 * (100 - CEPowerConfig.PrecinctHeatCut()) && sys.Modify("heat", "kabuki_bd", 1000) == 1000, "power: less heat, only from rackets there");
         s.policeLookAway = false;
         sys.Check(!CEPower.BlindIn(sys, mine) && CEPower.Has(sys, precinct), "power: the setting switches it off, not away");
         s.policeLookAway = true;
+    }
 
+    private func TestDaily(sys: ref<CrimeEmpireSystem>) -> Void {
+        let precinct = CEPowerConfig.Precinct();
+        this.StageKingpin(sys);
+        sys.SetFact("power_own", CEConfig.Bit(precinct));
+        sys.SetFact("clean", CEPowerConfig.PrecinctDaily());
         this.RunDay(sys, 1);
         sys.Check(sys.GetClean() == 0 && CEPower.Has(sys, precinct), "power: the daily cost is taken");
         this.RunDay(sys, 2);
         sys.Check(!CEPower.Has(sys, precinct) && sys.GetClean() == 0, "power: a day that can't be paid ends it");
+    }
 
+    private func TestShops(sys: ref<CrimeEmpireSystem>) -> Void {
+        let s = sys.GetSettings();
+        let mine = "SantoDomingo ";
+        let other = "Northside Watson ";
+        let shops = CEPowerConfig.Shops();
+        this.StageKingpin(sys);
         sys.Check(CEPower.DiscountIn(sys, mine) == 0, "power: no discount without it");
         sys.SetFact("clean", CEPowerConfig.ShopPrice());
         sys.Check(Equals(this.Command(sys, "buy:" + IntToString(shops)), "") && CEPower.DiscountIn(sys, mine) == CEPowerConfig.ShopDiscount() && CEPower.DiscountIn(sys, other) == 0, "power: 15% off in a controlled district only");
@@ -414,7 +463,10 @@ public class CEPowerFeature extends CEFeature {
         sys.Check(CEPower.DiscountIn(sys, mine) == 0, "power: the setting switches the discount off");
         s.shopDiscounts = true;
         sys.Check(Equals(this.Command(sys, "drop:" + IntToString(shops)), "") && CEPower.DiscountIn(sys, mine) == 0, "power: dropped, it stops");
+    }
 
+    private func TestCalling(sys: ref<CrimeEmpireSystem>) -> Void {
+        this.StageKingpin(sys);
         // Nobody is spawned here: the system is quiet during the self-test.
         if CEPower.HasWorld() {
             sys.Check(!Equals(this.Command(sys, "call"), ""), "power: no crew to call without it");
@@ -427,19 +479,14 @@ public class CEPowerFeature extends CEFeature {
             sys.SetFact("clean", CEPowerConfig.CrewPrice());
             sys.Check(!Equals(this.Command(sys, "buy:" + IntToString(CEPowerConfig.Crew())), ""), "power: no crew for sale without Codeware");
         }
-        this.CheckBlank(sys, "power");
-        s.policeLookAway = lookAway;
-        s.shopDiscounts = discounts;
     }
 
     // ---- automated test ------------------------------------------------------------
 
-    public func AutoTests() -> array<String> { return ["oncall"]; }
-
     // The crew called at V's racket, then that racket attacked.
     @if(ModuleExists("Codeware"))
     public func AutoTest(t: ref<CrimeEmpireTest>, name: String, player: ref<PlayerPuppet>) -> Bool {
-        if !Equals(name, "oncall") { return false; }
+        if !Equals(name, "power.oncall.world") { return false; }
         let sys = t.Empire();
         let world = t.World();
         let racket = t.Racket();

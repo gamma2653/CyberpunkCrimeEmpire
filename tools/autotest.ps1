@@ -12,18 +12,29 @@
     saves over the real ones instead of hiding them, so the real saves are also copied to
     a backup first and compared afterwards.
 
+    Every test has a name, feature.thing.kind, and some have tags. The kind is "rules"
+    (the numbers; over at once) or "world" (played out in the street, about half a minute
+    each). They are listed in the mod's own source, which this script reads.
+
+    -Tests and -Skip take any whole words of a name or tag, separated by commas, and
+    a+b for tests that match both: trouble, rules, fight, trouble.driveby, crew+world.
+
     Refuses to run while the game or MO2 is open. Never touches a program it did not start.
 
 .EXAMPLE
     pwsh tools/autotest.ps1 -Setup -FromSave ManualSave-12
     pwsh tools/autotest.ps1
-    pwsh tools/autotest.ps1 -Tests guards,attack1
+    pwsh tools/autotest.ps1 -List
+    pwsh tools/autotest.ps1 -Tests rules
+    pwsh tools/autotest.ps1 -Tests trouble,crew+world -Skip car
 #>
 [CmdletBinding()]
 param(
     [switch]$Setup,
     [string]$FromSave,
-    [string[]]$Tests = @('selftest', 'despawn', 'guards', 'attack1', 'attack2', 'attack3', 'job0', 'job1', 'job2', 'job3', 'war', 'spots', 'features'),
+    [string[]]$Tests = @('all'),
+    [string[]]$Skip = @(),
+    [switch]$List,
     [int]$MaxSeconds = 1200,
     [string]$Instance = 'E:\Modlists\PROJECT2077',
     [string]$BaseProfile = 'Default Modified',
@@ -60,6 +71,55 @@ function Update-TestModList {
     $head = @($lines | Where-Object { $_ -like '#*' })
     $rest = @($lines | Where-Object { $_ -notlike '#*' })
     Set-Content -LiteralPath (Join-Path $testDir 'modlist.txt') -Value ($head + "+$runnerMod" + $rest)
+}
+
+# ---- which tests -----------------------------------------------------------------
+
+function Get-Catalogue {
+    $scripts = Join-Path (Split-Path -Parent $PSScriptRoot) 'mod\r6\scripts\CrimeEmpire'
+    foreach ($f in Get-ChildItem -LiteralPath $scripts -Filter '*.reds' | Sort-Object Name) {
+        foreach ($m in [regex]::Matches((Get-Content -Raw -LiteralPath $f.FullName), 'CETest\.Of\("([^"]+)", "([^"]*)"\)')) {
+            $name = $m.Groups[1].Value
+            if ($name -notmatch '^[a-z0-9]+\.[a-z0-9]+\.(rules|world)$') { Stop-WithMessage "Bad test name in $($f.Name): $name" }
+            [pscustomobject]@{ Name = $name; Tags = @($m.Groups[2].Value -split ' ' | Where-Object { $_ }) }
+        }
+    }
+}
+# One word: "all", a tag, a part of the name, or several parts in a row.
+function Test-Word($Test, [string]$Word) {
+    $Word -eq 'all' -or $Test.Tags -contains $Word -or ".$($Test.Name).".Contains(".$Word.")
+}
+function Select-Tests($From, [string[]]$Asked) {
+    foreach ($one in $Asked) {
+        $words = @($one -split '\+')
+        $hit = @($From | Where-Object { $t = $_; -not ($words | Where-Object { -not (Test-Word $t $_) }) })
+        if (-not $hit.Count) { Stop-WithMessage "No test matches '$one'. See -List." }
+        $hit
+    }
+}
+
+$catalogue = @(Get-Catalogue)
+$twice = @($catalogue | Group-Object Name | Where-Object Count -gt 1)
+if ($twice.Count) { Stop-WithMessage "Two tests are called $($twice[0].Name)" }
+# Called with -File, a list arrives as one string.
+$asked = @($Tests -split ',' | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ })
+$not = @($Skip -split ',' | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ })
+$picked = @(Select-Tests $catalogue $asked | ForEach-Object Name)
+if ($not.Count) { $drop = @(Select-Tests $catalogue $not | ForEach-Object Name); $picked = @($picked | Where-Object { $_ -notin $drop }) }
+# The rules first, being quick; otherwise in the order of the list, each once.
+$chosen = @($catalogue | Where-Object { $_.Name -in $picked } | Sort-Object -Stable { $_.Name -like '*.world' })
+if (-not $chosen.Count) { Stop-WithMessage 'That leaves no test to run.' }
+$worlds = @($chosen | Where-Object Name -like '*.world').Count
+$summary = "$($chosen.Count) of $($catalogue.Count) tests: $($chosen.Count - $worlds) rules, $worlds world"
+
+if ($List) {
+    foreach ($g in $chosen | Group-Object { $_.Name.Split('.')[0] } | Sort-Object Name) {
+        Write-Host $g.Name -ForegroundColor Cyan
+        foreach ($t in $g.Group) { Write-Host ('  {0,-28} {1}' -f $t.Name, ($t.Tags -join ' ')) }
+    }
+    Write-Host "Tags: $(($catalogue.Tags | Sort-Object -Unique) -join ', ')"
+    Write-Host $summary
+    exit 0
 }
 
 if (Get-Process -Name 'Cyberpunk2077', 'ModOrganizer' -ErrorAction SilentlyContinue) {
@@ -118,7 +178,8 @@ foreach ($k in $before.Keys) {
 Write-Host "Saves backed up to $backup ($($before.Count) files)"
 
 Update-TestModList
-$config = @{ save = $testSave; tests = ($Tests -join ','); maxSeconds = $MaxSeconds }
+Write-Host $summary
+$config = @{ save = $testSave; tests = ($chosen.Name -join ','); maxSeconds = $MaxSeconds }
 Set-Content -LiteralPath (Join-Path $runnerDir "$cet\autotest.json") -Value ($config | ConvertTo-Json)
 
 # Files the mod writes can land in any of these.
@@ -180,6 +241,7 @@ try {
         Write-Host "Game running (process $($game.Id))"
         $deadline = (Get-Date).AddSeconds($MaxSeconds + 180)
         $shown = 0
+        $quiet = $false
         $lines = @()
         $nextKey = Get-Date
         while (-not $game.HasExited) {
@@ -191,7 +253,11 @@ try {
             }
             if ($file = Find-Written 'autotest-result.txt') {
                 $lines = @(Get-Content -LiteralPath $file)
-                for (; $shown -lt $lines.Count; $shown++) { Write-Host $lines[$shown] }
+                for (; $shown -lt $lines.Count; $shown++) {
+                    # The rules pass by the hundred: only their failures are worth reading.
+                    if ($lines[$shown] -like 'INFO  test: *') { $quiet = $lines[$shown] -like '*.rules' }
+                    if (-not $quiet -or $lines[$shown] -notmatch '^(PASS|INFO)') { Write-Host $lines[$shown] }
+                }
             }
             if (($lines -match 'loading ') -and -not ($lines -match 'test: ') -and (Get-Date) -ge $nextKey) {
                 Send-Space $game.Id
@@ -235,7 +301,27 @@ $passed = @($lines | Where-Object { $_ -like 'PASS*' }).Count
 $failed = @($lines | Where-Object { $_ -like 'FAIL*' })
 $done = $lines -contains 'DONE'
 
+# Per test: what it checked and how it went.
+$tally = [ordered]@{}
+$at = $null
+foreach ($l in $lines) {
+    if ($l -like 'INFO  test: *') { $at = $l.Substring(12); $tally[$at] = @{ Pass = 0; Fail = 0 } }
+    elseif ($at -and $l -like 'PASS*') { $tally[$at].Pass++ }
+    elseif ($at -and $l -like 'FAIL*') { $tally[$at].Fail++ }
+}
+$report = foreach ($g in $chosen | Group-Object { $_.Name.Split('.')[0] } | Sort-Object Name) {
+    foreach ($t in $g.Group) {
+        $r = $tally[$t.Name]
+        $state = if (-not $r) { 'not run' } elseif ($r.Fail) { "FAILED  $($r.Fail) of $($r.Pass + $r.Fail)" } elseif (-not $r.Pass) { 'NOT FINISHED' } elseif (-not $done -and $t.Name -eq $at) { 'NOT FINISHED' } else { "ok  $($r.Pass)" }
+        '  {0,-28} {1}' -f $t.Name, $state
+    }
+}
+Set-Content -LiteralPath (Join-Path $out 'summary.txt') -Value $report
+$again = @($chosen.Name | Where-Object { -not $tally[$_] -or $tally[$_].Fail -or -not $tally[$_].Pass -or (-not $done -and $_ -eq $at) })
+
 Write-Host ''
+$report | ForEach-Object { Write-Host $_ -ForegroundColor ($_ -cmatch 'FAILED|NOT FINISHED|not run' ? 'Red' : 'Gray') }
+if ($again.Count) { Write-Host "To run only those again: pwsh tools/autotest.ps1 -Tests $($again -join ',')" -ForegroundColor Yellow }
 Write-Host "$passed passed, $($failed.Count) failed$(if (-not $done) { ', and the run did not finish' })"
 $failed | ForEach-Object { Write-Host $_ -ForegroundColor Red }
 if ($crash.Count) { Write-Host "Crash report: $($crash[0].FullName)" -ForegroundColor Red }
@@ -246,5 +332,5 @@ if ($changed.Count) {
     Write-Host 'Real saves unchanged.' -ForegroundColor Green
 }
 Write-Host "Results: $out"
-if ($done -and -not $failed.Count -and -not $crash.Count -and -not $changed.Count -and -not $timedOut) { exit 0 }
+if ($done -and -not $failed.Count -and -not $again.Count -and -not $crash.Count -and -not $changed.Count -and -not $timedOut) { exit 0 }
 exit 1

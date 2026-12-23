@@ -869,17 +869,30 @@ public class CECrewFeature extends CEFeature {
 
     // ---- self-test -----------------------------------------------------------------------
 
-    public func SelfTest(sys: ref<CrimeEmpireSystem>) -> Void {
+    public func Tests() -> array<ref<CETest>> {
+        return [
+            CETest.Of("crew.places.rules", ""),
+            CETest.Of("crew.company.rules", ""),
+            CETest.Of("crew.fights.rules", "loyalty"),
+            CETest.Of("crew.warning.rules", "loyalty phone"),
+            CETest.Of("crew.off.rules", ""),
+            CETest.Of("crew.blank.rules", ""),
+            CETest.Of("crew.company.world", "fight"),
+            CETest.Of("crew.betrayal.world", "fight loyalty")
+        ];
+    }
+
+    public func SelfTest(sys: ref<CrimeEmpireSystem>, name: String) -> Void {
         let s = sys.GetSettings();
         let on = s.crewInPerson;
         s.crewInPerson = true;
         this.m_testNear = 2;
-        this.TestPlaces(sys);
-        this.TestCompany(sys);
-        this.TestFights(sys);
-        this.TestWarning(sys);
-        this.TestOff(sys);
-        this.CheckBlank(sys, "crew");
+        if Equals(name, "crew.places.rules") { this.TestPlaces(sys); }
+        else if Equals(name, "crew.company.rules") { this.TestCompany(sys); }
+        else if Equals(name, "crew.fights.rules") { this.TestFights(sys); }
+        else if Equals(name, "crew.warning.rules") { this.TestWarning(sys); }
+        else if Equals(name, "crew.off.rules") { this.TestOff(sys); }
+        else if Equals(name, "crew.blank.rules") { this.CheckBlank(sys, "crew"); }
         this.m_testNear = 0;
         s.crewInPerson = on;
     }
@@ -1088,15 +1101,13 @@ public class CECrewFeature extends CEFeature {
 
     // ---- automated test --------------------------------------------------------------------
 
-    public func AutoTests() -> array<String> { return ["crew", "crewturn"]; }
-
     @if(ModuleExists("Codeware"))
     public func AutoTest(t: ref<CrimeEmpireTest>, name: String, player: ref<PlayerPuppet>) -> Bool {
-        if Equals(name, "crew") {
+        if Equals(name, "crew.company.world") {
             this.RunCompany(t, player);
             return true;
         }
-        if Equals(name, "crewturn") {
+        if Equals(name, "crew.betrayal.world") {
             this.RunTurn(t, player);
             return true;
         }

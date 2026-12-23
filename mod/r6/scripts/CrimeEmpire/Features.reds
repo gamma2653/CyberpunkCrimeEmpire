@@ -87,8 +87,11 @@ public abstract class CEFeature extends IScriptable {
     // Testing: cancel whatever it has staged.
     public func CallOff(sys: ref<CrimeEmpireSystem>) -> Void {}
 
-    // Its checks, through sys.Check(), on a blank empire.
-    public func SelfTest(sys: ref<CrimeEmpireSystem>) -> Void {}
+    // Its tests, both kinds; see CrimeEmpireSystem.Tests() for the names.
+    public func Tests() -> array<ref<CETest>> { let none: array<ref<CETest>>; return none; }
+
+    // Runs its rules test `name`, through sys.Check(), on a blank empire. Checks nothing when it is not one of its own.
+    public func SelfTest(sys: ref<CrimeEmpireSystem>, name: String) -> Void {}
 
     // Every tick of the world layer. Never called without Codeware.
     public func WorldTick(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {}
@@ -97,12 +100,22 @@ public abstract class CEFeature extends IScriptable {
     public func FightBegan(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, kind: Int32, id: String, center: Vector4) -> Void {}
     public func FightEnded(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, kind: Int32, id: String, won: Bool) -> Void {}
 
-    // Names of its automated-test scenarios.
-    public func AutoTests() -> array<String> { let none: array<String>; return none; }
-
-    // One step of scenario `name`; false when it is not one of its own.
+    // One step of its world test `name`; false when it is not one of its own.
     @if(ModuleExists("Codeware"))
     public func AutoTest(t: ref<CrimeEmpireTest>, name: String, player: ref<PlayerPuppet>) -> Bool { return false; }
+}
+
+// One test: feature.thing.rules or feature.thing.world, and words to find it by.
+public class CETest {
+    public let name: String;
+    public let tags: String;
+
+    public static func Of(name: String, tags: String) -> ref<CETest> {
+        let t = new CETest();
+        t.name = name;
+        t.tags = tags;
+        return t;
+    }
 }
 
 // A feature that exists only during the self-test, to try the plug-in points.
