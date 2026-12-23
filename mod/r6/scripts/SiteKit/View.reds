@@ -61,10 +61,12 @@ public abstract class SiteFit {
     // What the address bar takes off the window's height, measured there too.
     public static func Bar() -> Float { return 200.0; }
     // The page begins above its place in the window: over the address bar, which it
-    // hides anyway, and the strip of desktop over that. This much there.
-    public static func UsualRise() -> Float { return 460.0; }
-    // above: from the top of the screen to where the browser puts the page.
-    public static func Rise(above: Float) -> Float { return ClampF(above - 90.0, 0.0, SiteFit.UsualRise()); }
+    // hides anyway, up to the computer's own tabs (Net, Stock market), whose line
+    // is some 220 above it on wide and on ordinary screens alike.
+    public static func UsualRise() -> Float { return 180.0; }
+    // above: from the top of the screen to where the browser puts the page:
+    // 270 on an ordinary one, 552 on a wide one.
+    public static func Rise(above: Float) -> Float { return ClampF(above - 80.0, 0.0, SiteFit.UsualRise()); }
 
     // zoom 1 fits a page this wide; more makes everything larger on a narrower page.
     public static func Scale(room: Vector2, width: Float, zoom: Float) -> Float {
@@ -146,8 +148,9 @@ public class SiteView extends IScriptable {
         this.m_rise = SiteFit.UsualRise();
         let scale = SiteFit.Scale(this.m_window, width, zoom);
         let root = this.Build(game, SiteFit.Width(this.m_window, scale), SiteFit.Height(this.m_window, scale), scale);
-        // The window's size is known once the page is in it and laid out.
-        for wait in [0.05, 0.3, 0.9] {
+        // The window's size is known once the page is in it and laid out, and its
+        // place when it has finished opening.
+        for wait in [0.05, 0.3, 0.9, 2.0] {
             let fitting = new SiteFitting();
             fitting.view = this;
             GameInstance.GetDelaySystem(game).DelayCallback(fitting, wait, false);
@@ -186,11 +189,13 @@ public class SiteView extends IScriptable {
         let w = this.m_root.GetParentWidget();
         let i = 0;
         while IsDefined(w) && IsDefined(w.GetParentWidget()) && i < 16 {
-            let s = w.GetScale().Y;
+            // Read into variables first: a field taken straight off a call is wrong in game.
+            let size = w.GetScale();
             let want = w.GetDesiredSize();
-            let half = s < 0.99 ? want.Y / 2.0 : 0.0;
-            y = MaxF(w.GetMargin().top, 0.0) + half + (y - half) * s;
-            scale *= s;
+            let margin = w.GetMargin();
+            let half = size.Y < 0.99 ? want.Y / 2.0 : 0.0;
+            y = MaxF(margin.top, 0.0) + half + (y - half) * size.Y;
+            scale *= size.Y;
             w = w.GetParentWidget();
             i += 1;
         }

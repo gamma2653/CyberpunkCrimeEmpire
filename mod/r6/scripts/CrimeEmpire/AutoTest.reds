@@ -29,7 +29,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
     private let m_note: Float;        // when to log the next observation
     private let m_brief: array<EntityID>;
     private let m_computers: array<wref<ComputerInkGameController>>;   // screens in the world
-    private let m_browser: wref<BrowserGameController>;                // the last one opened
+    private let m_browsers: array<wref<BrowserGameController>>;
     private let m_subject: EntityID;  // who V faces in the next picture
     private let m_shot: String;       // a picture still to take
 
@@ -39,16 +39,23 @@ public class CrimeEmpireTest extends ScriptableSystem {
     }
 
     public func AddComputer(screen: ref<ComputerInkGameController>) -> Void { ArrayPush(this.m_computers, screen); }
-    public func SetBrowser(browser: ref<BrowserGameController>) -> Void { this.m_browser = browser; }
-    public func Browser() -> ref<BrowserGameController> { return this.m_browser; }
+    public func AddBrowser(browser: ref<BrowserGameController>) -> Void { ArrayPush(this.m_browsers, browser); }
+    public func Browser(owner: ref<Entity>) -> ref<BrowserGameController> {
+        let found: ref<BrowserGameController>;
+        for one in this.m_browsers {
+            let browser: ref<BrowserGameController> = one;
+            if IsDefined(browser) && IsDefined(owner) && browser.GetOwnerEntity() == owner { found = browser; }
+        }
+        return found;
+    }
 
-    // The computer screen nearest to V, if any is this near.
-    public func Computer(range: Float) -> ref<ComputerInkGameController> {
+    // The computer screen nearest to V, if any is this near, but for these.
+    public func Computer(range: Float, but: array<EntityID>) -> ref<ComputerInkGameController> {
         let here = GetPlayer(this.GetGameInstance()).GetWorldPosition();
         let best: ref<ComputerInkGameController>;
         for one in this.m_computers {
             let screen: ref<ComputerInkGameController> = one;
-            if IsDefined(screen) && IsDefined(screen.GetOwnerEntity()) {
+            if IsDefined(screen) && IsDefined(screen.GetOwnerEntity()) && !ArrayContains(but, screen.GetOwnerEntity().GetEntityID()) {
                 let far = Vector4.Distance(screen.GetOwnerEntity().GetWorldPosition(), here);
                 if far < range {
                     range = far;

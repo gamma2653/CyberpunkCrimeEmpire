@@ -9,6 +9,8 @@ import CrimeEmpire.Site.*
 import SiteKit.*
 
 public class CESiteFeature extends CEFeature {
+    private let m_visited: array<EntityID>;
+    private let m_opened: Int32;
     private let m_pages: array<String>;
     private let m_page: ref<CrimeEmpirePage>;
     private let m_root: ref<inkCompoundWidget>;
@@ -309,50 +311,60 @@ public class CESiteFeature extends CEFeature {
         this.ShowBack(sys);
     }
 
-    // The site on V's own computer in Megabuilding H10, through its browser.
+    // The site through the browser of the computers in and around V's home in
+    // Megabuilding H10, up to four: their screens differ in shape.
     @if(ModuleExists("Codeware"))
     private func RunComputer(t: ref<CrimeEmpireTest>) -> Void {
         if t.Phase() == 0 {
+            ArrayClear(this.m_visited);
+            this.m_opened = 0;
             t.Enter(1);
             t.MoveTo(new Vector4(-1380.0, 1274.0, 123.1, 1.0));
             return;
         }
-        let screen = t.Computer(60.0);
+        let screen = t.Computer(60.0, this.m_visited);
         let owner = IsDefined(screen) ? screen.GetOwnerEntity() as Computer : null;
+        let seen = ArraySize(this.m_visited);
         if t.Phase() == 1 {
-            if t.Time() < 6.0 || (!IsDefined(owner) && t.Time() < 30.0) { return; }
-            t.Expect(IsDefined(owner), "computer: there is one nearby");
-            if !IsDefined(owner) { t.Next(); return; }
+            if t.Time() < 6.0 || (!IsDefined(owner) && seen == 0 && t.Time() < 30.0) { return; }
+            if !IsDefined(owner) || seen >= 4 {
+                t.Expect(this.m_opened >= 2, "computer: the site was opened on " + IntToString(this.m_opened) + ", the desk one and the wide one");
+                t.Next();
+                return;
+            }
             let at = owner.GetWorldPosition();
-            t.Say("INFO  computer: at " + FloatToString(at.X) + ", " + FloatToString(at.Y) + ", " + FloatToString(at.Z));
+            t.Say("INFO  computer " + IntToString(seen + 1) + ": at " + FloatToString(at.X) + ", " + FloatToString(at.Y) + ", " + FloatToString(at.Z));
             owner.CrimeEmpireZoom(true);
-            screen.ShowInternet();
+            // As its start page: the browser goes back to that whenever the screen
+            // refreshes and a page from Browser Extension is showing.
+            screen.RequestMenuButtonWidgetsUpdate();
+            screen.GetMainLayoutController().ShowInternet(CrimeEmpirePage.Address());
             t.Enter(2);
             return;
         }
-        let browser = t.Browser();
         if t.Phase() == 2 {
-            if t.Time() < 4.0 || (!IsDefined(browser) && t.Time() < 20.0) { return; }
-            if !IsDefined(browser) {
-                t.Expect(false, "computer: its browser opens");
-                t.Enter(4);
-                return;
+            if t.Time() < 7.0 { return; }
+            let browser = t.Browser(owner);
+            let page = IsDefined(browser) ? browser.CrimeEmpirePage() : null;
+            let name = "computer " + IntToString(seen + 1) + ": ";
+            // An aquarium is one too, without a browser.
+            if !IsDefined(page) { t.Say("INFO  " + name + "no browser"); }
+            if IsDefined(page) {
+                this.m_opened += 1;
+                screen.GetMainLayoutController().HideScreenSaver();
+                screen.RequestMenuButtonWidgetsUpdate();
+                page.LogFrame();
+                t.Expect(page.Risen() == SiteFit.UsualRise(), name + "it begins right under the computer's tabs (" + IntToString(RoundF(page.Risen())) + " up)");
             }
-            browser.CrimeEmpireOpen();
+            t.ShotNow("computer" + IntToString(seen + 1));
             t.Enter(3);
             return;
         }
-        if t.Phase() == 3 {
-            if t.Time() < 4.0 { return; }
-            let page = browser.CrimeEmpirePage();
-            t.Expect(IsDefined(page), "computer: the site opens");
-            if IsDefined(page) { t.Expect(page.Risen() > 100.0, "computer: it begins " + IntToString(RoundF(page.Risen())) + " above the browser's page"); }
-            t.ShotNow("computer");
-            t.Enter(4);
-            return;
+        if IsDefined(owner) {
+            owner.CrimeEmpireZoom(false);
+            ArrayPush(this.m_visited, owner.GetEntityID());
         }
-        if IsDefined(owner) { owner.CrimeEmpireZoom(false); }
-        t.Next();
+        t.Enter(1);
     }
 
     // ---- on screen ----------------------------------------------------------------

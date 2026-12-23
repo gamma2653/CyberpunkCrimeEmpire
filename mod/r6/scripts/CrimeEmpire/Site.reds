@@ -62,20 +62,12 @@ protected cb func OnInitialize() -> Bool {
 @addMethod(BrowserGameController)
 public func CrimeEmpirePage() -> ref<CrimeEmpirePage> { return IsDefined(this.m_crimeEmpireSite) ? this.m_crimeEmpireSite.Page() : null; }
 
-@if(ModuleExists("BrowserExtension.System"))
-@addMethod(BrowserGameController)
-public func CrimeEmpireOpen() -> Void { this.LoadPageByAddress(CrimeEmpirePage.Address()); }
-
-@if(!ModuleExists("BrowserExtension.System"))
-@addMethod(BrowserGameController)
-public func CrimeEmpireOpen() -> Void {}
-
 @if(ModuleExists("Codeware"))
 @wrapMethod(BrowserGameController)
 protected cb func OnInitialize() -> Bool {
     let result = wrappedMethod();
     let test = GameInstance.GetScriptableSystemsContainer(GetGameInstance()).Get(n"CrimeEmpire.CrimeEmpireTest") as CrimeEmpireTest;
-    if IsDefined(test) { test.SetBrowser(this); }
+    if IsDefined(test) { test.AddBrowser(this); }
     return result;
 }
 
