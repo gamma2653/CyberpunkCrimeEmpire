@@ -128,7 +128,7 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.category", "Story and territory")
     @runtimeProperty("ModSettings.category.order", "2")
     @runtimeProperty("ModSettings.displayName", "Guard markers")
-    @runtimeProperty("ModSettings.description", "A green outline on your own people when V is close, so they stand out in a crowd.")
+    @runtimeProperty("ModSettings.description", "A green outline on your own people through walls and crowds when V is close.")
     public let guardMarkers: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")

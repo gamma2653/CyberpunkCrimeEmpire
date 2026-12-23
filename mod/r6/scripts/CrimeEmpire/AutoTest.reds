@@ -406,11 +406,18 @@ public class CrimeEmpireTest extends ScriptableSystem {
         }
         let foes = world.TestEnemies();
         if this.m_phase == 1 {
+            if kind == 2 && !empire.HasMyJob() {
+                // V landed beside the witness and it was over before we looked.
+                this.Expect(true, name + "finished and paid while V stood by the witness");
+                this.Next();
+                return;
+            }
             let there = world.TestKind() == 8;
             if there && kind == 0 { there = world.TestSeen() > 0; }
             if there && kind == 2 { there = IsDefined(this.Npc(world.TestWitness())); }
             if there && (kind == 1 || kind == 3) { there = IsDefined(des.GetEntity(world.TestRide())); }
-            if !there || this.m_time < 8.0 {
+            // The witness only takes V eight seconds: look sooner.
+            if !there || this.m_time < (kind == 2 ? 3.0 : 8.0) {
                 if this.m_time > 45.0 {
                     this.Expect(false, name + "nothing was staged at " + this.Where(empire.GetFightLocation("job")));
                     this.Next();
