@@ -90,15 +90,43 @@ public class CESettings extends IScriptable {
     public let heldFightBack: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
-    @runtimeProperty("ModSettings.category", "Messages")
+    @runtimeProperty("ModSettings.category", "Danger")
+    @runtimeProperty("ModSettings.category.order", "1")
+    @runtimeProperty("ModSettings.displayName", "Gang wars")
+    @runtimeProperty("ModSettings.description", "Neighbouring gangs go to war now and then. Back one, arm both, or stay out of it.")
+    public let gangWars: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Story and territory")
     @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Story")
+    @runtimeProperty("ModSettings.description", "Five chapters from a fixer, one per rank, starting after The Heist.")
+    public let storyEnabled: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Story and territory")
+    @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Start the story early")
+    @runtimeProperty("ModSettings.description", "Start the story without finishing The Heist first.")
+    public let storyAnytime: Bool = false;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Story and territory")
+    @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Rackets find their own spots")
+    @runtimeProperty("ModSettings.description", "Places each racket at a fast-travel point in its neighbourhood. Spots you mark yourself are kept.")
+    public let autoSpots: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Messages")
+    @runtimeProperty("ModSettings.category.order", "3")
     @runtimeProperty("ModSettings.displayName", "On-screen notices")
     @runtimeProperty("ModSettings.description", "Show payouts, raids and crew news as on-screen messages. They are always listed on the Endersité site.")
     public let notices: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
-    @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.category.order", "3")
     @runtimeProperty("ModSettings.displayName", "Offers per day (%)")
     @runtimeProperty("ModSettings.description", "Chance each day of a new offer arriving in the Endersité inbox.")
     @runtimeProperty("ModSettings.step", "5")
@@ -108,7 +136,7 @@ public class CESettings extends IScriptable {
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
-    @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.category.order", "3")
     @runtimeProperty("ModSettings.displayName", "Site size (%)")
     @runtimeProperty("ModSettings.description", "How large the Endersité site is drawn. Lower it if the page runs off the edge on smaller in-game screens, like V's laptops. Reopen the site to apply.")
     @runtimeProperty("ModSettings.step", "10")
@@ -118,7 +146,7 @@ public class CESettings extends IScriptable {
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Testing")
-    @runtimeProperty("ModSettings.category.order", "3")
+    @runtimeProperty("ModSettings.category.order", "4")
     @runtimeProperty("ModSettings.displayName", "Ignore Street Cred")
     @runtimeProperty("ModSettings.description", "Unlock every racket and crew member regardless of Street Cred. For testing.")
     public let ignoreStreetCred: Bool = false;

@@ -31,7 +31,10 @@ end
 function E.tick(dt)
     if not G.inSession() then return end
     local s = system()
-    if s then s:Tick() end
+    if s then
+        s:Tick()
+        for _, line in ipairs(s:TakeDebug() or {}) do print("[CrimeEmpire] " .. tostring(line)) end
+    end
     local w = world()
     if w then
         w:Update(dt or 2.0)
@@ -48,6 +51,9 @@ function E.mark(id) return result(system():MarkLocation(id)) end
 function E.attack(id) return result(system():DebugAttack(id)) end
 function E.lose(id) return result(system():DebugLose(id)) end
 function E.restore(id) return result(system():DebugRestore(id)) end
+function E.war() return result(system():DebugWar()) end
+function E.story() return result(system():DebugStory()) end
+function E.stronghold() return result(system():DebugStronghold()) end
 function E.reset() system():Reset() end
 function E.lastMessage() return system():GetLastMessage() end
 function E.giveMoney(amount) system():DebugGiveMoney(amount) end
@@ -89,8 +95,18 @@ function E.view()
         district = s:GetPlayerDistrictChain(),
         fight = w and w:GetStatus() or "",
         log = s:GetLog() or {},
+        story = s:GetStoryGoal(),
+        war = nil,
+        districts = {},
         businesses = {},
     }
+    if s:IsWarOn() then
+        v.war = string.format("Gang war: %s against %s, %d day(s) left (pick a side on the Turf page)",
+            s:FindGang(s:GetWarA()).name, s:FindGang(s:GetWarB()).name, s:GetWarDays())
+    end
+    for _, d in ipairs(s:GetDistricts() or {}) do
+        table.insert(v.districts, { name = d, owned = s:DistrictOwned(d), total = s:DistrictTotal(d) })
+    end
     for _, b in ipairs(s:GetBusinesses() or {}) do
         local level = s:GetLevel(b.id)
         local upgrade = s:UpgradeCost(b, level)
