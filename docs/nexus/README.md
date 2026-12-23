@@ -32,5 +32,6 @@ A draft. The page goes live once the released version has been played.
 - [ ] The released zip installed through MO2 and played
 - [ ] The mouse wheel scrolls Endersité on a real computer
 - [ ] Gang guards stand on the pavement
+- [ ] site-districts.jpg replaced with a picture from a real playthrough: it is cut off at the top and shows a line from the automated test
 - [ ] Permissions chosen, those for AI training and forks included
 - [ ] Known issues in the description brought up to date
