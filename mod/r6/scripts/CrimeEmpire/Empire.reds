@@ -714,6 +714,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return list;
     }
 
+    // People standing at a racket for V to see: a lookout, posted crew, hired guns.
+    public func StreetGuards(id: String) -> Int32 {
+        if !this.IsOwned(id) { return 0; }
+        let posted = this.GetGuards(id);
+        return Min(1 + ArraySize(posted) + (this.HasUpgrade(id, 3) ? 2 : 0), 5);
+    }
+
     public func GetDefense(id: String) -> Int32 {
         let defense = CEConfig.DefenseBase() + CEConfig.DefensePerLevel() * this.GetLevel(id);
         for u in this.GetRacketUpgrades() {
@@ -3095,6 +3102,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(Equals(this.Hire("brick"), ""), "hire Brick again");
         let d1 = this.GetDefense("kabuki_bd");
         this.Check(Equals(this.PostGuard("brick", "kabuki_bd"), "") && this.GetDefense("kabuki_bd") == d1 + brick.skill + CEConfig.GuardMuscleBonus(), "Brick on guard adds his skill and muscle");
+        this.Check(this.StreetGuards("kabuki_bd") == 2 + (this.HasUpgrade("kabuki_bd", 3) ? 2 : 0) && this.StreetGuards("heywood_chop") == (this.IsOwned("heywood_chop") ? 1 : 0), "a lookout and Brick stand outside");
         this.Check(!this.IsFree("brick") && !IsDefined(this.BestFreeCrew()), "a guard takes no jobs");
 
         this.SetFact("press_tyger", 78);   // past the Kabuki line, short of the guarded-by-cameras parlour

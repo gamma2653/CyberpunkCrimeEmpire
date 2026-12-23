@@ -8,7 +8,8 @@
 //  - street fights between two gangs at war, the story's lieutenant, and
 //    storming a gang's stronghold in waves;
 //  - jobs V does in person: hit a stash, lean on a witness, or drive a car or
-//    truck to a drop.
+//    truck to a drop;
+//  - V's own people standing at V's rackets when V is near.
 // Spawning uses Codeware's DynamicEntitySystem. CET calls Update() on its tick.
 
 module CrimeEmpire
@@ -142,6 +143,9 @@ public abstract class CEWorldConfig {
         return "Character.bou_kurtz_elite3_gunner3_HMG_mb_elite";
     }
 
+    public static func StandRange() -> Float { return 70.0; }    // V this close: guards take their places
+    public static func StandLeaveRange() -> Float { return 120.0; }
+
     public static func LeanRange() -> Float { return 5.0; }
     public static func LeanSeconds() -> Float { return 8.0; }
     public static func DropRange() -> Float { return 25.0; }
@@ -216,6 +220,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_rivalGang: String;
     private let m_wave: Int32;              // stronghold wave now on the street
     private let m_waveSeen: Int32;          // m_seen when that wave was sent
+    private let m_standAt: String;          // V's racket whose guards are out
+    private let m_standing: array<EntityID>;
+    private let m_greeted: array<EntityID>; // of those, the ones told V is a friend
     private let m_jobKind: Int32;           // as CEJob.kind
     private let m_jobCode: Int32;           // which job this is, in case V drops it and takes another
     private let m_witness: EntityID;
@@ -291,6 +298,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         this.UpdatePins(empire);
         this.TidyRides(player);
+        this.UpdateStanding(empire, player);
         if this.m_kind == 0 {
             // No new fight while V is down (the old one just ended on V's death).
             if player.IsDead() || ScriptedPuppet.IsDefeated(player) { return; }
@@ -458,7 +466,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             let posted = empire.GetGuards(id);
             let guards = ArraySize(posted);
             if empire.HasUpgrade(id, 3) { guards += 2; }
-            let i = 0;
+            // Whoever is already standing here fights; only the rest are sent for.
+            let i = empire.IsTurfWar(id) ? 0 : this.EnlistStanding(id);
             while i < guards {
                 this.SpawnGuard(center, i, guards);
                 i += 1;
@@ -472,6 +481,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             return;
         } else if kind == 6 {
             enemies = 5;
+            this.EnlistStanding(id);
             this.SpawnBoss(center);
             this.Say(CEStory.Lieutenant(this.m_gang) + " is waiting at the " + place + ", and not alone.");
         } else if kind == 7 {
@@ -741,6 +751,98 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                     ArrayPush(this.m_corpses, id);
                     n += 1;
                 }
+            }
+        }
+        return n;
+    }
+
+    // ---- V's people at V's rackets ------------------------------------------
+
+    // The dead stay dead until V has been away.
+    private func UpdateStanding(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>) -> Void {
+        let here = player.GetWorldPosition();
+        let on = empire.GetSettings().guardsOnStreet;
+        if StrLen(this.m_standAt) > 0 {
+            if !on || !empire.IsOwned(this.m_standAt) || Vector4.Distance(here, empire.GetLocation(this.m_standAt)) > CEWorldConfig.StandLeaveRange() {
+                this.DespawnTagged(n"CrimeEmpire.Standing");
+                ArrayClear(this.m_standing);
+                ArrayClear(this.m_greeted);
+                this.m_standAt = "";
+                return;
+            }
+            this.Greet(player);
+            // Someone posted here while V is around joins them.
+            if this.m_kind == 0 && ArraySize(this.m_standing) < empire.StreetGuards(this.m_standAt) { this.StandGuard(empire); }
+            return;
+        }
+        if !on || this.m_kind != 0 || !GameInstance.GetDynamicEntitySystem().IsReady() { return; }
+        let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+        for b in empire.GetBusinesses() {
+            if StrLen(this.m_standAt) == 0 && empire.IsOwned(b.id) && !empire.IsUnderSiege(b.id) && empire.HasLocation(b.id) {
+                let at = empire.GetLocation(b.id);
+                if Vector4.Distance(here, at) < CEWorldConfig.StandRange() && nav.IsNavmeshStreamedInLocation(at, CEWorldConfig.NavmeshRadius()) {
+                    this.m_standAt = b.id;
+                }
+            }
+        }
+        if StrLen(this.m_standAt) > 0 {
+            let count = empire.StreetGuards(this.m_standAt);
+            this.Log(IntToString(count) + " standing at " + this.m_standAt);
+            let n = 0;
+            while n < count {
+                this.StandGuard(empire);
+                n += 1;
+            }
+        }
+    }
+
+    // One more guard beside the racket, back to it and facing the street.
+    private func StandGuard(empire: ref<CrimeEmpireSystem>) -> Void {
+        let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+        let center = this.SnapCenter(nav, empire.GetLocation(this.m_standAt));
+        this.m_centerNav = center;   // no fight is on; Reachable measures to this
+        let n = ArraySize(this.m_standing);
+        let records = CEWorldConfig.GuardRecords();
+        let pos = this.Around(center, n, 5, 3.0);
+        let outward = new Vector4(2.0 * pos.X - center.X, 2.0 * pos.Y - center.Y, pos.Z, 1.0);
+        let id = this.Spawn(records[n % ArraySize(records)], pos, outward, n"CrimeEmpire.Standing");
+        // Counted even if refused, so a bad record is not retried every tick.
+        ArrayPush(this.m_standing, id);
+    }
+
+    private func Greet(player: ref<PlayerPuppet>) -> Void {
+        let des = GameInstance.GetDynamicEntitySystem();
+        for id in this.m_standing {
+            if EntityID.IsDefined(id) && !ArrayContains(this.m_greeted, id) && des.IsSpawned(id) {
+                let npc = des.GetEntity(id) as ScriptedPuppet;
+                if IsDefined(npc) {
+                    ArrayPush(this.m_greeted, id);
+                    this.Befriend(npc, player);
+                }
+            }
+        }
+    }
+
+    // V's side: V's friends and V's enemies are theirs.
+    private func Befriend(npc: ref<ScriptedPuppet>, player: ref<PlayerPuppet>) -> Void {
+        let agent = npc.GetAttitudeAgent();
+        let mine = player.GetAttitudeAgent();
+        if IsDefined(agent) && IsDefined(mine) {
+            agent.SetAttitudeGroup(mine.GetAttitudeGroup());
+            agent.SetAttitudeTowards(mine, EAIAttitude.AIA_Friendly);
+        }
+    }
+
+    // A fight at the racket they stand at: they are its guards. Returns how many.
+    private func EnlistStanding(id: String) -> Int32 {
+        if !Equals(this.m_standAt, id) { return 0; }
+        let des = GameInstance.GetDynamicEntitySystem();
+        let n = 0;
+        for guard in this.m_standing {
+            let npc = des.GetEntity(guard) as ScriptedPuppet;
+            if IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc) {
+                ArrayPush(this.m_guards, guard);
+                n += 1;
             }
         }
         return n;
@@ -1328,12 +1430,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                 if IsDefined(guard) {
                     ArrayPush(this.m_wired, id);
                     this.Log("guard in the world");
-                    let agent = guard.GetAttitudeAgent();
-                    let mine = player.GetAttitudeAgent();
-                    if IsDefined(agent) && IsDefined(mine) {
-                        agent.SetAttitudeGroup(mine.GetAttitudeGroup());
-                        agent.SetAttitudeTowards(mine, EAIAttitude.AIA_Friendly);
-                    }
+                    this.Befriend(guard, player);
                     for other in this.m_enemies {
                         let enemy = des.GetEntity(other) as ScriptedPuppet;
                         if IsDefined(enemy) && ArrayContains(this.m_wired, other) {
