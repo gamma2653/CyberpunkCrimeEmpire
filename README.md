@@ -85,6 +85,51 @@ NCPD feeds into it: a raid leaves the racket weak for 3 days (rivals need 15 les
 - **Turf wars.** If a gang attacks a racket in a district you control while V is in it, the fight breaks out at the fast-travel point nearest V instead of at the racket.
 - **Strongholds.** Lock a district down and (from chapter 5) storm its gang's stronghold, at the point farthest from your rackets: three waves, the last with a boss, with any hired crew who are free beside you. Win and that gang is **broken**: no pressure, demands, hits or wars from it again.
 
+### Rival bosses
+
+Each gang has a boss, who remembers what V did to them. All six are invented for this mod:
+
+| Gang | Boss | How they talk |
+|---|---|---|
+| Tyger Claws | Akemi Kurosu | perfect manners, and every courtesy a threat |
+| Valentinos | Don Evaristo Quiroga | family, saints and long memories |
+| 6th Street | Colonel Harlan Pruitt | like a parade ground |
+| Animals | Ursula "Anvil" Krall | short words, gym talk |
+| Voodoo Boys | Anselme Dorvil | quiet, and always already knows |
+| Barghest | Major Ilse Rademaker | a contract for everything |
+
+They speak through the phone, and every text from a gang is signed by its boss. The Turf page has a row for each: the grudge, the last thing they remember, and how long a truce has left.
+
+**The grudge** runs from 0 to 100 and fades by 1 a day:
+
+| Raises it | | Lowers it | |
+|---|---|---|---|
+| V beats their attack in person | +8 | Tribute | -10 |
+| Guards beat it alone | +3 | A demand paid | -8 |
+| A strike that worked | +10 | A truce accepted (theirs or the Inbox one) | -20 |
+| A stash hit by the crew / by V | +6 / +10 | V backed them in a war and they won | -30 |
+| A racket taken back | +10 | Blood money | -40 |
+| V backed their enemy in a war | +15 | | |
+| They won a war with V on the other side | +20 | | |
+| A truce refused or left unanswered | +10 | | |
+| A truce broken | +25 | | |
+
+**What it does:** demands cost half the grudge in percent more, attack strength rises by a fifth of it, and they make demands a tenth of it in pressure sooner. From 50 one more attacker comes, from 80 two more (never above twelve).
+
+**What they text:**
+
+- *Taunts*, after they trash or take a racket, after V pays them, and after V beats them: at most one every two days from each boss.
+- *A truce*, when the grudge is under 30 and their pressure between 30 and 70, unless they are attacking, at war or already keeping one. At most once every ten days. **Agreed (E$x)** brings their pressure down to 30 at most, and for ten days they build no pressure, make no hits and make no demands. V breaks it by striking them (even if the strike fails), hitting their stash, or backing their enemy in a war. That costs the +25 on top of what the act itself does. It cannot be agreed while crew are already on the way to hit them.
+- *A vendetta*, once, when the grudge reaches 80: **Blood money (E$x)**, or **Come and get me** (their pressure +20). Not answering within three days counts as the second. It can come again only after the grudge has been under 50.
+- *A call for help* when a war starts, from each side whose grudge is under 80: **I'm with you (E$x)** is the same as backing them on the Turf page. When it ends, a winner V backed says thanks, and a winner V stood against makes a promise.
+- *A last message* when the gang is broken. After that nobody speaks for it.
+
+**Rival bosses** in the settings (Danger) turns all of it off: no texts from them, no change to any number, and grudges stay where they are.
+
+**Testing:** the overlay's Testing section has a row for the angriest gang: **Grudge +30**, **Send a truce offer** and **Send a taunt**. A vendetta follows on the next simulated day once the grudge is at 80.
+
+**Self-test:** each event's effect on the grudge and the memory; the limits and the daily fall; every number at a grudge of 0, 50 and 80; taunts and their gap; when a truce is offered, its price, ten days at 100 pressure without a demand, its end, each way to break it, refusing and ignoring it; the vendetta, once, with both replies and none; war texts, backing by text, thanks and the promise; the goodbye; names; and everything with the setting off. The bosses sit out the rest of the self-test, which checks the plain rules. They put nothing in the world, so there is no automated-test scenario.
+
 ### Gang wars
 
 Now and then (10% a day, at least 5 days apart) two neighbouring gangs go to war for 4 days. Both put half the usual pressure on you and make no demands meanwhile. On the Turf page you can:
@@ -331,6 +376,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 ## Status
 
 - 2026-12-22: crew in person (`Crew.reds`): lieutenants at your rackets, bringing one along, and loyalty deciding what they do in a fight. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the character records chosen, their looks, following V, and the prompt beside a lieutenant.
+- 2026-12-22: rival bosses (`Bosses.reds`): a named boss per gang with a grudge and a memory, taunts, truces, vendettas and calls for help in wars, all by phone. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game**, the self-test checks included. The numbers are first guesses.
 - 2026-12-22: the phone (`Phone.reds`): texts from lieutenants and gangs with replies, and a prompt to answer from anywhere. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the on-screen notice, the prompt, and that object fields (rows, buttons) reach the Lua side as expected.
 - 2026-12-22: city power (`Power.reds`): friends at the precinct, a crew on call, the neighbourhood discount. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: that NCPD ignores V, that prices fall on the vendor screen, and that the called crew fights V's enemies outside the mod's own fights. The prices are first guesses.
 - 2026-12-22: plug-in points for features (`Features.reds`): events, number modifiers, rows and buttons on the site, the overlay and the terminal menu, world and automated-test hooks. No feature uses them yet, so play is unchanged. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.**
