@@ -4214,7 +4214,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(StrLen(missing) == 0, "cars: every gang's cars are in the game" + missing);
         this.Check(CEArrivalConfig.Stop(90.0, 0.0, 10.0, false) == 0 && CEArrivalConfig.Stop(20.0, 0.0, 10.0, false) == 1, "cars: they drive until they are near, and get out there");
         this.Check(CEArrivalConfig.Stop(50.0, 5.0, 10.0, false) == 1 && CEArrivalConfig.Stop(50.0, 0.0, 10.0, true) == 1, "cars: held up or shot at on the way they get out");
-        this.Check(CEArrivalConfig.Stop(100.0, 5.0, 20.0, false) == 2 && CEArrivalConfig.Stop(100.0, 0.0, 60.0, false) == 2, "cars: a car that never gets near is given up");
+        this.Check(CEArrivalConfig.Stop(100.0, 5.0, 20.0, false) == 0 && CEArrivalConfig.Stop(100.0, 13.0, 20.0, false) == 2 && CEArrivalConfig.Stop(100.0, 0.0, 60.0, false) == 2, "cars: a car that never gets near is given up");
     }
 
     private func TestSiege() -> Void {

@@ -18,8 +18,11 @@ public abstract class CEArrivalConfig {
     public static func RoadRange() -> Float { return 14.0; }      // or this near the road beside V
     public static func Speed() -> Float { return 17.0; }          // metres a second
     public static func StillSeconds() -> Float { return 4.0; }    // held up this long: they get out there
+    public static func FarStillSeconds() -> Float { return 12.0; }  // further off they wait it out longer
+    public static func HeldSeconds() -> Float { return 8.0; }     // or no nearer for this long
     public static func DriveSeconds() -> Float { return 45.0; }
-    public static func WalkRange() -> Float { return 70.0; }      // further than this is no arrival
+    public static func WalkRange() -> Float { return 95.0; }      // further than this is no arrival
+    public static func CloseRange() -> Float { return 55.0; }     // held up nearer than this they get out sooner
     public static func OutSeconds() -> Float { return 5.0; }      // then they are helped out
     public static func LeaveRange() -> Float { return 70.0; }     // their cars go when V is this far off
 
@@ -76,7 +79,8 @@ public abstract class CEArrivalConfig {
     // Whether a car on its way should let them out: 0 drive on, 1 here, 2 it never got near.
     public static func Stop(near: Float, still: Float, age: Float, hit: Bool) -> Int32 {
         if near <= CEArrivalConfig.StopRange() { return 1; }
-        if hit || still >= CEArrivalConfig.StillSeconds() || age >= CEArrivalConfig.DriveSeconds() {
+        let most = near <= CEArrivalConfig.CloseRange() ? CEArrivalConfig.StillSeconds() : CEArrivalConfig.FarStillSeconds();
+        if hit || still >= most || age >= CEArrivalConfig.DriveSeconds() {
             return near <= CEArrivalConfig.WalkRange() ? 1 : 2;
         }
         return 0;
@@ -86,13 +90,17 @@ public abstract class CEArrivalConfig {
 public class CEArrival extends IScriptable {
     public let size: Int32;
     public let wait: Float;             // before it is asked for
-    public let state: Int32;            // 0 to be asked for, 1 asked for, 2 on its way, 3 getting out, 4 over
+    public let state: Int32;            // 0 to be asked for, 1 asked for, 2 on its way, 3 getting out, 4 over, 5 just out
     public let age: Float;              // seconds in that state
     public let still: Float;
+    public let best: Float;             // the nearest it has been
+    public let held: Float;             // seconds since it last got nearer
     public let request: Uint32;
     public let nearer: Bool;            // asked for a second time, from nearby
     public let car: EntityID;
     public let crew: array<EntityID>;   // those still in it
+    public let out: array<EntityID>;    // those who have left it
+    public let kerb: Vector4;           // by the car, with a way to the fight on foot
     public let helped: Int32;
     public let moved: Bool;
     public let tries: Int32;            // orders to drive given again

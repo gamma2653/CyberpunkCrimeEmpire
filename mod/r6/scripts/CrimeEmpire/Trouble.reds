@@ -1217,9 +1217,12 @@ public class CETroubleFeature extends CEFeature {
                 }
                 return;
             }
+            // The game may take a few seconds to list a new pin.
+            let pinned = world.TestPinned(CEPins.Title(sys, "trouble"));
+            if (!pinned && t.Time() < 20.0) || t.Settling(foes) { return; }
             t.Expect(world.TestSeen() == this.m_expected, name + IntToString(this.m_expected) + " of them appeared");
             t.Expect(t.Grounded(foes), name + "they are on the ground");
-            t.Expect(world.TestPinned(CEPins.Title(sys, "trouble")), name + "it is pinned on the map under its own name");
+            t.Expect(pinned, name + "it is pinned on the map under its own name (" + IntToString(RoundF(t.Time())) + " s)");
             if kind == 1 {
                 let crew = GameInstance.GetDynamicEntitySystem().GetTaggedIDs(n"CrimeEmpire.Crew");
                 let guards = world.Guards();

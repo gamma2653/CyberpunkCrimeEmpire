@@ -263,6 +263,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_carPeople: array<EntityID>;   // who came that way: the game's, not Codeware's
     private let m_carsLeft: array<EntityID>;    // cars standing about afterwards
     private let m_leaving: array<EntityID>;     // cars and people turned back, until they are gone
+    private let m_leaveIn: Float;               // until those are told again
     private let m_carsOff: array<Uint32>;       // asked for, but the fight is over
     private let m_byCar: Int32;                 // how many got out of one in this fight
     private let m_log: array<String>;
@@ -333,7 +334,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         this.UpdatePins(empire);
         this.TidyRides(player);
-        this.TidyCars(player);
+        this.TidyCars(player, dt);
         this.UpdateStanding(empire, player);
         this.UpdateTags(empire, player);
         let features = empire.Features();
@@ -1852,6 +1853,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             }
             else if a.state == 2 { this.RunDrive(a, player, dt); }
             else if a.state == 3 { this.RunExit(a); }
+            else if a.state == 5 && a.age > 2.0 { this.RunOut(a); }
         }
     }
 
@@ -1982,17 +1984,31 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let speed = AbsF(car.GetCurrentSpeed());
         a.still = speed < 1.0 && a.age > 3.0 ? a.still + dt : 0.0;
         a.moved = a.moved || speed > 3.0;
-        if !a.moved && a.still > 0.0 && a.tries < 3 {
+        // One that never set off, or stands in traffic, is told again.
+        if a.tries < 3 && ((!a.moved && a.still > 0.0) || a.still >= 4.0 * Cast<Float>(a.tries + 1)) {
             a.tries += 1;
-            a.still = 0.0;
+            if !a.moved { a.still = 0.0; }
             this.Drive(a);
         }
         let pos = car.GetWorldPosition();
         let near = MinF(Vector4.Distance(pos, player.GetWorldPosition()), Vector4.Distance(pos, this.m_centerNav));
         this.Log("cars: " + ToString(a.request) + " is " + IntToString(RoundF(near)) + " m off at " + IntToString(RoundF(speed)) + " m/s, " + IntToString(ArraySize(a.crew)) + " in it, " + IntToString(RoundF(Vector4.Distance(pos, a.road))) + " m to go");
-        let stop = CEArrivalConfig.Stop(near, a.still, a.age, hit);
+        // Creeping about in traffic is as good as standing in it.
+        if near > CEArrivalConfig.CloseRange() || a.best == 0.0 || near < a.best - 3.0 {
+            a.best = near;
+            a.held = 0.0;
+        } else { a.held += dt; }
+        let stop = CEArrivalConfig.Stop(near, a.held >= CEArrivalConfig.HeldSeconds() ? CEArrivalConfig.StillSeconds() : a.still, a.age, hit);
         if stop == 0 && Vector4.Distance(pos, a.road) < CEArrivalConfig.RoadRange() { stop = 1; }
         if stop == 1 {
+            a.kerb = this.KerbBy(pos);
+            if Vector4.IsXYZZero(a.kerb) {
+                // A flyover, or a road below the street: nobody could walk from here.
+                if !hit && a.still < CEArrivalConfig.StillSeconds() && a.held < CEArrivalConfig.HeldSeconds() && a.age < CEArrivalConfig.DriveSeconds() { return; }
+                this.ScrapCar(a);
+                this.OnFoot(a.size, "no way on foot from the car");
+                return;
+            }
             car.ForceBrakesUntilStoppedOrFor(4.0);
             a.Enter(3);
         } else if stop == 2 {
@@ -2015,6 +2031,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             let npc = this.Body(id) as ScriptedPuppet;
             if !IsDefined(npc) || npc.IsDead() || late || !VehicleComponent.IsMountedToVehicle(game, npc) {
                 ArrayErase(a.crew, i);
+                ArrayPush(a.out, id);
                 this.AddEnemy(id);
                 this.m_byCar += 1;
                 if IsDefined(npc) && !npc.IsDead() { this.Sic(npc); }
@@ -2031,8 +2048,52 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if ArraySize(a.crew) == 0 {
             this.Log("cars: everyone is out of " + ToString(a.request));
             ArrayPush(this.m_carsLeft, a.car);
-            a.Enter(4);
+            a.Enter(5);
         }
+    }
+
+    // Ground near a car that leads to the fight on foot, or nothing.
+    private func KerbBy(pos: Vector4) -> Vector4 {
+        let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+        let none: Vector4;
+        let ring = 1;
+        while ring <= 3 {
+            let i = 0;
+            while i < 8 {
+                let turn = Deg2Rad(45.0 * Cast<Float>(i));
+                let far = 2.5 * Cast<Float>(ring);
+                let probe = pos + new Vector4(CosF(turn) * far, SinF(turn) * far, 1.0, 0.0);
+                let ground = nav.GetNearestNavmeshPointBelowOnlyHumanNavmesh(probe, 1.0, 5);
+                if !Vector4.IsXYZZero(ground) && AbsF(ground.Z - pos.Z) < 2.0 && this.Reachable(nav, ground) { return ground; }
+                i += 1;
+            }
+            ring += 1;
+        }
+        return none;
+    }
+
+    // Whoever stepped out where there is no walking stands there for good, and V
+    // would never find them: a few steps to the side, then.
+    private func RunOut(a: ref<CEArrival>) -> Void {
+        let game = this.GetGameInstance();
+        let nav = GameInstance.GetNavigationSystem(game);
+        for id in a.out {
+            let npc = this.Body(id) as ScriptedPuppet;
+            if IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc) {
+                let at = npc.GetWorldPosition();
+                let ground = nav.GetNearestNavmeshPointBelowOnlyHumanNavmesh(at + new Vector4(0.0, 0.0, 1.0, 0.0), 1.0, 5);
+                if Vector4.IsXYZZero(ground) || AbsF(ground.Z - at.Z) > 1.5 {
+                    let go = new AITeleportCommand();
+                    go.position = a.kerb;
+                    go.doNavTest = false;
+                    AIComponent.SendCommand(npc, go);
+                    this.Log("cars: one had no ground to walk on, moved " + IntToString(RoundF(Vector4.Distance(at, a.kerb))) + " m");
+                    this.Sic(npc);
+                }
+            }
+        }
+        ArrayClear(a.out);
+        a.Enter(4);
     }
 
     private func ScrapCar(a: ref<CEArrival>) -> Void {
@@ -2049,21 +2110,20 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         a.Enter(4);
     }
 
-    // Down the road and away from V.
+    // As the game sends its police away once V has lost them: every order they
+    // had is dropped first, or the car goes on with the one that brought it here.
     private func TurnBack(car: ref<WheeledObject>) -> Void {
-        let away = car.GetWorldPosition() - GetPlayer(this.GetGameInstance()).GetWorldPosition();
-        let go = new AIVehicleDriveToPointAutonomousCommand();
-        go.targetPosition = Vector4.Vector4To3(car.GetWorldPosition() + Vector4.Normalize(away) * 300.0);
-        go.maxSpeed = CEArrivalConfig.Speed();
-        go.minSpeed = 6.0;
-        go.clearTrafficOnPath = true;
-        go.minimumDistanceToTarget = 20.0;
-        go.driveDownTheRoadIndefinitely = true;
+        let prevention = GameInstance.GetPreventionSpawnSystem(this.GetGameInstance());
+        prevention.InterruptAllActionAndCommands(car);
+        let go = new AIVehiclePanicCommand();
+        go.allowSimplifiedMovement = true;
+        go.ignoreTickets = true;
+        go.useSpeedBasedLookupRange = true;
         let order = new AICommandEvent();
         order.command = go;
         car.QueueEvent(order);
         car.GetAIComponent().SetInitCmd(go);
-        GameInstance.GetPreventionSpawnSystem(this.GetGameInstance()).RequestDespawnVehicleAndPassengers(car);
+        prevention.RequestDespawnVehicleAndPassengers(car);
     }
 
     // The fight is over: whoever is still on the way turns back.
@@ -2079,12 +2139,20 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     }
 
     // Their cars stay until V has moved off; one V took is V's to leave.
-    private func TidyCars(player: ref<PlayerPuppet>) -> Void {
+    private func TidyCars(player: ref<PlayerPuppet>, dt: Float) -> Void {
         let mounted = player.GetMountedVehicle();
+        // One that stands still is told again.
+        this.m_leaveIn -= dt;
+        let again = this.m_leaveIn <= 0.0;
+        if again { this.m_leaveIn = 5.0; }
         let l = ArraySize(this.m_leaving) - 1;
         while l >= 0 {
             if !this.IsIn(this.m_leaving[l]) { ArrayErase(this.m_leaving, l); }
-            else { GameInstance.GetPreventionSpawnSystem(this.GetGameInstance()).RequestDespawn(this.m_leaving[l]); }
+            else {
+                let car = this.Body(this.m_leaving[l]) as WheeledObject;
+                if IsDefined(car) && again && AbsF(car.GetCurrentSpeed()) < 1.0 { this.TurnBack(car); }
+                GameInstance.GetPreventionSpawnSystem(this.GetGameInstance()).RequestDespawn(this.m_leaving[l]);
+            }
             l -= 1;
         }
         let i = ArraySize(this.m_carsLeft) - 1;
