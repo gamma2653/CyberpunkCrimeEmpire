@@ -14,7 +14,7 @@
 Scripts in `tools/` run in PowerShell 7 (`pwsh`) on the modding PC. Paths default to this PC's setup; each takes parameters to override them.
 
 - `tools/check-redscript.ps1` compiles `mod/r6/scripts` offline with redscript's `scc.exe`, against the game's own script bundle plus the dependency mods' scripts (Browser Extension, Mod Settings, Codeware). It prints errors and warnings and exits 1 on failure. On an error scc opens a message box and waits; the script closes its own scc about a second later. Add dependencies to the `$Dependencies` list at the top. `-KeepTemp` keeps the build folder. `-Without Codeware` or `-Without BrowserExtension,ModSettings` leaves dependencies out, to compile the `@if(!ModuleExists(...))` paths (Browser Extension needs Mod Settings, so those two go together).
-- Redscript quirk, found in game: indexing or counting a function's result directly (`ArraySize(this.GetJobs())`, `this.GetList()[0]`) gives wrong values at runtime even though it compiles. Put the result in a local first.
+- Redscript quirk, found in game: indexing or counting a function's result directly (`ArraySize(this.GetJobs())`, `this.GetList()[0]`) gives wrong values at runtime even though it compiles. So does reading a field off one (`w.GetScale().Y`). Put the result in a local first.
 - `tools/deploy.ps1` mirrors `mod/` into the MO2 mod folder `Crime Empire (dev)`. It refuses to run while the game or MO2 is open. It keeps `meta.ini` and `terminals.json` and replaces everything else. `-DryRun` shows what it would do.
 - `tools/simulate.py` (Python 3, standard library only) calculates how the economy plays out. `python tools/simulate.py --check` lists every number it reads from the `.reds` files and exits 1 when one is missing or a formula it copies has changed; run it before committing a change to a number or a rule. When a formula changes on purpose, change its copy in the script too.
 - `tools/package.ps1` writes `dist/CrimeEmpire-<version>.zip` with `bin/` and `r6/` at the root. The version is the one in `release.json`; `-Version dev` gives another name.
@@ -148,6 +148,7 @@ mod/r6/scripts/CrimeEmpire/
   Trouble.reds         drive-bys, sabotage, kidnappings, stash raids
   Ties.reds            what V did in the game's own quests, and what the gangs make of it
   Territory.reds       fast-travel spots, war and story data and text
+  Arrivals.reds        attackers in cars: whose, how many to one, when they get out
   World.reds           hostile turf, and every street fight (Codeware spawning, map pins)
 mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
   init.lua             CET events, day clock, overlay
@@ -213,7 +214,7 @@ GetMod("CrimeEmpire").district()  -- print the district names where V stands
 
 - `Layout.reds` measures. A `SiteLayout` is a list of `SiteBlock` rows made of texts, buttons and bars. Sizes are estimated before anything is drawn, so a test can ask `Faults(room)` whether something is too wide or too tall.
 - `View.reds` draws. Extend `SiteView`, return a layout from `Header()`, `Body()` and `Footer(long)`, and act on a button in `Pressed(action)`. The header and footer stay in place and the body scrolls: mouse wheel, W and S, the arrows, or buttons with the actions `SiteView.Up()` and `SiteView.Down()`. `Tone`, `Dark` and `Font` can be overridden for another look.
-- `BuildToFit(game, width, zoom)` returns the widget to hand to Browser Extension, for a page made for this width. It reads the browser window's size a moment later and draws the page again to fit; a zoom above 1 makes everything larger on a narrower page, so lay pages out for `m_width` and not for a fixed one. `SiteFit` has the numbers, and the CET log says what each window came to.
+- `BuildToFit(game, width, zoom)` returns the widget to hand to Browser Extension, for a page made for this width. It reads the browser window's size a moment later and draws the page again to fit; a zoom above 1 makes everything larger on a narrower page, so lay pages out for `m_width` and not for a fixed one. `SiteFit` has the numbers, and the CET log says what each window came to. The page also begins above the place the browser gives it, over the address bar, right under the computer's own tabs. The test `site.computer.world` opens the site on the real computers in V's home and takes pictures.
 - `Build(game, width, height, scale)` does the same at a fixed size. It returns the widget to hand to Browser Extension. Call `Close()` when the page goes away, or it keeps listening to the wheel.
 
 ```swift

@@ -3778,6 +3778,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             CETest.Of("offers.expire.rules", ""),
             CETest.Of("takeover.demand.rules", "money"),
             CETest.Of("takeover.siege.rules", ""),
+            CETest.Of("takeover.cars.rules", ""),
             CETest.Of("takeover.strength.rules", ""),
             CETest.Of("takeover.calm.rules", ""),
             CETest.Of("takeover.guard.rules", "crew"),
@@ -3816,6 +3817,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             CETest.Of("takeover.attack1.world", "fight"),
             CETest.Of("takeover.attack2.world", "fight"),
             CETest.Of("takeover.attack3.world", "fight"),
+            CETest.Of("takeover.calloff.world", "fight car"),
             CETest.Of("jobs.stash.world", "fight"),
             CETest.Of("jobs.shipment.world", "fight car"),
             CETest.Of("jobs.witness.world", "fight"),
@@ -3954,6 +3956,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if Equals(name, "offers.expire.rules") { this.TestExpiry(); return true; }
         if Equals(name, "takeover.demand.rules") { this.TestDemand(); return true; }
         if Equals(name, "takeover.siege.rules") { this.TestSiege(); return true; }
+        if Equals(name, "takeover.cars.rules") { this.TestCars(); return true; }
         if Equals(name, "takeover.strength.rules") { this.TestStrength(); return true; }
         if Equals(name, "takeover.calm.rules") { this.TestCalm(); return true; }
         if Equals(name, "takeover.guard.rules") { this.TestGuarding(); return true; }
@@ -4183,6 +4186,35 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let demandCost = this.GetDemandCost("tyger");
         let m3 = this.GetMoney();
         this.Check(Equals(this.AcceptOffer(slot), "") && !this.IsThreatened("kabuki_bd") && this.GetPressure("tyger") == 90 - CEConfig.DemandPaidDrop() && this.GetMoney() == m3 - demandCost, "paying them off ends the threat");
+    }
+
+    // Attackers on the road: who rides, whose car it is, and where it lets them out.
+    private func TestCars() -> Void {
+        let ok = true;
+        let n = 0;
+        while n <= 28 {
+            let seats = n % 2 == 0 ? 4 : 2;
+            let sizes = CEArrivalConfig.Split(n / 2, seats);
+            let sum = 0;
+            for size in sizes {
+                sum += size;
+                if size < 1 || size > seats { ok = false; }
+            }
+            if sum != Min(n / 2, seats * CEArrivalConfig.MostCars()) || ArraySize(sizes) > CEArrivalConfig.MostCars() { ok = false; }
+            n += 1;
+        }
+        this.Check(ok, "cars: up to twelve attackers fit in as many cars as they need");
+        let missing = "";
+        let gangs = this.GetGangs();
+        for g in gangs {
+            let cars = CEArrivalConfig.Cars(g.id);
+            for car in cars { if CEArrivalConfig.SeatsIn(car) == 0 { missing += " " + car; } }
+            if StrLen(CEArrivalConfig.Pick(g.id, CEArrivalConfig.Seats())) == 0 { missing += " " + g.id + " without " + IntToString(CEArrivalConfig.Seats()) + " seats"; }
+        }
+        this.Check(StrLen(missing) == 0, "cars: every gang's cars are in the game" + missing);
+        this.Check(CEArrivalConfig.Stop(90.0, 0.0, 10.0, false) == 0 && CEArrivalConfig.Stop(20.0, 0.0, 10.0, false) == 1, "cars: they drive until they are near, and get out there");
+        this.Check(CEArrivalConfig.Stop(50.0, 5.0, 10.0, false) == 1 && CEArrivalConfig.Stop(50.0, 0.0, 10.0, true) == 1, "cars: held up or shot at on the way they get out");
+        this.Check(CEArrivalConfig.Stop(100.0, 5.0, 20.0, false) == 0 && CEArrivalConfig.Stop(100.0, 13.0, 20.0, false) == 2 && CEArrivalConfig.Stop(100.0, 0.0, 60.0, false) == 2, "cars: a car that never gets near is given up");
     }
 
     private func TestSiege() -> Void {

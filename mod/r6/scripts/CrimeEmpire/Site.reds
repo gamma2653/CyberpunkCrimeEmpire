@@ -32,6 +32,8 @@ public class CrimeEmpireSiteListener extends BrowserEventsListener {
         return this.m_page.Open(this.m_deviceLogicController.GetPlayerControlledObject().GetGame());
     }
 
+    public func Page() -> ref<CrimeEmpirePage> { return this.m_page; }
+
     public func Uninit() {
         if IsDefined(this.m_page) { this.m_page.Close(); }
         this.m_page = null;
@@ -42,6 +44,7 @@ public class CrimeEmpireSiteListener extends BrowserEventsListener {
 @if(!ModuleExists("BrowserExtension.System"))
 public class CrimeEmpireSiteListener {
     public func Init(logic: ref<BrowserGameController>) {}
+    public func Page() -> ref<CrimeEmpirePage> { return null; }
     public func Uninit() {}
 }
 
@@ -53,6 +56,18 @@ protected cb func OnInitialize() -> Bool {
     let result = wrappedMethod();
     this.m_crimeEmpireSite = new CrimeEmpireSiteListener();
     this.m_crimeEmpireSite.Init(this);
+    return result;
+}
+
+@addMethod(BrowserGameController)
+public func CrimeEmpirePage() -> ref<CrimeEmpirePage> { return IsDefined(this.m_crimeEmpireSite) ? this.m_crimeEmpireSite.Page() : null; }
+
+@if(ModuleExists("Codeware"))
+@wrapMethod(BrowserGameController)
+protected cb func OnInitialize() -> Bool {
+    let result = wrappedMethod();
+    let test = GameInstance.GetScriptableSystemsContainer(GetGameInstance()).Get(n"CrimeEmpire.CrimeEmpireTest") as CrimeEmpireTest;
+    if IsDefined(test) { test.AddBrowser(this); }
     return result;
 }
 

@@ -24,14 +24,47 @@ public class CrimeEmpireTest extends ScriptableSystem {
     private let m_fallenA: Int32;
     private let m_fallenB: Int32;
     private let m_racket: String;
+    private let m_carShown: String;
+    private let m_carLeft: array<EntityID>;
+    private let m_settle: Float;            // when someone was first found off the ground
     private let m_note: Float;        // when to log the next observation
     private let m_brief: array<EntityID>;
+    private let m_computers: array<wref<ComputerInkGameController>>;   // screens in the world
+    private let m_browsers: array<wref<BrowserGameController>>;
     private let m_subject: EntityID;  // who V faces in the next picture
     private let m_shot: String;       // a picture still to take
 
     public func Empire() -> ref<CrimeEmpireSystem> { return CrimeEmpireSystem.GetInstance(this.GetGameInstance()); }
     public func World() -> ref<CrimeEmpireWorld> {
         return GameInstance.GetScriptableSystemsContainer(this.GetGameInstance()).Get(n"CrimeEmpire.CrimeEmpireWorld") as CrimeEmpireWorld;
+    }
+
+    public func AddComputer(screen: ref<ComputerInkGameController>) -> Void { ArrayPush(this.m_computers, screen); }
+    public func AddBrowser(browser: ref<BrowserGameController>) -> Void { ArrayPush(this.m_browsers, browser); }
+    public func Browser(owner: ref<Entity>) -> ref<BrowserGameController> {
+        let found: ref<BrowserGameController>;
+        for one in this.m_browsers {
+            let browser: ref<BrowserGameController> = one;
+            if IsDefined(browser) && IsDefined(owner) && browser.GetOwnerEntity() == owner { found = browser; }
+        }
+        return found;
+    }
+
+    // The computer screen nearest to V, if any is this near, but for these.
+    public func Computer(range: Float, but: array<EntityID>) -> ref<ComputerInkGameController> {
+        let here = GetPlayer(this.GetGameInstance()).GetWorldPosition();
+        let best: ref<ComputerInkGameController>;
+        for one in this.m_computers {
+            let screen: ref<ComputerInkGameController> = one;
+            if IsDefined(screen) && IsDefined(screen.GetOwnerEntity()) && !ArrayContains(but, screen.GetOwnerEntity().GetEntityID()) {
+                let far = Vector4.Distance(screen.GetOwnerEntity().GetWorldPosition(), here);
+                if far < range {
+                    range = far;
+                    best = screen;
+                }
+            }
+        }
+        return best;
     }
 
     public func Phase() -> Int32 { return this.m_phase; }
@@ -122,6 +155,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         else if Equals(test, "takeover.attack1.world") { this.RunAttack(player, 1); }
         else if Equals(test, "takeover.attack2.world") { this.RunAttack(player, 2); }
         else if Equals(test, "takeover.attack3.world") { this.RunAttack(player, 3); }
+        else if Equals(test, "takeover.calloff.world") { this.RunCallOff(); }
         else if Equals(test, "jobs.stash.world") { this.RunJobTest(player, 0); }
         else if Equals(test, "jobs.shipment.world") { this.RunJobTest(player, 1); }
         else if Equals(test, "jobs.witness.world") { this.RunJobTest(player, 2); }
@@ -148,6 +182,10 @@ public class CrimeEmpireTest extends ScriptableSystem {
     public func Next() -> Void {
         this.World().Abort();
         this.m_moving = false;
+        // Back to the gang: V's rackets keep their posts away, and later tests need those.
+        if !Equals(this.m_racket, "kabuki_bd") { this.Empire().SetFact("lvl_" + this.m_racket, 0); }
+        this.m_racket = "kabuki_bd";
+        this.m_settle = 0.0;
         this.m_index += 1;
         this.Enter(0);
         this.m_wait = 3.0;   // the world looks every 2 seconds
@@ -169,12 +207,25 @@ public class CrimeEmpireTest extends ScriptableSystem {
 
     // Keeps V turned to them, since they move.
     private func Aim() -> Void {
-        let npc = this.Npc(this.m_subject);
+        let npc = EntityID.IsDefined(this.m_subject) ? this.World().Body(this.m_subject) : null;
         if !IsDefined(npc) { return; }
         let game = this.GetGameInstance();
         let player = GetPlayer(game);
         let here = player.GetWorldPosition();
         GameInstance.GetTeleportationFacility(game).Teleport(player, here, Vector4.ToRotation(npc.GetWorldPosition() - here));
+    }
+
+    // A picture of the attackers' first car as it comes up, once.
+    private func WatchCar(name: String) -> Void {
+        let id = this.World().TestCar();
+        if !EntityID.IsDefined(id) { return; }
+        let car = this.World().Body(id);
+        if !IsDefined(car) || Vector4.Distance(car.GetWorldPosition(), GetPlayer(this.GetGameInstance()).GetWorldPosition()) > 80.0 { return; }
+        let shot = name + (Vector4.Distance(car.GetWorldPosition(), GetPlayer(this.GetGameInstance()).GetWorldPosition()) < 35.0 ? "-near" : "-far");  // the car, and then who gets out
+        if Equals(this.m_carShown, shot) { return; }
+        this.m_carShown = shot;
+        this.m_subject = id;
+        this.Shot(shot);
     }
 
     // Half a second to turn, then the picture, then time for the script to take it.
@@ -224,7 +275,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
 
     public func Npc(id: EntityID) -> ref<NPCPuppet> {
         if !EntityID.IsDefined(id) { return null; }
-        return GameInstance.GetDynamicEntitySystem().GetEntity(id) as NPCPuppet;
+        return this.World().Body(id) as NPCPuppet;
     }
 
     public func Up(npc: ref<NPCPuppet>) -> Bool { return IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc); }
@@ -258,6 +309,13 @@ public class CrimeEmpireTest extends ScriptableSystem {
     }
 
     // Nobody floating or sunk: feet within a metre of the walkable ground.
+    // Someone stepping out of a car or off a kerb is given eight seconds.
+    public func Settling(ids: array<EntityID>) -> Bool {
+        if this.Grounded(ids) { return false; }
+        if this.m_settle == 0.0 { this.m_settle = this.m_time; }
+        return this.m_time - this.m_settle < 8.0;
+    }
+
     public func Grounded(ids: array<EntityID>) -> Bool {
         let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
         let ok = true;
@@ -268,7 +326,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
                 let ground = nav.GetNearestNavmeshPointBelowOnlyHumanNavmesh(pos + new Vector4(0.0, 0.0, 1.0, 0.0), 1.5, 8);
                 if Vector4.IsZero(ground) || AbsF(ground.Z - pos.Z) > 1.0 {
                     ok = false;
-                    this.Say("INFO  off the ground at " + this.Where(pos));
+                    if this.m_settle == 0.0 || this.m_time - this.m_settle >= 8.0 { this.Say("INFO  off the ground at " + this.Where(pos)); }
                 }
             }
         }
@@ -401,6 +459,8 @@ public class CrimeEmpireTest extends ScriptableSystem {
         let empire = this.Empire();
         let world = this.World();
         let name = "attack level " + IntToString(force) + ": ";
+        // The den is indoors; the other place is by the road.
+        this.m_racket = force == 1 ? "kabuki_bd" : "waterfront_skim";
         if this.m_phase == 0 {
             empire.TestOwn(this.m_racket);
             this.Enter(1);
@@ -420,14 +480,21 @@ public class CrimeEmpireTest extends ScriptableSystem {
         }
         let foes = world.TestEnemies();
         if this.m_phase == 2 {
-            if world.TestSeen() < this.m_expected {
-                if this.m_time > 40.0 {
+            // Not before the new fight is on: the last one's count stands until then.
+            if world.TestKind() != 1 || world.TestSeen() < this.m_expected {
+                this.WatchCar("drive" + IntToString(force));
+                if this.m_time > 90.0 {
                     this.Expect(false, name + IntToString(world.TestSeen()) + " of " + IntToString(this.m_expected) + " attackers appeared");
                     this.Next();
                 }
                 return;
             }
+            if this.Settling(foes) { return; }
             this.Expect(world.TestSeen() == this.m_expected, name + IntToString(this.m_expected) + " attackers appeared");
+            // The first is indoors in Kabuki, above a road nobody can always walk up
+            // from: there some rightly come on foot.
+            if force == 1 { this.Say("INFO  " + name + IntToString(world.TestByCar()) + " of them by car"); }
+            else { this.Expect(world.TestByCar() > 0, name + IntToString(world.TestByCar()) + " of them by car"); }
             this.Expect(this.Grounded(foes), name + "they are on the ground");
             this.Enter(3);
             this.Face(foes);
@@ -437,7 +504,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         if this.m_phase == 3 {
             // Do they come for V?
             let close = this.Nearest(foes, player.GetWorldPosition());
-            if close > 12.0 && this.m_time < 30.0 { return; }
+            if close > 12.0 && this.m_time < 60.0 { return; }
             this.Expect(close <= 12.0 || this.CountUp(foes) == 0, name + "they close in (nearest " + IntToString(RoundF(close)) + " m)");
             this.KillDownTo(foes, 2);
             this.Enter(4);
@@ -459,6 +526,78 @@ public class CrimeEmpireTest extends ScriptableSystem {
         }
         if empire.IsUnderSiege(this.m_racket) && this.m_time < 15.0 { return; }
         this.Expect(!empire.IsUnderSiege(this.m_racket) && empire.IsOwned(this.m_racket), name + "won, and the racket is still V's");
+        this.Next();
+    }
+
+    // Called off with the attackers still on the road: nobody arrives after all.
+    private func RunCallOff() -> Void {
+        let empire = this.Empire();
+        let world = this.World();
+        this.m_racket = "waterfront_skim";
+        if this.m_phase == 0 {
+            empire.TestOwn(this.m_racket);
+            this.Enter(1);
+            this.MoveTo(empire.GetLocation(this.m_racket));
+            return;
+        }
+        if this.m_phase == 1 {
+            let why = empire.DebugAttack(this.m_racket, 3);
+            if StrLen(why) > 0 {
+                this.Expect(false, "called off: " + why);
+                this.Next();
+                return;
+            }
+            this.Enter(2);
+            return;
+        }
+        if this.m_phase == 2 {
+            let id = world.TestCar();
+            if !EntityID.IsDefined(id) {
+                if this.m_time > 60.0 {
+                    this.Expect(false, "called off: no car set out");
+                    this.Next();
+                }
+                return;
+            }
+            this.m_carLeft = world.TestRiders();
+            this.Expect(ArraySize(this.m_carLeft) > 1, "called off: a car with " + IntToString(ArraySize(this.m_carLeft) - 1) + " in it is on its way");
+            world.Abort();
+            this.Enter(3);
+            return;
+        }
+        // Long enough for a second car, asked for by then, to turn up too.
+        let still = 0;
+        let near = 9999.0;
+        for id in this.m_carLeft {
+            let one = world.Body(id);
+            if IsDefined(one) { near = MinF(near, Vector4.Distance(one.GetWorldPosition(), GetPlayer(this.GetGameInstance()).GetWorldPosition())); }
+        }
+        if this.m_time >= this.m_note {
+            this.m_note = this.m_time + 4.0;
+            this.Say("INFO  called off: " + IntToString(RoundF(this.m_time)) + " s on, the nearest is " + (near < 9999.0 ? IntToString(RoundF(near)) + " m away" : "gone"));
+        }
+        if this.m_phase == 3 {
+            // It comes past V first if that is the way the road goes.
+            if this.m_time < 14.0 || (near < 70.0 && this.m_time < 60.0) { return; }
+            // Traffic may hold it up; what counts is that they leave V be.
+            this.Say("INFO  called off: the car " + (near >= 70.0 ? "drove off" : "is held up " + IntToString(RoundF(near)) + " m away"));
+            let out = 0;
+            for id in this.m_carLeft {
+                let npc = this.Npc(id);
+                if this.Up(npc) && !VehicleComponent.IsMountedToVehicle(this.GetGameInstance(), npc) { out += 1; }
+            }
+            this.Expect(out == 0, "called off: nobody gets out");
+            // The game removes nobody V could see, so V goes elsewhere.
+            this.Enter(4);
+            this.m_note = 0.0;
+            this.MoveTo(empire.GetLocation("kabuki_bd"));
+            return;
+        }
+        for id in this.m_carLeft { if world.IsIn(id) { still += 1; } }
+        if still > 0 && this.m_time < 45.0 { return; }
+        this.Expect(still == 0, "called off: the car and its people are gone (" + IntToString(still) + " left)");
+        let more = world.TestRiders();
+        this.Expect(ArraySize(more) == 0 && world.Riding() == 0, "called off: nobody else is coming");
         this.Next();
     }
 
@@ -519,7 +658,8 @@ public class CrimeEmpireTest extends ScriptableSystem {
             this.KillDownTo(foes, 0);
             if kind == 2 {
                 let witness = this.Npc(world.TestWitness());
-                this.Expect(world.TestIsTagged(world.TestWitness()), name + "the witness is marked");
+                // Beside V from the start, they may have been talked round already.
+                if empire.HasMyJob() { this.Expect(world.TestIsTagged(world.TestWitness()), name + "the witness is marked"); }
                 if IsDefined(witness) { this.Say("INFO  the witness is " + this.Metres(witness, empire) + " m from where they started"); }
                 this.m_note = 0.0;
             }
@@ -683,3 +823,17 @@ public class CrimeEmpireTest extends ScriptableSystem {
         this.Next();
     }
 }
+
+// So that a test can open the site on a computer in the world.
+@if(ModuleExists("Codeware"))
+@wrapMethod(ComputerInkGameController)
+protected cb func OnMainLayoutSpawned(widget: ref<inkWidget>, userData: ref<IScriptable>) -> Bool {
+    let result = wrappedMethod(widget, userData);
+    let test = GameInstance.GetScriptableSystemsContainer(GetGameInstance()).Get(n"CrimeEmpire.CrimeEmpireTest") as CrimeEmpireTest;
+    if IsDefined(test) { test.AddComputer(this); }
+    return result;
+}
+
+// What using it does to the camera.
+@addMethod(Computer)
+public func CrimeEmpireZoom(on: Bool) -> Void { this.ToggleCameraZoom(on, true); }
