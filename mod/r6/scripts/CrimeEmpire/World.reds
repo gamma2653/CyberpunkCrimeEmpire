@@ -372,13 +372,16 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
         for pin in this.m_pins { mappins.UnregisterMappin(pin); }
         ArrayClear(this.m_pins);
+        this.Log("pins: " + (StrLen(key) > 0 ? key : "none"));
         for id in wanted {
             let data: MappinData;
             data.mappinType = t"Mappins.QuestDynamicMappinDefinition";
             data.variant = gamedataMappinVariant.CustomPositionVariant;
             data.active = true;
             data.visibleThroughWalls = true;
-            ArrayPush(this.m_pins, mappins.RegisterMappin(data, Equals(id, "job") && this.m_driving ? empire.GetMyJobDrop() : empire.GetFightLocation(id)));
+            let drop = Equals(id, "job") && this.m_driving;
+            data.debugCaption = CEPins.Caption(CEPins.Title(empire, id), empire.PlaceName(id), CEPins.Picture(empire, id));
+            ArrayPush(this.m_pins, mappins.RegisterMappin(data, drop ? empire.GetMyJobDrop() : CEPins.Aside(empire, id, empire.GetFightLocation(id))));
         }
     }
 
@@ -1030,6 +1033,16 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     }
 
     // ---- read-only, for the automated test (AutoTest.reds) -----------------
+
+    // The game holds a pin of ours with this title.
+    public func TestPinned(title: String) -> Bool {
+        let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
+        for pin in this.m_pins {
+            let parts = CEPins.Parts(mappins.GetMappin(pin));
+            if ArraySize(parts) == 4 && Equals(parts[1], title) { return true; }
+        }
+        return false;
+    }
 
     public func TestKind() -> Int32 { return this.m_kind; }
     public func TestSeen() -> Int32 { return this.m_seen; }

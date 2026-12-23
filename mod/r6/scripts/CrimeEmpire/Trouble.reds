@@ -1133,6 +1133,7 @@ public class CETroubleFeature extends CEFeature {
             }
             t.Expect(world.TestSeen() == this.m_expected, name + IntToString(this.m_expected) + " of them appeared");
             t.Expect(t.Grounded(foes), name + "they are on the ground");
+            t.Expect(world.TestPinned(CEPins.Title(sys, "trouble")), name + "it is pinned on the map under its own name");
             if kind == 1 {
                 let crew = GameInstance.GetDynamicEntitySystem().GetTaggedIDs(n"CrimeEmpire.Crew");
                 let guards = world.Guards();
