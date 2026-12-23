@@ -16,6 +16,7 @@ public class CESiteFeature extends CEFeature {
     private let m_bosses: Bool;      // V's settings
     private let m_alliances: Bool;
     private let m_ties: Bool;
+    private let m_kept: array<Int32>;   // every fact, as AllFactKeys()
 
     public func Owner() -> Int32 { return 10; }
 
@@ -62,7 +63,8 @@ public class CESiteFeature extends CEFeature {
         let room = 10.0 * tall + 20.0;
         let starts = page.Split(room);
         sys.Check(ArraySize(starts) > 2 && starts[0] == 0 && starts[1] == 9, "site: a long page is split, and a heading stays with what is under it");
-        sys.Check(Equals(page.Faults(room), "") && ArraySize(page.Split(100000.0)) == 1, "site: every screen of it fits");
+        let whole = page.Split(100000.0);
+        sys.Check(Equals(page.Faults(room), "") && ArraySize(whole) == 1, "site: every screen of it fits");
         let bad = new CELayout();
         bad.Add(CEBlock.Row(0).Text("x", 30, 0, 2300.0));
         let word = new CELayout();
@@ -111,6 +113,28 @@ public class CESiteFeature extends CEFeature {
         sys.Check(Equals(odd, ""), "site: every button does something" + odd);
     }
 
+    // Facts only: the settings and V's eddies are the runner's business.
+    private func Wipe(sys: ref<CrimeEmpireSystem>) -> Void {
+        let keys = sys.AllFactKeys();
+        for key in keys { sys.SetFact(key, 0); }
+    }
+
+    // The world test leaves the empire as it found it: other tests come after it.
+    private func Keep(sys: ref<CrimeEmpireSystem>) -> Void {
+        ArrayClear(this.m_kept);
+        let keys = sys.AllFactKeys();
+        for key in keys { ArrayPush(this.m_kept, sys.GetFact(key)); }
+    }
+
+    private func PutBack(sys: ref<CrimeEmpireSystem>) -> Void {
+        let keys = sys.AllFactKeys();
+        let i = 0;
+        while i < ArraySize(keys) && i < ArraySize(this.m_kept) {
+            sys.SetFact(keys[i], this.m_kept[i]);
+            i += 1;
+        }
+    }
+
     // The features with rows of their own, whatever V's settings say.
     private func ShowAll(sys: ref<CrimeEmpireSystem>) -> Void {
         let s = sys.GetSettings();
@@ -135,7 +159,7 @@ public class CESiteFeature extends CEFeature {
         let crew = sys.GetCrew();
         let gangs = sys.GetGangs();
         let day = sys.GetDay();
-        sys.TestBlank();
+        this.Wipe(sys);
         if state == 0 { return; }
         sys.SetFact("lvl_kabuki_bd", 1);
         sys.SetFact("takings", 1200);
@@ -252,8 +276,6 @@ public class CESiteFeature extends CEFeature {
         this.ShowBack(sys);
     }
 
-    // Leaves its made-up empire and settings behind, so it has to stay the last world
-    // test: features run in the order of Owner(), and this is the highest.
     // ---- on screen ----------------------------------------------------------------
 
     @if(ModuleExists("Codeware"))
@@ -267,6 +289,7 @@ public class CESiteFeature extends CEFeature {
                 let subs = CESite.Subs(tab);
                 for sub in subs { ArrayPush(this.m_pages, sub); }
             }
+            this.Keep(sys);
             this.ShowAll(sys);
             this.Stage(sys, 2);
             this.m_page = new CrimeEmpirePage();
@@ -285,6 +308,7 @@ public class CESiteFeature extends CEFeature {
                 this.m_root = null;
                 this.m_page = null;
                 this.ShowBack(sys);
+                this.PutBack(sys);
                 t.Next();
                 return true;
             }

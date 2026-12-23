@@ -2180,7 +2180,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             j.turf = place.gang;
         }
         if j.kind == 0 {
-            j.title = "Hit a " + gang.name + " stash";
+            j.title = (Equals(gang.id, "animals") ? "Hit an " : "Hit a ") + gang.name + " stash";
             j.turf = gang.id;
             for b in businesses {
                 if StrLen(j.district) == 0 && Equals(b.gang, gang.id) { j.district = b.district; }

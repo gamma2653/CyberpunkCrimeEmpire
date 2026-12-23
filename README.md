@@ -142,6 +142,8 @@ Each gang holds certain neighbourhoods from the start, with more of its people s
 
 The rest of the city is nobody's: Northside belongs to Maelstrom and City Center to the corporations, and neither is in this mod. A gang can run a racket on another's ground, as in Pacifica. The Turf page says whose ground V is on.
 
+**Off the road.** The navmesh includes roads, so a place is only used when the ground between it and the fast-travel point, measured by rays every 0.4 m, does not step down a kerb (7 to 35 cm) without coming up again. The log says what it measured. **Not yet run in game.**
+
 **Posts.** A home has four guarded places of five people, a neighbourhood that is theirs three of four, a presence two of three. Each is a few steps from a fast-travel point V has found, always the same ones, at least 60 m from V's rackets and 120 m from anywhere a fight may start. One post is out at a time: it appears when V comes within 80 m (never closer than 30 m) and leaves beyond 120 m. Whoever falls stays gone for the rest of the day. A fight of the mod's own within 150 m sends the others home.
 
 **How they take V** depends on how the gang stands with V:

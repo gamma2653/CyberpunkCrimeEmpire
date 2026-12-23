@@ -53,6 +53,10 @@ public abstract class CEGroundConfig {
     public static func FightGap() -> Float { return 120.0; }     // from anywhere a fight may start
     public static func FightClear() -> Float { return 150.0; }   // a fight this close sends them home
 
+    public static func KerbStride() -> Float { return 0.4; }     // between two heights
+    public static func KerbLeast() -> Float { return 0.07; }     // a smaller step is a slope
+    public static func KerbMost() -> Float { return 0.35; }      // a larger one a wall, a bench or a car
+
     public static func AppearFrom() -> Float { return 30.0; }    // nearer than this V would see them appear
     public static func AppearRange() -> Float { return 80.0; }
     public static func LeaveRange() -> Float { return 120.0; }
@@ -176,6 +180,19 @@ public abstract class CEGround {
             ArrayErase(left, best);
         }
         return picked;
+    }
+
+    // Kerbs stepped up less those stepped down, along heights taken a stride apart.
+    // Things that stand in the way go up and down again by more than a kerb.
+    public static func Kerbs(heights: array<Float>) -> Int32 {
+        let n = 0;
+        let i = 1;
+        while i < ArraySize(heights) {
+            let step = heights[i] - heights[i - 1];
+            if AbsF(step) >= CEGroundConfig.KerbLeast() && AbsF(step) <= CEGroundConfig.KerbMost() { n += step > 0.0 ? 1 : -1; }
+            i += 1;
+        }
+        return n;
     }
 
     // A place's number in the draw: scattered, and always the same.
@@ -436,6 +453,42 @@ public class CEGroundFeature extends CEFeature {
         return true;
     }
 
+    // The static ground under a place: the collision itself, since the navmesh smooths kerbs away.
+    @if(ModuleExists("Codeware"))
+    private func Floor(game: GameInstance, x: Float, y: Float, z: Float, out height: Float, out surface: CName) -> Bool {
+        let hit: TraceResult;
+        if !GameInstance.GetSpatialQueriesSystem(game).SyncRaycastByCollisionGroup(new Vector4(x, y, z + 1.2, 1.0), new Vector4(x, y, z - 2.5, 1.0), n"Static", hit, true, false) { return false; }
+        height = hit.position.Z;
+        surface = hit.material;
+        return true;
+    }
+
+    // Whether the way from a fast-travel point, which stands on the pavement, steps
+    // down a kerb and doesn't come up again: then the place is in the road.
+    @if(ModuleExists("Codeware"))
+    private func InRoad(game: GameInstance, from: Vector4, spot: Vector4, out told: String) -> Bool {
+        let far = Vector4.Distance2D(from, spot);
+        let steps = Max(CeilF(far / CEGroundConfig.KerbStride()), 1);
+        let heights: array<Float>;
+        let first: CName;
+        let last: CName;
+        let i = 0;
+        while i <= steps {
+            let part = Cast<Float>(i) / Cast<Float>(steps);
+            let height: Float;
+            let surface: CName;
+            if this.Floor(game, from.X + (spot.X - from.X) * part, from.Y + (spot.Y - from.Y) * part, from.Z + (spot.Z - from.Z) * part, height, surface) {
+                ArrayPush(heights, height);
+                if ArraySize(heights) == 1 { first = surface; }
+                last = surface;
+            }
+            i += 1;
+        }
+        let kerbs = CEGround.Kerbs(heights);
+        told = "kerbs " + IntToString(kerbs) + ", " + NameToString(first) + " to " + NameToString(last) + ", " + IntToString(ArraySize(heights)) + " of " + IntToString(steps + 1) + " points";
+        return kerbs < 0;
+    }
+
     // The middle of a post: some steps off the point itself, where V would arrive
     // by fast travel. The same place every time.
     @if(ModuleExists("Codeware"))
@@ -443,11 +496,21 @@ public class CEGroundFeature extends CEFeature {
         let nav = GameInstance.GetNavigationSystem(world.GetGameInstance());
         let start = world.SnapCenter(nav, at);
         let turn = CEGround.Draw(at) % 8;
+        let told: String;
+        let roads = 0;
         let try = 0;
-        while try < 24 {
-            if this.Beside(nav, start, 0.7854 * Cast<Float>(turn + try), 14.0 - 2.0 * Cast<Float>(try / 8), center) { return true; }
+        // From 14 m off in to 6 m: the pavement can be narrow.
+        while try < 40 {
+            if this.Beside(nav, start, 0.7854 * Cast<Float>(turn + try), 14.0 - 2.0 * Cast<Float>(try / 8), center) {
+                if !this.InRoad(world.GetGameInstance(), start, center, told) {
+                    world.Log("ground: a post " + IntToString(RoundF(Vector4.Distance(start, center))) + " m off, " + told + ", " + IntToString(roads) + " places in the road passed over");
+                    return true;
+                }
+                roads += 1;
+            }
             try += 1;
         }
+        world.Log("ground: no place off the road, " + IntToString(roads) + " in it; the last: " + told);
         return false;
     }
 
@@ -472,7 +535,10 @@ public class CEGroundFeature extends CEFeature {
         while n < count {
             let angle = 6.2831 * Cast<Float>(n) / Cast<Float>(count);
             let pos: Vector4;
-            if !this.Beside(nav, center, angle, 2.2, pos) && !this.Beside(nav, center, angle, 1.2, pos) { pos = center; }
+            let told: String;
+            let game = world.GetGameInstance();
+            if (!this.Beside(nav, center, angle, 2.2, pos) || this.InRoad(game, center, pos, told))
+                && (!this.Beside(nav, center, angle, 1.2, pos) || this.InRoad(game, center, pos, told)) { pos = center; }
             let outward = new Vector4(pos.X + CosF(angle), pos.Y + SinF(angle), pos.Z, 1.0);
             let g = new CEGuard();
             g.mode = -1;
@@ -643,6 +709,7 @@ public class CEGroundFeature extends CEFeature {
             CETest.Of("ground.level.rules", "gangs"),
             CETest.Of("ground.linger.rules", ""),
             CETest.Of("ground.posts.rules", ""),
+            CETest.Of("ground.kerb.rules", ""),
             CETest.Of("ground.fallen.rules", "gangs"),
             CETest.Of("ground.betray.rules", "gangs"),
             CETest.Of("ground.off.rules", ""),
@@ -664,6 +731,7 @@ public class CEGroundFeature extends CEFeature {
         else if Equals(name, "ground.level.rules") { this.TestLevels(sys); }
         else if Equals(name, "ground.linger.rules") { this.TestLinger(sys); }
         else if Equals(name, "ground.posts.rules") { this.TestPosts(sys); }
+        else if Equals(name, "ground.kerb.rules") { this.TestKerb(sys); }
         else if Equals(name, "ground.fallen.rules") { this.TestFallen(sys); }
         else if Equals(name, "ground.betray.rules") { this.TestBetray(sys); }
         else if Equals(name, "ground.off.rules") { this.TestOff(sys); }
@@ -769,6 +837,15 @@ public class CEGroundFeature extends CEFeature {
         sys.PosTo("holdx", "holdy", "holdz", far);
         sys.SetFact("hold_g", 1);
         sys.Check(free && CEGround.IsBusy(sys, far), "ground: nor where another fight waits");
+    }
+
+    private func TestKerb(sys: ref<CrimeEmpireSystem>) -> Void {
+        let flat: array<Float> = [10.0, 10.02, 10.04, 10.06, 10.08];
+        let road: array<Float> = [10.0, 10.01, 9.86, 9.85, 9.84];
+        let across: array<Float> = [10.0, 9.85, 9.85, 9.86, 10.01, 10.02];
+        let bench: array<Float> = [10.0, 10.5, 10.5, 10.0, 10.0];
+        sys.Check(CEGround.Kerbs(flat) == 0 && CEGround.Kerbs(bench) == 0, "ground: a slope or a bench is no kerb");
+        sys.Check(CEGround.Kerbs(road) == -1 && CEGround.Kerbs(across) == 0, "ground: down a kerb is the road, down and up the other side is not");
     }
 
     private func TestFallen(sys: ref<CrimeEmpireSystem>) -> Void {
