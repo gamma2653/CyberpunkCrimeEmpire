@@ -570,7 +570,7 @@ public class CECrewFeature extends CEFeature {
     private func Bring(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, id: String, to: Vector4) -> ref<CECrewBody> {
         let b = this.Body(id);
         if IsDefined(b) {
-            let coming = GameInstance.GetDynamicEntitySystem().IsSpawning(b.npc) && Vector4.Distance(b.pos, to) < CECrewConfig.ReachRange();
+            let coming = world.IsComing(b.npc) && Vector4.Distance(b.pos, to) < CECrewConfig.ReachRange();
             if b.goneIn <= 0.0 && (coming || world.IsUp(b.npc, to, CECrewConfig.ReachRange())) { return b; }
             this.Remove(world, b);
         }
@@ -658,7 +658,7 @@ public class CECrewFeature extends CEFeature {
         let npc = des.GetEntity(b.npc) as ScriptedPuppet;
         if !IsDefined(npc) || !des.IsSpawned(b.npc) {
             // One the game refused stays on the list until V leaves, so it is not asked for every tick.
-            let lost = EntityID.IsDefined(b.npc) && !des.IsSpawning(b.npc) && b.age > 20.0;
+            let lost = EntityID.IsDefined(b.npc) && !world.IsComing(b.npc) && b.age > 20.0;
             if lost || Vector4.Distance(here, b.pos) > CEWorldConfig.StandLeaveRange() { this.Remove(world, b); }
             return;
         }
