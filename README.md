@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/img/banner.svg" alt="Crime Empire. Night City has kings. It is short one emperor." width="100%"></p>
+<p align="center"><img src="docs/img/banner.svg" alt="Crime Empire - Welcome to the Endersité. Night City has kings. It is short one emperor." width="100%"></p>
 
 <p align="center">
 <a href="#-the-offer">The offer</a> &nbsp;//&nbsp;
@@ -12,7 +12,7 @@
 > *"You did the jobs. You took the bullets. Some fixer took thirty percent.*
 > *So stop taking jobs, V. Start giving them."*
 
-**Crime Empire** is a Cyberpunk 2077 mod about owning the street instead of dying on it. Take over the rackets, hire people who might sell you out, buy the cops, and hold every block when the gangs come to take it back.
+**Crime Empire - Welcome to the Endersité** is a Cyberpunk 2077 mod about owning the street instead of dying on it. Take over the rackets, hire people who might sell you out, buy the cops, and hold every block when the gangs come to take it back.
 
 <p align="center"><img src="docs/img/attack.jpg" alt="Two attackers outlined in red outside a racket in Kabuki at night" width="100%"></p>
 

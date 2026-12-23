@@ -4,7 +4,7 @@ A draft. The page goes live once the released version has been played.
 
 | Field | Value |
 |---|---|
-| Name | Crime Empire |
+| Name | Crime Empire - Welcome to the Endersité |
 | Version | the release's |
 | Category | Gameplay |
 | Brief overview | Take over 21 rackets across Night City, hire a crew that might sell you out, buy the cops, and hold every block when the gangs come to take it back. Run it all from Endersité, a site on V's computer. |

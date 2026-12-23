@@ -1,7 +1,7 @@
 {
   "name": "crime-empire",
   "version": "0.1.0",
-  "title": "Crime Empire",
+  "title": "Crime Empire - Welcome to the Endersité",
   "versionIn": [
     {
       "file": "mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/modules/config.lua",
