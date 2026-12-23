@@ -151,6 +151,39 @@ Each crew member has loyalty from 0 to 100, starting at 50.
 
 Come within 70 m of a racket you run and its people are outside: a lookout, whoever is posted there, and its hired guns (five at most). They are on V's side, with a green outline when they are behind something and V is within 40 m (**Guard markers** in the settings). If the place is attacked, or the lieutenant turns up, while they are there, they fight; anyone killed is not replaced until V has been 120 m away. Turn it off with **Guards on the street** in the settings.
 
+### Crew in person
+
+Hired lieutenants are people you can meet. One who is not on a job, striking or laid up stands at the racket they guard; without a post, at your headquarters; without that, at one of your rackets that has a spot (always the same one while you own the same rackets). They appear when V is within 70 m, on V's side and with the same green outline as your other people, and take the place of the generic guard who used to stand in for them. The Crew page says where each one is, how far away and in what mood.
+
+**Talking to them.** Within 4 m of a lieutenant a choice prompt offers the same buttons as the Crew page (one who is following you has to be looked at first):
+- **Come with me** / **Stay here**: bring them along, or send them back to where they were.
+- **Check in**: +2 loyalty, once a day each, up to 70. V has to be there (10 m).
+- **Bonus**: the usual one.
+
+**Bringing one along.** One at a time. In person within 10 m; with two or more on the crew, **Come with me** on the Crew page works from anywhere and they meet V at the next fight. They leave their guard post for as long as they are with V, and go off if you send them on a job or post them. Left more than 150 m behind, they turn up again at the next fight. Win with them and they gain 4 loyalty. If they go down they are laid up (2 days, 1 with a ripperdoc on call), lose 8 loyalty, and nobody is with V. Lieutenants standing at a racket that is attacked fight for it too, with the same risk. In a street fight between two gangs the one with you takes no part.
+
+**What loyalty does there**, settled as the fight begins:
+
+| Loyalty | In a fight V brings them to |
+|---|---|
+| 80 and up | they fight, and shrug off the first time they go down each day |
+| 30 to 79 | they fight |
+| under 30 | 40%: they hold back. Otherwise they fight, and 30% walk off once half the enemies are down (-5 loyalty) |
+
+**Fair warning.** The first time their loyalty is under 40 at the start of a day, a lieutenant texts V: **Bonus (E$x)** or **Later**. It is said once, until loyalty is back at 50. Only if that text is at least a day old, no bonus has been paid since (by reply or on the Crew page), and loyalty is under 15 may they **turn on V**: 25% each time they are brought to a fight. It is announced on screen at least five seconds before it happens. Then they are an enemy with a red outline, and off the crew whatever becomes of them. A lieutenant selling you out behind your back works as before (see [Loyalty](#loyalty)).
+
+Turn all of it off with **Lieutenants in person** in the settings (Story and territory); generic guards then stand in for posted crew again. It needs Codeware and does nothing without it.
+
+**Under the hood** (checked on disk on 2026-12-22, nothing seen in game):
+
+- *Who they are.* Four records of the Afterlife mercenary family the generic guards also come from, each found in the base game's `tweakdb.bin`: Brick `afterlife_merc_fast_melee_m_hard`, Kenji `afterlife_merc_generic_medium_range_m_hard`, Mara `afterlife_merc_netrunner_w_hard`, Juniper `afterlife_merc_generic_medium_range_w_hard`. Kenji and Juniper have a fixed look; its name comes from the list of appearances Appearance Menu Mod keeps for those two records. No appearance name for the other two records was found on disk, so Brick and Mara may look different from one visit to the next.
+- *Following* gives them the game's own follower role: `AIHumanComponent.SetCurrentRole` with an `AIFollowerRole` aimed at V, and an `AINoRole` to end it. Names and arguments were confirmed by compiling; how well they keep up is unknown. Nothing depends on it: when a fight begins, one who is not within 25 m is put beside V.
+- *Left out:* one who walks off does not run anywhere; they stop following and are gone six seconds later.
+
+**Testing:** the overlay's Testing section has **Hire Brick and post him at the nearest racket**, **Brick comes with V**, **Make Brick restless (loyalty 10, warned yesterday)** and **Brick turns on V now** (no warning, no roll). The automated test has two scenarios: `crew` (Brick at his post, on the ground and outlined; he comes along, fights beside V, survives and is more loyal) and `crewturn` (a warned, restless Brick is announced, turns hostile, dies and is off the crew; his red outline is in the picture, not checked).
+
+**Self-test:** where they are (posted, headquarters, a racket with a spot, nowhere while away); coming and staying, one at a time, not while away, by phone only from two hired; checking in once a day and its cap; what loyal, steady and restless ones do in a fight, with rolls forced both ways; walking off; going down, and a loyal one getting up; winning together; the warning, sent once and forgotten at 50; turning only with low loyalty, a day-old warning and the roll, and not after a bonus; the generic guards they replace; the setting off.
+
 ### Jobs in person
 
 Any job on the board can be done by V: 1.5 times the pay, straight into V's pocket, one job at a time, 2 days to finish. It is pinned on the map at a fast-travel point and starts when V is within 80 m.
@@ -297,6 +330,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
 
 ## Status
 
+- 2026-12-22: crew in person (`Crew.reds`): lieutenants at your rackets, bringing one along, and loyalty deciding what they do in a fight. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the character records chosen, their looks, following V, and the prompt beside a lieutenant.
 - 2026-12-22: the phone (`Phone.reds`): texts from lieutenants and gangs with replies, and a prompt to answer from anywhere. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: the on-screen notice, the prompt, and that object fields (rows, buttons) reach the Lua side as expected.
 - 2026-12-22: city power (`Power.reds`): friends at the precinct, a crew on call, the neighbourhood discount. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.** Unverified until then: that NCPD ignores V, that prices fall on the vendor screen, and that the called crew fights V's enemies outside the mod's own fights. The prices are first guesses.
 - 2026-12-22: plug-in points for features (`Features.reds`): events, number modifiers, rows and buttons on the site, the overlay and the terminal menu, world and automated-test hooks. No feature uses them yet, so play is unchanged. Compiles with all three dependency sets, without Codeware, and without Browser Extension and Mod Settings. **Not yet run in game.**
