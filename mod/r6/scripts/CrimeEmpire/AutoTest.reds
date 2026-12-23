@@ -24,6 +24,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
     private let m_fallenA: Int32;
     private let m_fallenB: Int32;
     private let m_racket: String;
+    private let m_pins: array<NewMappinID>;
     private let m_note: Float;        // when to log the next observation
     private let m_look: Vector4;      // what V faces in the next picture
 
@@ -84,6 +85,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         else if Equals(test, "guards") { this.RunGuards(player); }
         else if StrBeginsWith(test, "attack") { this.RunAttack(player, StringToInt(StrAfterFirst(test, "attack"))); }
         else if StrBeginsWith(test, "job") { this.RunJobTest(player, StringToInt(StrAfterFirst(test, "job"))); }
+        else if Equals(test, "icons") { this.RunIcons(player); }
         else if Equals(test, "war") { this.RunWarTest(player); }
         else {
             this.Expect(false, "unknown test " + test);
@@ -272,6 +274,13 @@ public class CrimeEmpireTest extends ScriptableSystem {
         }
         if this.m_phase == 1 { this.Enter(2); }
         if this.m_time < 6.0 { return; }
+        if this.m_phase == 2 {
+            this.Enter(3);
+            this.m_time = 6.0;
+            this.Face(guards);
+            this.Shot("guards");
+            return;
+        }
         this.Expect(true, "guards: " + IntToString(want) + " of " + IntToString(want) + " turned up");
         this.Expect(this.Grounded(guards), "guards stand on the ground");
         this.Expect(this.Nearest(guards, empire.GetLocation(this.m_racket)) < 10.0, "guards are at the racket");
@@ -283,8 +292,46 @@ public class CrimeEmpireTest extends ScriptableSystem {
         this.Expect(friendly, "guards are friendly to V");
         this.Expect(this.Tagged(guards) == want, "guards have markers");
         this.Next();
-        this.Face(guards);
-        this.Shot("guards");
+    }
+
+    // Not a check but a picture: which marker icons show with the HUD mods in
+    // use. Left to right, in the order of the list; the first is the one that
+    // Limited HUD hides outside scanning and aiming.
+    private func RunIcons(player: ref<PlayerPuppet>) -> Void {
+        let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
+        if this.m_phase == 0 {
+            this.Enter(1);
+            this.MoveTo(this.Empire().GetLocation(this.m_racket));
+            return;
+        }
+        if this.m_phase == 1 {
+            let icons = [gamedataMappinVariant.BountyHuntVariant, gamedataMappinVariant.GenericRoleVariant, gamedataMappinVariant.HazardWarningVariant, gamedataMappinVariant.DynamicEventVariant, gamedataMappinVariant.NetrunnerVariant, gamedataMappinVariant.TakeDownVariant, gamedataMappinVariant.EffectShootVariant, gamedataMappinVariant.SoloVariant];
+            let ahead = player.GetWorldForward();
+            let right = player.GetWorldRight();
+            let n = 0;
+            while n < ArraySize(icons) {
+                let data: MappinData;
+                data.mappinType = t"Mappins.QuestDynamicMappinDefinition";
+                data.variant = icons[n];
+                data.active = true;
+                data.visibleThroughWalls = true;
+                let side = (Cast<Float>(n) - Cast<Float>(ArraySize(icons) - 1) / 2.0) * 1.1;
+                ArrayPush(this.m_pins, mappins.RegisterMappin(data, player.GetWorldPosition() + ahead * 6.0 + right * side + new Vector4(0.0, 0.0, 1.6, 0.0)));
+                this.Say("INFO  icon " + IntToString(n + 1) + ": " + EnumValueToString("gamedataMappinVariant", EnumInt(icons[n])));
+                n += 1;
+            }
+            this.Enter(2);
+            this.m_wait = 3.0;
+            return;
+        }
+        if this.m_phase == 2 {
+            this.Enter(3);
+            this.Shot("icons");
+            return;
+        }
+        for pin in this.m_pins { mappins.UnregisterMappin(pin); }
+        ArrayClear(this.m_pins);
+        this.Next();
     }
 
     private func RunAttack(player: ref<PlayerPuppet>, force: Int32) -> Void {
