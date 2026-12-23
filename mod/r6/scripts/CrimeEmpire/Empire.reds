@@ -1105,7 +1105,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // ---- territory ---------------------------------------------------------
 
     // Diagnostics for CET's log; the Lua tick prints and clears them.
-    private func Debug(text: String) -> Void {
+    public func Debug(text: String) -> Void {
         if ArraySize(this.m_debug) < 100 { ArrayPush(this.m_debug, "rules: " + text); }
     }
 
@@ -1122,6 +1122,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.m_spotCount = count;
             this.Debug(IntToString(count) + " fast-travel points with a position");
         }
+    }
+
+    // How many fast-travel points are known. For a while after loading a save
+    // the game has not placed them yet, and there are none.
+    public func CountSpots() -> Int32 {
+        if ArraySize(this.m_spots) == 0 { this.LoadSpots(); }
+        return ArraySize(this.m_spots);
     }
 
     // Gives every racket without a marked spot a fast-travel point in its own
