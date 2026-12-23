@@ -509,7 +509,15 @@ public class CrimeEmpirePage extends IScriptable {
     private func AddJobs(system: ref<CrimeEmpireSystem>) -> Void {
         let crew = system.BestFreeCrew();
         let hint = IsDefined(crew) ? "Next free crew: " + crew.name : "No free crew. Hire someone, or wait for them to come back.";
-        this.AddText(this.m_body, "New jobs every day. " + hint, 34, CrimeEmpirePage.Grey());
+        this.AddText(this.m_body, "New jobs every day. A botched one adds heat and lays the crew member up for 2 days. " + hint, 34, CrimeEmpirePage.Grey());
+        let mine = system.GetMyJob();
+        if IsDefined(mine) {
+            let now = new inkHorizontalPanel();
+            now.SetMargin(new inkMargin(0.0, 4.0, 0.0, 10.0));
+            now.Reparent(this.m_body);
+            this.AddSizedText(now, "YOU: " + mine.title + ". It's on your map, " + CEFormat.Days(system.MyJobDaysLeft()) + " left.", 40, CrimeEmpirePage.Yellow(), 1500.0);
+            this.AddButton(now, "Drop it", n"dropjob", true, false, 300.0);
+        }
         for job in system.GetJobs() {
             let row = new inkHorizontalPanel();
             row.SetMargin(new inkMargin(0.0, 6.0, 0.0, 0.0));
@@ -531,7 +539,13 @@ public class CrimeEmpirePage extends IScriptable {
             if StrLen(job.gang) > 0 {
                 effect += ", gang pressure -30";
             }
-            this.AddText(this.m_body, "      " + CEFormat.Days(job.days) + ", " + effect + ". A botched job adds heat and puts the crew member out for 2 days.", 32, CrimeEmpirePage.Grey());
+            let under = new inkHorizontalPanel();
+            under.Reparent(this.m_body);
+            this.AddSizedText(under, "      Crew: " + CEFormat.Days(job.days) + ", " + effect + ".", 32, CrimeEmpirePage.Grey(), 1120.0);
+            if !taken {
+                let label = job.payout > 0 ? "Do it yourself  (E$" + CEFormat.Eddies(system.MyJobPay(job)) + ")" : "Do it yourself";
+                this.AddButton(under, label, StringToName("myjob:" + IntToString(job.slot)), !IsDefined(mine), false, 720.0);
+            }
         }
     }
 
@@ -723,6 +737,10 @@ public class CrimeEmpirePage extends IScriptable {
             system.AcceptOffer(StringToInt(StrAfterFirst(action, "accept:")));
         } else if StrBeginsWith(action, "decline:") {
             system.DeclineOffer(StringToInt(StrAfterFirst(action, "decline:")));
+        } else if Equals(action, "dropjob") {
+            system.DropMyJob();
+        } else if StrBeginsWith(action, "myjob:") {
+            system.TakeJobMyself(StringToInt(StrAfterFirst(action, "myjob:")));
         } else if StrBeginsWith(action, "job:") {
             system.TakeJob(StringToInt(StrAfterFirst(action, "job:")));
         } else if StrBeginsWith(action, "guard:") {

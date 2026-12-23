@@ -104,6 +104,8 @@ public class CEJob extends IScriptable {
     public let kind: Int32;  // 0 stash hit, 1 shipment, 2 witness, 3 car
     public let title: String;
     public let gang: String; // set for stash hits
+    public let district: String; // where it happens
+    public let turf: String;     // the gang on whose turf that is
     public let payout: Int32;
     public let heat: Int32;  // heat change on success (negative cools)
     public let risk: Int32;  // base failure chance, percent
@@ -272,6 +274,9 @@ public abstract class CEConfig {
     public static func BaseJobsPerDay() -> Int32 { return 3; }
     public static func MaxJobsPerDay() -> Int32 { return 5; }
     public static func InjuryDays() -> Int32 { return 2; }
+    public static func MyJobDays() -> Int32 { return 2; }
+    public static func DeadWitnessHeat() -> Int32 { return 20; }
+    public static func FailedJobHeat() -> Int32 { return 5; }
 
     public static func OfferSlots() -> Int32 { return 3; }
     public static func OfferKinds() -> Int32 { return 8; }
@@ -1065,11 +1070,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // Where a fight takes place: the racket, a turf war's street, or a stronghold.
     public func HasFightLocation(id: String) -> Bool {
         if Equals(id, "stronghold") { return this.IsStrongholdOpen(); }
+        if Equals(id, "job") { return this.HasMyJob(); }
         return this.IsTurfWar(id) || this.HasLocation(id);
     }
 
     public func GetFightLocation(id: String) -> Vector4 {
         if Equals(id, "stronghold") { return this.PosFrom("holdx", "holdy", "holdz"); }
+        if Equals(id, "job") { return this.PosFrom("myax", "myay", "myaz"); }
         if this.IsTurfWar(id) { return this.PosFrom("turfx_" + id, "turfy_" + id, "turfz_" + id); }
         return this.GetLocation(id);
     }
@@ -1080,12 +1087,18 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     public func PlaceName(id: String) -> String {
         if Equals(id, "stronghold") { return this.FindGang(this.GetStrongholdGang()).name + " stronghold"; }
+        if Equals(id, "job") { return "job"; }
         let b = this.FindBusiness(id);
         return IsDefined(b) ? b.name : id;
     }
 
     public func GangAt(id: String) -> String {
         if Equals(id, "stronghold") { return this.GetStrongholdGang(); }
+        if Equals(id, "job") {
+            // Witnesses and corpo cars have hired security, not a gang.
+            let job = this.GetMyJob();
+            return IsDefined(job) && job.kind < 2 ? job.turf : "corpo";
+        }
         let b = this.FindBusiness(id);
         return IsDefined(b) ? b.gang : "";
     }
@@ -1649,8 +1662,16 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         j.day = day;
         j.slot = slot;
         j.kind = h % 4;
+        if j.kind != 0 {
+            j.district = place.district;
+            j.turf = place.gang;
+        }
         if j.kind == 0 {
             j.title = "Hit a " + gang.name + " stash";
+            j.turf = gang.id;
+            for b in businesses {
+                if StrLen(j.district) == 0 && Equals(b.gang, gang.id) { j.district = b.district; }
+            }
             j.gang = gang.id;
             j.payout = 3000 + scale * 1000;
             j.heat = 6;
@@ -1719,6 +1740,147 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             }
         }
         return best;
+    }
+
+    // ---- jobs V does in person ----------------------------------------------
+
+    // One at a time: a contract from the board that V does on the street. It
+    // pays V directly, half again as much as sending crew.
+    // my_job is the job's day * 10 + slot + 1; my_end the day it runs out.
+    public func MyJobCode() -> Int32 { return this.GetFact("my_job"); }
+    public func HasMyJob() -> Bool { return this.GetFact("my_job") > 0; }
+
+    public func GetMyJob() -> ref<CEJob> {
+        let code = this.GetFact("my_job") - 1;
+        return code < 0 ? null : this.MakeJob(code / 10, code % 10);
+    }
+
+    public func MyJobPay(job: ref<CEJob>) -> Int32 { return job.payout + job.payout / 2; }
+    public func MyJobDaysLeft() -> Int32 { return Max(this.GetFact("my_end") - this.GetDay(), 0); }
+    public func GetMyJobDrop() -> Vector4 { return this.PosFrom("mybx", "myby", "mybz"); }
+
+    // Where the job's car or shipment goes, for messages.
+    public func MyJobDropName() -> String {
+        let index = this.GetFact("my_drop") - 1;
+        let list = this.GetBusinesses();
+        return index >= 0 && index < ArraySize(list) ? "your " + list[index].name : "the drop";
+    }
+
+    // V can only be sent into Dogtown once V can get in and out of it.
+    private func KnowsDogtown() -> Bool {
+        return this.DistrictOwned("Dogtown") > 0 || StrContains(this.GetPlayerDistrictChain(), "Dogtown");
+    }
+
+    // A fast-travel point for a job: in the zone ("" for anywhere outside
+    // Dogtown), away from V's rackets and at least minDistance from a point.
+    private func JobSpot(zone: String, away: Vector4, minDistance: Float, pick: Int32) -> ref<CESpot> {
+        let fit: array<ref<CESpot>>;
+        for spot in this.m_spots {
+            let there = StrLen(zone) == 0 ? !StrContains(spot.chain, "Dogtown") : StrContains(spot.chain, zone);
+            if there && !this.SpotTaken("", spot.pos) && Vector4.Distance(spot.pos, away) >= minDistance { ArrayPush(fit, spot); }
+        }
+        if ArraySize(fit) == 0 { return null; }
+        return fit[pick % ArraySize(fit)];
+    }
+
+    public func TakeJobMyself(slot: Int32) -> String {
+        if slot < 0 || slot >= this.JobsPerDay() { return this.Fail("Unknown job"); }
+        if this.IsJobTaken(slot) { return this.Fail("Already taken"); }
+        if this.HasMyJob() { return this.Fail("Finish the job you have first"); }
+        let player = this.Player();
+        if !IsDefined(player) { return this.Fail("Not now"); }
+        let day = this.GetDay();
+        let job = this.MakeJob(day, slot);
+        if Equals(job.district, "Dogtown") && job.kind != 2 && !this.KnowsDogtown() { return this.Fail("You'd need a way into Dogtown first"); }
+        this.LoadSpots();
+        let pick = this.Hash(day, slot + 50);
+        let here = player.GetWorldPosition();
+        let zone = job.kind == 2 ? "" : CETerritory.EnumOf(job.district);
+        let start = this.JobSpot(zone, here, 150.0, pick);
+        if !IsDefined(start) { start = this.JobSpot(zone, here, 0.0, pick); }
+        if !IsDefined(start) { return this.Fail("Nobody knows a good place for that yet"); }
+        let drop = start.pos;
+        let dropAt = 0;
+        if job.kind == 3 {
+            // A boosted car goes to the nearest racket of V's in the district.
+            let best = 100000.0;
+            let index = 0;
+            for b in this.GetBusinesses() {
+                index += 1;
+                if this.IsOwned(b.id) && this.HasLocation(b.id) && Equals(b.district, job.district) {
+                    let d = Vector4.Distance(this.GetLocation(b.id), start.pos);
+                    if d > 150.0 && d < best {
+                        best = d;
+                        drop = this.GetLocation(b.id);
+                        dropAt = index;
+                    }
+                }
+            }
+        }
+        if (job.kind == 1 || job.kind == 3) && dropAt == 0 {
+            let other = this.JobSpot(zone, start.pos, 250.0, pick / 7);
+            if !IsDefined(other) { return this.Fail("Nowhere to take it in " + job.district); }
+            drop = other.pos;
+        }
+        this.StartMyJob(slot, start.pos, drop, dropAt);
+        this.Notify("You're on it: " + job.title + ". Go to " + start.name + ".");
+        return "";
+    }
+
+    private func StartMyJob(slot: Int32, start: Vector4, drop: Vector4, dropAt: Int32) -> Void {
+        let day = this.GetDay();
+        this.SetFact("jobtaken_" + IntToString(slot), day + 1);
+        this.SetFact("my_job", day * 10 + slot + 1);
+        this.SetFact("my_end", day + CEConfig.MyJobDays());
+        this.SetFact("my_drop", dropAt);
+        this.SetFact("myax", RoundF(start.X * 10.0));
+        this.SetFact("myay", RoundF(start.Y * 10.0));
+        this.SetFact("myaz", RoundF(start.Z * 10.0));
+        this.SetFact("mybx", RoundF(drop.X * 10.0));
+        this.SetFact("myby", RoundF(drop.Y * 10.0));
+        this.SetFact("mybz", RoundF(drop.Z * 10.0));
+    }
+
+    // clean: nobody died who shouldn't have (only matters for a witness).
+    public func FinishMyJob(clean: Bool) -> Void {
+        let job = this.GetMyJob();
+        if !IsDefined(job) { return; }
+        this.SetFact("my_job", 0);
+        let pay = this.MyJobPay(job);
+        this.GiveMoney(pay);
+        this.AddFact("stat_earned", pay);
+        this.AddFact("stat_jobsok", 1);
+        this.AddHeat(clean ? job.heat : CEConfig.DeadWitnessHeat());
+        if StrLen(job.gang) > 0 {
+            this.SetPressure(job.gang, this.GetPressure(job.gang) - CEConfig.StashHitPressureDrop());
+        }
+        if !clean {
+            this.Notify("The witness is dead, and now there's a murder to look into. Heat +" + IntToString(CEConfig.DeadWitnessHeat()));
+        } else {
+            this.Notify("Done: " + job.title + (pay > 0 ? ", E$" + CEFormat.Eddies(pay) + " in hand" : ", heat " + IntToString(job.heat)));
+        }
+        this.CheckRank();
+    }
+
+    public func FailMyJob(why: String) -> Void {
+        let job = this.GetMyJob();
+        if !IsDefined(job) { return; }
+        this.SetFact("my_job", 0);
+        this.AddFact("stat_jobsbad", 1);
+        this.AddHeat(CEConfig.FailedJobHeat());
+        this.Notify("Job blown (" + job.title + "). " + why);
+    }
+
+    public func DropMyJob() -> String {
+        let job = this.GetMyJob();
+        if !IsDefined(job) { return this.Fail("You have no job on"); }
+        this.SetFact("my_job", 0);
+        this.Notify("You walked away from it: " + job.title);
+        return "";
+    }
+
+    private func AddHeat(delta: Int32) -> Void {
+        this.SetFact("heat", Clamp(this.GetHeat() + delta, 0, CEConfig.HeatMax()));
     }
 
     // ---- offers ------------------------------------------------------------
@@ -2058,6 +2220,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         while d < days {
             let day = this.GetDay() + 1;
             this.SetFact("eday", day);
+
+            if this.HasMyJob() && day >= this.GetFact("my_end") {
+                let late = this.GetMyJob();
+                this.SetFact("my_job", 0);
+                this.AddFact("stat_jobsbad", 1);
+                this.Notify("Too late: " + late.title + ". Somebody else did it.");
+            }
 
             // Income and heat from open rackets.
             let income = 0;
@@ -2647,7 +2816,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             "hq", "stat_defended", "stat_lost", "stat_retaken", "stat_strikes",
             "stat_warswon", "stat_broken", "war_a", "war_b", "war_end", "war_score", "war_side", "war_skirm", "war_cool",
             "story", "story_step", "story_g", "story_hits", "story_wait", "story_mark", "crackdown",
-            "hold_g", "holdx", "holdy", "holdz"];
+            "hold_g", "holdx", "holdy", "holdz",
+            "my_job", "my_end", "my_drop", "myax", "myay", "myaz", "mybx", "myby", "mybz"];
         for b in this.GetBusinesses() {
             for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "weak_", "worn_", "posx_", "posy_", "posz_", "posset_", "turf_", "turfx_", "turfy_", "turfz_"] {
                 ArrayPush(keys, prefix + b.id);
@@ -2714,6 +2884,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.DropDemand(b.id);
         }
         this.SetFact("hold_g", 0);
+        this.SetFact("my_job", 0);
         this.Notify("Every fight called off (test)");
     }
 
@@ -3104,6 +3275,51 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.RunGangs(this.GetDay(), 0);
         this.SetPressure("tyger", 90);
         this.Check(this.GetPressure("tyger") == 0, "a broken gang builds no pressure");
+
+        // Jobs V does in person: find a stash hit and a witness among the coming days.
+        for key in keys { this.SetFact(key, 0); }
+        let stash = -1;
+        let witness = -1;
+        let at = 0;
+        while at < 60 {
+            let probe = this.MakeJob(at, 0);
+            if probe.kind == 0 && stash < 0 { stash = at; }
+            if probe.kind == 2 && witness < 0 { witness = at; }
+            this.Check(StrLen(probe.district) > 0 && IsDefined(this.FindGang(probe.turf)), "job on day " + IntToString(at) + " has a place");
+            at += 7;
+        }
+        at = 0;
+        while at < 60 && (stash < 0 || witness < 0) {
+            let next = this.MakeJob(at, 0);
+            if next.kind == 0 && stash < 0 { stash = at; }
+            if next.kind == 2 && witness < 0 { witness = at; }
+            at += 1;
+        }
+        this.Check(stash >= 0 && witness >= 0, "the board offers stash hits and witnesses");
+        let spotA = new Vector4(100.0, 200.0, 10.0, 1.0);
+        let spotB = new Vector4(500.0, 200.0, 10.0, 1.0);
+        this.SetFact("eday", stash);
+        this.StartMyJob(0, spotA, spotB, 0);
+        let mine = this.GetMyJob();
+        this.Check(this.HasMyJob() && this.IsJobTaken(0) && mine.kind == 0, "V takes a job off the board");
+        this.Check(Vector4.Distance(this.GetFightLocation("job"), spotA) < 0.2 && Vector4.Distance(this.GetMyJobDrop(), spotB) < 0.2, "its places are remembered");
+        this.SetPressure(mine.gang, 50);
+        let m9 = this.GetMoney();
+        this.FinishMyJob(true);
+        this.Check(this.GetMoney() == m9 + mine.payout + mine.payout / 2, "doing it in person pays half again, in hand");
+        this.Check(this.GetPressure(mine.gang) == 50 - CEConfig.StashHitPressureDrop() && !this.HasMyJob(), "and still sets the gang back");
+        this.SetFact("eday", witness);
+        this.SetFact("heat", 30);
+        this.StartMyJob(0, spotA, spotB, 0);
+        this.FinishMyJob(true);
+        this.Check(this.GetHeat() == 15, "a quiet witness cools things down");
+        this.StartMyJob(0, spotA, spotB, 0);
+        this.FinishMyJob(false);
+        this.Check(this.GetHeat() == 15 + CEConfig.DeadWitnessHeat(), "a dead one does not");
+        this.StartMyJob(0, spotA, spotB, 0);
+        this.m_forceRoll = 1;
+        this.RunDays(CEConfig.MyJobDays());
+        this.Check(!this.HasMyJob(), "a job left too long is gone");
         this.m_forceRoll = 0;
 
         // Put everything back.
