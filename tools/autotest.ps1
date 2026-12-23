@@ -23,7 +23,7 @@
 param(
     [switch]$Setup,
     [string]$FromSave,
-    [string[]]$Tests = @('selftest', 'guards', 'attack1', 'attack2', 'attack3', 'job0', 'job1', 'job2', 'job3', 'war', 'spots'),
+    [string[]]$Tests = @('selftest', 'guards', 'attack1', 'attack2', 'attack3', 'job0', 'job1', 'job2', 'job3', 'war', 'spots', 'features'),
     [int]$MaxSeconds = 1200,
     [string]$Instance = 'E:\Modlists\PROJECT2077',
     [string]$BaseProfile = 'Default Modified',

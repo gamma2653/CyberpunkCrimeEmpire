@@ -254,10 +254,11 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_ambushed: Bool;
     private let m_lost: Float;              // seconds V has been away from it
     private let m_leftBehind: array<EntityID>;
+    private let m_told: Bool;               // features know about the fight under way
     private let m_log: array<String>;
 
     // Lines for CET's log; the Lua tick prints and clears them (TakeLog).
-    private func Log(text: String) -> Void {
+    public func Log(text: String) -> Void {
         if ArraySize(this.m_log) < 200 { ArrayPush(this.m_log, "world: " + text); }
     }
 
@@ -320,10 +321,13 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.TidyRides(player);
         this.UpdateStanding(empire, player);
         this.UpdateTags(empire, player);
+        let features = empire.Features();
+        for f in features { f.WorldTick(this, empire, player, dt); }
         if this.m_kind == 0 {
             // No new fight while V is down (the old one just ended on V's death).
             if player.IsDead() || ScriptedPuppet.IsDefeated(player) { return; }
             this.LookForFight(empire, player);
+            if this.m_kind != 0 { this.TellBegan(empire); }
         } else {
             this.RunFight(empire, player, dt);
         }
@@ -531,7 +535,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     }
 
     // The nearest walkable ground to a fight's centre, within a few steps of it.
-    private func SnapCenter(nav: ref<NavigationSystem>, center: Vector4) -> Vector4 {
+    public func SnapCenter(nav: ref<NavigationSystem>, center: Vector4) -> Vector4 {
         let ring = 0;
         while ring < 4 {
             let step = 0;
@@ -881,7 +885,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         return this.m_kind == 1 || this.m_kind == 2 || this.m_kind == 6 || this.m_kind == 7 || (this.m_kind == 8 && this.m_jobKind == 0);
     }
 
-    private func IsUp(id: EntityID, here: Vector4, range: Float) -> Bool {
+    public func IsUp(id: EntityID, here: Vector4, range: Float) -> Bool {
         if !EntityID.IsDefined(id) || !GameInstance.GetDynamicEntitySystem().IsSpawned(id) { return false; }
         let npc = GameInstance.GetDynamicEntitySystem().GetEntity(id) as ScriptedPuppet;
         return IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc) && Vector4.Distance(npc.GetWorldPosition(), here) < range;
@@ -903,7 +907,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     // The outline Ping draws, seen through walls. HUD mods may hide mappins
     // (Limited HUD does, outside scanning and aiming); they leave this alone.
-    private func Outline(npc: ref<GameObject>, foe: Bool, on: Bool) -> Void {
+    public func Outline(npc: ref<GameObject>, foe: Bool, on: Bool) -> Void {
         if !IsDefined(npc) { return; }
         let source = GetPlayer(this.GetGameInstance()).GetEntityID();
         let look = new FocusForcedHighlightData();
@@ -987,8 +991,40 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     public func TestWitness() -> EntityID { return this.m_witness; }
     public func TestDriving() -> Bool { return this.m_driving; }
 
+    // ---- for features (Features.reds) ----------------------------------------
+
+    public func Kind() -> Int32 { return this.m_kind; }          // 0 when no fight is on
+    public func FightId() -> String { return this.m_racket; }
+    public func Center() -> Vector4 { return this.m_centerNav; }
+    public func Guards() -> array<EntityID> { return this.m_guards; }
+    public func Enemies() -> array<EntityID> { return this.m_enemies; }
+
+    // Someone who fights on V's side in this fight; Wire() does the rest. They
+    // keep their own tag, so whoever spawned them also sends them home.
+    public func AddGuard(id: EntityID) -> Void {
+        if EntityID.IsDefined(id) { ArrayPush(this.m_guards, id); }
+    }
+
+    private func TellBegan(empire: ref<CrimeEmpireSystem>) -> Void {
+        this.m_told = true;
+        let features = empire.Features();
+        for f in features { f.FightBegan(this, empire, this.m_kind, this.m_racket, this.m_centerNav); }
+    }
+
+    // Only for a fight they were told about, and only once.
+    private func TellEnded(won: Bool) -> Void {
+        if this.m_kind == 0 || !this.m_told { return; }
+        this.m_told = false;
+        let empire = this.Empire();
+        if !IsDefined(empire) { return; }
+        let kind = this.m_kind;
+        let id = this.m_racket;
+        let features = empire.Features();
+        for f in features { f.FightEnded(this, empire, kind, id, won); }
+    }
+
     // V's side: V's friends and V's enemies are theirs.
-    private func Befriend(npc: ref<ScriptedPuppet>, player: ref<PlayerPuppet>) -> Void {
+    public func Befriend(npc: ref<ScriptedPuppet>, player: ref<PlayerPuppet>) -> Void {
         let agent = npc.GetAttitudeAgent();
         let mine = player.GetAttitudeAgent();
         if IsDefined(agent) && IsDefined(mine) {
@@ -1139,7 +1175,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             empire.FailMyJob("It's scrap now.");
             this.m_cleanup = true;
             this.m_cleanupAt = player.GetWorldPosition();
-            this.End(false);
+            this.End(false, true);
             return;
         }
         let mounted = player.GetMountedVehicle();
@@ -1410,7 +1446,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     // Ends the fight. Despawns everyone when V walked away; after a win the
     // survivors are left where they are and cleaned up once V is gone.
-    private func End(despawn: Bool) -> Void {
+    // failed: it is over where V stands, but V did not win (the ride is scrap).
+    private func End(despawn: Bool, opt failed: Bool) -> Void {
+        this.TellEnded(!despawn && !failed);
         let des = GameInstance.GetDynamicEntitySystem();
         if despawn {
             this.DespawnTagged(n"CrimeEmpire.Enemy");
@@ -1444,7 +1482,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     // Deleting an entity while it is still spawning is suspected of leaving the
     // engine (its audio thread, by the 2026-12-22 crash dump) with a dangling
     // pointer. Such entities are deleted on a later tick, once they are in.
-    private func Despawn(id: EntityID) -> Void {
+    public func Despawn(id: EntityID) -> Void {
         this.Untag(id);
         let des = GameInstance.GetDynamicEntitySystem();
         if des.IsSpawning(id) {
@@ -1454,7 +1492,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
     }
 
-    private func DespawnTagged(tag: CName) -> Void {
+    public func DespawnTagged(tag: CName) -> Void {
         let ids = GameInstance.GetDynamicEntitySystem().GetTaggedIDs(tag);
         for id in ids { this.Despawn(id); }
     }
@@ -1472,7 +1510,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private func EnemiesLeft() -> Int32 { return this.Standing(this.m_enemies); }
 
     // How many of a group are alive, or still on their way in.
-    private func Standing(group: array<EntityID>) -> Int32 {
+    public func Standing(group: array<EntityID>) -> Int32 {
         let des = GameInstance.GetDynamicEntitySystem();
         let left = 0;
         for id in group {
@@ -1484,7 +1522,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         return left;
     }
 
-    private func Say(text: String) -> Void {
+    public func Say(text: String) -> Void {
         if Equals(text, this.m_lastNotice) { return; }
         this.m_lastNotice = text;
         let player = GetPlayer(this.GetGameInstance());
@@ -1497,7 +1535,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     // looks down from a little above the centre's height; a point it cannot place
     // (wall, drop, other floor) is retried at another angle and nearer in. If all
     // fail, the mark itself is used, since V stood there when marking it.
-    private func Around(center: Vector4, n: Int32, of: Int32, radius: Float) -> Vector4 {
+    public func Around(center: Vector4, n: Int32, of: Int32, radius: Float) -> Vector4 {
         let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
         let attempt = 0;
         while attempt < 8 {
@@ -1529,7 +1567,12 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         return EulerAngles.ToQuat(Vector4.ToRotation(to - from));
     }
 
-    private func Spawn(record: String, pos: Vector4, center: Vector4, tag: CName) -> EntityID {
+    public func Spawn(record: String, pos: Vector4, center: Vector4, tag: CName) -> EntityID {
+        return this.SpawnLook(record, n"random", pos, center, tag);
+    }
+
+    // look: one of the record's appearances, or n"random".
+    public func SpawnLook(record: String, look: CName, pos: Vector4, center: Vector4, tag: CName) -> EntityID {
         let id = TDBID.Create(record);
         let none: EntityID;
         if !IsDefined(TweakDBInterface.GetCharacterRecord(id)) {
@@ -1538,7 +1581,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         let spec = new DynamicEntitySpec();
         spec.recordID = id;
-        spec.appearanceName = n"random";
+        spec.appearanceName = look;
         spec.position = pos;
         spec.orientation = this.Facing(pos, center);
         spec.persistState = false;
@@ -1561,7 +1604,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.AddEnemy(this.Spawn(CEWorldConfig.BossRecord(this.m_gang), this.Around(center, RandRange(0, 8), 8, 10.0), center, n"CrimeEmpire.Enemy"));
     }
 
-    private func AddEnemy(id: EntityID) -> Void {
+    public func AddEnemy(id: EntityID) -> Void {
         if EntityID.IsDefined(id) {
             ArrayPush(this.m_enemies, id);
             this.m_spawnedAny = true;
