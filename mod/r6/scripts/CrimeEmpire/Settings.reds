@@ -104,6 +104,16 @@ public class CESettings extends IScriptable {
     public let gangWars: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Danger")
+    @runtimeProperty("ModSettings.category.order", "1")
+    @runtimeProperty("ModSettings.displayName", "Trouble (%)")
+    @runtimeProperty("ModSettings.description", "How often drive-bys, sabotage, kidnappings and stash raids come. 0 turns them off.")
+    @runtimeProperty("ModSettings.step", "10")
+    @runtimeProperty("ModSettings.min", "0")
+    @runtimeProperty("ModSettings.max", "300")
+    public let troublePercent: Int32 = 100;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Story and territory")
     @runtimeProperty("ModSettings.category.order", "2")
     @runtimeProperty("ModSettings.displayName", "Story")
