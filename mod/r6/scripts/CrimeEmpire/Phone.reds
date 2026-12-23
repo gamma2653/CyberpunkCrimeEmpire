@@ -1,0 +1,887 @@
+// Crime Empire: the phone. Lieutenants and gangs text V, and V answers from
+// there. Other features send through CEPhone and write their own messages in
+// CEFeature.Write(). See "The phone" in the README.
+
+module CrimeEmpire
+
+// One text. Only numbers are stored; the owner writes the rest again on every read.
+public class CEMessage extends IScriptable {
+    public let slot: Int32;
+    public let kind: Int32;       // the owner's Owner() * 100 + the owner's own number 0-99
+    public let a: Int32;          // what it is about: an index or an amount, the owner's choice
+    public let b: Int32;
+    public let day: Int32;        // empire day it arrived
+    public let seq: Int32;        // higher = newer
+    public let sender: String;    // "crew:<id>", "gang:<id>", "fixer", "ncpd", "lookout", or a plain name
+    public let text: String;
+    public let replies: array<String>;
+    public let costs: array<Int32>;   // eddies each reply costs, 0 = free; same length as replies
+    public let days: Int32;       // days it waits for an answer; 0 = until its slot is needed
+    public let answered: Int32;   // 0 not yet, n = reply n-1 was chosen, -1 ran out unanswered
+    public let unread: Bool;      // not yet shown on an inbox page
+
+    public func Reply(label: String, cost: Int32) -> Void {
+        ArrayPush(this.replies, label);
+        ArrayPush(this.costs, cost);
+    }
+
+    // For Write() once V has answered: puts the reply V chose back in its place.
+    public func Chosen(label: String) -> Void {
+        while ArraySize(this.replies) < this.answered - 1 { this.Reply("", 0); }
+        this.Reply(label, 0);
+    }
+
+    public func IsWaiting() -> Bool { return this.answered == 0 && ArraySize(this.replies) > 0; }
+}
+
+// Tuning.
+public abstract class CEPhoneConfig {
+    public static func Slots() -> Int32 { return 12; }
+    public static func ReachAnywhere() -> Int32 { return 1; }   // hired crew before V can answer wherever V stands
+    public static func ReachGuards() -> Int32 { return 2; }     // before guards and strikes go out by text
+    public static func ReachTakings() -> Int32 { return 3; }    // before somebody brings the takings over
+    public static func JobDays() -> Int32 { return 1; }
+    public static func TestCost() -> Int32 { return 100; }
+    public static func TestDays() -> Int32 { return 2; }
+}
+
+// The threads. Per slot, as facts: the kind + 1 (0 = empty), a, b, the day, a
+// sequence number, and the state: 1 once read, plus 2 for ran out or
+// 2 * (n + 1) for reply n.
+public abstract class CEPhone {
+    // Sends a message of yours. Returns its slot, or -1 if its owner cannot write it.
+    public static func Send(sys: ref<CrimeEmpireSystem>, kind: Int32, a: Int32, b: Int32) -> Int32 {
+        let slot = CEPhone.SendSilently(sys, kind, a, b);
+        if slot >= 0 { CEPhone.Deliver(sys, CEPhone.Read(sys, slot)); }
+        return slot;
+    }
+
+    // The same without the on-screen notice.
+    public static func SendSilently(sys: ref<CrimeEmpireSystem>, kind: Int32, a: Int32, b: Int32) -> Int32 {
+        let draft = new CEMessage();
+        draft.slot = -1;
+        draft.kind = kind;
+        draft.a = a;
+        draft.b = b;
+        draft.day = sys.GetDay();
+        draft.unread = true;
+        let owner = sys.FindFeature(kind / 100);
+        if kind < 0 || !IsDefined(owner) || !owner.Write(sys, draft) { return -1; }
+
+        let pushed: ref<CEMessage>;
+        let slot = CEPhone.FreeSlot(sys);
+        if slot < 0 {
+            pushed = CEPhone.Oldest(sys);
+            slot = pushed.slot;
+        }
+        sys.AddFact("msg_seq", 1);
+        sys.SetFact(CEPhone.Key("k", slot), kind + 1);
+        sys.SetFact(CEPhone.Key("a", slot), a);
+        sys.SetFact(CEPhone.Key("b", slot), b);
+        sys.SetFact(CEPhone.Key("d", slot), draft.day);
+        sys.SetFact(CEPhone.Key("s", slot), 0);
+        sys.SetFact(CEPhone.Key("q", slot), sys.GetFact("msg_seq"));
+        // Told only now, so a handler that sends something finds the inbox in order.
+        if IsDefined(pushed) && pushed.answered == 0 && ArraySize(pushed.replies) > 0 { CEPhone.TellIgnored(sys, pushed); }
+        return slot;
+    }
+
+    // The newest unanswered message of that kind about a, or null.
+    public static func Find(sys: ref<CrimeEmpireSystem>, kind: Int32, a: Int32) -> ref<CEMessage> {
+        let list = CEPhone.Messages(sys);
+        for m in list {
+            if m.kind == kind && m.a == a && m.answered == 0 { return m; }
+        }
+        return null;
+    }
+
+    // Withdraws the unanswered messages of that kind about a. Ignored() is not called.
+    public static func Drop(sys: ref<CrimeEmpireSystem>, kind: Int32, a: Int32) -> Void {
+        let slot = 0;
+        while slot < CEPhoneConfig.Slots() {
+            if sys.GetFact(CEPhone.Key("k", slot)) == kind + 1 && sys.GetFact(CEPhone.Key("a", slot)) == a && sys.GetFact(CEPhone.Key("s", slot)) < 2 {
+                CEPhone.Clear(sys, slot);
+            }
+            slot += 1;
+        }
+    }
+
+    // Removes every message of that kind, answered or not; a = -1 for about anything.
+    public static func Forget(sys: ref<CrimeEmpireSystem>, kind: Int32, a: Int32) -> Void {
+        let slot = 0;
+        while slot < CEPhoneConfig.Slots() {
+            if sys.GetFact(CEPhone.Key("k", slot)) == kind + 1 && (a < 0 || sys.GetFact(CEPhone.Key("a", slot)) == a) { CEPhone.Clear(sys, slot); }
+            slot += 1;
+        }
+    }
+
+    // Newest first.
+    public static func Messages(sys: ref<CrimeEmpireSystem>) -> array<ref<CEMessage>> {
+        let list: array<ref<CEMessage>>;
+        let slot = 0;
+        while slot < CEPhoneConfig.Slots() {
+            let m = CEPhone.Read(sys, slot);
+            if IsDefined(m) {
+                let at = 0;
+                while at < ArraySize(list) && list[at].seq > m.seq { at += 1; }
+                ArrayInsert(list, at, m);
+            }
+            slot += 1;
+        }
+        return list;
+    }
+
+    // Unanswered messages that have replies.
+    public static func Waiting(sys: ref<CrimeEmpireSystem>) -> Int32 {
+        let n = 0;
+        let list = CEPhone.Messages(sys);
+        for m in list {
+            if m.IsWaiting() { n += 1; }
+        }
+        return n;
+    }
+
+    // V chooses a reply. Returns "" or why not.
+    public static func Answer(sys: ref<CrimeEmpireSystem>, slot: Int32, choice: Int32) -> String {
+        let m = CEPhone.Read(sys, slot);
+        if !IsDefined(m) { return "That message is gone"; }
+        if m.answered != 0 { return "Already answered"; }
+        if choice < 0 || choice >= ArraySize(m.replies) { return "No such reply"; }
+        let cost = m.costs[choice];
+        if !sys.TakeMoney(cost) { return "Not enough eddies"; }
+        // Marked first, so whatever the handler does sees it as answered.
+        let before = sys.GetFact(CEPhone.Key("s", slot));
+        m.answered = choice + 1;
+        sys.SetFact(CEPhone.Key("s", slot), 1 + 2 * (choice + 2));
+        let owner = sys.FindFeature(m.kind / 100);
+        let why = owner.Answered(sys, m, choice);
+        let there = sys.GetFact(CEPhone.Key("k", slot)) > 0 && sys.GetFact(CEPhone.Key("q", slot)) == m.seq;
+        if StrLen(why) > 0 {
+            sys.GiveMoney(cost);
+            if there { sys.SetFact(CEPhone.Key("s", slot), before); }
+            return why;
+        }
+        if there && !IsDefined(CEPhone.Read(sys, slot)) { CEPhone.Clear(sys, slot); }
+        return "";
+    }
+
+    // Features first (one may know a gang by its boss), then the plain names.
+    public static func SenderName(sys: ref<CrimeEmpireSystem>, sender: String) -> String {
+        let features = sys.Features();
+        for f in features {
+            let name = f.SenderName(sys, sender);
+            if StrLen(name) > 0 { return name; }
+        }
+        return CEPhone.PlainName(sys, sender);
+    }
+
+    public static func PlainName(sys: ref<CrimeEmpireSystem>, sender: String) -> String {
+        if StrBeginsWith(sender, "crew:") {
+            let c = sys.FindCrew(StrAfterFirst(sender, ":"));
+            return IsDefined(c) ? c.name : "One of yours";
+        }
+        if StrBeginsWith(sender, "gang:") {
+            let g = sys.FindGang(StrAfterFirst(sender, ":"));
+            return IsDefined(g) ? "The " + g.name : "A gang";
+        }
+        if Equals(sender, "fixer") { return CEStory.Fixer(); }
+        if Equals(sender, "ncpd") { return "NCPD"; }
+        if Equals(sender, "lookout") { return "Your lookout"; }
+        return sender;
+    }
+
+    // How much V can run by phone: hired crew, 0 to 4.
+    public static func Reach(sys: ref<CrimeEmpireSystem>) -> Int32 { return Min(sys.HiredCount(), 4); }
+
+    // ---- inside ------------------------------------------------------------
+
+    public static func Key(part: String, slot: Int32) -> String { return "msg" + part + "_" + IntToString(slot); }
+
+    // The message in a slot, as its owner writes it now; null when there is none.
+    public static func Read(sys: ref<CrimeEmpireSystem>, slot: Int32) -> ref<CEMessage> {
+        if slot < 0 || slot >= CEPhoneConfig.Slots() { return null; }
+        let kind = sys.GetFact(CEPhone.Key("k", slot)) - 1;
+        if kind < 0 { return null; }
+        let owner = sys.FindFeature(kind / 100);
+        if !IsDefined(owner) { return null; }
+        let state = sys.GetFact(CEPhone.Key("s", slot));
+        let m = new CEMessage();
+        m.slot = slot;
+        m.kind = kind;
+        m.a = sys.GetFact(CEPhone.Key("a", slot));
+        m.b = sys.GetFact(CEPhone.Key("b", slot));
+        m.day = sys.GetFact(CEPhone.Key("d", slot));
+        m.seq = sys.GetFact(CEPhone.Key("q", slot));
+        m.unread = state == 0;
+        m.answered = state / 2 == 1 ? -1 : Max(state / 2 - 1, 0);
+        return owner.Write(sys, m) ? m : null;
+    }
+
+    public static func Clear(sys: ref<CrimeEmpireSystem>, slot: Int32) -> Void {
+        for part in ["k", "a", "b", "d", "s", "q"] { sys.SetFact(CEPhone.Key(part, slot), 0); }
+    }
+
+    public static func ClearAll(sys: ref<CrimeEmpireSystem>) -> Void {
+        let slot = 0;
+        while slot < CEPhoneConfig.Slots() {
+            CEPhone.Clear(sys, slot);
+            slot += 1;
+        }
+    }
+
+    // Once a day: whatever is over goes, and whatever waited too long is told so.
+    public static func RunDay(sys: ref<CrimeEmpireSystem>, day: Int32) -> Void {
+        let slot = 0;
+        while slot < CEPhoneConfig.Slots() {
+            let m = CEPhone.Read(sys, slot);
+            if !IsDefined(m) {
+                CEPhone.Clear(sys, slot);
+            } else if m.answered == 0 && m.days > 0 && day - m.day >= m.days {
+                sys.SetFact(CEPhone.Key("s", slot), sys.GetFact(CEPhone.Key("s", slot)) + 2);
+                CEPhone.TellIgnored(sys, m);
+            }
+            slot += 1;
+        }
+    }
+
+    // An empty slot, or one whose message is over; -1 when the inbox is full.
+    private static func FreeSlot(sys: ref<CrimeEmpireSystem>) -> Int32 {
+        let slot = 0;
+        while slot < CEPhoneConfig.Slots() {
+            if !IsDefined(CEPhone.Read(sys, slot)) { return slot; }
+            slot += 1;
+        }
+        return -1;
+    }
+
+    // The message that makes room: the oldest that needs nothing from V, else the oldest.
+    private static func Oldest(sys: ref<CrimeEmpireSystem>) -> ref<CEMessage> {
+        let list = CEPhone.Messages(sys);
+        let i = ArraySize(list) - 1;
+        while i >= 0 {
+            if !list[i].IsWaiting() { return list[i]; }
+            i -= 1;
+        }
+        return list[ArraySize(list) - 1];
+    }
+
+    private static func TellIgnored(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
+        m.answered = -1;
+        let owner = sys.FindFeature(m.kind / 100);
+        owner.Ignored(sys, m);
+    }
+
+    // The one place a message leaves for the screen: the game's own notification,
+    // the kind it shows for an access point's reward.
+    private static func Deliver(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
+        if !IsDefined(m) || sys.IsQuiet() || !sys.GetSettings().phonePopups { return; }
+        let notice = new CustomNotificationEvent();
+        notice.header = "New message from " + CEPhone.SenderName(sys, m.sender);
+        notice.description = m.text;
+        GameInstance.GetUISystem(sys.GetGameInstance()).QueueEvent(notice);
+    }
+}
+
+// The pages, and the mod's own events as texts.
+public class CEPhoneFeature extends CEFeature {
+    private let m_jobShownAt: Float;
+    private let m_testOver: Bool;
+    private let m_testIgnored: Int32;
+
+    public static func Demand() -> Int32 { return 100; }
+    public static func Attack() -> Int32 { return 101; }
+    public static func Raid() -> Int32 { return 102; }
+    public static func Payday() -> Int32 { return 103; }
+    public static func Job() -> Int32 { return 104; }
+    public static func JobResult() -> Int32 { return 105; }
+    public static func Lost() -> Int32 { return 106; }
+    public static func Test() -> Int32 { return 199; }
+
+    public func Owner() -> Int32 { return 1; }
+
+    public func FactKeys(sys: ref<CrimeEmpireSystem>) -> array<String> {
+        let keys: array<String> = ["msg_seq"];
+        let slot = 0;
+        while slot < CEPhoneConfig.Slots() {
+            for part in ["k", "a", "b", "d", "s", "q"] { ArrayPush(keys, CEPhone.Key(part, slot)); }
+            slot += 1;
+        }
+        return keys;
+    }
+
+    // ---- sending -----------------------------------------------------------
+
+    public func RunDay(sys: ref<CrimeEmpireSystem>, day: Int32) -> Void {
+        CEPhone.RunDay(sys, day);
+        this.OfferJob(sys, day);
+    }
+
+    // The rules already put all of these on screen, so they arrive silently.
+    public func Heard(sys: ref<CrimeEmpireSystem>, event: String, id: String, amount: Int32) -> Void {
+        if Equals(event, "demand") {
+            CEPhone.Forget(sys, CEPhoneFeature.Demand(), sys.BusinessIndex(id));
+            CEPhone.SendSilently(sys, CEPhoneFeature.Demand(), sys.BusinessIndex(id), 0);
+        } else if Equals(event, "attack") {
+            CEPhone.Forget(sys, CEPhoneFeature.Attack(), sys.BusinessIndex(id));
+            CEPhone.SendSilently(sys, CEPhoneFeature.Attack(), sys.BusinessIndex(id), amount);
+        } else if Equals(event, "raid") {
+            CEPhone.SendSilently(sys, CEPhoneFeature.Raid(), sys.BusinessIndex(id), amount);
+        } else if Equals(event, "payday") {
+            let from = this.Accountant(sys);
+            if from >= 0 {
+                CEPhone.Forget(sys, CEPhoneFeature.Payday(), -1);
+                CEPhone.SendSilently(sys, CEPhoneFeature.Payday(), amount, from + 1);
+            }
+        } else if Equals(event, "job_done") {
+            CEPhone.SendSilently(sys, CEPhoneFeature.JobResult(), this.CrewIndex(sys, id), amount);
+        } else if Equals(event, "job_failed") {
+            CEPhone.SendSilently(sys, CEPhoneFeature.JobResult(), this.CrewIndex(sys, id), -1);
+        } else if Equals(event, "lost") {
+            CEPhone.Forget(sys, CEPhoneFeature.Lost(), sys.BusinessIndex(id));
+            CEPhone.SendSilently(sys, CEPhoneFeature.Lost(), sys.BusinessIndex(id), 0);
+        }
+    }
+
+    // The best-paying job left on today's board, from whoever would do it.
+    private func OfferJob(sys: ref<CrimeEmpireSystem>, day: Int32) -> Void {
+        let crew = sys.BestFreeCrew();
+        if !IsDefined(crew) { return; }
+        let best: ref<CEJob>;
+        let jobs = sys.GetJobs();
+        for job in jobs {
+            if !sys.IsJobTaken(job.slot) && (!IsDefined(best) || job.payout > best.payout) { best = job; }
+        }
+        if !IsDefined(best) { return; }
+        CEPhone.Forget(sys, CEPhoneFeature.Job(), -1);
+        // One notice however many days are caught up at once.
+        let now = EngineTime.ToFloat(GameInstance.GetSimTime(sys.GetGameInstance()));
+        let code = day * 10 + best.slot;
+        if now == this.m_jobShownAt {
+            CEPhone.SendSilently(sys, CEPhoneFeature.Job(), code, this.CrewIndex(sys, crew.id) + 1);
+        } else {
+            CEPhone.Send(sys, CEPhoneFeature.Job(), code, this.CrewIndex(sys, crew.id) + 1);
+        }
+        if !sys.IsQuiet() { this.m_jobShownAt = now; }
+    }
+
+    private func CrewIndex(sys: ref<CrimeEmpireSystem>, id: String) -> Int32 {
+        let crew = sys.GetCrew();
+        let i = 0;
+        while i < ArraySize(crew) {
+            if Equals(crew[i].id, id) { return i; }
+            i += 1;
+        }
+        return -1;
+    }
+
+    private func CrewAt(sys: ref<CrimeEmpireSystem>, index: Int32) -> ref<CECrew> {
+        let crew = sys.GetCrew();
+        return index >= 0 && index < ArraySize(crew) ? crew[index] : null;
+    }
+
+    private func RacketAt(sys: ref<CrimeEmpireSystem>, index: Int32) -> ref<CEBusiness> {
+        let list = sys.GetBusinesses();
+        return index >= 0 && index < ArraySize(list) ? list[index] : null;
+    }
+
+    // Who counts the money: Juniper, else the best of the crew; -1 with nobody hired.
+    private func Accountant(sys: ref<CrimeEmpireSystem>) -> Int32 {
+        if sys.IsHired("june") { return this.CrewIndex(sys, "june"); }
+        let best: ref<CECrew>;
+        let crew = sys.GetCrew();
+        for c in crew {
+            if sys.IsHired(c.id) && (!IsDefined(best) || sys.SkillOf(c) > sys.SkillOf(best)) { best = c; }
+        }
+        return IsDefined(best) ? this.CrewIndex(sys, best.id) : -1;
+    }
+
+    // ---- writing -----------------------------------------------------------
+
+    public func Write(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
+        switch m.kind {
+            case 100: return this.WriteDemand(sys, m);
+            case 101: return this.WriteAttack(sys, m);
+            case 102: return this.WriteRaid(sys, m);
+            case 103: return this.WritePayday(sys, m);
+            case 104: return this.WriteJob(sys, m);
+            case 105: return this.WriteJobResult(sys, m);
+            case 106: return this.WriteLost(sys, m);
+            case 199: return this.WriteTest(m);
+        }
+        return false;
+    }
+
+    // What V can do about a demand now: 0 pay, 1 post a guard, 2 strike back, 3 let them come.
+    private func DemandActs(sys: ref<CrimeEmpireSystem>, b: ref<CEBusiness>) -> array<Int32> {
+        let acts: array<Int32>;
+        if sys.DemandSlot(b.id) >= 0 { ArrayPush(acts, 0); }
+        if CEPhone.Reach(sys) >= CEPhoneConfig.ReachGuards() && IsDefined(sys.BestFreeCrew()) {
+            ArrayPush(acts, 1);
+            ArrayPush(acts, 2);
+        }
+        ArrayPush(acts, 3);
+        return acts;
+    }
+
+    private func DemandLabel(sys: ref<CrimeEmpireSystem>, b: ref<CEBusiness>, act: Int32, crew: ref<CECrew>) -> String {
+        if act == 0 { return "Pay E$" + CEFormat.Eddies(sys.GetDemandCost(b.gang)); }
+        if act == 1 { return "Post " + (IsDefined(crew) ? crew.name : "somebody") + " there"; }
+        return act == 2 ? "Strike back" : "Let them come";
+    }
+
+    // Once answered, b holds what V did * 10 + the crew member's index + 1.
+    private func WriteDemand(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
+        let b = this.RacketAt(sys, m.a);
+        if !IsDefined(b) || !sys.IsOwned(b.id) { return false; }
+        m.sender = "gang:" + b.gang;
+        if sys.IsUnderSiege(b.id) {
+            m.text = "Look out the window of the " + b.name + ". That's us at the door.";
+        } else if sys.IsThreatened(b.id) {
+            m.text = "The " + b.name + " is on our street. Pay for the privilege, or we come and take it in " + CEFormat.Days(sys.ThreatDays(b.id)) + ".";
+        } else {
+            return false;
+        }
+        if m.answered > 0 {
+            m.Chosen(this.DemandLabel(sys, b, m.b / 10, this.CrewAt(sys, m.b % 10 - 1)));
+            return true;
+        }
+        let acts = this.DemandActs(sys, b);
+        for act in acts { m.Reply(this.DemandLabel(sys, b, act, sys.BestFreeCrew()), 0); }
+        return true;
+    }
+
+    private func WriteAttack(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
+        let b = this.RacketAt(sys, m.a);
+        if !IsDefined(b) || !sys.IsOwned(b.id) || !sys.IsUnderSiege(b.id) { return false; }
+        let g = sys.FindGang(b.gang);
+        let guards = sys.GetGuards(b.id);
+        m.sender = ArraySize(guards) > 0 ? "crew:" + guards[0].id : "lookout";
+        if m.b >= 3 {
+            m.text = g.name + " all over the " + b.name + ", and they mean to keep it. Get here today or it comes down to who's on the door.";
+        } else {
+            m.text = (m.b == 2 ? "A " + g.name + " crew just rolled up" : "Couple of " + g.name + " hotheads kicking off") + " at the " + b.name + ". They'll wreck the place if nobody runs them off today.";
+        }
+        return true;
+    }
+
+    private func WriteRaid(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
+        let b = this.RacketAt(sys, m.a);
+        if !IsDefined(b) { return false; }
+        if sys.IsHired("kenji") {
+            m.sender = "crew:kenji";
+            m.text = "Badges at the " + b.name + ". I drove off with what I could; they still got E$" + CEFormat.Eddies(m.b) + ".";
+        } else {
+            m.sender = "lookout";
+            m.text = "NCPD just turned over the " + b.name + ". They bagged E$" + CEFormat.Eddies(m.b) + ".";
+        }
+        return true;
+    }
+
+    private func WritePayday(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
+        let c = this.CrewAt(sys, m.b - 1);
+        if !IsDefined(c) { return false; }
+        m.sender = "crew:" + c.id;
+        m.text = "Counted it twice: E$" + CEFormat.Eddies(m.a) + " in from the rackets.";
+        if m.answered > 0 {
+            m.Chosen("Bring it over");
+        } else if CEPhone.Reach(sys) >= CEPhoneConfig.ReachTakings() && sys.GetTakings() > 0 {
+            m.text += " E$" + CEFormat.Eddies(sys.GetTakings()) + " in the bag. Want it?";
+            m.Reply("Bring it over", 0);
+        }
+        return true;
+    }
+
+    // While it is open it comes from whoever would go now, so the odds are theirs.
+    private func WriteJob(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
+        let job = sys.MakeJob(m.a / 10, m.a % 10);
+        let c = this.CrewAt(sys, m.b - 1);
+        if m.answered == 0 {
+            if job.day == sys.GetDay() && sys.IsJobTaken(job.slot) { return false; }
+            let free = sys.BestFreeCrew();
+            if IsDefined(free) { c = free; }
+            if IsDefined(c) && !sys.IsHired(c.id) { return false; }
+        }
+        if !IsDefined(c) { return false; }
+        m.sender = "crew:" + c.id;
+        m.days = CEPhoneConfig.JobDays();
+        m.text = "Heard about a job. " + job.title + (job.payout > 0 ? ", E$" + CEFormat.Eddies(job.payout) : ", and the heat drops") + ".";
+        if m.answered == 0 { m.text += " I'd call it " + IntToString(sys.SuccessChance(job, c)) + "%. Do I go?"; }
+        m.Reply("Do it", 0);
+        m.Reply("I'll do it myself", 0);
+        m.Reply("Pass", 0);
+        return true;
+    }
+
+    private func WriteJobResult(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
+        let c = this.CrewAt(sys, m.a);
+        if !IsDefined(c) { return false; }
+        m.sender = "crew:" + c.id;
+        if m.b < 0 {
+            m.text = "It went sideways. I'm out, but I'm no use to you till I've been stitched up.";
+        } else if m.b > 0 {
+            m.text = "Done, and clean. E$" + CEFormat.Eddies(m.b) + " is in with the takings.";
+        } else {
+            m.text = "Done. Nobody's talking to NCPD.";
+        }
+        return true;
+    }
+
+    private func WriteLost(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
+        let b = this.RacketAt(sys, m.a);
+        if !IsDefined(b) || !sys.IsHeld(b.id) { return false; }
+        m.sender = "gang:" + b.gang;
+        m.text = "We like what you did with the " + b.name + ". We're keeping it. Come see us, if you've got the money or the nerve.";
+        m.Reply("Buy it back (E$" + CEFormat.Eddies(sys.BuyBackCost(b)) + ")", 0);
+        m.Reply("I'm coming for it", 0);
+        return true;
+    }
+
+    // The Testing button's message (b = 0) and the self-test's: 1 refuses every
+    // answer, 2 runs out, 3 can be over, 4 is news.
+    private func WriteTest(m: ref<CEMessage>) -> Bool {
+        if m.b == 3 && this.m_testOver { return false; }
+        m.sender = "fixer";
+        m.text = "Testing the line. You there?";
+        if m.b == 2 { m.days = CEPhoneConfig.TestDays(); }
+        if m.b == 4 { return true; }
+        m.Reply("Loud and clear", 0);
+        m.Reply("Have a drink on me", CEPhoneConfig.TestCost());
+        return true;
+    }
+
+    // ---- answers -----------------------------------------------------------
+
+    public func Answered(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>, choice: Int32) -> String {
+        if m.kind == CEPhoneFeature.Demand() { return this.AnswerDemand(sys, m, choice); }
+        if m.kind == CEPhoneFeature.Payday() { return sys.Collect(); }
+        if m.kind == CEPhoneFeature.Job() {
+            if choice == 2 { return ""; }
+            if m.a / 10 != sys.GetDay() { return "That job is gone"; }
+            if choice == 1 { return sys.TakeJobMyself(m.a % 10); }
+            // Remember who went.
+            let crew = sys.BestFreeCrew();
+            if IsDefined(crew) { sys.SetFact(CEPhone.Key("b", m.slot), this.CrewIndex(sys, crew.id) + 1); }
+            return sys.TakeJob(m.a % 10);
+        }
+        if m.kind == CEPhoneFeature.Lost() {
+            let b = this.RacketAt(sys, m.a);
+            return choice == 0 ? sys.BuyBack(b.id) : sys.StartRetake(b.id);
+        }
+        return m.kind == CEPhoneFeature.Test() && m.b == 1 ? "Refused" : "";
+    }
+
+    private func AnswerDemand(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>, choice: Int32) -> String {
+        let b = this.RacketAt(sys, m.a);
+        let acts = this.DemandActs(sys, b);
+        let act = acts[choice];
+        let crew = sys.BestFreeCrew();
+        sys.SetFact(CEPhone.Key("b", m.slot), act * 10 + (IsDefined(crew) ? this.CrewIndex(sys, crew.id) + 1 : 0));
+        if act == 0 { return sys.AcceptOffer(sys.DemandSlot(b.id)); }
+        if act == 1 { return sys.PostGuard(crew.id, b.id); }
+        return act == 2 ? sys.StrikeBack(b.gang) : "";
+    }
+
+    public func Ignored(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
+        if m.kind == CEPhoneFeature.Test() { this.m_testIgnored += 1; }
+    }
+
+    // ---- pages -------------------------------------------------------------
+
+    public func Rows(sys: ref<CrimeEmpireSystem>, page: String) -> array<ref<CERow>> {
+        let rows: array<ref<CERow>>;
+        if Equals(page, "testing") {
+            ArrayPush(rows, CERow.Make("Phone", "", 0).Button("Send a test message", "test", true).Button("Clear messages", "clear", true));
+        } else if Equals(page, "prompt") {
+            if !sys.GetSettings().phoneAnywhere || CEPhone.Reach(sys) < CEPhoneConfig.ReachAnywhere() { return rows; }
+            let list = CEPhone.Messages(sys);
+            for m in list {
+                if m.IsWaiting() {
+                    ArrayPush(rows, this.MakeRow(sys, m));
+                    return rows;
+                }
+            }
+        } else if Equals(page, "inbox") {
+            // Each sender's texts together, whoever wrote last first.
+            let left = CEPhone.Messages(sys);
+            while ArraySize(left) > 0 {
+                let sender = left[0].sender;
+                let i = 0;
+                while i < ArraySize(left) {
+                    let m = left[i];
+                    if Equals(m.sender, sender) {
+                        ArrayPush(rows, this.MakeRow(sys, m));
+                        if m.unread { sys.SetFact(CEPhone.Key("s", m.slot), 1); }
+                        ArrayErase(left, i);
+                    } else {
+                        i += 1;
+                    }
+                }
+            }
+        }
+        return rows;
+    }
+
+    private func MakeRow(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> ref<CERow> {
+        let note = "Day " + IntToString(m.day);
+        if m.answered < 0 {
+            note += ". You never answered.";
+        } else if m.answered > 0 {
+            note += m.answered <= ArraySize(m.replies) ? ". You: " + m.replies[m.answered - 1] : ". Answered.";
+        } else if m.IsWaiting() && m.days > 0 {
+            note += ". Waits " + CEFormat.Days(Max(m.day + m.days - sys.GetDay(), 1)) + " for an answer.";
+        }
+        let row = CERow.Make(CEPhone.SenderName(sys, m.sender) + ": " + m.text, note, m.IsWaiting() ? 2 : 0);
+        if !m.IsWaiting() { return row; }
+        let i = 0;
+        while i < ArraySize(m.replies) {
+            let cost = m.costs[i];
+            let label = cost > 0 ? m.replies[i] + " (E$" + CEFormat.Eddies(cost) + ")" : m.replies[i];
+            // The last part tells a page drawn before the message changed from one that is up to date.
+            row.Button(label, "reply:" + IntToString(m.slot) + ":" + IntToString(i) + ":" + IntToString(this.Stamp(m)), cost <= 0 || sys.GetMoney() >= cost);
+            i += 1;
+        }
+        return row;
+    }
+
+    private func Stamp(m: ref<CEMessage>) -> Int32 { return m.seq * 10 + ArraySize(m.replies); }
+
+    public func Alerts(sys: ref<CrimeEmpireSystem>) -> array<String> {
+        let out: array<String>;
+        let n = CEPhone.Waiting(sys);
+        if n > 0 { ArrayPush(out, n == 1 ? "A message is waiting for your answer in the Inbox." : IntToString(n) + " messages are waiting for your answer in the Inbox."); }
+        return out;
+    }
+
+    // "reply:<slot>:<choice>", with or without the stamp.
+    public func Command(sys: ref<CrimeEmpireSystem>, command: String) -> String {
+        if Equals(command, "test") { return CEPhone.Send(sys, CEPhoneFeature.Test(), 0, 0) >= 0 ? "" : "It would not send"; }
+        if Equals(command, "clear") {
+            CEPhone.ClearAll(sys);
+            return "";
+        }
+        let parts = StrSplit(command, ":");
+        if ArraySize(parts) < 3 || !Equals(parts[0], "reply") { return "Unknown command"; }
+        let slot = StringToInt(parts[1]);
+        if ArraySize(parts) > 3 {
+            let m = CEPhone.Read(sys, slot);
+            if !IsDefined(m) || this.Stamp(m) != StringToInt(parts[3]) { return "That message has changed. Look again."; }
+        }
+        return CEPhone.Answer(sys, slot, StringToInt(parts[2]));
+    }
+
+    // ---- self-test ---------------------------------------------------------
+
+    public func SelfTest(sys: ref<CrimeEmpireSystem>) -> Void {
+        let s = sys.GetSettings();
+        let popups = s.phonePopups;
+        let anywhere = s.phoneAnywhere;
+        s.phonePopups = true;
+        s.phoneAnywhere = true;
+        this.m_testOver = false;
+        this.m_testIgnored = 0;
+        this.TestThreads(sys);
+        this.TestFull(sys);
+        this.TestDemand(sys);
+        this.TestCrewTexts(sys);
+        this.m_testOver = false;
+        s.phonePopups = popups;
+        s.phoneAnywhere = anywhere;
+    }
+
+    private func TestThreads(sys: ref<CrimeEmpireSystem>) -> Void {
+        let test = CEPhoneFeature.Test();
+        sys.TestForce(1);
+        let list = CEPhone.Messages(sys);
+        sys.Check(ArraySize(list) == 0 && CEPhone.Waiting(sys) == 0, "phone: a new empire has an empty inbox");
+        let first = CEPhone.Send(sys, test, 7, 0);
+        let news = CEPhone.Send(sys, test, 8, 4);
+        list = CEPhone.Messages(sys);
+        sys.Check(ArraySize(list) == 2 && list[0].slot == news && list[1].slot == first && list[1].a == 7 && list[1].unread && StrLen(list[1].text) > 0, "phone: sent and read back, newest first");
+        sys.Check(CEPhone.Waiting(sys) == 1, "phone: only a message with replies waits");
+        let rows = sys.GetRows("inbox");
+        let m = CEPhone.Read(sys, first);
+        sys.Check(ArraySize(rows) >= 2 && !m.unread && m.answered == 0, "phone: shown on the page, it is read but still open");
+        sys.Check(CEPhone.Send(sys, 198, 0, 0) == -1, "phone: a message nobody can write is not sent");
+        m = CEPhone.Find(sys, test, 7);
+        sys.Check(IsDefined(m) && m.slot == first && !IsDefined(CEPhone.Find(sys, test, 9)), "phone: found by what it is about");
+        CEPhone.Drop(sys, test, 7);
+        sys.Check(!IsDefined(CEPhone.Find(sys, test, 7)) && IsDefined(CEPhone.Find(sys, test, 8)) && this.m_testIgnored == 0, "phone: withdrawn without a word");
+
+        first = CEPhone.Send(sys, test, 1, 0);
+        let money = sys.GetMoney();
+        let why = CEPhone.Answer(sys, first, 1);
+        m = CEPhone.Read(sys, first);
+        sys.Check(Equals(why, "") && sys.GetMoney() == money - CEPhoneConfig.TestCost() && m.answered == 2, "phone: an answer costs what it says");
+        why = CEPhone.Answer(sys, first, 0);
+        sys.Check(!Equals(why, "") && sys.GetMoney() == money - CEPhoneConfig.TestCost(), "phone: nothing is answered twice");
+        first = CEPhone.Send(sys, test, 2, 1);
+        money = sys.GetMoney();
+        why = CEPhone.Answer(sys, first, 1);
+        m = CEPhone.Read(sys, first);
+        sys.Check(Equals(why, "Refused") && sys.GetMoney() == money && m.answered == 0, "phone: a refused answer is paid back and stays open");
+        let old = sys.GetFact("msg_seq") * 10;
+        why = this.Command(sys, "reply:" + IntToString(first) + ":0:" + IntToString(old));
+        sys.Check(!Equals(why, "") && !Equals(why, "Refused"), "phone: a button from an old page does nothing");
+
+        sys.TestBlank();
+        sys.TestForce(1);
+        first = CEPhone.Send(sys, test, 3, 2);
+        sys.RunDays(CEPhoneConfig.TestDays() - 1);
+        m = CEPhone.Read(sys, first);
+        sys.Check(m.answered == 0 && this.m_testIgnored == 0, "phone: it waits its days");
+        sys.RunDays(2);
+        m = CEPhone.Read(sys, first);
+        sys.Check(m.answered == -1 && this.m_testIgnored == 1, "phone: then it has run out, once");
+        this.m_testOver = false;
+        first = CEPhone.Send(sys, test, 4, 3);
+        this.m_testOver = true;
+        sys.RunDays(1);
+        sys.Check(sys.GetFact(CEPhone.Key("k", first)) == 0, "phone: a matter that is over clears its message");
+
+        sys.Check(Equals(CEPhone.SenderName(sys, "crew:kenji"), "Kenji Mori") && Equals(CEPhone.PlainName(sys, "gang:tyger"), "The Tyger Claws"), "phone: crew and gangs sign with their names");
+        sys.Check(Equals(CEPhone.SenderName(sys, "fixer"), CEStory.Fixer()) && Equals(CEPhone.SenderName(sys, "ncpd"), "NCPD") && Equals(CEPhone.SenderName(sys, "lookout"), "Your lookout") && Equals(CEPhone.SenderName(sys, "A stranger"), "A stranger"), "phone: so does everybody else");
+    }
+
+    private func TestFull(sys: ref<CrimeEmpireSystem>) -> Void {
+        let test = CEPhoneFeature.Test();
+        sys.TestBlank();
+        this.m_testIgnored = 0;
+        let middle = -1;
+        let i = 0;
+        while i < CEPhoneConfig.Slots() {
+            let slot = CEPhone.Send(sys, test, i, 0);
+            if i == 5 { middle = slot; }
+            i += 1;
+        }
+        CEPhone.Answer(sys, middle, 0);
+        let extra = CEPhone.Send(sys, test, 50, 0);
+        sys.Check(extra == middle && this.m_testIgnored == 0 && IsDefined(CEPhone.Find(sys, test, 0)), "phone: a full inbox drops an answered message first");
+        CEPhone.Send(sys, test, 51, 0);
+        sys.Check(!IsDefined(CEPhone.Find(sys, test, 0)) && IsDefined(CEPhone.Find(sys, test, 1)) && IsDefined(CEPhone.Find(sys, test, 51)) && this.m_testIgnored == 1, "phone: then the oldest open one, which counts as ignored");
+    }
+
+    // A blank empire where the Tyger Claws demand the Kabuki den. Returns the text.
+    private func StageDemand(sys: ref<CrimeEmpireSystem>, hired: Int32) -> ref<CEMessage> {
+        sys.TestBlank();
+        sys.TestForce(1);
+        sys.GetSettings().takeoversEnabled = true;
+        sys.SetFact("lvl_kabuki_bd", 1);
+        sys.SetPressure("tyger", 90);
+        let crew = sys.GetCrew();
+        let i = 0;
+        while i < hired {
+            sys.SetFact("crew_" + crew[i].id, 1);
+            i += 1;
+        }
+        sys.RunDays(1);
+        return CEPhone.Find(sys, CEPhoneFeature.Demand(), sys.BusinessIndex("kabuki_bd"));
+    }
+
+    private func TestDemand(sys: ref<CrimeEmpireSystem>) -> Void {
+        let about = sys.BusinessIndex("kabuki_bd");
+        let m = this.StageDemand(sys, 0);
+        sys.Check(IsDefined(m) && Equals(m.sender, "gang:tyger") && sys.DemandSlot("kabuki_bd") >= 0, "phone: a demand arrives as a text and as an offer");
+        if !IsDefined(m) { return; }
+        sys.Check(ArraySize(m.replies) == 2, "phone: with nobody hired V can pay or wait");
+        let prompt = this.Rows(sys, "prompt");
+        sys.Check(ArraySize(prompt) == 0, "phone: and answers at a computer or terminal");
+        let cost = sys.GetDemandCost("tyger");
+        let money = sys.GetMoney();
+        let why = CEPhone.Answer(sys, m.slot, 0);
+        sys.Check(Equals(why, "") && sys.GetMoney() == money - cost, "phone: paying by text costs the demand, once");
+        sys.Check(!sys.IsThreatened("kabuki_bd") && sys.DemandSlot("kabuki_bd") < 0, "phone: and settles the threat and the offer");
+        sys.Check(sys.GetFact(CEPhone.Key("k", m.slot)) == 0, "phone: and the text is gone");
+
+        m = this.StageDemand(sys, 1);
+        sys.Check(IsDefined(m) && ArraySize(m.replies) == 2, "phone: one lieutenant is not enough to send guards by text");
+        prompt = this.Rows(sys, "prompt");
+        sys.Check(ArraySize(prompt) == 1, "phone: but enough to answer from anywhere");
+        sys.GetSettings().phoneAnywhere = false;
+        prompt = this.Rows(sys, "prompt");
+        sys.Check(ArraySize(prompt) == 0, "phone: unless that is turned off");
+        sys.GetSettings().phoneAnywhere = true;
+
+        m = this.StageDemand(sys, 2);
+        let best = sys.BestFreeCrew();
+        sys.Check(IsDefined(m) && ArraySize(m.replies) == 4, "phone: two lieutenants can guard or strike by text");
+        why = CEPhone.Answer(sys, m.slot, 1);
+        sys.Check(Equals(why, "") && Equals(sys.GetCrewPost(best.id), "kabuki_bd"), "phone: 'Post ... there' posts the crew member");
+        m = CEPhone.Read(sys, m.slot);
+        sys.Check(IsDefined(m) && m.answered == 2 && Equals(m.replies[1], "Post " + best.name + " there"), "phone: and the text remembers who");
+        m = this.StageDemand(sys, 2);
+        best = sys.BestFreeCrew();
+        why = CEPhone.Answer(sys, m.slot, 2);
+        sys.Check(Equals(why, "") && sys.IsStriking(best.id), "phone: 'Strike back' sends them out");
+
+        sys.TestBlank();
+        sys.SetFact("lvl_kabuki_bd", 1);
+        sys.DebugAttack("kabuki_bd", 1);
+        m = CEPhone.Find(sys, CEPhoneFeature.Attack(), about);
+        sys.Check(IsDefined(m) && Equals(m.sender, "lookout") && m.b == 1 && ArraySize(m.replies) == 0, "phone: the lookout reports an attack");
+        sys.DebugLose("kabuki_bd");
+        m = CEPhone.Find(sys, CEPhoneFeature.Lost(), about);
+        sys.Check(IsDefined(m) && Equals(m.sender, "gang:tyger") && !IsDefined(CEPhone.Find(sys, CEPhoneFeature.Attack(), about)), "phone: whoever takes a racket gloats");
+        if !IsDefined(m) { return; }
+        sys.SetFact("posset_kabuki_bd", 1);
+        why = CEPhone.Answer(sys, m.slot, 1);
+        sys.Check(Equals(why, "") && sys.IsRetaking("kabuki_bd"), "phone: V can say V is coming");
+        sys.Emit("lost", "kabuki_bd", 0);
+        m = CEPhone.Find(sys, CEPhoneFeature.Lost(), about);
+        why = CEPhone.Answer(sys, m.slot, 0);
+        sys.Check(Equals(why, "") && !sys.IsHeld("kabuki_bd") && sys.GetFact(CEPhone.Key("k", m.slot)) == 0, "phone: or buy it back, and that ends it");
+        sys.Emit("raid", "kabuki_bd", 500);
+        m = CEPhone.Find(sys, CEPhoneFeature.Raid(), about);
+        sys.Check(IsDefined(m) && Equals(m.sender, "lookout") && m.b == 500, "phone: a raid is reported");
+    }
+
+    private func NewestOf(sys: ref<CrimeEmpireSystem>, kind: Int32) -> ref<CEMessage> {
+        let list = CEPhone.Messages(sys);
+        for m in list {
+            if m.kind == kind { return m; }
+        }
+        return null;
+    }
+
+    private func TestCrewTexts(sys: ref<CrimeEmpireSystem>) -> Void {
+        sys.TestBlank();
+        sys.TestForce(1);
+        sys.SetFact("lvl_kabuki_bd", 1);
+        sys.RunDays(1);
+        sys.Check(!IsDefined(this.NewestOf(sys, CEPhoneFeature.Payday())) && !IsDefined(this.NewestOf(sys, CEPhoneFeature.Job())), "phone: with nobody hired nobody texts about money or jobs");
+        sys.SetFact("crew_brick", 1);
+        sys.RunDays(1);
+        let pay = this.NewestOf(sys, CEPhoneFeature.Payday());
+        let job = this.NewestOf(sys, CEPhoneFeature.Job());
+        sys.Check(IsDefined(pay) && Equals(pay.sender, "crew:brick") && ArraySize(pay.replies) == 0, "phone: a lieutenant reports the takings");
+        sys.Check(IsDefined(job) && Equals(job.sender, "crew:brick") && ArraySize(job.replies) == 3, "phone: and offers a job");
+        if !IsDefined(job) { return; }
+        let why = CEPhone.Answer(sys, job.slot, 0);
+        sys.Check(Equals(why, "") && sys.CrewDaysLeft("brick") > 0 && sys.IsJobTaken(job.a % 10), "phone: 'Do it' sends them on it");
+        let board = sys.MakeJob(job.a / 10, job.a % 10);
+        sys.TestForce(2);
+        sys.RunDays(board.days);
+        let result = this.NewestOf(sys, CEPhoneFeature.JobResult());
+        sys.Check(IsDefined(result) && Equals(result.sender, "crew:brick") && result.b == board.payout, "phone: and they say how it went");
+
+        sys.TestForce(1);
+        sys.SetFact("crew_kenji", 1);
+        sys.SetFact("crew_june", 1);
+        sys.SetFact("lvl_kabuki_bd", 3);
+        sys.SetFact("takings", 5000);
+        sys.RunDays(1);
+        pay = this.NewestOf(sys, CEPhoneFeature.Payday());
+        sys.Check(IsDefined(pay) && Equals(pay.sender, "crew:june") && ArraySize(pay.replies) == 1, "phone: with three, Juniper offers to bring it over");
+        if !IsDefined(pay) { return; }
+        let takings = sys.GetTakings();
+        let money = sys.GetMoney();
+        why = CEPhone.Answer(sys, pay.slot, 0);
+        sys.Check(Equals(why, "") && takings > 0 && sys.GetTakings() == 0 && sys.GetMoney() == money + takings, "phone: and does");
+        sys.RunDays(1);
+        let open = 0;
+        let list = CEPhone.Messages(sys);
+        for m in list {
+            if m.kind == CEPhoneFeature.Payday() { open += 1; }
+        }
+        sys.Check(open == 1, "phone: one text about the takings at a time");
+    }
+}
