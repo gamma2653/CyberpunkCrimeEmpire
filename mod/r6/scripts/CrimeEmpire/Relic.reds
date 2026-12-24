@@ -1342,10 +1342,18 @@ public class CERelicFeature extends CEFeature {
         }
         if !Equals(name, "relic.episode.world") { return false; }
         if t.Phase() == 0 {
-            if t.Time() < 1.0 { return true; }
+            // Out in the street: the game counts the Kabuki BD shop as part of a scene.
+            t.Enter(4);
+            t.MoveTo(new Vector4(-1213.0, 1880.0, 23.0, 1.0));
+            return true;
+        }
+        if t.Phase() == 4 {
+            // An earlier test may have left V on the phone.
+            if t.Time() < 1.0 || (!this.CanShow(t.World(), player) && t.Time() < 60.0) { return true; }
+            sys.GetSettings().relicMode = CERelicMode.Full;
             sys.SetFact("relic_force", 5);
             sys.SetFact("relic_stage", 4);
-            t.Expect(this.CanShow(t.World(), player), "relic: V is free to have an episode");
+            t.Expect(this.CanShow(t.World(), player), "relic: V is free to have an episode (scene tier " + IntToString(PlayerPuppet.GetSceneTier(player)) + (player.IsInCombat() ? ", in combat" : "") + ")");
             t.ShotNow("relic-before");
             t.Enter(1);
             return true;
@@ -1363,6 +1371,7 @@ public class CERelicFeature extends CEFeature {
         }
         if t.Time() < 9.0 { return true; }
         t.ShotNow("relic-after");
+        sys.GetSettings().relicMode = CERelicMode.Off;
         sys.SetFact("relic_force", 0);
         sys.SetFact("relic_stage", 0);
         t.Expect(true, "relic: an episode came and went");

@@ -203,6 +203,8 @@ A word matches a tag or any whole part of a name; `a+b` needs both. A word that 
 - It uses its own save, `ManualSave-900`, in its own MO2 profile, "Crime Empire Test". The profile follows the mod list of "Default Modified" on each run.
 - Some tests say more on a save further into the story (the Relic, the fixers' calls, friends of V). Make others once with `-Setup -FromSave <save> -TestSave ManualSave-901` and pick them with `-TestSave`.
 - Side jobs, tutorials and other pop-ups that open by themselves during a test are closed for V. If the game loads a save in the middle of a test, the run stops.
+- The test starts once the loading screen is gone. The script presses its key, and brings the game to the front for that and for pictures, unless somebody has used the PC in the last minute.
+- `INFO scene tier` lines say when the game has V in a scene (above 1). Some places count as one, the Kabuki BD shop among them.
 - MO2 only lays a profile's saves over the real ones, so the mod loads the test save by exact name, stops if saving cannot be blocked, and the script backs up the real saves first and compares them by hash afterwards.
 - The mod only does any of this when `autotest.json` is in its folder. The script puts it there for one run, in a mod only the test profile enables.
 - It drives nothing: job vehicles are set down at the drop. Feel and balance still need a person.

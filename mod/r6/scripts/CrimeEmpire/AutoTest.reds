@@ -115,6 +115,13 @@ public class CrimeEmpireTest extends ScriptableSystem {
         let player = GetPlayer(game);
         if !IsDefined(player) || !IsDefined(this.Empire()) || !IsDefined(this.World()) { return; }
         this.m_total += dt;
+        // Above 1, the game has V in a scene: a conversation, or a place that is part of one.
+        let tier = PlayerPuppet.GetSceneTier(player);
+        if tier != this.m_tier {
+            let at = player.GetWorldPosition();
+            this.Say("INFO  scene tier " + IntToString(this.m_tier) + " to " + IntToString(tier) + " at " + IntToString(RoundF(at.X)) + ", " + IntToString(RoundF(at.Y)) + ", " + IntToString(RoundF(at.Z)));
+            this.m_tier = tier;
+        }
         this.ClosePopups();
         if !this.m_ready {
             let s = this.Empire().GetSettings();
@@ -131,6 +138,12 @@ public class CrimeEmpireTest extends ScriptableSystem {
             }
             // Give the world and the other mods time to settle.
             if this.m_total < 20.0 { return; }
+            // The loading screen waits for a key while the world already runs behind it.
+            let fixers = this.Empire().FindFeature(11) as CEFixersFeature;
+            if !fixers.HasPhone() {
+                if this.m_total > 150.0 { this.Say("ABORT the loading screen never went away"); }
+                return;
+            }
             GameInstance.GetGodModeSystem(game).AddGodMode(player.GetEntityID(), gameGodModeType.Invulnerable, n"CrimeEmpireTest");
             this.Empire().GetSettings().ignoreStreetCred = true;
             // Nobody extra in the other tests; Ground.reds turns it on for its own.
@@ -192,6 +205,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
     public func Expect(ok: Bool, label: String) -> Void { this.Say((ok ? "PASS  " : "FAIL  ") + label); }
 
     private let m_said: Int32;   // tests announced
+    private let m_tier: Int32;
 
     public func Enter(phase: Int32) -> Void {
         this.m_phase = phase;

@@ -17,7 +17,8 @@ public abstract class CEFriendsConfig {
 public class CEFriend extends IScriptable {
     public let id: String;
     public let name: String;
-    public let fact: String;      // the game's, one or more with "|" between: their story is told
+    public let fact: String;      // the game's, one or more with "|" between: their story is told.
+                                  // "quest:" is a quest by name, for the one that sets no fact.
     public let what: String;      // what they do, for the page
     public let text: String;
 
@@ -43,7 +44,7 @@ public abstract class CEFriends {
                 "Saw what your den runs. V, those BDs are garbage. If people pay for them anyway, let me at least make them good. And safe."),
             CEFriend.Make("river", "River Ward", "sq029_done|sq021_done", "Hears what NCPD plans: a quarter fewer raids.",
                 "I'm not going to like what you do for a living. But I still hear things from the precinct, and I'd rather you weren't home when they knock."),
-            CEFriend.Make("kerry", "Kerry Eurodyne", "sq028_done|sq017_done", "His label's books take your money: laundering costs 5 points less.",
+            CEFriend.Make("kerry", "Kerry Eurodyne", "sq028_done|quest:sq017_kerry", "His label's books take your money: laundering costs 5 points less.",
                 "So my accountant says the label loses too little money to be believable. And I thought: who do I know with too much of it?")
         ];
     }
@@ -71,10 +72,15 @@ public class CEFriendsFeature extends CEFeature {
         return keys;
     }
 
+    private func IsSet(sys: ref<CrimeEmpireSystem>, fact: String) -> Bool {
+        if StrBeginsWith(fact, "quest:") { return CETies.NamedState(sys, StrAfterFirst(fact, ":")) == EnumInt(gameJournalEntryState.Succeeded); }
+        return CETies.State(sys, fact) > 0;
+    }
+
     private func IsTold(sys: ref<CrimeEmpireSystem>, f: ref<CEFriend>) -> Bool {
         let facts = StrSplit(f.fact, "|");
         for fact in facts {
-            if sys.IsQuiet() ? ArrayContains(this.m_done, fact) : CETies.State(sys, fact) > 0 { return true; }
+            if sys.IsQuiet() ? ArrayContains(this.m_done, fact) : this.IsSet(sys, fact) { return true; }
         }
         return false;
     }

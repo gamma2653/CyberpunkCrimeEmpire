@@ -203,9 +203,9 @@ public abstract class CEFixers {
     // happened yet when they come up, and they wait for as long as V takes.
     public static func StorySteps() -> array<String> {
         return [
-            "hands|quests/main_quest/part1/q110_01_voodooboys/01_fixer/01_call_fixer|the Voodoo Boys' story",
-            "wakako|quests/main_quest/part1/q112_01_old_friend/00_secret_meeting/00d_wait_takemura|Takemura's story",
-            "wakako|quests/main_quest/part1/q112_01_old_friend/00_secret_meeting/00e_call_wakako_back|Takemura's story"
+            "hands|q110_01_voodooboys/01_fixer/01_call_fixer|the Voodoo Boys' story",
+            "wakako|q112_01_old_friend/00_secret_meeting/00d_wait_takemura|Takemura's story",
+            "wakako|q112_01_old_friend/00_secret_meeting/00e_call_wakako_back|Takemura's story"
         ];
     }
 
@@ -220,10 +220,10 @@ public abstract class CEFixers {
         return "";
     }
 
-    // Whether anything else V has open asks for a word with them. Never refused:
+    // What else V has open that asks for a word with them, "" for nothing. Never refused:
     // whatever has begun can be finished. The step's own name is looked at too, for
     // languages that write the fixers' names another way.
-    private static func IsAskedFor(sys: ref<CrimeEmpireSystem>, f: ref<CEFixer>) -> Bool {
+    public static func AskedFor(sys: ref<CrimeEmpireSystem>, f: ref<CEFixer>) -> String {
         let journal = GameInstance.GetJournalManager(sys.GetGameInstance());
         let context: JournalRequestContext;
         context.stateFilter.active = true;
@@ -239,12 +239,12 @@ public abstract class CEFixers {
                     let step = s as JournalQuestObjective;
                     if IsDefined(step) {
                         let id = StrLower(step.GetId());
-                        if StrContains(GetLocalizedText(step.GetDescription()), f.call) || StrContains(id, StrLower(f.call)) || StrContains(id, "fixer") { return true; }
+                        if StrContains(GetLocalizedText(step.GetDescription()), f.call) || StrContains(id, StrLower(f.call)) || StrContains(id, "fixer") { return q.GetId() + "/" + p.GetId() + "/" + step.GetId(); }
                     }
                 }
             }
         }
-        return false;
+        return "";
     }
 
     // V is calling this contact: the fixer who won't pick up, or null.
@@ -254,7 +254,7 @@ public abstract class CEFixers {
         for f in list {
             if Equals(f.contact, contact) && CEFixers.IsShut(sys, f.id) {
                 if StrLen(CEFixers.Waiting(sys, f.id)) > 0 { return CEFixers.Mode(sys) >= 3 ? f : null; }
-                return sys.IsQuiet() || !CEFixers.IsAskedFor(sys, f) ? f : null;
+                return sys.IsQuiet() || StrLen(CEFixers.AskedFor(sys, f)) == 0 ? f : null;
             }
         }
         return null;
@@ -328,7 +328,7 @@ public class CEFixersFeature extends CEFeature {
     // The one way to the game's journal. The self-test never gets past it.
     public func IsActive(sys: ref<CrimeEmpireSystem>, path: String) -> Bool {
         if sys.IsQuiet() { return Equals(this.m_active, path); }
-        return CETies.State(sys, "objective:" + path) == EnumInt(gameJournalEntryState.Active);
+        return CETies.NamedState(sys, path) == EnumInt(gameJournalEntryState.Active);
     }
 
     // Counting: only while V has an empire and the setting is on.
@@ -959,6 +959,8 @@ public class CEFixersFeature extends CEFeature {
 
     // ---- automated test --------------------------------------------------------------------
 
+    // The rest of the screen comes with it, once the loading screen is gone.
+    public func HasPhone() -> Bool { return IsDefined(this.m_phone); }
     public func SetPhone(phone: ref<NewHudPhoneGameController>) -> Void { this.m_phone = phone; }
 
     @if(ModuleExists("Codeware"))
@@ -989,6 +991,8 @@ public class CEFixersFeature extends CEFeature {
         let board = GameInstance.GetBlackboardSystem(player.GetGame()).Get(GetAllBlackboardDefs().UI_ComDevice);
         let call = FromVariant<PhoneCallInformation>(board.GetVariant(GetAllBlackboardDefs().UI_ComDevice.PhoneCallInformation));
         if t.Phase() == 0 {
+            // The phone comes with the rest of the screen, some time after loading.
+            if !IsDefined(this.m_phone) && t.Time() < 60.0 { return true; }
             sys.GetSettings().fixerMode = CEFixerMode.Gigs;
             sys.SetFact("fx_hands", -80);
             sys.SetFact("fx_shut_hands", 2);
@@ -996,18 +1000,25 @@ public class CEFixersFeature extends CEFeature {
             let there = true;
             for step in steps {
                 let parts = StrSplit(step, "|");
-                let entry = CETies.Entry(sys, "objective:" + parts[1]);
+                let entry = CETies.Named(sys, parts[1]);
                 if !IsDefined(entry) { there = false; }
+                t.Say("INFO  step " + parts[1] + ": " + (IsDefined(entry) ? IntToString(CETies.NamedState(sys, parts[1])) : "missing"));
             }
-            t.Expect(there, "fixers: the story's steps are in the game's journal");
+            // The journal lists a quest once V has come across it.
+            if IsDefined(CETies.Named(sys, "q110_01_voodooboys")) { t.Expect(there, "fixers: the story's steps are in the game's journal"); }
+            else { t.Say("INFO  fixers: this save hasn't got to the story's steps"); }
             t.Expect(IsDefined(this.m_phone), "fixers: V's phone is there");
+            t.Say("INFO  before: " + NameToString(call.contactName) + " " + IntToString(EnumInt(call.callPhase)) + "; asked for by: " + CEFixers.AskedFor(sys, this.Find("hands")));
             this.Dial();
             t.Enter(1);
             return true;
         }
         if t.Phase() == 1 {
             if t.Time() < 3.0 { return true; }
-            t.Expect(NotEquals(call.contactName, n"mr_hands"), "fixers: shut out, the call never leaves the phone");
+            let asked = CEFixers.AskedFor(sys, this.Find("hands"));
+            let called = Equals(call.contactName, n"mr_hands");
+            if StrLen(asked) == 0 { t.Expect(!called, "fixers: shut out, the call never leaves the phone"); }
+            else { t.Expect(called, "fixers: shut out, but " + asked + " has begun and needs him, so the call goes through"); }
             t.ShotNow("fixers-refused");
             sys.SetFact("fx_shut_hands", 0);
             sys.SetFact("fx_hands", 0);
@@ -1019,12 +1030,29 @@ public class CEFixersFeature extends CEFeature {
             t.Enter(3);
             return true;
         }
+        if t.Phase() == 4 {
+            // One who picks up says goodbye by himself. One V has never met never does.
+            if t.Time() < 10.0 { return true; }
+            if Equals(call.contactName, n"mr_hands") && Equals(call.callPhase, questPhoneCallPhase.IncomingCall) { this.HangUp(player); }
+            t.Next();
+            return true;
+        }
         if Equals(call.contactName, n"mr_hands") || t.Time() > 10.0 {
             t.Expect(Equals(call.contactName, n"mr_hands"), "fixers: let back in, it does");
             sys.GetSettings().fixerMode = CEFixerMode.Off;
-            t.Next();
+            t.Enter(4);
         }
         return true;
+    }
+
+    // Or V stays on the phone for the tests after this one.
+    private func HangUp(player: ref<PlayerPuppet>) -> Void {
+        let end = new questTriggerCallRequest();
+        end.addressee = n"mr_hands";
+        end.caller = n"Player";
+        end.callPhase = questPhoneCallPhase.EndCall;
+        end.callMode = questPhoneCallMode.Video;
+        GameInstance.GetScriptableSystemsContainer(player.GetGame()).Get(n"PhoneSystem").QueueRequest(end);
     }
 
     // Calls Mr. Hands the way the phone's list does.

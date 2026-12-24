@@ -354,7 +354,7 @@ What a bad opinion costs is up to **The empire and the fixers** in the settings:
 
 At -20 the door opens again. It is never shut for good, and turning the setting down opens every door at once.
 
-What it can't do, checked in game: a gig already on the map can't be taken off it or paused, so a shut-out fixer's gigs can still be played; they just don't pay. The only parts of the main story that wait for a call are Mr. Hands's in *M'ap Tann Pèlen* (the Voodoo Boys) and Wakako's in *Down on the Street* (Takemura), the latter only on some paths; meeting her in person is not held up. A call for anything already under way always goes through.
+What it can't do, checked in game: a gig already on the map can't be taken off it or paused, so a shut-out fixer's gigs can still be played; they just don't pay. The only parts of the main story that wait for a call are Mr. Hands's in *M'ap Tann Pèlen* (the Voodoo Boys) and Wakako's in *Down on the Street* (Takemura), the latter only on some paths; meeting her in person is not held up. A call for anything already under way always goes through, one of their gigs included.
 
 **Under the hood.** `Fixers.reds`. Nothing of the game's is written, so uninstalling the mod removes every lock. Pay is the money multiplier of the game's own `RPGManager.GiveReward`, by the gig's reward name (`sts_wat_…`); calls are refused in `NewHudPhoneGameController.CallSelectedContact`.
 
@@ -387,7 +387,7 @@ Leaving it unanswered costs 4. One who sees that something is wrong and hears no
 
 **The Relic** in the settings: **Off**, **Flavor only** (the texts, the lines and the episodes; no number moves) or **Full**.
 
-**Under the hood.** `Relic.reds`. Reads `q101_done`, `q104_done`, `q110_done`, `q112_done` and `q115_point_of_no_return`, and for the epilogues which `q201` to `q204` or `q307` quest is active; writes none of them. Installed late, it starts at the story's stage with nobody aware, and nobody asks about stages they missed. The epilogue texts have not been seen in game.
+**Under the hood.** `Relic.reds`. Reads `q101_done`, `q104_done`, `q110_done`, `q112_done` and `q115_point_of_no_return`, and for the epilogues which of the `q201` to `q204` or `q307` quests is active; writes none of them. Installed late, it starts at the story's stage with nobody aware, and nobody asks about stages they missed. The epilogue texts have not been seen in game.
 
 ## Something personal
 

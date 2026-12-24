@@ -207,7 +207,30 @@ Add-Type -Namespace CE -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
 [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[StructLayout(LayoutKind.Sequential)] public struct LastInput { public uint size; public uint time; }
+[DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref LastInput l);
 '@
+# Brings the game this script started to the front, for the pictures. Not while
+# somebody is using the PC: a window they are typing in stays where it is.
+$ownKey = 0   # when this script last pressed a key itself
+function Show-Game([int]$GameId) {
+    if (Test-GameInFront $GameId) { return }
+    $last = [CE.Win+LastInput]::new()
+    $last.size = 8
+    [void][CE.Win]::GetLastInputInfo([ref]$last)
+    $now = [uint32]([Environment]::TickCount64 -band 0xFFFFFFFFL)
+    if ($now - $last.time -lt 60000 -and $last.time -gt $script:ownKey + 200) { return }
+    $window = (Get-Process -Id $GameId -ErrorAction SilentlyContinue).MainWindowHandle
+    if (-not $window) { return }
+    # Windows lets a program change the front window only right after a key press.
+    [CE.Win]::keybd_event(0x12, 0x38, 0, [UIntPtr]::Zero)
+    [void][CE.Win]::SetForegroundWindow($window)
+    [CE.Win]::keybd_event(0x12, 0x38, 2, [UIntPtr]::Zero)
+    $script:ownKey = [uint32]([Environment]::TickCount64 -band 0xFFFFFFFFL)
+    Start-Sleep -Milliseconds 500
+    Write-Host "  the game $(if (Test-GameInFront $GameId) { 'was brought to the front' } else { 'could not be brought to the front' })"
+}
 function Test-GameInFront([int]$GameId) {
     [uint32]$front = 0
     [void][CE.Win]::GetWindowThreadProcessId([CE.Win]::GetForegroundWindow(), [ref]$front)
@@ -215,12 +238,15 @@ function Test-GameInFront([int]$GameId) {
 }
 # The loading screen waits for a key. Only ever pressed with the game in front.
 function Send-Space([int]$GameId) {
+    Show-Game $GameId
     if (-not (Test-GameInFront $GameId)) { return }
     [CE.Win]::keybd_event(0x20, 0x39, 0, [UIntPtr]::Zero)
     Start-Sleep -Milliseconds 80
     [CE.Win]::keybd_event(0x20, 0x39, 2, [UIntPtr]::Zero)
+    $script:ownKey = [uint32]([Environment]::TickCount64 -band 0xFFFFFFFFL)
 }
 function Save-Screen([string]$Name, [int]$GameId) {
+    Show-Game $GameId
     # Only when the game is in front, so nothing else on the desktop is captured.
     if (-not (Test-GameInFront $GameId)) { Write-Host "  no picture of ${Name}: the game is not in front" -ForegroundColor Yellow; return }
     $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
