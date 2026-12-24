@@ -88,6 +88,11 @@ function T.update(delta)
         begun = true
         t:Start(cfg.tests)
     end
+    -- V died, or a mission was failed: the game loaded a save, where nothing keeps V from saving.
+    if not t:IsRunning() then
+        T.fail("the game loaded a save in the middle of the test")
+        return
+    end
     for _, line in ipairs(t:Tick(delta) or {}) do
         line = tostring(line)
         if line == "DONE" then

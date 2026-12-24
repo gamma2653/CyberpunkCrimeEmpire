@@ -19,6 +19,9 @@ public class CESiteFeature extends CEFeature {
     private let m_bosses: Bool;      // V's settings
     private let m_alliances: Bool;
     private let m_ties: Bool;
+    private let m_fixers: CEFixerMode;
+    private let m_relic: CERelicMode;
+    private let m_friends: Bool;
     private let m_kept: array<Int32>;   // every fact, as AllFactKeys()
 
     public func Owner() -> Int32 { return 10; }
@@ -117,7 +120,7 @@ public class CESiteFeature extends CEFeature {
         }
         sys.Check(ok && ArraySize(tabs) == 5, "site: five tabs, and each page under exactly one of them");
         let missing = "";
-        for page in ["ops", "crew", "turf", "jobs", "inbox", "money"] {
+        for page in ["ops", "crew", "turf", "jobs", "fixers", "inbox", "money"] {
             if !ArrayContains(feature, page) { missing += " " + page; }
         }
         sys.Check(Equals(missing, ""), "site: everything the features have to say has a page" + missing);
@@ -168,6 +171,12 @@ public class CESiteFeature extends CEFeature {
         this.m_bosses = s.rivalBosses;
         this.m_alliances = s.alliances;
         this.m_ties = s.storyTies;
+        this.m_fixers = s.fixerMode;
+        this.m_relic = s.relicMode;
+        this.m_friends = s.friendsOfV;
+        s.fixerMode = CEFixerMode.Story;
+        s.relicMode = CERelicMode.Full;
+        s.friendsOfV = true;
         s.rivalBosses = true;
         s.alliances = true;
         s.storyTies = true;
@@ -178,6 +187,9 @@ public class CESiteFeature extends CEFeature {
         s.rivalBosses = this.m_bosses;
         s.alliances = this.m_alliances;
         s.storyTies = this.m_ties;
+        s.fixerMode = this.m_fixers;
+        s.relicMode = this.m_relic;
+        s.friendsOfV = this.m_friends;
     }
 
     // 0 blank, 1 a first racket, 2 everything V can have, 3 everything going wrong.
@@ -195,6 +207,8 @@ public class CESiteFeature extends CEFeature {
             return;
         }
         for g in gangs { sys.SetFact("standing_" + g.id, state == 2 ? 100 : -100); }
+        let features = sys.Features();
+        for f in features { f.TestStage(sys, state); }
         let ties = CETies.Table();
         let n = 0;
         while n < ArraySize(ties) {

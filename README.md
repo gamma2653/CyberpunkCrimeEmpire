@@ -74,6 +74,10 @@ You start on foot, doing it all yourself. You end up running the city by text me
 
 Pay them on time. A missed payday costs 30 loyalty, and a lieutenant with none left picks the worst possible moment.
 
+They also have eyes. The Relic is killing you, and the people who work with you every day are going to notice. Tell them, dodge, or lie. The loyal ones cover for you on the bad days. The others start wondering out loud who should be in charge.
+
+**And the fixers are watching.** Burn down Heywood and see what Padre pays you. Run half of it and he calls you a colleague. How far a grudge goes, from smaller paychecks to a main story that waits until you make amends, is a setting.
+
 ## // Who wants you dead
 
 | Gang | Boss | House style |

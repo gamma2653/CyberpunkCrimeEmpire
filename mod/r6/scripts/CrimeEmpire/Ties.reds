@@ -146,6 +146,36 @@ public abstract class CETies {
         return journal.GetEntryByString(source, "gameJournalQuest");
     }
 
+    // The same by the quest's own name ("quest", or "quest/phase/objective"), for
+    // entries whose place in the journal isn't known. Looks through all of V's quests.
+    public static func Named(sys: ref<CrimeEmpireSystem>, name: String) -> wref<JournalEntry> {
+        let journal = GameInstance.GetJournalManager(sys.GetGameInstance());
+        let context: JournalRequestContext;
+        context.stateFilter.inactive = true;
+        context.stateFilter.active = true;
+        context.stateFilter.succeeded = true;
+        context.stateFilter.failed = true;
+        let parts = StrSplit(name, "/");
+        let list: array<wref<JournalEntry>>;
+        journal.GetQuests(context, list);
+        let found: wref<JournalEntry>;
+        let i = 0;
+        while i < ArraySize(parts) {
+            found = null;
+            for entry in list { if Equals(entry.GetId(), parts[i]) { found = entry; } }
+            if !IsDefined(found) { return null; }
+            i += 1;
+            ArrayClear(list);
+            if i < ArraySize(parts) { journal.GetChildren(found, context.stateFilter, list); }
+        }
+        return found;
+    }
+
+    public static func NamedState(sys: ref<CrimeEmpireSystem>, name: String) -> Int32 {
+        let entry = CETies.Named(sys, name);
+        return IsDefined(entry) ? EnumInt(GameInstance.GetJournalManager(sys.GetGameInstance()).GetEntryState(entry)) : 0;
+    }
+
     // What the game says now: a fact's value, or a journal entry's state (3 = succeeded).
     public static func State(sys: ref<CrimeEmpireSystem>, source: String) -> Int32 {
         if !CETies.IsJournal(source) { return GameInstance.GetQuestsSystem(sys.GetGameInstance()).GetFactStr(source); }

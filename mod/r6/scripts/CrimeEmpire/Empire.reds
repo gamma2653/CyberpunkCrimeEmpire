@@ -541,6 +541,11 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPush(this.m_features, new CEStandingFeature());
             ArrayPush(this.m_features, new CEGroundFeature());
             ArrayPush(this.m_features, new CETiesFeature());
+            ArrayPush(this.m_features, new CEFixersFeature());
+            ArrayPush(this.m_features, new CERelicFeature());
+            ArrayPush(this.m_features, new CEErrandsFeature());
+            ArrayPush(this.m_features, new CEFriendsFeature());
+            ArrayPush(this.m_features, new CEEndgameFeature());
             this.SortFeatures();
         }
         return this.m_features;
@@ -1358,6 +1363,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if Equals(id, "stronghold") { return this.IsStrongholdOpen(); }
         if Equals(id, "job") { return this.HasMyJob(); }
         if Equals(id, "trouble") { return CETrouble.HasPlace(this); }
+        if Equals(id, "errand") { return CEErrands.HasPlace(this); }
         return this.IsTurfWar(id) || this.HasLocation(id);
     }
 
@@ -1365,6 +1371,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if Equals(id, "stronghold") { return this.PosFrom("holdx", "holdy", "holdz"); }
         if Equals(id, "job") { return this.PosFrom("myax", "myay", "myaz"); }
         if Equals(id, "trouble") { return CETrouble.Where(this); }
+        if Equals(id, "errand") { return CEErrands.Where(this); }
         if this.IsTurfWar(id) { return this.PosFrom("turfx_" + id, "turfy_" + id, "turfz_" + id); }
         return this.GetLocation(id);
     }
@@ -1384,6 +1391,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if Equals(id, "stronghold") { return this.FindGang(this.GetStrongholdGang()).name + " stronghold"; }
         if Equals(id, "job") { return "job"; }
         if Equals(id, "trouble") { return CETrouble.Name(this); }
+        if Equals(id, "errand") { return "Somebody is waiting for you"; }
         let b = this.FindBusiness(id);
         return IsDefined(b) ? b.name : id;
     }
@@ -1967,7 +1975,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     }
 
     // Percent lost, and the most one batch can hold: more fronts, better terms.
-    public func WashCut() -> Int32 { return Max(CEConfig.WashCut() - 5 * this.WashFronts(), CEConfig.WashCutMin()); }
+    public func WashCut() -> Int32 { return Max(this.Modify("wash_cut", "", Max(CEConfig.WashCut() - 5 * this.WashFronts(), CEConfig.WashCutMin())), 2); }
     public func WashCap() -> Int32 { return CEConfig.WashCap() + CEConfig.WashCapPerFront() * this.WashFronts(); }
 
     public func Wash() -> String {
@@ -2883,7 +2891,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                     this.SetFact("crewjob_" + c.id, 0);
                     this.SetFact("crewbonus_" + c.id, 0);
                     if !IsDefined(job) {
-                        this.Notify(c.name + " is back on their feet");
+                        this.Notify(c.name + " is back");
                     } else if this.Roll(Cast<Float>(chance) / 100.0) {
                         takings += job.payout;
                         earned += job.payout;

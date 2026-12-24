@@ -34,7 +34,7 @@ public class CERow extends IScriptable {
 
 // Everything here does nothing; a feature overrides what it needs.
 public abstract class CEFeature extends IScriptable {
-    // Stable number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing, 7 ground, 8 story ties, 10 the site, 9 the self-test's double.
+    // Stable number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing, 7 ground, 8 story ties, 10 the site, 11 the fixers, 12 the Relic, 13 personal errands, 14 friends of V, 15 the endgame, 9 the self-test's double.
     public func Owner() -> Int32 { return 0; }
 
     // Every fact it uses, without the prefix.
@@ -86,6 +86,9 @@ public abstract class CEFeature extends IScriptable {
 
     // Testing: cancel whatever it has staged.
     public func CallOff(sys: ref<CrimeEmpireSystem>) -> Void {}
+
+    // The site's formatting tests: its longest lines. state 2 everything V can have, 3 everything going wrong.
+    public func TestStage(sys: ref<CrimeEmpireSystem>, state: Int32) -> Void {}
 
     // Its tests, both kinds; see CrimeEmpireSystem.Tests() for the names.
     public func Tests() -> array<ref<CETest>> { let none: array<ref<CETest>>; return none; }

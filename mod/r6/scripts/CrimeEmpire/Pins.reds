@@ -39,6 +39,7 @@ public abstract class CEPins {
     // MappinUIUtils.MappinToTexturePart returns them.
     public static func Picture(sys: ref<CrimeEmpireSystem>, id: String) -> String {
         if Equals(id, "job") { return "smugglers"; }
+        if Equals(id, "errand") { return "talk"; }
         if Equals(id, "stronghold") || sys.IsTurfWar(id) { return "outpost"; }
         if Equals(id, "trouble") && CETrouble.Kind(sys) == 3 { return "hunt_for_psycho"; }
         if Equals(id, sys.GetLieutenantAt()) { return "hunt_for_psycho"; }
@@ -47,6 +48,7 @@ public abstract class CEPins {
 
     public static func Title(sys: ref<CrimeEmpireSystem>, id: String) -> String {
         if Equals(id, "job") { return "Your job"; }
+        if Equals(id, "errand") { return CEErrands.Title(sys); }
         if Equals(id, "stronghold") { return "Stronghold"; }
         if sys.IsTurfWar(id) { return "Gang war"; }
         if Equals(id, "trouble") {
@@ -63,7 +65,7 @@ public abstract class CEPins {
 
     // Beside the fast-travel point, not on it, so both can be pointed at.
     public static func Aside(sys: ref<CrimeEmpireSystem>, id: String, pos: Vector4) -> Vector4 {
-        let shared = Equals(id, "job") || Equals(id, "stronghold") || sys.IsTurfWar(id) || (Equals(id, "trouble") && CETrouble.Kind(sys) == 3);
+        let shared = Equals(id, "job") || Equals(id, "errand") || Equals(id, "stronghold") || sys.IsTurfWar(id) || (Equals(id, "trouble") && CETrouble.Kind(sys) == 3);
         return shared ? pos + new Vector4(0.0, 10.0, 0.0, 0.0) : pos;
     }
 

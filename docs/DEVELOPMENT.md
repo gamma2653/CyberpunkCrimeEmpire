@@ -31,7 +31,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 
 | Method | For |
 |---|---|
-| `Owner()` | its number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing and alliances, 7 gang ground, 8 story ties, 10 the site, 9 the self-test's double |
+| `Owner()` | its number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing and alliances, 7 gang ground, 8 story ties, 10 the site, 11 fixers, 12 the Relic, 13 errands, 14 friends of V, 15 the endgame, 9 the self-test's double |
 | `FactKeys(sys)` | every fact it uses, without the prefix. 0 must mean "nothing yet" |
 | `RunDay(sys, day)` | once per simulated day, near its end |
 | `Heard(sys, event, id, amount)` | the events below |
@@ -40,13 +40,14 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 | `Alerts(sys)` | what needs V now: top of every site page, and the overlay |
 | `Command(sys, command)` | a button was pressed: `""`, or why not |
 | `CallOff(sys)` | testing: cancel whatever it has staged |
+| `TestStage(sys, state)` | the site's formatting tests: set your facts so your lines are at their longest (`state` 2 everything V can have, 3 everything going wrong) |
 | `Tests()` | the names and tags of its tests, `CETest.Of("feature.thing.rules", "tag tag")` |
 | `SelfTest(sys, name)` | runs its rules test of that name, through `sys.Check()`, each feature on a blank empire (`sys.TestBlank()`, `sys.TestForce()`) |
 | `WorldTick(world, sys, player, dt)` | every tick of the world layer, about 2 seconds |
 | `FightBegan`, `FightEnded(world, sys, kind, id, ...)` | a fight at a racket, `"stronghold"` or `"job"`; `kind` as in `CrimeEmpireWorld.m_kind` |
 | `AutoTest(t, name, player)` | its world tests for `tools/autotest.ps1`, one step per call |
 
-**Pages** for `Rows`: the site's tabs `ops`, `rackets`, `upgrades`, `crew`, `turf`, `jobs`, `inbox`, `story`, `money`, `ledger`; `testing` (the overlay's **Debug > Events** tab); and `prompt` (offered as a choice prompt wherever V stands, with "Later" to put it off until its text changes). The overlay also shows `ops`, `crew`, `turf`, `jobs`, `inbox` and `money`; a terminal shows `inbox`, `crew`, `turf` and `money`. Build a row with `CERow.Make(text, note, tone).Button(label, command, enabled)`.
+**Pages** for `Rows`: the site's tabs `ops`, `rackets`, `upgrades`, `crew`, `turf`, `jobs`, `fixers`, `inbox`, `story`, `money`, `ledger`; `testing` (the overlay's **Debug > Events** tab); and `prompt` (offered as a choice prompt wherever V stands, with "Later" to put it off until its text changes). The overlay also shows `ops`, `crew`, `turf`, `jobs`, `fixers`, `inbox` and `money`; a terminal shows `inbox`, `crew`, `turf` and `money`. Build a row with `CERow.Make(text, note, tone).Button(label, command, enabled)`.
 
 **Events** (`Heard`):
 
@@ -73,6 +74,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 | `job_done` | crew | payout |
 | `job_failed` | crew | 0 |
 | `crew_gone` | crew | 0 let go, 1 walked unpaid, 2 sold V out (sent before their facts are wiped) |
+| `rescued` | crew | 0; out of a gang's hands |
 | `war_start` | gang A | index of gang B in `GetGangs()` |
 | `war_backed` | gang | 0 |
 | `war_end` | winner | 1 V backed the winner, -1 the loser, 0 neither |
@@ -97,6 +99,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 | `hit_chance` | gang | chance of a gang hit today, percent |
 | `raid_chance` | `""` | chance of an NCPD raid today, percent |
 | `raid_share` | racket | share of the takings a raid seizes, percent |
+| `wash_cut` | `""` | cut for laundering, percent (2 at least) |
 | `wage` | crew | daily wage |
 | `skill` | crew | skill |
 | `street_guards` | racket | people standing outside |
@@ -147,6 +150,11 @@ mod/r6/scripts/CrimeEmpire/
   Ground.reds          the ground each gang holds, and its guards
   Trouble.reds         drive-bys, sabotage, kidnappings, stash raids
   Ties.reds            what V did in the game's own quests, and what the gangs make of it
+  Fixers.reds          what the city's fixers think of V, and what it costs
+  Relic.reds           lieutenants noticing the Relic: confiding, covering, rumours, disputes, succession
+  Errands.reds         something personal, one errand per lieutenant
+  Friends.reds         Panam, Judy, River and Kerry helping the empire
+  Endgame.reds         what clean money arranges before Embers, and lifepath starts
   Territory.reds       fast-travel spots, war and story data and text
   Arrivals.reds        attackers in cars: whose, how many to one, when they get out
   World.reds           hostile turf, and every street fight (Codeware spawning, map pins)
@@ -193,6 +201,10 @@ pwsh tools/autotest.ps1 -Tests fight -Skip car               # by tag, less anot
 A word matches a tag or any whole part of a name; `a+b` needs both. A word that matches nothing stops the script before the game starts. After a failure or a crash it prints the command that runs only what failed or was not reached.
 
 - It uses its own save, `ManualSave-900`, in its own MO2 profile, "Crime Empire Test". The profile follows the mod list of "Default Modified" on each run.
+- Some tests say more on a save further into the story (the Relic, the fixers' calls, friends of V). Make others once with `-Setup -FromSave <save> -TestSave ManualSave-901` and pick them with `-TestSave`.
+- Side jobs, tutorials and other pop-ups that open by themselves during a test are closed for V. If the game loads a save in the middle of a test, the run stops.
+- The test starts once the loading screen is gone. The script presses its key, and brings the game to the front for that and for pictures, unless somebody has used the PC in the last minute.
+- `INFO scene tier` lines say when the game has V in a scene (above 1). Some places count as one, the Kabuki BD shop among them.
 - MO2 only lays a profile's saves over the real ones, so the mod loads the test save by exact name, stops if saving cannot be blocked, and the script backs up the real saves first and compares them by hash afterwards.
 - The mod only does any of this when `autotest.json` is in its folder. The script puts it there for one run, in a mod only the test profile enables.
 - It drives nothing: job vehicles are set down at the drop. Feel and balance still need a person.

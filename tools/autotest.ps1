@@ -19,6 +19,9 @@
     -Tests and -Skip take any whole words of a name or tag, separated by commas, and
     a+b for tests that match both: trouble, rules, fight, trouble.driveby, crew+world.
 
+    -TestSave picks another test save, for something that needs V further on in the
+    story. Make it once with -Setup and the same -TestSave.
+
     Refuses to run while the game or MO2 is open. Never touches a program it did not start.
 
 .EXAMPLE
@@ -27,6 +30,7 @@
     pwsh tools/autotest.ps1 -List
     pwsh tools/autotest.ps1 -Tests rules
     pwsh tools/autotest.ps1 -Tests trouble,crew+world -Skip car
+    pwsh tools/autotest.ps1 -Setup -FromSave ManualSave-2 -TestSave ManualSave-901
 #>
 [CmdletBinding()]
 param(
@@ -36,6 +40,7 @@ param(
     [string[]]$Skip = @(),
     [switch]$List,
     [int]$MaxSeconds = 1200,
+    [ValidatePattern('^ManualSave-9\d\d$')][string]$TestSave = 'ManualSave-900',
     [string]$Instance = 'E:\Modlists\PROJECT2077',
     [string]$BaseProfile = 'Default Modified',
     [string]$Saves = (Join-Path $env:USERPROFILE 'Saved Games\CD Projekt Red\Cyberpunk 2077'),
@@ -45,7 +50,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $testProfile = 'Crime Empire Test'
 $runnerMod = 'Crime Empire Test Runner'
-$testSave = 'ManualSave-900'
 $cet = 'bin\x64\plugins\cyber_engine_tweaks\mods\CrimeEmpire'
 
 $profiles = Join-Path $Instance 'profiles'
@@ -167,7 +171,7 @@ if ($Setup) {
 
 # ---- run -----------------------------------------------------------------------
 
-if (-not (Test-Path -LiteralPath (Join-Path $testDir "saves\$testSave\sav.dat"))) { Stop-WithMessage 'Run it with -Setup first.' }
+if (-not (Test-Path -LiteralPath (Join-Path $testDir "saves\$testSave\sav.dat"))) { Stop-WithMessage "No $testSave yet: run it with -Setup first." }
 $stamp = Get-Date -Format 'yyyy-MM-dd_HHmmss'
 $out = Join-Path (Split-Path -Parent $PSScriptRoot) "test-results\$stamp"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
@@ -203,7 +207,30 @@ Add-Type -Namespace CE -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
 [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[StructLayout(LayoutKind.Sequential)] public struct LastInput { public uint size; public uint time; }
+[DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref LastInput l);
 '@
+# Brings the game this script started to the front, for the pictures. Not while
+# somebody is using the PC: a window they are typing in stays where it is.
+$ownKey = 0   # when this script last pressed a key itself
+function Show-Game([int]$GameId) {
+    if (Test-GameInFront $GameId) { return }
+    $last = [CE.Win+LastInput]::new()
+    $last.size = 8
+    [void][CE.Win]::GetLastInputInfo([ref]$last)
+    $now = [uint32]([Environment]::TickCount64 -band 0xFFFFFFFFL)
+    if ($now - $last.time -lt 60000 -and $last.time -gt $script:ownKey + 200) { return }
+    $window = (Get-Process -Id $GameId -ErrorAction SilentlyContinue).MainWindowHandle
+    if (-not $window) { return }
+    # Windows lets a program change the front window only right after a key press.
+    [CE.Win]::keybd_event(0x12, 0x38, 0, [UIntPtr]::Zero)
+    [void][CE.Win]::SetForegroundWindow($window)
+    [CE.Win]::keybd_event(0x12, 0x38, 2, [UIntPtr]::Zero)
+    $script:ownKey = [uint32]([Environment]::TickCount64 -band 0xFFFFFFFFL)
+    Start-Sleep -Milliseconds 500
+    Write-Host "  the game $(if (Test-GameInFront $GameId) { 'was brought to the front' } else { 'could not be brought to the front' })"
+}
 function Test-GameInFront([int]$GameId) {
     [uint32]$front = 0
     [void][CE.Win]::GetWindowThreadProcessId([CE.Win]::GetForegroundWindow(), [ref]$front)
@@ -211,12 +238,15 @@ function Test-GameInFront([int]$GameId) {
 }
 # The loading screen waits for a key. Only ever pressed with the game in front.
 function Send-Space([int]$GameId) {
+    Show-Game $GameId
     if (-not (Test-GameInFront $GameId)) { return }
     [CE.Win]::keybd_event(0x20, 0x39, 0, [UIntPtr]::Zero)
     Start-Sleep -Milliseconds 80
     [CE.Win]::keybd_event(0x20, 0x39, 2, [UIntPtr]::Zero)
+    $script:ownKey = [uint32]([Environment]::TickCount64 -band 0xFFFFFFFFL)
 }
 function Save-Screen([string]$Name, [int]$GameId) {
+    Show-Game $GameId
     # Only when the game is in front, so nothing else on the desktop is captured.
     if (-not (Test-GameInFront $GameId)) { Write-Host "  no picture of ${Name}: the game is not in front" -ForegroundColor Yellow; return }
     $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds

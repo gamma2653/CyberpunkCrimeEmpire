@@ -375,6 +375,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if StrLen(warSite) > 0 && !ArrayContains(wanted, warSite) { ArrayPush(wanted, warSite); }
         if empire.HasMyJob() { ArrayPush(wanted, "job"); }
         if empire.HasFightLocation("trouble") { ArrayPush(wanted, "trouble"); }
+        if empire.HasFightLocation("errand") { ArrayPush(wanted, "errand"); }
         let key = "";
         for id in wanted { key += id + ";"; }
         // A job's pin moves to the drop once V has the ride.
@@ -383,6 +384,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if empire.HasFightLocation("trouble") {
             let at = empire.GetFightLocation("trouble");
             key += FloatToString(at.X) + FloatToString(at.Y);
+        }
+        if empire.HasFightLocation("errand") {
+            let to = empire.GetFightLocation("errand");
+            key += FloatToString(to.X) + FloatToString(to.Y);
         }
         // Put back a pin something else took away. Only one that was there to
         // begin with, so a pin the game never lists is not made over and over.
