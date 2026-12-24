@@ -1,0 +1,115 @@
+"""The recordings of what people say: voice/lines.json lists them.
+
+    python tools/voices.py check       every line is still in the scripts, and has all its recordings
+    python tools/voices.py manifest    write Audioware's list of the recordings
+    <VoiceGen python> tools/voices.py make --models <folder> [--who brick] [--redo "words in the line"]
+
+`make` needs Qwen3-TTS (qwen-tts, PyTorch, the 1.7B Base model in <folder>/Base) and ffmpeg. It makes
+only what is missing. A voice stays the same because every line is made from its clip in voice/refs;
+those clips were invented by the VoiceDesign model from the descriptions in lines.json. Nobody's real
+voice was used.
+"""
+import argparse, json, pathlib, re, subprocess, sys, tempfile, zlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DATA = json.loads((ROOT / 'voice/lines.json').read_text(encoding='utf-8'))
+OUT = ROOT / 'mod/r6/audioware/CrimeEmpire'
+# The languages the game is spoken in. The mod is in English whichever is chosen.
+LANGUAGES = ['en-us', 'de-de', 'es-es', 'fr-fr', 'it-it', 'jp-jp', 'kr-kr', 'pl-pl', 'pt-br', 'ru-ru', 'zh-cn']
+# Someone on the phone: narrow, pressed together, equally loud.
+PHONE = ('silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,'
+         'highpass=f=320,lowpass=f=3600,acompressor=threshold=-20dB:ratio=4,loudnorm=I=-18:TP=-2:LRA=7')
+
+
+def number(who, text):
+    """CEDialogue.IdOf() in Dialogue.reds: the game's own hash and the length."""
+    raw = f'CrimeEmpire.{who}.{text}'.encode()
+    return zlib.crc32(raw) | (len(raw) & 255) << 32
+
+
+def sound(line, voice):
+    return f"ce_vo_{line['who']}_{voice}_{number(line['who'], line['text'])}"
+
+
+def recordings():
+    for line in DATA['lines']:
+        for voice in DATA['characters'][line['who']]['voices']:
+            name = sound(line, voice)
+            yield line, voice, name, OUT / line['who'] / voice / f'{name}.ogg'
+
+
+def manifest():
+    rows = ['# Written by tools/voices.py. Do not edit.', 'version: 1.0.0', 'voices:']
+    for line, voice, name, path in recordings():
+        if path.exists():
+            rows.append(f'  {name}:')
+            rows += [f'    {code}: ./{path.relative_to(OUT).as_posix()}' for code in LANGUAGES]
+    return '\n'.join(rows) + '\n'
+
+
+def check():
+    scripts = '\n'.join(p.read_text(encoding='utf-8') for p in sorted((ROOT / 'mod/r6/scripts/CrimeEmpire').glob('*.reds')))
+    scripts = scripts.replace('\\"', '"')
+    gangs = '|'.join(re.escape(g) for g in re.findall(r'CEGang\.Make\("\w+", "([^"]+)"', scripts))
+    bad = []
+    for line in DATA['lines']:
+        # As written, with a gang's name filled in, or put together from two parts.
+        text = line['text']
+        named = re.sub(gangs, '{enemy}', text, count=1)
+        if f'"{text}"' not in scripts and f'"{named}"' not in scripts and not all(f'{p}"' in scripts for p in line.get('parts', [None])):
+            bad.append(f"no longer in the scripts: {line['who']}: {text}")
+    files = set()
+    for line, voice, name, path in recordings():
+        files.add(path)
+        if not path.exists():
+            bad.append(f"not recorded: {line['who']} {voice}: {line['text']}")
+    bad += [f'belongs to no line: {p.relative_to(ROOT).as_posix()}' for p in sorted(OUT.rglob('*.ogg')) if p not in files]
+    listed = OUT / 'manifest.yml'
+    if not listed.exists() or listed.read_text(encoding='utf-8') != manifest():
+        bad.append('manifest.yml is out of date: python tools/voices.py manifest')
+    print('\n'.join(bad) if bad else f"{len(DATA['lines'])} lines, {len(files)} recordings, all in place")
+    return 1 if bad else 0
+
+
+def make(args):
+    import soundfile, torch
+    from qwen_tts import Qwen3TTSModel
+    todo = {}
+    for line, voice, name, path in recordings():
+        if (args.who and line['who'] != args.who) or (path.exists() and not (args.redo and args.redo in line['text'])):
+            continue
+        todo.setdefault((line['who'], voice), []).append((line, path))
+    if not todo:
+        print('nothing to make')
+        return 0
+    model = Qwen3TTSModel.from_pretrained(str(pathlib.Path(args.models) / 'Base'), device_map='cuda:0', dtype=torch.bfloat16, attn_implementation='sdpa')
+    for (who, voice), jobs in todo.items():
+        prompt = model.create_voice_clone_prompt(ref_audio=soundfile.read(ROOT / f'voice/refs/{who}-{voice}.flac'), ref_text=DATA['characters'][who]['ref'])
+        for start in range(0, len(jobs), 6):
+            some = jobs[start:start + 6]
+            waves, rate = model.generate_voice_clone(text=[l.get('say', l['text']) for l, _ in some], language=['English'] * len(some), voice_clone_prompt=prompt)
+            for (line, path), wave in zip(some, waves):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with tempfile.TemporaryDirectory() as tmp:
+                    raw = pathlib.Path(tmp) / 'raw.wav'
+                    soundfile.write(raw, wave, rate)
+                    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(raw), '-af', PHONE, '-ar', '48000', '-ac', '1', '-c:a', 'libvorbis', '-q:a', '4', str(path)], check=True)
+                seconds = soundfile.info(path).duration
+                print(f"{who} {voice} {seconds:5.2f} s {len(line['text'].split()) / seconds:4.1f} words/s  {line['text'][:60]}", flush=True)
+    return 0
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('what', choices=['check', 'manifest', 'make'])
+    parser.add_argument('--models')
+    parser.add_argument('--who')
+    parser.add_argument('--redo')
+    args = parser.parse_args()
+    if args.what == 'make':
+        code = make(args)
+    if args.what in ('make', 'manifest'):
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / 'manifest.yml').write_text(manifest(), encoding='utf-8', newline='\n')
+        code = 0
+    sys.exit(check() if args.what == 'check' else code)

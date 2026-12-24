@@ -10,14 +10,14 @@
 
     -Without leaves dependencies out by their Dest name, to compile the
     @if(!ModuleExists(...)) paths. Browser Extension needs Mod Settings, so leave
-    those two out together.
+    those two out together; so does Audioware with Codeware.
 
     This cannot run in CI: it needs the game's copyrighted script bundle.
 
 .EXAMPLE
     pwsh tools/check-redscript.ps1
     pwsh tools/check-redscript.ps1 -KeepTemp
-    pwsh tools/check-redscript.ps1 -Without Codeware
+    pwsh tools/check-redscript.ps1 -Without Codeware,Audioware
     pwsh tools/check-redscript.ps1 -Without BrowserExtension,ModSettings
 #>
 [CmdletBinding()]
@@ -39,6 +39,7 @@ $Dependencies = @(
     @{ Source = 'Browser Extension\r6\scripts\BrowserExtension';                 Dest = 'BrowserExtension' }
     @{ Source = 'Mod Settings - 2.51 update\red4ext\plugins\mod_settings\*.reds'; Dest = 'ModSettings' }
     @{ Source = 'Codeware - 2.51 update\red4ext\plugins\Codeware\Scripts\*.reds'; Dest = 'Codeware' }
+    @{ Source = 'Audioware - 2.51 update\r6\scripts\Audioware';                  Dest = 'Audioware' }
 )
 
 # pwsh -File hands "a,b" over as one string.

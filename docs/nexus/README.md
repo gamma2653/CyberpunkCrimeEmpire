@@ -10,9 +10,9 @@ A draft. The page goes live once the released version has been played.
 | Brief overview | Take over 21 rackets across Night City, hire a crew that might sell you out, buy the cops, and hold every block when the gangs come to take it back. Run it all from Endersité, a site on V's computer. |
 | Description | [description.bbcode](description.bbcode), pasted into the editor's BBCode view |
 | File | `CrimeEmpire-<version>.zip` from the GitHub release, unchanged |
-| AI tags | **AI-Generated Content** (most of the code and in-game text) and **AI Media** (the page's text and banner). See the [AI policy](https://help.nexusmods.com/article/180-ai-policy-changes-2026). The tags are the disclosure; the description does not repeat it. |
+| AI tags | **AI-Generated Content** (most of the code and in-game text) and **AI Media** (the voices, the page's text and banner). See the [AI policy](https://help.nexusmods.com/article/180-ai-policy-changes-2026). The tags are the disclosure; the description does not repeat it. |
 
-**Requirements** to enter: redscript (1511), Cyber Engine Tweaks (107); as optional, Codeware (7780), Browser Extension (10038), Mod Settings (4885).
+**Requirements** to enter: redscript (1511), Cyber Engine Tweaks (107); as optional, Codeware (7780), Browser Extension (10038), Mod Settings (4885), Audioware (12001).
 
 **Pictures**, in this order, from [docs/img](../img). `banner.png` here is the header.
 

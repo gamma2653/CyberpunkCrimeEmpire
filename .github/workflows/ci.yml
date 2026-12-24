@@ -35,6 +35,9 @@ jobs:
       - name: luacheck
         run: luacheck mod/
 
+      - name: Recordings match the lines
+        run: python3 tools/voices.py check
+
       # Redscript cannot be compiled here: the compiler needs the game's
       # copyrighted script bundle (r6/cache/final.redscripts). Compile locally
       # with tools/check-redscript.ps1. This step only checks the files are

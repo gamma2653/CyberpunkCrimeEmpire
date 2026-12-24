@@ -1,0 +1,163 @@
+{
+  "characters": {
+    "brick": {
+      "name": "Dex \"Brick\" Alvarez",
+      "ref": "I've been doing this a long time, boss. You learn who talks and who shows up. Me? I show up.",
+      "voices": {
+        "a": "Male, mid forties, very deep gravelly bass voice, slow and heavy, a tired ex-boxer from a Latino American neighbourhood, slight Mexican-American accent, warm underneath, dry humour, close to the microphone.",
+        "b": "Male, late thirties, low rough baritone, calm and blunt street enforcer, American accent with a light Latino lilt, speaks plainly in short phrases, protective, quietly amused.",
+        "c": "Male, early fifties, husky worn baritone with a rasp, gentle giant, soft spoken and unhurried, American accent, sounds like he has seen too much, sincere."
+      }
+    },
+    "tyger": {
+      "name": "Akemi Kurosu",
+      "ref": "Please, sit down. The tea is still warm. We have all evening to discuss what you owe me.",
+      "voices": {
+        "a": "Female, early fifties, low velvety alto, elegant and perfectly polite crime boss, fluent English with a subtle Japanese accent, slow precise diction, quiet menace under courtesy.",
+        "b": "Female, late thirties, cool clear mezzo voice, refined and icy, fluent English with a light Japanese accent, measured pauses, faint smile in the voice, dangerous.",
+        "c": "Female, mid sixties, dry smoky low voice, matriarch, fluent English with a soft Japanese accent, unhurried, almost kind, utterly in control."
+      }
+    }
+  },
+  "lines": [
+    {
+      "who": "brick",
+      "text": "Not business. My sister took a loan in Heywood, and the man wants the interest in fingers. Stand next to me while I talk to him?"
+    },
+    {
+      "who": "brick",
+      "text": "That's him, by the phone. For E$6,000 he forgets her name. Or he looks at the two of us and forgets it for free.",
+      "say": "That's him, by the phone. For six thousand eddies he forgets her name. Or he looks at the two of us and forgets it for free."
+    },
+    {
+      "who": "brick",
+      "text": "She called. She slept through the night. I owe you, and I don't say that."
+    },
+    {
+      "who": "brick",
+      "text": "You missed a step on those stairs, boss. Getting old, or was that a dance?"
+    },
+    {
+      "who": "brick",
+      "text": "You were holding the wall yesterday. I've seen fighters stand like that. What did they hit you with?"
+    },
+    {
+      "who": "brick",
+      "text": "Boss, we need to talk. I've carried enough people out of places to know the look."
+    },
+    {
+      "who": "brick",
+      "text": "New chrome, you said. I looked it up. There is no such chrome. Next time say it's none of my business, that I can respect."
+    },
+    {
+      "who": "brick",
+      "text": "Found a ripper who doesn't ask names and has something for the static. It won't fix it. It'll give you a few clean days."
+    },
+    {
+      "who": "brick",
+      "text": "I'm riding with you for a while. You don't have to talk. You just don't get to fall over alone."
+    },
+    {
+      "who": "brick",
+      "text": "Before you go and meet whoever is waiting at Embers: if you don't come back, who sits in your chair? They'll all ask me."
+    },
+    {
+      "who": "brick",
+      "text": "Told them you're upstate on business. Nobody asked twice. Sleep.",
+      "parts": [
+        "Told them you're upstate on business.",
+        " Nobody asked twice. Sleep."
+      ]
+    },
+    {
+      "who": "brick",
+      "text": "We need to talk. I keep bleeding for this and I'm not seeing what I get out of it. Fix that, or don't expect me at your back."
+    },
+    {
+      "who": "brick",
+      "text": "It went sideways. I'm out, but I'm no use to you till I've been stitched up."
+    },
+    {
+      "who": "brick",
+      "text": "Done. Nobody's talking to NCPD.",
+      "say": "Done. Nobody's talking to N. C. P. D."
+    },
+    {
+      "who": "tyger",
+      "text": "Forgive the mess. My people were asked to be thorough."
+    },
+    {
+      "who": "tyger",
+      "text": "Your racket is in better hands now. Do send flowers."
+    },
+    {
+      "who": "tyger",
+      "text": "Your payment arrived. How refreshing, a guest with manners."
+    },
+    {
+      "who": "tyger",
+      "text": "You came to the door yourself. I shall remember your face with great care."
+    },
+    {
+      "who": "tyger",
+      "text": "A small discourtesy. I have written it down with the others."
+    },
+    {
+      "who": "tyger",
+      "text": "You gave me your word and then you spent it. I will not ask for it twice."
+    },
+    {
+      "who": "tyger",
+      "text": "You stood beside us when it was not yet wise to. I do not forget a kindness."
+    },
+    {
+      "who": "tyger",
+      "text": "You chose the losing guest at my table. We will speak about the bill."
+    },
+    {
+      "who": "tyger",
+      "text": "This quarrel bores us both. Shall we be civil for ten days? There is a small fee, for the tea."
+    },
+    {
+      "who": "tyger",
+      "text": "I have run out of polite words for you. Pay for what you did, or I will send people who never had any."
+    },
+    {
+      "who": "tyger",
+      "text": "The Valentinos have forgotten themselves. I would be grateful for your company, and I am generous when grateful."
+    },
+    {
+      "who": "tyger",
+      "text": "The 6th Street have forgotten themselves. I would be grateful for your company, and I am generous when grateful.",
+      "say": "The Sixth Street have forgotten themselves. I would be grateful for your company, and I am generous when grateful."
+    },
+    {
+      "who": "tyger",
+      "text": "The Animals have forgotten themselves. I would be grateful for your company, and I am generous when grateful."
+    },
+    {
+      "who": "tyger",
+      "text": "The Voodoo Boys have forgotten themselves. I would be grateful for your company, and I am generous when grateful."
+    },
+    {
+      "who": "tyger",
+      "text": "The Barghest have forgotten themselves. I would be grateful for your company, and I am generous when grateful."
+    },
+    {
+      "who": "tyger",
+      "text": "So the house is yours. Please do not touch the garden. Goodbye."
+    },
+    {
+      "who": "tyger",
+      "text": "You are leaving, and you said so to my face. How well brought up. I shall miss our arrangement."
+    },
+    {
+      "who": "tyger",
+      "text": "My envelope was empty this morning. I am sure you are embarrassed. Let us not pretend any longer."
+    },
+    {
+      "who": "tyger",
+      "text": "You sat at my table with a knife under the cloth. I will return it to you, point first."
+    }
+  ]
+}

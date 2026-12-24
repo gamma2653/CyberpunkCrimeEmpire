@@ -544,12 +544,19 @@ public class CEPhoneFeature extends CEFeature {
     }
 
     // The Testing button's message (b = 0) and the self-test's: 1 refuses every
-    // answer, 2 runs out, 3 can be over, 4 is news, 5 is a long one.
+    // answer, 2 runs out, 3 can be over, 4 is news, 5 is a long one, 10 and up a recorded one.
     private func WriteTest(m: ref<CEMessage>) -> Bool {
         if m.b == 3 && this.m_testOver { return false; }
         m.sender = "fixer";
         m.text = "Testing the line. You there?";
         if m.b == 5 { m.text = "I bury people from every side, mijo. A quarrel I can bless. A Heywood that falls apart, I cannot. Think about it."; }
+        if m.b >= 10 {   // a recorded line, to hear the voice chosen in the settings
+            let who = CEVoices.People();
+            if m.b - 10 >= ArraySize(who) { return false; }
+            m.sender = CEVoices.SenderOf(who[m.b - 10]);
+            m.text = CEVoices.Sample(who[m.b - 10]);
+            return true;
+        }
         if m.b == 2 { m.days = CEPhoneConfig.TestDays(); }
         if m.b == 4 { return true; }
         m.Reply("Loud and clear", 0);
@@ -599,6 +606,7 @@ public class CEPhoneFeature extends CEFeature {
         let rows: array<ref<CERow>>;
         if Equals(page, "testing") {
             ArrayPush(rows, CERow.Make("Phone", "", 0).Button("Send a test message", "test", true).Button("Clear messages", "clear", true));
+            ArrayPush(rows, CERow.Make("Voices", CEVoices.CanPlay() ? "" : "Needs Audioware", 0).Button("Hear Brick", "hear:0", CEVoices.CanPlay()).Button("Hear Akemi Kurosu", "hear:1", CEVoices.CanPlay()));
         } else if Equals(page, "prompt") {
             if !sys.GetSettings().phoneAnywhere || CEPhone.Reach(sys) < CEPhoneConfig.ReachAnywhere() { return rows; }
             let list = CEPhone.Messages(sys);
@@ -673,6 +681,7 @@ public class CEPhoneFeature extends CEFeature {
             return "";
         }
         let parts = StrSplit(command, ":");
+        if ArraySize(parts) == 2 && Equals(parts[0], "hear") { return CEPhone.Send(sys, CEPhoneFeature.Test(), 0, 10 + StringToInt(parts[1])) >= 0 ? "" : "It would not send"; }
         if ArraySize(parts) == 2 && Equals(parts[0], "again") {
             let old = CEPhone.Read(sys, StringToInt(parts[1]));
             if !IsDefined(old) { return "That message is gone"; }
