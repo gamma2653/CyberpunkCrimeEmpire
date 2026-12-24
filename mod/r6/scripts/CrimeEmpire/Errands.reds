@@ -40,49 +40,49 @@ public abstract class CEErrands {
         if Equals(id, "brick") {
             e.title = "Brick's sister";
             e.district = "Heywood";
-            e.ask = "Not business. My sister took a loan in Heywood, and the man wants the interest in fingers. Stand next to me while I talk to him?";
-            e.there = "That's him, by the phone. For E$6,000 he forgets her name. Or he looks at the two of us and forgets it for free.";
+            e.ask = "Not biz. My sister took eddies off a sarakin in Heywood, and he wants his interest or her fingers. Need you on my six. You chippin' in?";
+            e.there = "That's him, by the phone. For E$6,000 he forgets her name. Or he takes a good look at our chrome and forgets it for free.";
             e.yes = "Pay him off";
             e.price = 6000;
             e.yesLoyalty = 20;
             e.no = "Lean on him";
             e.noLoyalty = 25;
             e.noHeat = 8;
-            e.after = "She called. She slept through the night. I owe you, and I don't say that.";
+            e.after = "She called. Slept the whole night. I owe you, choom, and I don't throw that word around.";
         } else if Equals(id, "kenji") {
             e.title = "Kenji's race";
             e.district = "Westbrook";
-            e.ask = "There's a grid in Westbrook tonight, and the car that killed my brother is on it. I don't want to go. I don't want to go alone.";
-            e.there = "Same paint. Different kid at the wheel. I could buy it and feed it to a crusher. Or I could just watch it leave.";
+            e.ask = "Race in Westbrook tonight, and the car that flatlined my brother is on the grid. Don't wanna go. Don't wanna go alone, either.";
+            e.there = "Same paint, different gonk at the wheel. I could buy it and feed it to a crusher. Or we just watch it delta.";
             e.yes = "Buy it, crush it";
             e.price = 8000;
             e.yesLoyalty = 25;
             e.no = "Watch it leave together";
             e.noLoyalty = 18;
-            e.after = "Drove home at the speed limit. First time in my life. Thanks for the company.";
+            e.after = "Drove home at the speed limit. First time in my life. Thanks for riding along, choom.";
         } else if Equals(id, "static") {
             e.title = "Static's old crew";
             e.district = "Watson";
-            e.ask = "I ran with a crew in Watson before you. One of them never came back out of the Net. Eleven months in a tub. I have to go and see.";
-            e.there = "Still breathing. A clinic could keep it that way for years. Or I pull the plug, and you hold the light.";
+            e.ask = "Ran with a crew in Watson before you. One of them never jacked out. Eleven months in an ice bath, meat breathing, nobody home. I have to go see.";
+            e.there = "Meat's still breathing. A clinic could keep it that way for years. Or I pull the plug, and you hold the light.";
             e.yes = "Pay for the clinic";
             e.price = 7000;
             e.yesLoyalty = 20;
             e.no = "Hold the light";
             e.noLoyalty = 22;
-            e.after = "I turned off the alarm I'd set for them. Every day, eleven months. It's quiet now.";
+            e.after = "I killed the daemon that pinged me their pulse. Every day, eleven months. It's quiet now.";
         } else {
             e.title = "Juniper's old partner";
             e.district = "City Center";
-            e.ask = "Somebody I used to work with downtown is selling my name to people I buried. I want them to see who stands behind me now. Come?";
-            e.there = "Corner table, bad suit. They'd sell me the client list for E$9,000. Or you could just stand there and smile at them.";
+            e.ask = "An old partner of mine downtown is selling my name to people I buried. Time they saw who's chippin' in with me now. Coming?";
+            e.there = "Corner table, cheap corpo suit. They'd sell me the client list for E$9,000. Or you stand there, smile, and let them count your chrome.";
             e.yes = "Buy the list";
             e.price = 9000;
             e.yesLoyalty = 20;
             e.no = "Stand there and smile";
             e.noLoyalty = 20;
             e.noHeat = 4;
-            e.after = "They've left town. Didn't even finish the drink. You have a terrible smile, V. Never lose it.";
+            e.after = "They deltaed out of town. Didn't even finish the drink. You have a terrible smile, V. Never let a ripper fix it.";
         }
         return e;
     }
@@ -217,10 +217,10 @@ public class CEErrandsFeature extends CEFeature {
         let open = sys.GetFact("err_who") == m.a + 1;
         if m.kind == CEErrandsFeature.Ask() {
             m.text = e.ask;
-            if m.answered > 0 { m.Chosen(m.answered == 1 ? "I'll come" : "Not now"); return true; }
+            if m.answered > 0 { m.Chosen(m.answered == 1 ? "Got your six" : "Not now"); return true; }
             if m.answered == 0 && (!open || sys.GetFact("err_step") != 1) { return false; }
             m.days = CEErrandsConfig.AnswerDays();
-            m.Reply("I'll come", 0);
+            m.Reply("Got your six", 0);
             m.Reply("Not now", 0);
             return true;
         }

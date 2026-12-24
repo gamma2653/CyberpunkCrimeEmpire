@@ -22,142 +22,141 @@
   "lines": [
     {
       "who": "brick",
-      "text": "Not business. My sister took a loan in Heywood, and the man wants the interest in fingers. Stand next to me while I talk to him?"
+      "text": "Not biz. My sister took eddies off a sarakin in Heywood, and he wants his interest or her fingers. Need you on my six. You chippin' in?"
     },
     {
       "who": "brick",
-      "text": "That's him, by the phone. For E$6,000 he forgets her name. Or he looks at the two of us and forgets it for free.",
-      "say": "That's him, by the phone. For six thousand eddies he forgets her name. Or he looks at the two of us and forgets it for free."
+      "text": "That's him, by the phone. For E$6,000 he forgets her name. Or he takes a good look at our chrome and forgets it for free.",
+      "say": "That's him, by the phone. For six thousand eddies he forgets her name. Or he takes a good look at our chrome and forgets it for free."
     },
     {
       "who": "brick",
-      "text": "She called. She slept through the night. I owe you, and I don't say that."
+      "text": "She called. Slept the whole night. I owe you, choom, and I don't throw that word around."
     },
     {
       "who": "brick",
-      "text": "You missed a step on those stairs, boss. Getting old, or was that a dance?"
+      "text": "Missed a step on those stairs, boss. Your chrome glitching, or was that a dance?"
     },
     {
       "who": "brick",
-      "text": "You were holding the wall yesterday. I've seen fighters stand like that. What did they hit you with?"
+      "text": "You were holding up the wall yesterday. Seen fighters stand like that, right before they flatline. What hit you?"
     },
     {
       "who": "brick",
-      "text": "Boss, we need to talk. I've carried enough people out of places to know the look."
+      "text": "Boss, we gotta talk. I've carried enough chooms to a ripper to know the look."
     },
     {
       "who": "brick",
-      "text": "New chrome, you said. I looked it up. There is no such chrome. Next time say it's none of my business, that I can respect."
+      "text": "New chrome, you said. I asked a ripper. No such chrome. Next time tell me it's none of my biz. That I can respect."
     },
     {
       "who": "brick",
-      "text": "Found a ripper who doesn't ask names and has something for the static. It won't fix it. It'll give you a few clean days."
+      "text": "Found a ripper who doesn't ask names and has something for the static. Won't fix it. Buys you a few clean days."
     },
     {
       "who": "brick",
-      "text": "I'm riding with you for a while. You don't have to talk. You just don't get to fall over alone."
+      "text": "I'm on your six for a while. You don't have to talk. You just don't get to flatline alone."
     },
     {
       "who": "brick",
-      "text": "Before you go and meet whoever is waiting at Embers: if you don't come back, who sits in your chair? They'll all ask me."
+      "text": "Before you delta for Embers: say you don't come back. Who sits in your chair? They're all gonna ask me."
     },
     {
       "who": "brick",
-      "text": "Told them you're upstate on business. Nobody asked twice. Sleep.",
+      "text": "Told them you're out of town on biz. Nobody asked twice. Sleep.",
       "parts": [
-        "Told them you're upstate on business.",
+        "Told them you're out of town on biz.",
         " Nobody asked twice. Sleep."
       ]
     },
     {
       "who": "brick",
-      "text": "We need to talk. I keep bleeding for this and I'm not seeing what I get out of it. Fix that, or don't expect me at your back."
+      "text": "We gotta talk. I keep bleeding for this and I'm not seeing the eddies. Fix that, or find some other gonk to watch your six."
     },
     {
       "who": "brick",
-      "text": "It went sideways. I'm out, but I'm no use to you till I've been stitched up."
+      "text": "Gig went sideways. I got out, but I'm no use to you till a ripper's patched me up."
     },
     {
       "who": "brick",
-      "text": "Done. Nobody's talking to NCPD.",
-      "say": "Done. Nobody's talking to N. C. P. D."
+      "text": "Gig's done. Nobody's singing to the badges."
     },
     {
       "who": "tyger",
-      "text": "Forgive the mess. My people were asked to be thorough."
+      "text": "Forgive the mess. I asked my people to be thorough, and they brought katanas."
     },
     {
       "who": "tyger",
-      "text": "Your racket is in better hands now. Do send flowers."
+      "text": "Your racket is in better hands now. Do send flowers. Real ones, not synthetic."
     },
     {
       "who": "tyger",
-      "text": "Your payment arrived. How refreshing, a guest with manners."
+      "text": "Your eddies arrived. How refreshing, a guest who understands giri."
     },
     {
       "who": "tyger",
-      "text": "You came to the door yourself. I shall remember your face with great care."
+      "text": "You came to the door yourself, iron in hand. I shall remember your face with great care."
     },
     {
       "who": "tyger",
-      "text": "A small discourtesy. I have written it down with the others."
+      "text": "A small discourtesy. I have put it on your ledger, with the others."
     },
     {
       "who": "tyger",
-      "text": "You gave me your word and then you spent it. I will not ask for it twice."
+      "text": "You gave me your word and then you spent it like loose eddies. I will not ask for it twice."
     },
     {
       "who": "tyger",
-      "text": "You stood beside us when it was not yet wise to. I do not forget a kindness."
+      "text": "You stood beside us while the street was betting on our funeral. That is giri. I do not forget it."
     },
     {
       "who": "tyger",
-      "text": "You chose the losing guest at my table. We will speak about the bill."
+      "text": "You chose the losing guest at my table. Even a sarakin would pity you the bill."
     },
     {
       "who": "tyger",
-      "text": "This quarrel bores us both. Shall we be civil for ten days? There is a small fee, for the tea."
+      "text": "This quarrel is bad for biz. Shall we be civil for ten days? There is a small fee, for the tea."
     },
     {
       "who": "tyger",
-      "text": "I have run out of polite words for you. Pay for what you did, or I will send people who never had any."
+      "text": "I have run out of polite words. Settle your ledger in eddies, or I will send people who take it in chrome."
     },
     {
       "who": "tyger",
-      "text": "The Valentinos have forgotten themselves. I would be grateful for your company, and I am generous when grateful."
+      "text": "The Valentinos have forgotten whose streets these are. I would be grateful for your iron, and I am generous when grateful."
     },
     {
       "who": "tyger",
-      "text": "The 6th Street have forgotten themselves. I would be grateful for your company, and I am generous when grateful.",
-      "say": "The Sixth Street have forgotten themselves. I would be grateful for your company, and I am generous when grateful."
+      "text": "The 6th Street have forgotten whose streets these are. I would be grateful for your iron, and I am generous when grateful.",
+      "say": "The Sixth Street have forgotten whose streets these are. I would be grateful for your iron, and I am generous when grateful."
     },
     {
       "who": "tyger",
-      "text": "The Animals have forgotten themselves. I would be grateful for your company, and I am generous when grateful."
+      "text": "The Animals have forgotten whose streets these are. I would be grateful for your iron, and I am generous when grateful."
     },
     {
       "who": "tyger",
-      "text": "The Voodoo Boys have forgotten themselves. I would be grateful for your company, and I am generous when grateful."
+      "text": "The Voodoo Boys have forgotten whose streets these are. I would be grateful for your iron, and I am generous when grateful."
     },
     {
       "who": "tyger",
-      "text": "The Barghest have forgotten themselves. I would be grateful for your company, and I am generous when grateful."
+      "text": "The Barghest have forgotten whose streets these are. I would be grateful for your iron, and I am generous when grateful."
     },
     {
       "who": "tyger",
-      "text": "So the house is yours. Please do not touch the garden. Goodbye."
+      "text": "So the house is yours. Keep the neon lit, and please do not touch the garden. Sayonara."
     },
     {
       "who": "tyger",
-      "text": "You are leaving, and you said so to my face. How well brought up. I shall miss our arrangement."
+      "text": "You are leaving, and you said so to my face. Few in this city have such manners. I shall miss our arrangement."
     },
     {
       "who": "tyger",
-      "text": "My envelope was empty this morning. I am sure you are embarrassed. Let us not pretend any longer."
+      "text": "My envelope was empty this morning. Giri is not a subscription one forgets to renew. Let us not pretend any longer."
     },
     {
       "who": "tyger",
-      "text": "You sat at my table with a knife under the cloth. I will return it to you, point first."
+      "text": "You sat at my table with a mantis blade under the cloth. I will return it to you, point first."
     }
   ]
 }

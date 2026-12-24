@@ -93,32 +93,32 @@ public abstract class CEFixers {
     public static func Table() -> array<ref<CEFixer>> {
         let list: array<ref<CEFixer>>;
         ArrayPush(list, CEFixer.Make("regina", "Regina Jones", "Regina", "regina_jones", "Watson").In("Watson").With("tyger").Pays("sts_wat_")
-            .Says("V, my inbox is all bodies from Watson, and your name's on half of them. Slow down, or I look for somebody else.",
-                "I warned you. I'm not sending work to somebody who's burning my district down. Fix it, then we talk.",
-                "Watson's sleeping again, more or less. All right, V. You're back on my list."));
+            .Says("V, my inbox is wall-to-wall flatlines from Watson, and your name's on half of them. Slow down, or I find another merc.",
+                "I warned you. I'm not handing gigs to a merc who's burning my district down. Fix it, then we talk.",
+                "Watson's sleeping again, more or less. All right, V. You're back on my list. Don't go gonk on me."));
         ArrayPush(list, CEFixer.Make("wakako", "Wakako Okada", "Wakako", "wakako_okada", "Westbrook").In("Westbrook").With("tyger").Pays("sts_wbr_")
-            .Says("You are becoming expensive to know. My friends among the Claws ask about you, and I am running out of polite answers.",
-                "I have run out of polite answers. Do not come to me for work until you have mended this.",
-                "Patience is a virtue, and an apology is another. You may call on me again."));
+            .Says("You are becoming bad for biz. My friends among the Claws ask about you, and I am running out of polite answers.",
+                "I have run out of polite answers. No gigs and no eddies, until you have mended this.",
+                "Patience is a virtue, and an apology is another. You may come to me for gigs again."));
         ArrayPush(list, CEFixer.Make("padre", "Padre", "Padre", "sebastian_padre_perez", "Heywood").In("Heywood").With("valentinos").Pays("sts_hey_")
             .Says("I bury people from every side, mijo. A quarrel I can bless. A Heywood that falls apart, I cannot. Think about it.",
-                "Heywood needs peace more than it needs you. I will pray for you, but I will not work with you. Not like this.",
-                "The street is quiet, and somebody told me I have you to thank. My door is open."));
+                "Heywood needs peace more than it needs you, mijo. I will pray for you, but there will be no gigs. Not like this.",
+                "The barrio is quiet, and they tell me I have you to thank. My door is open, mijo."));
         ArrayPush(list, CEFixer.Make("capitan", "El Capitan", "Capitan", "muamar_el_capitan_reyes", "Santo Domingo").In("Santo Domingo").With("sixth").Pays("sts_std_")
-            .Says("Hey, V. Santo Domingo's a working district. Hard to work with you shooting at the scenery. Take it easy, yeah?",
-                "That's it, V. My people can't get to work, so you don't get any either. Make it right and call me.",
-                "Factories are running, nobody's shooting. See? Easy. Come by, I got work."));
+            .Says("Hey, V. Santo Domingo's a working district. Hard to clock in with you flatlining the scenery. Chill, yeah?",
+                "That's it, V. My people can't get to work, so no gigs for you either. Make it right and hit my holo.",
+                "Factories are running, nobody's shooting. See? Easy. Swing by, I got gigs, I got eddies."));
         ArrayPush(list, CEFixer.Make("hands", "Mr. Hands", "Hands", "mr_hands", "Pacifica and Dogtown").In("Pacifica").In("Dogtown").With("voodoo").With("animals").With("barghest").Pays("sts_pac_").Pays("sts_ep1_")
             .Says("Pacifica runs on a balance most people never see. You are leaning on it. I would like you to stop.",
-                "I deal in certainty, and you have stopped providing it. Our arrangement is suspended. The remedy is in your hands, not mine.",
-                "The balance is restored, and I do not hold grudges. They are bad for business. We may resume."));
+                "I deal in certainty, and you have stopped providing it. There will be no more gigs. The remedy is in your hands, not mine.",
+                "The balance is restored, and I do not hold grudges. They are bad for biz. We may resume."));
         ArrayPush(list, CEFixer.Make("dino", "Dino Dinovic", "Dino", "dino_dinovic", "City Center").In("City Center").Pays("sts_cct_")
-            .Says("Love the energy, V, but my clients downtown don't. Turn it down before somebody asks me to pick a side.",
-                "They asked. I picked. No gigs downtown for you till the suits stop calling me about you.",
-                "Phones stopped ringing. You did that? Then you're good with me. Let's make some noise, the paid kind."));
+            .Says("Love the energy, V, but my corpo clients downtown don't. Turn it down before some suit asks me to pick a side.",
+                "They asked. I picked. No gigs downtown for you till the corpos quit blowing up my holo.",
+                "Holo stopped ringing. You did that? Preem. Then we're good, choom. Let's make some noise, the paid kind."));
         ArrayPush(list, CEFixer.Make("dakota", "Dakota Smith", "Dakota", "dakota_smith", "the Badlands").In("Badlands").Pays("sts_bls_")
             .Says("City wars drift out here with the dust, V. My people breathe it too. Mind which way you kick it.",
-                "I look after families out here. Right now you're a danger to them. Come back when that has changed.",
+                "I look after clans out here. Right now you're a danger to them. No gigs until that has changed.",
                 "The wind has turned, and so have you. The Badlands have work for you again."));
         return list;
     }
@@ -562,7 +562,7 @@ public class CEFixersFeature extends CEFeature {
             let gangs = sys.GetGangs();
             if m.a < 0 || m.a >= ArraySize(gangs) || (m.answered == 0 && sys.IsBroken(gangs[m.a].id)) { return false; }
             m.sender = "contact:padre";
-            m.text = "The " + gangs[m.a].name + " are angry with you, and I have the ear of someone they listen to. Shall I speak for you?";
+            m.text = "The " + gangs[m.a].name + " want you flatlined, mijo, and I have the ear of someone they listen to. Shall I speak for you?";
             if m.answered > 0 {
                 m.Chosen(m.answered == 1 ? "Speak for me" : "I'll handle it");
                 return true;
@@ -574,7 +574,7 @@ public class CEFixersFeature extends CEFeature {
         }
         if m.kind == CEFixersFeature.Balance() {
             m.sender = "contact:padre";
-            m.text = "One hand holds " + IntToString(m.a) + " districts now, and it is yours. The others are frightened, and frightened men shoot. Give something back.";
+            m.text = "One hand holds " + IntToString(m.a) + " districts now, mijo, and it is yours. The others are frightened, and frightened men shoot. Give something back.";
             if m.answered > 0 {
                 m.Chosen(m.answered == 1 ? "For the parish" : "Let them be frightened");
                 return true;
@@ -603,7 +603,7 @@ public class CEFixersFeature extends CEFeature {
         if m.kind == CEFixersFeature.Shut() { m.text = f.shut; return true; }
         if m.kind == CEFixersFeature.Open() { m.text = f.back; return true; }
         if m.kind == CEFixersFeature.Colleague() {
-            m.text = "Half of " + f.area + " answers to you now. That makes us colleagues, V. My gigs pay you a colleague's rate.";
+            m.text = "Half of " + f.area + " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.";
             return true;
         }
         return false;

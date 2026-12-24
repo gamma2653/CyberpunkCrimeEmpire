@@ -73,97 +73,97 @@ public abstract class CEBossConfig {
     public static func Lines(gang: String) -> array<String> {
         if Equals(gang, "tyger") {
             return [
-                "Forgive the mess. My people were asked to be thorough.",
-                "Your racket is in better hands now. Do send flowers.",
-                "Your payment arrived. How refreshing, a guest with manners.",
-                "You came to the door yourself. I shall remember your face with great care.",
-                "A small discourtesy. I have written it down with the others.",
-                "You gave me your word and then you spent it. I will not ask for it twice.",
-                "You stood beside us when it was not yet wise to. I do not forget a kindness.",
-                "You chose the losing guest at my table. We will speak about the bill.",
-                "This quarrel bores us both. Shall we be civil for ten days? There is a small fee, for the tea.",
-                "I have run out of polite words for you. Pay for what you did, or I will send people who never had any.",
-                "The {enemy} have forgotten themselves. I would be grateful for your company, and I am generous when grateful.",
-                "So the house is yours. Please do not touch the garden. Goodbye."
+                "Forgive the mess. I asked my people to be thorough, and they brought katanas.",
+                "Your racket is in better hands now. Do send flowers. Real ones, not synthetic.",
+                "Your eddies arrived. How refreshing, a guest who understands giri.",
+                "You came to the door yourself, iron in hand. I shall remember your face with great care.",
+                "A small discourtesy. I have put it on your ledger, with the others.",
+                "You gave me your word and then you spent it like loose eddies. I will not ask for it twice.",
+                "You stood beside us while the street was betting on our funeral. That is giri. I do not forget it.",
+                "You chose the losing guest at my table. Even a sarakin would pity you the bill.",
+                "This quarrel is bad for biz. Shall we be civil for ten days? There is a small fee, for the tea.",
+                "I have run out of polite words. Settle your ledger in eddies, or I will send people who take it in chrome.",
+                "The {enemy} have forgotten whose streets these are. I would be grateful for your iron, and I am generous when grateful.",
+                "So the house is yours. Keep the neon lit, and please do not touch the garden. Sayonara."
             ];
         }
         if Equals(gang, "valentinos") {
             return [
-                "My boys broke some things. Things can be fixed. Remember that while it is still only things.",
-                "That place belongs to the family now. We lit a candle for you.",
-                "Good. A debt paid is a night's sleep for both of us.",
-                "You bled my sons with your own hands. Their mothers know your name.",
-                "One more scar for the family. We count them every Sunday.",
-                "We shook hands. My grandfather buried men for less, and he was the gentle one.",
-                "You stood with us like blood. My table has a chair for you.",
-                "You carried a gun for the people who shot at my family. The saints forgive. I am not a saint.",
-                "Too many funerals. Ten days of peace, a gift for the widows, and nobody touches what is yours.",
-                "Every candle in my church has your name on it. Put money in the plate, or I come to collect the rest.",
-                "The {enemy} came for my family. Stand with us, and you will never eat alone in Heywood.",
-                "They took my house, not my name. Bury us properly. It is all I ask."
+                "My boys broke some things, amigo. Things can be fixed. Remember that while it is still only things.",
+                "That place belongs to la familia now. We lit a candle to Santa Muerte for you.",
+                "Bueno. Eddies on the table, and we both sleep tonight.",
+                "You flatlined my sons with your own hands. Their mothers know your name, cabrón.",
+                "One more scar for la familia. We count them every Sunday.",
+                "We shook hands, pendejo. My abuelo buried men for less, and he was the gentle one.",
+                "You stood with us like blood, hermano. My table has a chair for you.",
+                "You carried iron for the people who shot at my familia. The saints forgive. I am not a saint.",
+                "Too many funerals, amigo. Ten days of peace, some eddies for the widows, and nobody touches what is yours.",
+                "Every candle in my church has your name on it. Put eddies in the plate, or I come to collect the rest.",
+                "The {enemy} came for la familia. Stand with us, hermano, and you will never eat alone in Heywood.",
+                "They took my house, not my name. Bury us properly, with music. It is all I ask."
             ];
         }
         if Equals(gang, "sixth") {
             return [
-                "Be advised: your establishment has been inspected. It failed.",
-                "Position taken and held. Your people may collect their boots.",
-                "Payment received and logged. That is how an orderly street runs.",
-                "You led from the front. Noted. Next time I send people who can shoot.",
-                "Minor losses on our side. The after-action report has your name in it. Twice.",
+                "Be advised: your joint has been inspected. It failed. So did the gonks guarding it.",
+                "Position taken and held. Your people can collect their boots. The iron stays here.",
+                "Eddies received and logged. That's how a decent street runs.",
+                "You led from the front. Noted. Next time I send vets who can shoot.",
+                "Minor losses on our side. The after-action report has your name in it, punk. Twice.",
                 "We had terms. You broke them. In my outfit there's a wall for that.",
-                "You held the line with us. That buys you a salute, and I don't hand those out.",
-                "You armed the other side of my war. I keep a list. Congratulations on your promotion.",
-                "Proposal: ten-day ceasefire. You cover our costs, my people stand down. Answer yes or no.",
-                "Final notice. Pay reparations, or every rifle I've got gets your address.",
-                "We're in the field against the {enemy}. I need allies, not spectators. Are you in or not?",
-                "Command post lost. Colors struck. You fought a clean war. Dismissed."
+                "You held the line with us, merc. That buys you a salute, and I don't hand those out.",
+                "You ran iron to the other side of my war. I keep a list. Congratulations on your promotion.",
+                "Proposal: ten-day ceasefire. You cover our ammo, my people stand down. Answer yes or no.",
+                "Final notice. Pay up in eddies, or every rifle I've got gets your address.",
+                "We're in the field against the {enemy}. I need shooters, not spectators. You in or not?",
+                "Command post lost. Colors struck. You fought a clean war, merc. Dismissed."
             ];
         }
         if Equals(gang, "animals") {
             return [
-                "Smashed your place. Good warm-up.",
-                "Yours was weak. Ours now. That's how it works.",
-                "You paid. Smart. Weak, but smart.",
-                "You hit hard. I like that. I'm still going to fold you.",
-                "That stung. Stings make you bigger.",
-                "You said truce. Then you swung. Okay. No more talking.",
-                "You lifted with us. Heavy stuff. Respect.",
-                "You spotted for the other side. We won anyway. You're next set.",
+                "Smashed your place. Good warm-up. Didn't even need the juice.",
+                "Yours was weak meat. Ours now. That's how it works.",
+                "You paid. Smart. Weak, but smart, little gonk.",
+                "You hit hard. Good meat, good chrome. Still gonna fold you.",
+                "That stung. Stings make you bigger. So does juice.",
+                "You said truce. Then you swung. Okay, gonk. No more talking.",
+                "You lifted with us. Heavy stuff. Preem form. Respect.",
+                "You spotted for the other side. We flatlined them anyway. You're next set.",
                 "Everybody's sore. Rest ten days. You buy the juice, we stay home.",
-                "I see you when I hit the bag. Every night. Pay up, or I stop hitting the bag.",
-                "Big fight. Us and the {enemy}. You want to stand next to the big ones, yeah?",
-                "Huh. Didn't think anybody could. Go on, then. You're the big one now."
+                "I see your face on the bag. Every night. Pay up, or I quit hitting the bag.",
+                "Big fight. Us and the {enemy}. Wanna run with the big meat, yeah?",
+                "Huh. Didn't think any gonk could. Go on, then. You're the big one now."
             ];
         }
         if Equals(gang, "voodoo") {
             return [
-                "Your cameras went dark a minute before we came. You may wonder about that.",
-                "We were inside that place long before we walked in. Now you see it too.",
-                "The transfer cleared. I knew the amount before you did.",
-                "I watched you do it, through eleven different eyes. You favor your left.",
-                "A small loss. I had already moved what mattered.",
-                "I heard you decide to break it. I was hoping to be wrong.",
-                "You were a good signal in a great deal of noise. We will keep your line open.",
-                "I read every message you sent them. We won. Now I am reading the rest.",
-                "Your people are tired, I hear them say so. Ten quiet days, for a price. I will know your answer first.",
-                "I have your voice, your routes and your doors. Buy them back, or I share them with my angriest friends.",
-                "The {enemy} are pulling at our wires. Help us cut them loose, and I will stop listening to your calls.",
-                "You found the one room I could not see. Well done. I am going quiet now."
+                "Your cameras went dark a minute before we came. Check your ICE, ranyon. What is left of it.",
+                "Our daemons were inside that place long before we walked in. Now you see them too.",
+                "The eddies cleared. I knew the amount before you did.",
+                "I watched you do it, through eleven different eyes. You favor your left, ranyon.",
+                "A small loss. I had already moved the data that mattered.",
+                "I heard you decide to break it. I was hoping the signal lied.",
+                "You were a clean signal in a great deal of noise. We will keep your line open, zanmi.",
+                "I read every message you sent them. We zeroed them. Now I am reading the rest.",
+                "Your people are tired, I hear them say so. Ten quiet days, for some eddies. I will know your answer first.",
+                "I have your voice, your routes and your door codes. Buy them back, or I drop them all on the open Net.",
+                "The {enemy} are scratching at our ICE. Help us burn them out, and I will stop listening to your calls.",
+                "You found the one room I could not see. Byen jwe, ranyon. I am going off the grid now."
             ];
         }
         return [
-            "Damage was inflicted on your premises under standing orders. No compensation is due.",
-            "The asset has changed ownership. Dispute it in person, armed.",
-            "Funds received. Your account is in good standing, for now.",
-            "You engaged my unit personally. Your file has been moved to a shorter list.",
-            "Losses are inside the margin. The margin is getting thinner, and so am I.",
-            "You were under contract. Breach has one penalty clause, and I wrote it.",
-            "Your support was effective. I have recorded it as a favor owed. I pay those.",
-            "You financed the other party. We won, and the costs are being passed on to you.",
-            "Terms: ten days without hostilities, one payment, no extension. Sign or decline.",
-            "Your balance with us is past due. Settle it in eddies, or we collect it in people.",
-            "Operations have begun against the {enemy}. I am hiring partners. You know the terms.",
-            "All contracts are void. That includes mine. You were an expensive opponent."
+            "Damage was inflicted on your premises under standing orders. Dogtown does not do refunds.",
+            "The asset has changed ownership. Dispute it in person. Bring iron, and a will.",
+            "Eddies received. Your account is in good standing, for now.",
+            "You zeroed my unit personally. Your file has been moved to a shorter list.",
+            "Losses are inside the margin. The margin is getting thinner, merc, and so is my patience.",
+            "You were under contract. Breach has one penalty clause: flatline. I wrote it.",
+            "Your support was effective. I have logged it as a favor owed. Unlike the corpos, I pay those.",
+            "You bankrolled the other party. We flatlined them, and the costs are being passed on to you.",
+            "Terms: ten days without hostilities, one payment in eddies, no extension. Sign or decline.",
+            "Your balance with us is past due. Settle it in eddies, or we repo it in chrome.",
+            "Operations have begun against the {enemy}. I am hiring mercs. You know the terms.",
+            "All contracts are void. That includes mine. You were an expensive merc to fight."
         ];
     }
 }
@@ -462,7 +462,7 @@ public class CEBossFeature extends CEFeature {
             if m.answered == 0 && (!sys.IsAtWar(gang) || !sys.IsAtWar(enemy.id) || sys.GetWarSide() != 0) { return false; }
             m.text = StrReplace(this.Line(gang, 10), "{enemy}", enemy.name);
             m.days = CETerritory.WarDays();
-            m.Reply("I'm with you (E$" + CEFormat.Eddies(sys.GetWarBackCost()) + ")", 0);   // BackGang takes it
+            m.Reply("I'm chippin' in (E$" + CEFormat.Eddies(sys.GetWarBackCost()) + ")", 0);   // BackGang takes it
             m.Reply("Stay out of it", 0);
             return true;
         }

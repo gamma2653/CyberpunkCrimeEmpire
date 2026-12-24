@@ -177,6 +177,8 @@ voice/                 the lines that are spoken, and a clip of each voice
 
 ## Voices
 
+What people say follows [How people talk](STREETSLANG.md): the glossary, and who uses which words.
+
 `voice/lines.json` holds who speaks, how each voice was described, and every line with a recording. The files are in `mod/r6/audioware/CrimeEmpire/<who>/<voice>/`, listed for Audioware in `manifest.yml` there. A file's name holds a number made from who says the line and its exact words, so **a line that is reworded in the scripts loses its recording** until it is changed in `lines.json` too and made again. `python tools/voices.py check` finds that, and CI runs it.
 
 **Recording them yourself:** `python tools/record.py` (or `--who brick`) opens a page that shows one line at a time. Space starts and stops, Enter goes to the next, E plays the generated example, T your own take. Leave a short breath after pressing Space: the first and last moments are cut, with the sound of the key. Each take is kept as recorded in `voice/takes` (not in git; the one before it stays as `.before.wav`) and goes into the mod trimmed, levelled and with the phone effect, as voice `r`. Then deploy, and choose **Recorded** in the settings; lines without a take use voice A. The takes in `mod/` are part of the mod like any other file: committing them publishes them.

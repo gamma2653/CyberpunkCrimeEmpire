@@ -685,14 +685,14 @@ public class CETroubleFeature extends CEFeature {
         m.sender = kind == 3 ? "gang:" + CETrouble.Gang(sys) : "lookout";
         m.days = Max(sys.GetFact("trouble_end") - 1 - m.day, 1);
         if kind == 1 {
-            m.text = "Car full of " + gang + " asking the way to the " + place + ". They're coming tonight, windows down.";
+            m.text = "Car full of " + gang + " asking the way to the " + place + ". Drive-by, tonight. Windows down, irons out.";
         } else if kind == 2 {
-            m.text = "Somebody's inside the " + place + " with a bag of charges. " + gang + ", by the ink. Not long before it all goes up.";
+            m.text = "Some gonk's inside the " + place + " with a bag of charges. " + gang + ", by the ink. Get here before it all goes boom.";
         } else if kind == 3 {
             let who = CETrouble.Who(sys);
-            m.text = "We've got " + who.name + ". E$" + CEFormat.Eddies(sys.GetFact("trouble_amt")) + " in " + CEFormat.Days(CETroubleConfig.KidnapDays()) + ", or you find out what we do with people nobody pays for.";
+            m.text = "We've got " + who.name + ". E$" + CEFormat.Eddies(sys.GetFact("trouble_amt")) + " in " + CEFormat.Days(CETroubleConfig.KidnapDays()) + ", or we part them out: chrome to the scavs, meat to the landfill.";
         } else {
-            m.text = "The " + gang + " know where we count. They're coming to the " + place + " for the takings, E$" + CEFormat.Eddies(sys.GetTakings()) + " of them.";
+            m.text = "The " + gang + " know where we count our scratch. They're hitting the " + place + " for the takings, all E$" + CEFormat.Eddies(sys.GetTakings()) + ".";
         }
         if !CETrouble.HasSpot(sys) {
             m.text += kind == 3 ? " (Nobody knows where they're held. Pay, or hope they slip away.)" : " (No spot on the map to meet them at: it comes down to the guards.)";

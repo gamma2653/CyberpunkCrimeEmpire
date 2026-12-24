@@ -443,7 +443,7 @@ public class CEPhoneFeature extends CEFeature {
         if sys.IsUnderSiege(b.id) {
             m.text = "Look out the window of the " + b.name + ". That's us at the door.";
         } else if sys.IsThreatened(b.id) {
-            m.text = "The " + b.name + " is on our street. Pay for the privilege, or we come and take it in " + CEFormat.Days(sys.ThreatDays(b.id)) + ".";
+            m.text = "The " + b.name + " is on our turf. Pay your dues in eddies, or we come and take it in " + CEFormat.Days(sys.ThreatDays(b.id)) + ".";
         } else {
             return false;
         }
@@ -463,9 +463,9 @@ public class CEPhoneFeature extends CEFeature {
         let guards = sys.GetGuards(b.id);
         m.sender = ArraySize(guards) > 0 ? "crew:" + guards[0].id : "lookout";
         if m.b >= 3 {
-            m.text = g.name + " all over the " + b.name + ", and they mean to keep it. Get here today or it comes down to who's on the door.";
+            m.text = g.name + " all over the " + b.name + ", and they came to stay. Get here today, or it's on whoever's holding the door.";
         } else {
-            m.text = (m.b == 2 ? "A " + g.name + " crew just rolled up" : "Couple of " + g.name + " hotheads kicking off") + " at the " + b.name + ". They'll wreck the place if nobody runs them off today.";
+            m.text = (m.b == 2 ? "A " + g.name + " crew just rolled up" : "Couple of " + g.name + " gonks kicking off") + " at the " + b.name + ". They'll trash the place if nobody flatlines them today.";
         }
         return true;
     }
@@ -475,10 +475,10 @@ public class CEPhoneFeature extends CEFeature {
         if !IsDefined(b) { return false; }
         if m.a >= 100 {
             m.sender = "crew:kenji";
-            m.text = "Badges at the " + b.name + ". I drove off with what I could; they still got E$" + CEFormat.Eddies(m.b) + ".";
+            m.text = "Badges hit the " + b.name + ". I deltaed with what I could carry; they still klepped E$" + CEFormat.Eddies(m.b) + ".";
         } else {
             m.sender = "lookout";
-            m.text = "NCPD just turned over the " + b.name + ". They bagged E$" + CEFormat.Eddies(m.b) + ".";
+            m.text = "NCPD just tossed the " + b.name + ". They klepped E$" + CEFormat.Eddies(m.b) + " and called it evidence.";
         }
         return true;
     }
@@ -487,7 +487,7 @@ public class CEPhoneFeature extends CEFeature {
         let c = this.CrewAt(sys, m.b - 1);
         if !IsDefined(c) { return false; }
         m.sender = "crew:" + c.id;
-        m.text = "Counted it twice: E$" + CEFormat.Eddies(m.a) + " in from the rackets.";
+        m.text = "Counted the eddies twice: E$" + CEFormat.Eddies(m.a) + " in from the rackets.";
         if m.answered > 0 {
             m.Chosen("Bring it over");
         } else if CEPhone.Reach(sys) >= CEPhoneConfig.ReachTakings() && sys.GetTakings() > 0 {
@@ -511,8 +511,8 @@ public class CEPhoneFeature extends CEFeature {
         if !IsDefined(c) { return false; }
         m.sender = "crew:" + c.id;
         m.days = CEPhoneConfig.JobDays();
-        m.text = "Heard about a job. " + job.title + (job.payout > 0 ? ", E$" + CEFormat.Eddies(job.payout) : ", and the heat drops") + ".";
-        if m.answered == 0 { m.text += IsDefined(free) ? " I'd call it " + IntToString(sys.SuccessChance(job, c)) + "%. Do I go?" : " Nobody's free to go right now, though."; }
+        m.text = "Got a gig on the line. " + job.title + (job.payout > 0 ? ", E$" + CEFormat.Eddies(job.payout) : ", and the heat drops") + ".";
+        if m.answered == 0 { m.text += IsDefined(free) ? " I'd call it " + IntToString(sys.SuccessChance(job, c)) + "%. Want me on it?" : " Nobody's free to run it right now, though."; }
         m.Reply("Do it", 0);
         m.Reply("I'll do it myself", 0);
         m.Reply("Pass", 0);
@@ -524,11 +524,11 @@ public class CEPhoneFeature extends CEFeature {
         if !IsDefined(c) { return false; }
         m.sender = "crew:" + c.id;
         if m.b < 0 {
-            m.text = "It went sideways. I'm out, but I'm no use to you till I've been stitched up.";
+            m.text = "Gig went sideways. I got out, but I'm no use to you till a ripper's patched me up.";
         } else if m.b > 0 {
-            m.text = "Done, and clean. E$" + CEFormat.Eddies(m.b) + " is in with the takings.";
+            m.text = "Gig's done, nice and clean. E$" + CEFormat.Eddies(m.b) + " is in with the takings.";
         } else {
-            m.text = "Done. Nobody's talking to NCPD.";
+            m.text = "Gig's done. Nobody's singing to the badges.";
         }
         return true;
     }
@@ -537,7 +537,7 @@ public class CEPhoneFeature extends CEFeature {
         let b = this.RacketAt(sys, m.a);
         if !IsDefined(b) || !sys.IsHeld(b.id) { return false; }
         m.sender = "gang:" + b.gang;
-        m.text = "We like what you did with the " + b.name + ". We're keeping it. Come see us, if you've got the money or the nerve.";
+        m.text = "We like what you did with the " + b.name + ". We're keeping it. Come see us, if you've got the eddies or the iron.";
         m.Reply("Buy it back (E$" + CEFormat.Eddies(sys.BuyBackCost(b)) + ")", 0);
         m.Reply("I'm coming for it", 0);
         return true;

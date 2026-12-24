@@ -298,7 +298,7 @@ public class CECrewFeature extends CEFeature {
         if !sys.IsHired(c.id) { return false; }
         m.sender = "crew:" + c.id;
         m.days = CECrewConfig.WarnWaits();
-        m.text = "We need to talk. I keep bleeding for this and I'm not seeing what I get out of it. Fix that, or don't expect me at your back.";
+        m.text = "We gotta talk. I keep bleeding for this and I'm not seeing the eddies. Fix that, or find some other gonk to watch your six.";
         let bonus = "Bonus (E$" + CEFormat.Eddies(sys.BonusCost(c)) + ")";
         if m.answered > 0 {
             m.Chosen(m.answered == 1 ? bonus : "Later");

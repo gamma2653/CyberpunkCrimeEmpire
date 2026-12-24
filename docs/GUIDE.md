@@ -364,7 +364,7 @@ Your lieutenants work with V every day, and V is not well. As the main story goe
 
 **How far it is** follows the main story: 1 after Viktor's verdict, one more for each of the three roads walked to the end (Hellman, the Voodoo Boys, Hanako), and 4 at the latest once V leaves for Embers. Endersité never says it outright. The overview has a line such as *Boss is in, by appointment.*
 
-**They notice** at their own pace: Mara reads the signal, Brick the body, Kenji only sees V in the car. Riding along and checking in make it faster. Each has one word per stage by text: first a joke, then a question, then "Boss, we need to talk". V can
+**They notice** at their own pace: Mara reads the signal, Brick the body, Kenji only sees V in the car. Riding along and checking in make it faster. Each has one word per stage by text: first a joke, then a question, then "Boss, we gotta talk". V can
 - **tell the truth**: +10 loyalty, and they know. Also a button on the Crew page, at any time.
 - **change the subject**: buys time for a little loyalty (-2).
 - **lie**: costs nothing now, and 14 loyalty when things get worse and they see it was a lie.
