@@ -13,9 +13,23 @@ import voices
 
 TAKES = voices.ROOT / 'voice/takes'
 PAGE = pathlib.Path(__file__).with_name('record.html')
-LINES = {voices.own(line)[0]: line for line in voices.DATA['lines']}
+SOURCE = voices.ROOT / 'voice/lines.json'
+LINES = {}
+read = None
 LIMIT = 50_000_000
 busy = threading.Lock()
+
+
+def refresh():
+    """The lines as they are now: they may be reworded while the page is open."""
+    global read
+    with busy:
+        stamp = SOURCE.stat().st_mtime_ns
+        if stamp != read:
+            voices.DATA = json.loads(SOURCE.read_text(encoding='utf-8'))
+            LINES.clear()
+            LINES.update({voices.own(line)[0]: line for line in voices.DATA['lines']})
+            read = stamp
 
 
 def files(name):
@@ -55,6 +69,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def line(self):
         parts = urllib.parse.urlparse(self.path).path.strip('/').split('/')
+        refresh()
         return parts if len(parts) == 2 and parts[1] in LINES else (None, None)
 
     def do_GET(self):
@@ -63,9 +78,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path == '/':
             return self.answer(200, PAGE.read_bytes(), 'text/html; charset=utf-8')
         if self.path == '/lines':
+            refresh()
             return self.answer(200, json.dumps(listing(self.server.who)).encode())
         what, name = self.line()
-        path = files(name).get(what) if name else None
+        if not name:
+            return self.answer(410 if '/ce_vo_' in self.path else 404)   # 410: a line that has been reworded
+        path = files(name).get(what)
         if not path or not path.exists():
             return self.answer(404)
         self.answer(200, path.read_bytes(), 'audio/ogg' if path.suffix == '.ogg' else 'audio/wav')
@@ -73,9 +91,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         what, name = self.line()
         size = int(self.headers.get('Content-Length', 0))
-        if not self.ours() or what != 'take' or not 0 < size < LIMIT:
+        if not self.ours() or not 0 < size < LIMIT:
             return self.answer(403)
         body = self.rfile.read(size)
+        if what != 'take':
+            return self.answer(410)
         if body[:4] != b'RIFF':
             return self.answer(400)
         paths = files(name)

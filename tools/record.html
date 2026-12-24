@@ -41,7 +41,9 @@ function draw(){
   document.querySelector('[aria-current=true]').scrollIntoView({block:'nearest'})}
 function go(i){if(parts||saving||starting)return;player.pause();at=Math.max(0,Math.min(data.lines.length-1,i));say(line().done?'You have a take of this one. Space records it again.':'Space to record.');draw()}
 function next(){if(at===data.lines.length-1){const left=data.lines.findIndex(l=>!l.done);if(left<0)say('That was the last one. All done!');else go(left)}else go(at+1)}
-function hear(what){if(parts||starting)return;player.src=`/${what}/${line().id}?${Date.now()}`;player.play().catch(()=>say('That cannot be played.'))}
+function hear(what){if(parts||starting)return;player.src=`/${what}/${line().id}?${Date.now()}`;player.play().catch(async()=>{const r=await fetch(`/${what}/${line().id}`).catch(()=>null);if(r?.status===410)reworded();else say(r?'That cannot be played.':'Is tools/record.py still running?')})}
+async function reworded(){await load();say('The lines were reworded, so here they are again. Nothing was saved for the old one.')}
+async function load(){data=await(await fetch('/lines')).json();at=Math.max(0,data.lines.findIndex(l=>!l.done));draw()}
 async function open(){
   if(stream)return;
   stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:$('mic').value?{exact:$('mic').value}:undefined,channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
@@ -64,6 +66,7 @@ async function record(){
   const got=parts;parts=null;saving=true;document.body.className='';$('record').firstChild.data='Record';say('Saving…');
   try{const r=await fetch('/take/'+line().id,{method:'POST',body:wav(got,ctx.sampleRate)});
     if(r.status===422)say('Nothing was heard, so nothing was saved. Is it the right microphone?');
+    else if(r.status===410)await reworded();
     else if(!r.ok)say('It could not be saved ('+r.status+').');
     else{line().done=true;draw();const s=(await r.json()).seconds.toFixed(1);
       say(peak>.99?`Saved (${s} s), but too loud in places: move back a little and press Space to redo it.`:peak<.05?`Saved (${s} s), but very quiet: come closer and press Space to redo it.`:`Saved (${s} s). Enter for the next one, Space to redo it.`);hear('take')}
@@ -72,5 +75,5 @@ $('record').onclick=record;$('next').onclick=next;$('back').onclick=()=>go(at-1)
 $('mic').onchange=async()=>{if(parts)return;stream?.getTracks().forEach(t=>t.stop());node?.disconnect();stream=null;try{await open()}catch(e){stream=null;say('That microphone does not open: '+e.message)}};
 onkeydown=e=>{if(e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
   const f={' ':record,Enter:next,ArrowRight:next,ArrowLeft:()=>go(at-1),t:$('play').onclick,e:$('example').onclick}[e.key.length===1?e.key.toLowerCase():e.key];if(f){e.preventDefault();if(!e.repeat)f()}};
-fetch('/lines').then(r=>r.json()).then(d=>{data=d;at=Math.max(0,d.lines.findIndex(l=>!l.done));draw()});
+load();
 </script></html>
