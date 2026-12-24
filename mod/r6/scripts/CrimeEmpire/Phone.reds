@@ -271,10 +271,15 @@ public abstract class CEPhone {
         owner.Ignored(sys, m);
     }
 
-    // The one place a message leaves for the screen: the game's own notification,
-    // the kind it shows for an access point's reward.
+    // The one place a message leaves for the screen: spoken as subtitles (Dialogue.reds)
+    // when it can be, else as a notice.
     private static func Deliver(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
         if !IsDefined(m) || sys.IsQuiet() || !sys.GetSettings().phonePopups { return; }
+        CEDialogue.Feature(sys).Say(sys, m);
+    }
+
+    // The game's own notification, the kind it shows for an access point's reward.
+    public static func Notice(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
         let notice = new CustomNotificationEvent();
         notice.header = "New message from " + CEPhone.SenderName(sys, m.sender);
         notice.description = m.text;
@@ -539,11 +544,12 @@ public class CEPhoneFeature extends CEFeature {
     }
 
     // The Testing button's message (b = 0) and the self-test's: 1 refuses every
-    // answer, 2 runs out, 3 can be over, 4 is news.
+    // answer, 2 runs out, 3 can be over, 4 is news, 5 is a long one.
     private func WriteTest(m: ref<CEMessage>) -> Bool {
         if m.b == 3 && this.m_testOver { return false; }
         m.sender = "fixer";
         m.text = "Testing the line. You there?";
+        if m.b == 5 { m.text = "I bury people from every side, mijo. A quarrel I can bless. A Heywood that falls apart, I cannot. Think about it."; }
         if m.b == 2 { m.days = CEPhoneConfig.TestDays(); }
         if m.b == 4 { return true; }
         m.Reply("Loud and clear", 0);
@@ -598,7 +604,12 @@ public class CEPhoneFeature extends CEFeature {
             let list = CEPhone.Messages(sys);
             for m in list {
                 if m.IsWaiting() {
-                    ArrayPush(rows, this.MakeRow(sys, m));
+                    // The replies come once V has heard what they are to.
+                    if !CEDialogue.Feature(sys).Offer(sys, m) { return rows; }
+                    let row = this.MakeRow(sys, m);
+                    row.title = CEPhone.SenderName(sys, m.sender);
+                    row.Button("Say that again", "again:" + IntToString(m.slot), true);
+                    ArrayPush(rows, row);
                     return rows;
                 }
             }
@@ -662,6 +673,12 @@ public class CEPhoneFeature extends CEFeature {
             return "";
         }
         let parts = StrSplit(command, ":");
+        if ArraySize(parts) == 2 && Equals(parts[0], "again") {
+            let old = CEPhone.Read(sys, StringToInt(parts[1]));
+            if !IsDefined(old) { return "That message is gone"; }
+            CEDialogue.Feature(sys).Again(sys, old);
+            return "";
+        }
         if ArraySize(parts) < 3 || !Equals(parts[0], "reply") { return "Unknown command"; }
         let slot = StringToInt(parts[1]);
         if ArraySize(parts) > 3 {

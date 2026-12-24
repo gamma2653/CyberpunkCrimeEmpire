@@ -191,7 +191,10 @@ local function checkPrompt()
 
     if prompt.shown == seen then return end
     prompt.shown = seen
-    Menu.show(Menu.createHub(cut(pick.text, 120), choices), cbs, false)
+    -- The game draws the title on one line that grows out of the screen: names only.
+    local title = pick.title
+    if title == nil or title == "" then title = pick.text end
+    Menu.show(Menu.createHub(cut(title, 60), choices), cbs, false)
 end
 
 -- Call every frame.

@@ -210,6 +210,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
+    @runtimeProperty("ModSettings.displayName", "Texts as subtitles")
+    @runtimeProperty("ModSettings.description", "What people text V is shown as subtitles, one line after another, when nobody else is talking. Uses the game's own subtitle settings; with cinematic subtitles off there, texts are notices.")
+    public let spokenTexts: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Messages")
+    @runtimeProperty("ModSettings.category.order", "3")
     @runtimeProperty("ModSettings.displayName", "Answer texts from anywhere")
     @runtimeProperty("ModSettings.description", "With at least one lieutenant hired, offer the replies to the newest text wherever V stands. Off: answer at a computer or terminal.")
     public let phoneAnywhere: Bool = true;

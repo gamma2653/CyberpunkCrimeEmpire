@@ -534,7 +534,13 @@ Lieutenants and gangs text V, and V can answer from the text:
 
 The replies do exactly what the buttons on the site do, at the same price. A demand is still an offer in the Inbox too: settling one settles the other, and **Let them come** leaves the offer there in case V thinks again. A text goes away when its matter is over.
 
-**Where:** the Inbox page (its tab counts offers and texts waiting for an answer), **Messages** at a terminal, and the overlay. With one lieutenant hired, the newest text that waits for an answer is also offered as a choice prompt wherever V stands (**Answer texts from anywhere** in the settings, and **Phone messages on screen** for the notice when one arrives). Events the rules already announce on screen arrive without a second notice, so for now only job offers show one.
+**Where:** the Inbox page (its tab counts offers and texts waiting for an answer), **Messages** at a terminal, and the overlay. With one lieutenant hired, the newest text that waits for an answer is also offered as a choice prompt wherever V stands (**Answer texts from anywhere** in the settings, and **Phone messages on screen** for the notice when one arrives). Events the rules already announce on screen arrive without a second notice.
+
+### What people say
+
+A text from a person is shown as subtitles, with the sender's name, split into short lines that stay as long as they take to read. It waits until V is out of a fight and nobody else is talking, and stops while a menu is open. The replies appear after the last line, with **Say that again** for anybody who missed it. After two minutes without a quiet moment it becomes a notice instead. NCPD messages are always notices, and so is everything when **Texts as subtitles** is off, or cinematic subtitles are off in the game's own settings. The full text is in the Inbox either way.
+
+There is no sound yet. Every line has an id made from who says it and the exact words (`CELine.id` in `Dialogue.reds`), so a recording can be tied to it; a line with a changing name or amount in it has a different id for each.
 
 **It grows with the crew.** V starts out doing everything on foot and ends up running it by phone:
 
@@ -604,5 +610,5 @@ With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 - **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back, rival bosses, alliances and gang wars on or off; **Trouble (%)**, the chance of the smaller troubles (0 turns them off).
 - **Story and territory:** the story on or off, starting it before The Heist, **Story ties** (what V did in the game's own quests), rackets finding their own spots, **Attackers drive in**, guards on the street, **Gang guards** (each gang's posts on its own ground), **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
 - **The city and V:** **The empire and the fixers** (off, affects pay, blocks gigs, blocks gigs and story), **The Relic** (off, flavor only, full), **Something personal**, **Friends of V** and **Lifepath matters**.
-- **Messages:** on-screen notices on or off; **Phone messages on screen** and **Answer texts from anywhere**; the daily chance of a new offer; **Endersité text size** (the site fits itself to every computer's window; higher makes everything larger and shows less at once).
+- **Messages:** on-screen notices on or off; **Phone messages on screen**, **Texts as subtitles** and **Answer texts from anywhere**; the daily chance of a new offer; **Endersité text size** (the site fits itself to every computer's window; higher makes everything larger and shows less at once).
 - **Testing:** ignore Street Cred requirements.
