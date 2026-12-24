@@ -29,44 +29,77 @@ Everybody who texts V is from Night City and sounds like it. Use this for every 
 
 ## Words
 
-**R** the official *Cyberpunk RED* list ([Roll20](https://roll20.net/compendium/cpunk/Rules:Selected%20Streetslang?expansion=0)). **F** fan glossaries ([Lingopie](https://lingopie.com/blog/cyberpunk-slang/), [The Chicago Sprawl](https://sites.google.com/site/thechicagosprawl/geography-of-the-sprawl/streetslang)). **O** the mod owner's list, not found in those three. **G** heard in *Cyberpunk 2077* itself or an ordinary word of the language, not looked up in a glossary.
+**R** the official *Cyberpunk RED* list ([Roll20](https://roll20.net/compendium/cpunk/Rules:Selected%20Streetslang?expansion=0)). **F** fan glossaries ([Lingopie](https://lingopie.com/blog/cyberpunk-slang/), [The Chicago Sprawl](https://sites.google.com/site/thechicagosprawl/geography-of-the-sprawl/streetslang)). **W** the [Cyberpunk Wiki](https://cyberpunk.fandom.com/wiki/Streetslang). **O** the mod owner's list, not found in any of those. **G** heard in *Cyberpunk 2077* itself or an ordinary word of the language, not looked up in a glossary.
 
 | Word | Means | From |
 |---|---|---|
-| choom, choomba, chombatta | friend, family | R F |
-| chippin' in | joining a group, throwing in with somebody; also a first piece of chrome | R F |
-| flatline | kill, die | R F |
-| ripperdoc, ripper | installs chrome, legal or not | R F |
-| mainline | the serious partner; input and output are casual ones | R F |
-| gonk | idiot | F |
-| preem, nova | excellent | F |
-| delta | leave, fast | F |
-| zero | kill | F |
-| klep | steal | F |
-| eddies, scratch | money | F |
-| biz | business, mostly the criminal kind | F |
-| chrome | cyberware | F |
+| choom, choomba, chombatta | friend, family | R F W |
+| chippin' in | joining a group, throwing in with somebody; also a first piece of chrome | R F W |
+| flatline | kill, die | R F W |
+| ripperdoc, ripper | installs chrome, legal or not | R F W |
+| mainline | the serious partner; input and output are casual ones | R F W |
+| gonk | idiot | F W |
+| preem, nova | excellent | F W |
+| delta | leave, fast | F W |
+| zero | kill | F W |
+| klep | steal | F W |
+| eddies, scratch | money | F W |
+| biz | business, mostly the criminal kind | F W |
+| chrome | cyberware | F W |
 | meat | the body, as opposed to chrome | F |
-| huscle | hired muscle | F |
-| iron | a gun | F |
-| scop, kibble | cheap food; scop also for anything cheap | F |
-| giri | a debt of honor and duty | F |
-| C-YA | cover your ass; watch my back | F |
-| 2020 hindsight | watching your own back | F |
-| ICE, daemon | what guards a system, what is set loose in one | F |
-| corpo | from the corporations | F |
+| huscle | hired muscle | F W |
+| iron | a gun | F W |
+| scop, kibble | cheap food; scop also for anything cheap | F W |
+| giri | a debt of honor and duty | F W |
+| C-YA | cover your ass; watch my back | F W |
+| 2020 hindsight | watching your own back | F W |
+| ICE, daemon | what guards a system, what is set loose in one | F W |
+| corpo | from the corporations | F W |
 | sarakin | loan shark, from the Japanese for a lender to salarymen | O |
 | credshark | loan shark on the Net; a **tapeworm** in the credit he gives is the collateral | O |
 | bleeder | extortionist | O |
 | bopper | hitman | O |
-| hazing | double-crossing | O |
+| haze, hazing | double-cross | W O |
 | on my six | behind me, watching my back | O |
-| badges | police | G |
-| holo | phone | G |
+| badges | police, or security guards | W |
+| holo | the phone everybody has by 2077, with a picture of the caller | W |
 | scav | kills people for their chrome | G |
 | the juice | what the Animals take to get bigger | G |
 | ranyon | Voodoo Boys for an outsider, not kindly meant | G |
 | zanmi; byen jwe | Haitian Creole: friend; well played | G |
+
+## More words, not used yet
+
+All from the Cyberpunk Wiki. The last column is a suggestion.
+
+| Word | Means | Would suit |
+|---|---|---|
+| detes, sitch | details; situation | anybody |
+| crystal | understood | Pruitt, Brick |
+| ghost off | disappear, get lost | Kenji, Johnny |
+| short-circed | not thinking straight | Mara |
+| rusted | running old, outdated chrome | Krall, Mara |
+| 'ganic | somebody with little or no chrome | Krall |
+| 'borg | somebody who is nearly all chrome | Krall |
+| hexed | cyberpsychotic | about the Relic |
+| meatspace | the world outside the Net | Mara, Dorvil |
+| deckhead | netrunner | Brick, Kenji |
+| skeleton | every electronic record of a person | Mara, Dorvil |
+| shoemaker | makes new identities | Juniper |
+| faceman | small fixer who works for a big one | Juniper |
+| merch | goods for sale | the fixers |
+| enny, ennies | small change | the fixers |
+| ganger | gang member | anybody |
+| puppet | a gang that hires itself out; a sellout | Quiroga, Pruitt |
+| ronin | freelance killer nobody trusts | Kurosu |
+| gaijin | outsider, not kindly meant | Kurosu |
+| gomi | trash | Kurosu |
+| svoluch | Russian: somebody without giri, a bastard | Kurosu |
+| gato | Spanish: smooth operator | Quiroga |
+| close a contract | kill | Rademaker |
+| the AO, hot LZ, extraction | where the job is; landing under fire; getting out | Pruitt, Rademaker |
+| slammit on | attack without a reason | anybody |
+| iced, wasted, stiff | killed; a corpse | anybody |
 
 ## Phrases
 
