@@ -22,7 +22,7 @@ select{background:#232a38;color:var(--text);border:1px solid #3a4459;border-radi
 <main>
  <div><div id="who"></div><p id="voice"></p></div>
  <p id="text"></p><div id="say"></div>
- <div id="state" role="status">Press Space to record. The browser asks for the microphone once.</div>
+ <div id="state" role="status">Allow the microphone when the browser asks.</div>
  <div id="meter" aria-hidden="true"><div id="bar"></div></div>
  <div class="row">
   <button id="record">Record<kbd>Space</kbd></button><button id="next">Next<kbd>Enter</kbd></button><button id="back">Back<kbd>←</kbd></button>
@@ -44,15 +44,21 @@ function next(){if(at===data.lines.length-1){const left=data.lines.findIndex(l=>
 function hear(what){if(parts||starting)return;player.src=`/${what}/${line().id}?${Date.now()}`;player.play().catch(async()=>{const r=await fetch(`/${what}/${line().id}`).catch(()=>null);if(r?.status===410)reworded();else say(r?'That cannot be played.':'Is tools/record.py still running?')})}
 async function reworded(){await load();say('The lines were reworded, so here they are again. Nothing was saved for the old one.')}
 async function load(){data=await(await fetch('/lines')).json();at=Math.max(0,data.lines.findIndex(l=>!l.done));draw()}
-async function open(){
-  if(stream)return;
-  stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:$('mic').value?{exact:$('mic').value}:undefined,channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+let opening=null;
+const open=()=>stream?Promise.resolve():opening??=connect().finally(()=>opening=null);
+async function connect(){
+  const wanted=localStorage.mic;
+  const ask=id=>navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const got=await ask(wanted).catch(e=>{if(wanted&&e.name!=='NotAllowedError')return ask();throw e});   // it may be unplugged
+  await mics(got);
   if(!ctx){ctx=new AudioContext();await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([`registerProcessor('tap',class extends AudioWorkletProcessor{process(i){if(i[0][0])this.port.postMessage(i[0][0].slice());return true}})`],{type:'text/javascript'})))}
-  await ctx.resume();node=new AudioWorkletNode(ctx,'tap',{numberOfOutputs:0});ctx.createMediaStreamSource(stream).connect(node);
+  node=new AudioWorkletNode(ctx,'tap',{numberOfOutputs:0});ctx.createMediaStreamSource(got).connect(node);
   node.port.onmessage=e=>{let top=0;for(const v of e.data)top=Math.max(top,Math.abs(v));if(parts){parts.push(e.data);peak=Math.max(peak,top)}
     const w=Math.max(top,(parseFloat($('bar').style.width)||0)/100*.93);$('bar').style.width=Math.min(100,w*100)+'%';$('bar').style.background=w>.97?'var(--red)':w<.05?'#6b7689':'var(--green)'};
-  const mine=stream.getAudioTracks()[0].getSettings().deviceId,mics=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
-  $('mic').replaceChildren(...mics.map(d=>new Option(d.label||'Microphone',d.deviceId,false,d.deviceId===mine)))}
+  stream=got}
+async function mics(from){
+  const mine=from.getAudioTracks()[0].getSettings().deviceId,all=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
+  $('mic').replaceChildren(...all.map(d=>new Option(d.label||'Microphone',d.deviceId,false,d.deviceId===mine)))}
 function wav(blocks,rate){
   // Without the first and last moment, where the key is heard.
   const cut=Math.round(rate*.12),n=blocks.reduce((a,b)=>a+b.length,0),all=new Float32Array(n);let o=0;for(const b of blocks){all.set(b,o);o+=b.length}
@@ -61,7 +67,7 @@ function wav(blocks,rate){
   body.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return v.buffer}
 async function record(){
   if(saving||starting)return;player.pause();
-  if(!parts){starting=true;try{await open()}catch(e){stream=null;return say('No microphone: '+e.message+'. Allow it for this page, then press Space again.')}finally{starting=false}
+  if(!parts){starting=true;try{await open();await ctx.resume()}catch(e){return say('No microphone: '+e.message+'. Allow it for this page, then press Space again.')}finally{starting=false}
     peak=0;parts=[];document.body.className='rec';$('record').firstChild.data='Stop';return say('Recording. Space when you are done.')}
   const got=parts;parts=null;saving=true;document.body.className='';$('record').firstChild.data='Record';say('Saving…');
   try{const r=await fetch('/take/'+line().id,{method:'POST',body:wav(got,ctx.sampleRate)});
@@ -72,8 +78,11 @@ async function record(){
       say(peak>.99?`Saved (${s} s), but too loud in places: move back a little and press Space to redo it.`:peak<.05?`Saved (${s} s), but very quiet: come closer and press Space to redo it.`:`Saved (${s} s). Enter for the next one, Space to redo it.`);hear('take')}
   }catch(e){say('It could not be saved: is tools/record.py still running?')}finally{saving=false}}
 $('record').onclick=record;$('next').onclick=next;$('back').onclick=()=>go(at-1);$('play').onclick=()=>line().done&&hear('take');$('example').onclick=()=>hear('example');
-$('mic').onchange=async()=>{if(parts)return;stream?.getTracks().forEach(t=>t.stop());node?.disconnect();stream=null;try{await open()}catch(e){stream=null;say('That microphone does not open: '+e.message)}};
+$('mic').onchange=async()=>{if(parts||opening)return;localStorage.mic=$('mic').value;stream?.getTracks().forEach(t=>t.stop());node?.disconnect();stream=null;try{await open();await ctx.resume()}catch(e){say('That microphone does not open: '+e.message)}};
+navigator.mediaDevices.ondevicechange=()=>{if(stream&&!parts)mics(stream)};
+// The browser runs sound only after the first key or click, and names the microphones only once they are allowed.
+for(const what of ['keydown','pointerdown'])addEventListener(what,()=>ctx?.resume());
 onkeydown=e=>{if(e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
   const f={' ':record,Enter:next,ArrowRight:next,ArrowLeft:()=>go(at-1),t:$('play').onclick,e:$('example').onclick}[e.key.length===1?e.key.toLowerCase():e.key];if(f){e.preventDefault();if(!e.repeat)f()}};
-load();
+load().then(open).then(()=>say('Choose your microphone below. Space to record.')).catch(e=>say('No microphone yet: '+e.message+'. Allow it for this page, then press Space.'));
 </script></html>
