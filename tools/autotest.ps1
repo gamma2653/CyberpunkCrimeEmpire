@@ -19,6 +19,9 @@
     -Tests and -Skip take any whole words of a name or tag, separated by commas, and
     a+b for tests that match both: trouble, rules, fight, trouble.driveby, crew+world.
 
+    -TestSave picks another test save, for something that needs V further on in the
+    story. Make it once with -Setup and the same -TestSave.
+
     Refuses to run while the game or MO2 is open. Never touches a program it did not start.
 
 .EXAMPLE
@@ -27,6 +30,7 @@
     pwsh tools/autotest.ps1 -List
     pwsh tools/autotest.ps1 -Tests rules
     pwsh tools/autotest.ps1 -Tests trouble,crew+world -Skip car
+    pwsh tools/autotest.ps1 -Setup -FromSave ManualSave-2 -TestSave ManualSave-901
 #>
 [CmdletBinding()]
 param(
@@ -36,6 +40,7 @@ param(
     [string[]]$Skip = @(),
     [switch]$List,
     [int]$MaxSeconds = 1200,
+    [ValidatePattern('^ManualSave-9\d\d$')][string]$TestSave = 'ManualSave-900',
     [string]$Instance = 'E:\Modlists\PROJECT2077',
     [string]$BaseProfile = 'Default Modified',
     [string]$Saves = (Join-Path $env:USERPROFILE 'Saved Games\CD Projekt Red\Cyberpunk 2077'),
@@ -45,7 +50,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $testProfile = 'Crime Empire Test'
 $runnerMod = 'Crime Empire Test Runner'
-$testSave = 'ManualSave-900'
 $cet = 'bin\x64\plugins\cyber_engine_tweaks\mods\CrimeEmpire'
 
 $profiles = Join-Path $Instance 'profiles'
@@ -167,7 +171,7 @@ if ($Setup) {
 
 # ---- run -----------------------------------------------------------------------
 
-if (-not (Test-Path -LiteralPath (Join-Path $testDir "saves\$testSave\sav.dat"))) { Stop-WithMessage 'Run it with -Setup first.' }
+if (-not (Test-Path -LiteralPath (Join-Path $testDir "saves\$testSave\sav.dat"))) { Stop-WithMessage "No $testSave yet: run it with -Setup first." }
 $stamp = Get-Date -Format 'yyyy-MM-dd_HHmmss'
 $out = Join-Path (Split-Path -Parent $PSScriptRoot) "test-results\$stamp"
 New-Item -ItemType Directory -Force -Path $out | Out-Null

@@ -21,7 +21,7 @@ public abstract class CESite {
 
     public static func Subs(tab: String) -> array<String> {
         if Equals(tab, "empire") { return ["rackets", "fitout", "network", "books", "base", "power"]; }
-        if Equals(tab, "people") { return ["crew", "jobs"]; }
+        if Equals(tab, "people") { return ["crew", "jobs", "fixers"]; }
         if Equals(tab, "city") { return ["districts", "gangs", "war"]; }
         if Equals(tab, "messages") { return ["texts", "offers"]; }
         return ["ops", "story", "ledger"];
@@ -200,6 +200,7 @@ public abstract class CESite {
             if Equals(sub, "crew") { page.Head("ON THE STREET", ""); }
             if Equals(sub, "story") { page.Head("WHAT THE STREETS REMEMBER", ""); }
             if Equals(sub, "gangs") { page.Head("WHO TO TALK TO", "Bosses remember what you did to them."); }
+            if Equals(sub, "fixers") { page.Head("THE FIXERS", "War on their streets costs you their goodwill. Work and quiet days win it back."); }
             for row in rows { CESite.AddRow(page, row); }
         } else if Equals(sub, "texts") {
             page.Note("No texts.", 4);

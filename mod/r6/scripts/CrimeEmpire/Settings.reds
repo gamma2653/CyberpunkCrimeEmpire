@@ -239,8 +239,50 @@ public class CESettings extends IScriptable {
     public let shopDiscounts: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
-    @runtimeProperty("ModSettings.category", "Testing")
+    @runtimeProperty("ModSettings.category", "The city and V")
     @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "The empire and the fixers")
+    @runtimeProperty("ModSettings.description", "What a falling out with a fixer costs. Pay: better or worse pay for gigs. Gigs: one who has had enough also pays nothing and takes no calls. Gigs and story: Warning: falling out with a fixer can stop the main story until you make amends.")
+    @runtimeProperty("ModSettings.displayValues.Off", "Off")
+    @runtimeProperty("ModSettings.displayValues.Payout", "Affects pay")
+    @runtimeProperty("ModSettings.displayValues.Gigs", "Blocks gigs")
+    @runtimeProperty("ModSettings.displayValues.Story", "Blocks gigs and story (!)")
+    public let fixerMode: CEFixerMode = CEFixerMode.Payout;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "The city and V")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "The Relic")
+    @runtimeProperty("ModSettings.description", "Your lieutenants notice what the Relic does to V as the main story goes on. Flavor only: texts and brief episodes, nothing that costs or earns. Full: trust, bad days, covering, rumours and disputes.")
+    @runtimeProperty("ModSettings.displayValues.Off", "Off")
+    @runtimeProperty("ModSettings.displayValues.Flavor", "Flavor only")
+    @runtimeProperty("ModSettings.displayValues.Full", "Full")
+    public let relicMode: CERelicMode = CERelicMode.Full;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "The city and V")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Something personal")
+    @runtimeProperty("ModSettings.description", "Lieutenants who trust V ask for one thing of their own. Being there for them is part of what makes them cover for V.")
+    public let crewErrands: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "The city and V")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Friends of V")
+    @runtimeProperty("ModSettings.description", "Panam, Judy, River and Kerry can help the empire once their own stories are told. V decides who gets involved.")
+    public let friendsOfV: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "The city and V")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Lifepath matters")
+    @runtimeProperty("ModSettings.description", "A small head start: a corpo launders cheaper, a nomad pays lower wages, a streetkid pays the gangs less.")
+    public let lifepathStart: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Testing")
+    @runtimeProperty("ModSettings.category.order", "5")
     @runtimeProperty("ModSettings.displayName", "Ignore Street Cred")
     @runtimeProperty("ModSettings.description", "Unlock every racket and crew member regardless of Street Cred. For testing.")
     public let ignoreStreetCred: Bool = false;

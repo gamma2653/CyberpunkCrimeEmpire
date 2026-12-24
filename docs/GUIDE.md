@@ -15,6 +15,12 @@ Every rule, number and price in Crime Empire.
 - [Gang wars](#gang-wars)
 - [The story](#the-story)
 - [What the streets remember](#what-the-streets-remember)
+- [The fixers](#the-fixers)
+- [The Relic](#the-relic)
+- [Something personal](#something-personal)
+- [Friends of V](#friends-of-v)
+- [Before Embers](#before-embers)
+- [Where V comes from](#where-v-comes-from)
 - [Clean money](#clean-money)
 - [City power](#city-power)
 - [Loyalty](#loyalty)
@@ -34,7 +40,7 @@ Use any computer with a NET tab (the one in V's apartment works) and open **Ende
 |---|---|
 | **HOME** | Overview, Story, Ledger |
 | **EMPIRE** | Rackets, Fit-out, Network, Books, Headquarters, City power |
-| **PEOPLE** | Crew, Jobs |
+| **PEOPLE** | Crew, Jobs, Fixers |
 | **CITY** | Districts, Gangs, War |
 | **MESSAGES** | Texts, Offers (each tab counts what waits) |
 
@@ -311,6 +317,108 @@ What V does in the game's own quests changes how the gangs stand with V. Each ro
 
 **Self-test:** the table's fields and gangs; each row with exactly its sources, with one missing and with each thing that rules it out; once only; the catch-up; nothing said before the first racket; gifts and apologies; the setting off and on again. It pretends what the game says and never reads it. **Automated test:** `ties.sources.world` checks on the loaded save that every journal path exists and logs the state of every source, changing nothing. Ties are off during the automated tests otherwise, so that what the test save's V did cannot move the other tests' numbers.
 
+## The fixers
+
+Seven fixers watch what your empire does to their district. Each has an opinion of V from -100 to +100, starting at 0, and the **Fixers** page (under **PEOPLE**) shows it, what it does and how to mend it. Nothing counts before you own a racket.
+
+| Fixer | District | Gangs on their streets |
+|---|---|---|
+| Regina Jones | Watson | Tyger Claws |
+| Wakako Okada | Westbrook | Tyger Claws |
+| Padre | Heywood | Valentinos |
+| El Capitan | Santo Domingo | 6th Street |
+| Mr. Hands | Pacifica and Dogtown | Voodoo Boys, Animals, Barghest |
+| Dino Dinovic | City Center | |
+| Dakota Smith | the Badlands | |
+
+- **Down:** striking a gang on their streets or hitting its stash (-4), breaking a truce (-6), backing a gang in a war (-5), storming a stronghold (-10), breaking a gang (-15), each racket you take in their district (-6, until you hold half), a raid, a robbery or a lost racket there (-2).
+- **Up:** a gig of theirs (+6; +15 if they paid nothing for it), tribute (+3), a truce (+5), blood money (+4).
+- **It wanes.** A grudge fades by 1 a day, a friendship by 1 every other day.
+- **Running half of their district** makes you one of their own: +20 once, a text, and 10% more pay for their gigs as long as they don't think badly of you.
+- **Padre keeps the peace.** He minds a fight with the Valentinos half as much, and whatever shakes Heywood (strongholds, broken truces, rackets changing hands) twice as much. At +30 he shows you his book on every gang, and offers to talk an angry one down (E$5,000, pressure -40, every 10 days at most). Hold three districts and he asks for E$10,000 for the parish; refuse, or leave it unanswered, and he turns against you (-25, and every gang you share streets with gains 12 pressure).
+
+What a bad opinion costs is up to **The empire and the fixers** in the settings:
+
+| Setting | What it does |
+|---|---|
+| **Off** | nothing counts, and no texts |
+| **Affects pay** (default) | their gigs pay 100% plus half their opinion: 50% at -100, 150% at +100 |
+| **Blocks gigs** | also: at -30 a fixer warns you by text; at -50, a day later at the earliest, they shut you out. Their gigs pay nothing, and they don't take your calls |
+| **Blocks gigs and story (!)** | also: a call the main story waits for goes unanswered. **Warning: falling out with a fixer can stop the main story until you make amends** |
+
+**Making amends**, all from the Fixers page, and some by answering the warning:
+- **Pay**: E$4,000 plus E$120 for each point below zero, +30, once every 3 days.
+- **Lend a lieutenant**: a free one works for them for 2 days, +25.
+- **Promise quiet**: free. +6 a day for 5 days; make trouble on their streets meanwhile and it's off, with 10 more lost.
+- **Do their gigs** for nothing, or just wait.
+
+At -20 the door opens again. It is never shut for good, and turning the setting down opens every door at once.
+
+What it can't do, checked in game: a gig already on the map can't be taken off it or paused, so a shut-out fixer's gigs can still be played; they just don't pay. The only parts of the main story that wait for a call are Mr. Hands's in *M'ap Tann Pèlen* (the Voodoo Boys) and Wakako's in *Down on the Street* (Takemura), the latter only on some paths; meeting her in person is not held up. A call for anything already under way always goes through.
+
+**Under the hood.** `Fixers.reds`. Nothing of the game's is written, so uninstalling the mod removes every lock. Pay is the money multiplier of the game's own `RPGManager.GiveReward`, by the gig's reward name (`sts_wat_…`); calls are refused in `NewHudPhoneGameController.CallSelectedContact`.
+
+## The Relic
+
+Your lieutenants work with V every day, and V is not well. As the main story goes on they notice. There is no countdown.
+
+**How far it is** follows the main story: 1 after Viktor's verdict, one more for each of the three roads walked to the end (Hellman, the Voodoo Boys, Hanako), and 4 at the latest once V leaves for Embers. Endersité never says it outright. The overview has a line such as *Boss is in, by appointment.*
+
+**They notice** at their own pace: Mara reads the signal, Brick the body, Kenji only sees V in the car. Riding along and checking in make it faster. Each has one word per stage by text: first a joke, then a question, then "Boss, we need to talk". V can
+- **tell the truth**: +10 loyalty, and they know. Also a button on the Crew page, at any time.
+- **change the subject**: buys time for a little loyalty (-2).
+- **lie**: costs nothing now, and 14 loyalty when things get worse and they see it was a lie.
+
+Leaving it unanswered costs 4. One who sees that something is wrong and hears nothing loses a point of loyalty every 3 days, down to 25.
+
+**Bad days** come more often as it gets worse (6% a day per stage). Income drops 5% per stage and defenses 5, and V has a brief episode the next time nothing else is going on: a visual effect for a few seconds, never in a fight, a car or a conversation, and never stored in the save.
+
+**Covering.** A lieutenant who knows, is loyal (80 and up), has been stood by (see [Something personal](#something-personal)) and has a headquarters to work from covers for V: on a bad day nothing is lost and they bring the takings over. Brick or Juniper covering also does the haggling (tribute and demands 10% cheaper). A loyal lieutenant posted at a racket gives it +10 defense on a bad day.
+
+**Care.** From stage 2 on, one who knows offers something for it now and then: medication (E$1,500 per stage, no bad days for 5 days) or their company. Turning them away hurts a little.
+
+**It gets out.** A restless lieutenant who has noticed may talk (4% a day per stage), and one who walks out in anger always does. For 10 days every gang's pressure grows by 2 more a day, and one of the bosses lets you know. A crew whose loyalty averages 70 keeps it in the room.
+
+**Disputes.** From stage 2 on, a lieutenant with less than 35 loyalty who has noticed enough may decide V isn't fit to run things. They claim your best racket, keep half of what it earns, and work half as well. Six days to settle it: tell the truth, buy them out (two bonuses), or face them down (your rank helps). Leave it, and one loyal lieutenant is enough to stop them. Without one it works: they leave, and the racket is stripped and closed for 3 days. A coup is when they succeed.
+
+**Who comes after.** At stage 4 the closest one asks who takes the chair if V doesn't come back. Name one of them (+15, the others -6), nobody (everyone -6), or say you're coming back (skill +8 for 10 days). The Story page then has the empire as you leave it, and a last text comes when V goes in, and another during an ending's epilogue.
+
+**Johnny** comments on all of it, ten times in a playthrough, by text and in your head.
+
+**The Relic** in the settings: **Off**, **Flavor only** (the texts, the lines and the episodes; no number moves) or **Full**.
+
+**Under the hood.** `Relic.reds`. Reads `q101_done`, `q104_done`, `q110_done`, `q112_done` and `q115_point_of_no_return`, and for the epilogues which `q201` to `q204` or `q307` quest is active; writes none of them. Installed late, it starts at the story's stage with nobody aware, and nobody asks about stages they missed. The epilogue texts have not been seen in game.
+
+## Something personal
+
+A lieutenant with 55 loyalty or more may ask V for one thing of their own. Say yes and a place is marked on your map; go there and decide. Either way they are closer to you afterwards (+18 to +25), one way for money and the other for something else. It counts as standing by them, which covering needs; so does getting them out of a kidnapping. Say **Not now** and they leave it for 10 days. **Something personal** in the settings turns it off.
+
+## Friends of V
+
+Once their own story in the game is told, some people offer the empire a hand by text. Ask them in, or keep them out of it; both can be changed on the **City power** page. At 70 heat they stay away by themselves until it drops.
+
+| Who | After | What |
+|---|---|---|
+| Panam Palmer | her last job with the Aldecaldos | raids seize a quarter less |
+| Judy Alvarez | her last job | the BD den, the karaoke lounge and the escorts earn 15% more |
+| River Ward | *The Hunt* | a quarter fewer raids |
+| Kerry Eurodyne | *Off the Leash* | laundering costs 5 points less |
+
+**Friends of V** in the settings turns it off.
+
+## Before Embers
+
+From stage 3 of [the Relic](#the-relic), the City power page has three arrangements for clean money. None of them changes a quest.
+- **A lead on a cure** (E$120,000): half as many bad days.
+- **Pressure on Hanako** (E$160,000, with the desk sergeant and the judge in your pocket): rackets in City Center draw half the heat.
+- **A way into Arasaka Tower** (E$140,000, with Kenji and Mara on the crew): eight each of the best MaxDoc and Bounce Back wait for V when the last mission starts.
+
+All three as Kingpin of Night City, and that is what the last report and the epilogue call you.
+
+## Where V comes from
+
+A small head start, listed on the Ledger: a **corpo** launders 3 points cheaper, a **nomad** pays 8% lower wages, a **streetkid** pays the gangs 8% less in demands and tribute. **Lifepath matters** in the settings turns it off.
+
 ## Clean money
 
 Every eddie is street money until it has been through the books. That goes for V's pocket too.
@@ -495,5 +603,6 @@ With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 - **Economy:** racket income, prices and crew wages, as percentages.
 - **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back, rival bosses, alliances and gang wars on or off; **Trouble (%)**, the chance of the smaller troubles (0 turns them off).
 - **Story and territory:** the story on or off, starting it before The Heist, **Story ties** (what V did in the game's own quests), rackets finding their own spots, **Attackers drive in**, guards on the street, **Gang guards** (each gang's posts on its own ground), **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
+- **The city and V:** **The empire and the fixers** (off, affects pay, blocks gigs, blocks gigs and story), **The Relic** (off, flavor only, full), **Something personal**, **Friends of V** and **Lifepath matters**.
 - **Messages:** on-screen notices on or off; **Phone messages on screen** and **Answer texts from anywhere**; the daily chance of a new offer; **Endersité text size** (the site fits itself to every computer's window; higher makes everything larger and shows less at once).
 - **Testing:** ignore Street Cred requirements.

@@ -31,6 +31,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
     private let m_brief: array<EntityID>;
     private let m_computers: array<wref<ComputerInkGameController>>;   // screens in the world
     private let m_browsers: array<wref<BrowserGameController>>;
+    private let m_popups: wref<PopupsManager>;
     private let m_subject: EntityID;  // who V faces in the next picture
     private let m_shot: String;       // a picture still to take
 
@@ -65,6 +66,17 @@ public class CrimeEmpireTest extends ScriptableSystem {
             }
         }
         return best;
+    }
+
+    // The game's own popups (tutorials, codex, what's new) pause the game and wait
+    // for a key. A save further into the story has plenty of them.
+    public func SetPopups(manager: ref<PopupsManager>) -> Void { this.m_popups = manager; }
+    public func IsRunning() -> Bool { return ArraySize(this.m_tests) > 0; }
+    private func ClosePopups() -> Void {
+        let manager: ref<PopupsManager> = this.m_popups;
+        if !IsDefined(manager) { return; }
+        let closed = manager.CrimeEmpireClosePopups();
+        if StrLen(closed) > 0 { this.Say("INFO  closed a popup: " + closed); }
     }
 
     public func Phase() -> Int32 { return this.m_phase; }
@@ -103,8 +115,15 @@ public class CrimeEmpireTest extends ScriptableSystem {
         let player = GetPlayer(game);
         if !IsDefined(player) || !IsDefined(this.Empire()) || !IsDefined(this.World()) { return; }
         this.m_total += dt;
+        this.ClosePopups();
         if !this.m_ready {
-            this.Empire().GetSettings().storyTies = false;   // what the test save's V did would move the standings
+            let s = this.Empire().GetSettings();
+            s.storyTies = false;   // what the test save's V did would move the standings,
+            s.fixerMode = CEFixerMode.Off;   // and write to V in the middle of a test
+            s.relicMode = CERelicMode.Off;
+            s.crewErrands = false;
+            s.friendsOfV = false;
+            s.lifepathStart = false;
             let locks: array<gameSaveLock>;
             if !GameInstance.IsSavingLocked(game, locks) {
                 if this.m_total > 5.0 { this.Say("ABORT saving could not be blocked"); }
@@ -832,6 +851,48 @@ protected cb func OnMainLayoutSpawned(widget: ref<inkWidget>, userData: ref<IScr
     let test = GameInstance.GetScriptableSystemsContainer(GetGameInstance()).Get(n"CrimeEmpire.CrimeEmpireTest") as CrimeEmpireTest;
     if IsDefined(test) { test.AddComputer(this); }
     return result;
+}
+
+// So that no popup of the game's stops a test. Closed the way the game does it.
+@if(ModuleExists("Codeware"))
+@wrapMethod(PopupsManager)
+protected cb func OnPlayerAttach(playerPuppet: ref<GameObject>) -> Bool {
+    let result = wrappedMethod(playerPuppet);
+    let test = GameInstance.GetScriptableSystemsContainer(GetGameInstance()).Get(n"CrimeEmpire.CrimeEmpireTest") as CrimeEmpireTest;
+    if IsDefined(test) { test.SetPopups(this); }
+    return result;
+}
+
+// Which ones were open.
+@if(ModuleExists("Codeware"))
+@addMethod(PopupsManager)
+public func CrimeEmpireClosePopups() -> String {
+    let closed = "";
+    if IsDefined(this.m_tutorialToken) {
+        closed += "tutorial (" + this.m_tutorialData.title + ") ";
+        this.m_tutorialToken.TriggerCallback(null);
+    }
+    if IsDefined(this.m_codexToken) {
+        closed += "codex ";
+        this.m_codexToken.TriggerCallback(null);
+    }
+    if IsDefined(this.m_shardToken) {
+        closed += "shard ";
+        this.m_shardToken.TriggerCallback(null);
+    }
+    if IsDefined(this.m_expansionToken) {
+        closed += "expansion ";
+        this.m_expansionToken.TriggerCallback(null);
+    }
+    if IsDefined(this.m_patchNotesToken) {
+        closed += "patch notes ";
+        this.m_patchNotesToken.TriggerCallback(null);
+    }
+    if IsDefined(this.m_emporiumPopupToken) {
+        closed += "features ";
+        this.m_emporiumPopupToken.TriggerCallback(null);
+    }
+    return closed;
 }
 
 // What using it does to the camera.

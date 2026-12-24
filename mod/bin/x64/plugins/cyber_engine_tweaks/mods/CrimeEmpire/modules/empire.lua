@@ -150,7 +150,7 @@ function E.view()
         rows = {},
     }
     for _, line in ipairs(s:GetAlerts() or {}) do table.insert(v.alerts, tostring(line)) end
-    for _, page in ipairs({ "ops", "crew", "turf", "jobs", "inbox", "money", "testing" }) do
+    for _, page in ipairs({ "ops", "crew", "turf", "jobs", "fixers", "inbox", "money", "testing" }) do
         v.rows[page] = E.rows(page)
     end
     if s:HasMyJob() then

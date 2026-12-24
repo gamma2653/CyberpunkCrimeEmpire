@@ -468,6 +468,7 @@ public abstract class CETrouble {
             sys.Notify("The charges at the " + place + " never went off.");
         } else if kind == 3 {
             sys.AddLoyalty(who.id, CETroubleConfig.RescueLoyalty());
+            sys.Emit("rescued", who.id, 0);
             sys.Notify(who.name + " is out, and won't forget who came.");
         } else {
             sys.Notify("The takings are safe. The " + name + " went home with nothing.");
