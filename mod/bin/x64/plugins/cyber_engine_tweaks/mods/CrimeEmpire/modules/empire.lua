@@ -74,7 +74,7 @@ function E.rows(page)
     local s = system()
     if not s then return out end
     for _, r in ipairs(s:GetRows(page) or {}) do
-        local row = { owner = r.owner, text = r.text, note = r.note, tone = r.tone, buttons = {} }
+        local row = { owner = r.owner, text = r.text, title = r.title, note = r.note, tone = r.tone, buttons = {} }
         local commands, enabled = r.commands or {}, r.enabled or {}
         for i, label in ipairs(r.buttons or {}) do
             table.insert(row.buttons, { label = label, command = commands[i], enabled = enabled[i] })
