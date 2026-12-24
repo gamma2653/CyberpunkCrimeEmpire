@@ -407,6 +407,7 @@ public class CEDialogueFeature extends CEFeature {
             sys.GetSettings().voiceTyger = CEVoice.A;
             sys.SetFact("crew_brick", 1);
             this.m_testHeard = 0;
+            ArrayClear(this.m_heard);   // a blank empire counts its messages from the start again
             if !CEVoices.CanPlay() { t.Say("INFO  voices: no Audioware, nothing to hear"); t.Next(); return true; }
             this.m_testSlot = CEPhone.Send(sys, CEPhoneFeature.Test(), 0, 10);
             t.Enter(1);
@@ -415,7 +416,8 @@ public class CEDialogueFeature extends CEFeature {
         let people = CEVoices.People();
         let who = people[t.Phase() - 1];
         let m = CEPhone.Read(sys, this.m_testSlot);
-        if IsDefined(this.m_showing) && this.m_showing.voiced && this.m_testHeard < t.Phase() {
+        let sound = CEVoices.Name(who, "a", CEVoices.Sample(who));
+        if IsDefined(this.m_showing) && this.m_testHeard < t.Phase() && Equals(this.m_showing.sound, sound) {
             this.m_testHeard = t.Phase();
             t.Say("INFO  voices: " + this.m_showing.speaker + ", " + NameToString(this.m_showing.sound) + ", " + FloatToString(CEVoices.Length(sys.GetGameInstance(), this.m_showing.sound)) + " s: " + this.m_showing.text);
             t.ShotNow("dialogue-voice-" + who);
