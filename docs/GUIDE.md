@@ -540,7 +540,9 @@ The replies do exactly what the buttons on the site do, at the same price. A dem
 
 A text from a person is shown as subtitles, with the sender's name, split into short lines that stay as long as they take to read. It waits until V is out of a fight and nobody else is talking, and stops while a menu is open. The replies appear after the last line, with **Say that again** for anybody who missed it. After two minutes without a quiet moment it becomes a notice instead. NCPD messages are always notices, and so is everything when **Texts as subtitles** is off, or cinematic subtitles are off in the game's own settings. The full text is in the Inbox either way.
 
-There is no sound yet. Every line has an id made from who says it and the exact words (`CELine.id` in `Dialogue.reds`), so a recording can be tied to it; a line with a changing name or amount in it has a different id for each.
+**Voices.** With [Audioware](https://www.nexusmods.com/cyberpunk2077/mods/12001) installed, Brick and Akemi Kurosu are heard as well: three voices each, chosen under **Voice: Brick** and **Voice: Akemi Kurosu** in the Messages settings (A is the default; **Silent** turns one off). A choice counts from the next text on. The subtitles then last as long as the recording. Everybody else, and any line with a changing amount in it, stays silent for now. The voices follow the game's dialogue volume. **Hear Brick** and **Hear Akemi Kurosu** in the overlay's **Debug > Events** tab play a line at once.
+
+The voices are generated, from descriptions and not from anybody's voice. How to change or add one: [Voices](DEVELOPMENT.md#voices).
 
 **It grows with the crew.** V starts out doing everything on foot and ends up running it by phone:
 
@@ -610,5 +612,5 @@ With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 - **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back, rival bosses, alliances and gang wars on or off; **Trouble (%)**, the chance of the smaller troubles (0 turns them off).
 - **Story and territory:** the story on or off, starting it before The Heist, **Story ties** (what V did in the game's own quests), rackets finding their own spots, **Attackers drive in**, guards on the street, **Gang guards** (each gang's posts on its own ground), **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
 - **The city and V:** **The empire and the fixers** (off, affects pay, blocks gigs, blocks gigs and story), **The Relic** (off, flavor only, full), **Something personal**, **Friends of V** and **Lifepath matters**.
-- **Messages:** on-screen notices on or off; **Phone messages on screen**, **Texts as subtitles** and **Answer texts from anywhere**; the daily chance of a new offer; **Endersité text size** (the site fits itself to every computer's window; higher makes everything larger and shows less at once).
+- **Messages:** on-screen notices on or off; **Phone messages on screen**, **Texts as subtitles**, the voices of Brick and Akemi Kurosu, and **Answer texts from anywhere**; the daily chance of a new offer; **Endersité text size** (the site fits itself to every computer's window; higher makes everything larger and shows less at once).
 - **Testing:** ignore Street Cred requirements.

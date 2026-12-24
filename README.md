@@ -119,6 +119,7 @@ No computer handy? Answer texts wherever you stand, or make any spot in the city
    |---|---|
    | [Codeware](https://www.nexusmods.com/cyberpunk2077/mods/7780) | everything that happens in the street. Without it you still have the business, just nobody in it. |
    | [Browser Extension](https://www.nexusmods.com/cyberpunk2077/mods/10038) and [Mod Settings](https://www.nexusmods.com/cyberpunk2077/mods/4885) | Endersité, and the settings page |
+   | [Audioware](https://www.nexusmods.com/cyberpunk2077/mods/12001) | the voices of Brick and Akemi Kurosu. Without it they text in silence, with subtitles. |
 
 2. **The goods.** Download `CrimeEmpire-<version>.zip` from the [latest release](https://github.com/gamma2653/CyberpunkCrimeEmpire/releases/latest).
 3. **The drop.**

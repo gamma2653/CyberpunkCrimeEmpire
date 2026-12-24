@@ -142,6 +142,7 @@ mod/r6/scripts/CrimeEmpire/
   SiteTest.reds        the site's formatting tests
   Features.reds        plug-in points: the base class for a feature in a file of its own
   Phone.reds           texts with replies, and the prompt to answer from anywhere
+  Voices.reds          the recordings of what people say, played by Audioware
   Crew.reds            lieutenants in person: standing, coming along, turning on V
   Bosses.reds          rival bosses: grudges, truces, vendettas
   Standing.reds        how each gang stands with V, and alliances
@@ -169,7 +170,17 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
   modules/choicemenu.lua    native-looking choice list driven from Lua
 tools/
   simulate.py          plays the economy offline with the numbers in the .reds files (see Balance)
+  voices.py            checks, lists and makes the recordings (see Voices)
+voice/                 the lines that are spoken, and a clip of each voice
 ```
+
+## Voices
+
+`voice/lines.json` holds who speaks, how each voice was described, and every line with a recording. The files are in `mod/r6/audioware/CrimeEmpire/<who>/<voice>/`, listed for Audioware in `manifest.yml` there. A file's name holds a number made from who says the line and its exact words, so **a line that is reworded in the scripts loses its recording** until it is changed in `lines.json` too and made again. `python tools/voices.py check` finds that, and CI runs it.
+
+- Another line: add it to `lines.json` (`say` is for what is spoken differently from how it is written), then `tools/voices.py make --models <folder>`. It makes only what is missing; `--redo "some words"` makes a line again.
+- Another person: also a clip per voice in `voice/refs`, and an entry in `CEVoices.People()` (`Voices.reds`) with a setting.
+- Making them needs [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) and ffmpeg. The clips were invented by its VoiceDesign model from the descriptions; the Base model then speaks every line in the clip's voice.
 
 ## Testing
 
