@@ -29,7 +29,7 @@ Everybody who texts V is from Night City and sounds like it. Use this for every 
 
 ## Words
 
-**R** the official *Cyberpunk RED* list ([Roll20](https://roll20.net/compendium/cpunk/Rules:Selected%20Streetslang?expansion=0)). **F** fan glossaries ([Lingopie](https://lingopie.com/blog/cyberpunk-slang/), [The Chicago Sprawl](https://sites.google.com/site/thechicagosprawl/geography-of-the-sprawl/streetslang)). **W** the [Cyberpunk Wiki](https://cyberpunk.fandom.com/wiki/Streetslang). **O** the mod owner's list, not found in any of those. **G** heard in *Cyberpunk 2077* itself or an ordinary word of the language, not looked up in a glossary.
+**R** the official *Cyberpunk RED* list ([Roll20](https://roll20.net/compendium/cpunk/Rules:Selected%20Streetslang?expansion=0)). **F** fan glossaries ([Lingopie](https://lingopie.com/blog/cyberpunk-slang/), [The Chicago Sprawl](https://sites.google.com/site/thechicagosprawl/geography-of-the-sprawl/streetslang)). **W** the [Cyberpunk Wiki](https://cyberpunk.fandom.com/wiki/Streetslang). **O** the mod owner's list, not found in any of those. **G** heard in *Cyberpunk 2077* itself or an ordinary word of the language, not found in a glossary; approved by the mod owner.
 
 | Word | Means | From |
 |---|---|---|
