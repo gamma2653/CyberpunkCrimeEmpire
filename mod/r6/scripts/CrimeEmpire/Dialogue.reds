@@ -316,7 +316,7 @@ public class CEDialogueFeature extends CEFeature {
         sys.Check(Equals(CEVoices.Who("crew:brick"), "brick") && Equals(CEVoices.Who("gang:tyger"), "tyger") && Equals(CEVoices.Who("Akemi Kurosu, Tyger Claws"), "tyger"), "voices: known by crew, gang or name");
         sys.Check(Equals(CEVoices.Who("crew:kenji"), "") && Equals(CEVoices.Who("ncpd"), "") && Equals(CEVoices.Who(""), ""), "voices: the others have none");
         // The number tools/voices.py gives the same line.
-        sys.Check(Equals(NameToString(CEVoices.Name("brick", "a", CEVoices.Sample("brick"))), "ce_vo_brick_a_399312998954"), "voices: a recording is found by who says what");
+        sys.Check(Equals(NameToString(CEVoices.Name("brick", "a", CEVoices.Sample("brick"))), "ce_vo_brick_a_421262426003"), "voices: a recording is found by who says what");
         let settings = sys.GetSettings();
         let kept = settings.voiceBrick;
         settings.voiceBrick = CEVoice.C;

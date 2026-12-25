@@ -74,49 +74,49 @@ public abstract class CEAllyConfig {
     private static func Lines(gang: String) -> array<String> {
         if Equals(gang, "tyger") {
             return [
-                "You have been a considerate neighbour. I would like to call you a friend, and friends share their tea and their enemies.",
-                "You are leaving, and you said so to my face. How well brought up. I shall miss our arrangement.",
-                "My envelope was empty this morning. I am sure you are embarrassed. Let us not pretend any longer.",
-                "You sat at my table with a knife under the cloth. I will return it to you, point first."
+                "You have been a considerate neighbour. I would like to call you a friend, and friends share their tea, their turf and their enemies.",
+                "You are leaving, and you said so to my face. Few in this city have such manners. I shall miss our arrangement.",
+                "My envelope was empty this morning. Giri is not a subscription one forgets to renew. Let us not pretend any longer.",
+                "You sat at my table with a mantis blade under the cloth. I will return it to you, point first."
             ];
         }
         if Equals(gang, "valentinos") {
             return [
-                "My mother asks why you are not family yet. I had no answer. Sit with us, and my sons are your sons.",
-                "You leave by the front door, hat in hand. Go with God. Your chair stays where it is, for a while.",
-                "Family pays its share, even in a bad week. You did not even call. The chair is gone.",
-                "I called you family in front of the saints. Now I have to explain to them what I am about to do."
+                "Mi madre asks why you are not familia yet. I had no answer. Sit with us, and my sons are your sons.",
+                "You leave by the front door, hat in hand. Vaya con Dios. Your chair stays where it is, for a while.",
+                "Familia pays its share, even in a bad week. Not one eddie, not one call. The chair is gone.",
+                "I called you hermano in front of the saints. Now I have to explain to them what I am about to do."
             ];
         }
         if Equals(gang, "sixth") {
             return [
-                "You've proven reliable. I'm authorizing a joint operation: my rifles beside yours, your contribution on time. Confirm.",
-                "Withdrawal acknowledged. Orderly, by the book. Alliance stood down.",
-                "Supply failure on your end. An outfit that can't pay can't hold a line. Alliance terminated.",
-                "Fire from our own side. There is a word for that, and there is a sentence for it. You'll get both."
+                "You've proven reliable, merc. I'm authorizing a joint op: my rifles beside yours, your eddies on time. Confirm.",
+                "Withdrawal acknowledged. Orderly, by the book. Alliance stood down. Watch your six out there.",
+                "Supply failure on your end. An outfit that can't pay can't hold a block. Alliance terminated.",
+                "Fire from our own side. There's a word for that, and there's a bullet for it. You'll get both."
             ];
         }
         if Equals(gang, "animals") {
             return [
-                "You're solid. We should lift together. You pay the gym, we stand next to you. Simple.",
+                "You're solid, choom. We should lift together. You buy the juice, we stand next to you. Simple.",
                 "Quitting the gym? Fine. You said it straight. No hard feelings. Some.",
-                "No pay, no gym. You're out.",
+                "No eddies, no gym. You're out, gonk.",
                 "I was spotting you. You dropped the bar on me. Now I drop everything on you."
             ];
         }
         if Equals(gang, "voodoo") {
             return [
-                "I have listened to you for some time, and I like what I hear. Let us share a line. You were going to say yes.",
-                "I knew you would leave before you wrote it. Go quietly. I will close the line behind you.",
-                "The transfer did not come. I watched you not send it. Our line is closed.",
-                "I heard everything except this. That will not happen twice. Every door you own just opened for me."
+                "I have listened to you for some time, and I like what I hear. Let us share a subnet. You were going to say yes.",
+                "I knew you would delta before you wrote it. Go quietly. I will close the port behind you.",
+                "The eddies did not come. I watched you not send them. Our line is closed.",
+                "I heard everything except this. That will not happen twice. Every door you own just lost its ICE."
             ];
         }
         return [
-            "Your conduct meets our standard for partners. Attached: one contract of alliance. The fee is not negotiable.",
-            "Termination by notice received and accepted. You read the contract. Few do.",
-            "Payment missed. The contract ends today under clause four.",
-            "Breach of alliance. There is no clause for this, because nobody has been foolish enough. I am writing one now."
+            "Your conduct meets our standard for partners, merc. Attached: one contract of alliance. The fee is not negotiable.",
+            "Termination by notice received and accepted. You read the contract. Few mercs do.",
+            "Payment missed. The contract ends today under clause four. Do not come to Dogtown to discuss it.",
+            "Breach of alliance. There is no clause for this, because no gonk has ever tried it. I am writing one now."
         ];
     }
 }

@@ -39,13 +39,13 @@ public abstract class CEFriends {
     public static func Table() -> array<ref<CEFriend>> {
         return [
             CEFriend.Make("panam", "Panam Palmer", "sq027_done", "Aldecaldo trucks move your goods out of town: NCPD raids seize a quarter less.",
-                "Hey. The family drives out empty half the time. If you need something to leave the city without questions, we know the roads. Say the word."),
+                "Hey. The family drives out empty half the time. Need something out of the city, no questions, no badges? We know the roads. Say the word."),
             CEFriend.Make("judy", "Judy Alvarez", "sq026_done", "Tunes your BDs: the den, the karaoke lounge and the escorts earn 15% more.",
-                "Saw what your den runs. V, those BDs are garbage. If people pay for them anyway, let me at least make them good. And safe."),
+                "Saw what your den runs. V, those BDs are pure scop. If people blow eddies on them anyway, let me at least make them preem. And safe."),
             CEFriend.Make("river", "River Ward", "sq029_done|sq021_done", "Hears what NCPD plans: a quarter fewer raids.",
-                "I'm not going to like what you do for a living. But I still hear things from the precinct, and I'd rather you weren't home when they knock."),
+                "I'm not gonna like what you do for a living. But I still hear things from the precinct. Rather you weren't home when the badges knock."),
             CEFriend.Make("kerry", "Kerry Eurodyne", "sq028_done|quest:sq017_kerry", "His label's books take your money: laundering costs 5 points less.",
-                "So my accountant says the label loses too little money to be believable. And I thought: who do I know with too much of it?")
+                "So my accountant says the label isn't losing enough eddies to look legit. And I thought: who do I know with way too many of them?")
         ];
     }
 

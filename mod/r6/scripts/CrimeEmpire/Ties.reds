@@ -75,64 +75,64 @@ public abstract class CETies {
 
         // Pisces
         ArrayPush(list, CETie.Of("clouds_fight", "You took down the Tyger Claw bosses over Clouds.", "tyger", -20,
-            "There are empty chairs at my table since your evening in that penthouse. I would accept an apology, if it were heavy enough.")
+            "There are empty chairs at my table since your evening in that penthouse. I would accept an apology, if it were heavy enough in eddies.")
             .All(pisces).Mends(8000, 10));
         ArrayPush(list, CETie.Of("clouds_deal", "You let Maiko's deal for Clouds stand.", "tyger", 15,
-            "You kept your temper over Clouds when others did not. I shall ask my people to keep theirs.")
+            "You kept your iron holstered over Clouds when others did not. I shall ask my people to do the same.")
             .All("sq026_done").All("sq026_side_maiko").None(pisces).Calms(15));
         // Monster Hunt
         ArrayPush(list, CETie.Of("jotaro", "You dealt with Jotaro Shobo at the Ho-Oh.", "tyger", -8,
-            "Shobo was no ornament to us. He was still ours. Next time, please ask first.")
+            "Shobo was no ornament to us. He was still ours. Next time you zero one of mine, please ask first.")
             .All("quests/street_stories/watson/kabuki/sts_wat_kab_07"));
         // Olive Branch
         ArrayPush(list, CETie.Of("olive_gift", "You delivered the peace offering to the Tyger Claws, trunk and all.", "tyger", 10,
-            "The gift arrived in good order, and you asked no questions. Your next job will find a few doors unlocked.")
+            "The gift arrived in good order, and you asked no questions. Your next gig will find a few doors unlocked.")
             .All(olive).All("jpn_01_car_delivered").None("jpn_01_alex_is_free").None("jpn_01_tyger_fight").HelpsJob(10));
         ArrayPush(list, CETie.Of("olive_freed", "You let the man out of the trunk meant for the Tyger Claws.", "tyger", -6,
             "We were promised a gift and received an excuse. I am told you opened the box.")
             .All(olive).All("jpn_01_alex_is_free"));
         // I Walk the Line, Transmission
         ArrayPush(list, CETie.Of("voodoo_blood", "Your business with the Voodoo Boys ended in blood.", "voodoo", -35,
-            "We know who walked out of the chapel, and who did not. There is no price for that.")
+            "We know who walked out of the chapel, ranyon, and who was flatlined in it. There is no price for that.")
             .Any("q110_voodoo_queen_dead").Any("q110_placide_killed"));
         ArrayPush(list, CETie.Of("voodoo_peace", "You did the Voodoo Boys' job and left Pacifica in peace.", "voodoo", 15,
-            "You did what you said, and you left the way you came. That is rare. We will look elsewhere for a while.")
+            "You ran the gig, and you left the way you came. Rare, for a ranyon. We will look elsewhere for a while.")
             .All("q110_done").None("q110_voodoo_queen_dead").None("q110_placide_killed").None("q110_08a_netwatch_deal").Calms(15));
         ArrayPush(list, CETie.Of("sasquatch", "You brought down Sasquatch in the Grand Imperial Mall.", "animals", -20,
-            "You dropped Sasquatch. Big debt. Pay some of it, or carry it.")
+            "You dropped Sasquatch. Big debt, gonk. Pay some of it, or carry it.")
             .All("q110_var_animals_boss_dead").Mends(6000, 10));
         // Beat on the Brat: Rancho Coronado
         ArrayPush(list, CETie.Of("rhino", "You won your fight at the Animals' club.", "animals", 10,
-            "Saw you fight at the club. No tricks. Good hands. I sent somebody to spot you on your next job.")
+            "Saw you fight at the club. No tricks. Preem hands. I sent somebody to spot you on your next gig.")
             .All("mq025_07_player_wins").HelpsJob(10));
         // Heroes
         ArrayPush(list, CETie.Of("ofrenda", "You stood at Jackie Welles's ofrenda.", "valentinos", 20,
-            "They tell me you stood at the ofrenda for Jackie Welles. Somebody who honors the dead can be left in peace a while.")
+            "They tell me you stood at the ofrenda for Jackie Welles. Who honors our dead, la familia leaves in peace a while.")
             .All("sq018_done").All("sq018_ofrenda_ceremony").Calms(20));
         // Bring Me the Head of Gustavo Orta
         ArrayPush(list, CETie.Of("orta_dead", "You killed Gustavo Orta.", "valentinos", -20,
-            "Gustavo Orta was family. Light a candle, a big one, and I may sleep again.")
+            "Gustavo Orta was familia. Light a candle, a big one, and I may sleep again.")
             .Moves("sixth", 10).All("rey_01_gustavo_orta_dead").Mends(7000, 10));
         ArrayPush(list, CETie.Of("orta_spared", "You talked Gustavo Orta into leaving town alive.", "valentinos", 10,
-            "You were paid to bury Gustavo Orta, and he is still breathing. The family took note.")
+            "You were paid to flatline Gustavo Orta, and he is still breathing. La familia took note.")
             .Moves("sixth", -5).All(orta).All("objective:" + orta + "/sts_hey_rey_01/persuade").None("rey_01_gustavo_orta_dead").Calms(10));
         // Stadium Love
         ArrayPush(list, CETie.Of("stadium_win", "You won 6th Street's shooting contest.", "sixth", 15,
-            "Heard about your score at the party. That is discipline. My people will cover your next job.")
+            "Heard about your score at the party. That's discipline, merc. My people will cover your six on the next gig.")
             .All("mq008_v_wins").None("mq008_representative_defeated").HelpsJob(10));
         ArrayPush(list, CETie.Of("stadium_fight", "You killed the host of 6th Street's party.", "sixth", -20,
-            "We invited you in, and you opened fire on the host. Reparations are in order. Dismissed.")
+            "We invited you in, and you flatlined the host. Reparations are in order. Dismissed.")
             .All("mq008_representative_defeated").Mends(6000, 10));
         // Hacking the Hacker
         ArrayPush(list, CETie.Of("virus", "You put a virus in 6th Street's hideout in Arroyo.", "sixth", -12,
-            "Somebody walked a virus into my Arroyo post. Your description matches. Consider yourself on report.")
+            "Some gonk walked a virus into my Arroyo post. Your description matches. Consider yourself on report.")
             .All("quests/street_stories/santo_domingo/arroyo/sts_std_arr_11"));
         // Phantom Liberty: Firestarter, Run This Town
         ArrayPush(list, CETie.Of("hansen", "Kurt Hansen died the night you came to the stadium.", "barghest", -20,
-            "Colonel Hansen's command ended the night you came to the stadium. Both facts are in your file.")
+            "Colonel Hansen flatlined the night you came to the stadium. Both facts are in your file.")
             .All("q304_kurt_dead"));
         ArrayPush(list, CETie.Of("succession", "You helped settle who runs Barghest after Hansen.", "barghest", 30,
-            "The question of command is settled, and you had a hand in it. There is a fee for that. Shall I release it?")
+            "The question of command is settled, and you had a hand in it. There are eddies owed for that. Shall I release them?")
             .Any("mq304_bennett_boss").Any("mq304_jago_boss").Gives(5000));
         return list;
     }
@@ -301,7 +301,7 @@ public class CETiesFeature extends CEFeature {
     public func Write(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
         if m.kind == CETiesFeature.Summary() {
             m.sender = "lookout";
-            m.text = "Word gets around. The gangs remember " + (m.a == 1 ? "something you did" : "things you did") + " out there, and it colors how they see you. What I've heard is on the Story page.";
+            m.text = "Word on the street travels fast. The gangs remember " + (m.a == 1 ? "something you did" : "things you did") + " out there, and it colors how they see you. What I've heard is on the Story page.";
             return true;
         }
         let table = this.Table();

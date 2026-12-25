@@ -141,23 +141,23 @@ public abstract class CERelic {
     // Their first word is a joke, the second a question, the third is neither.
     public static func Notice(id: String, level: Int32) -> String {
         if Equals(id, "brick") {
-            if level == 1 { return "You missed a step on those stairs, boss. Getting old, or was that a dance?"; }
-            if level == 2 { return "You were holding the wall yesterday. I've seen fighters stand like that. What did they hit you with?"; }
-            return "Boss, we need to talk. I've carried enough people out of places to know the look.";
+            if level == 1 { return "Missed a step on those stairs, boss. Your chrome glitching, or was that a dance?"; }
+            if level == 2 { return "You were holding up the wall yesterday. Seen fighters stand like that, right before they flatline. What hit you?"; }
+            return "Boss, we gotta talk. I've carried enough chooms to a ripper to know the look.";
         }
         if Equals(id, "kenji") {
-            if level == 1 { return "You fell asleep at a hundred and ninety. My driving's never been called relaxing before."; }
-            if level == 2 { return "Three times now you told me to turn where there's no street. Where did you think we were?"; }
-            return "Boss, we need to talk. I'm not starting the engine till you tell me who I've been driving.";
+            if level == 1 { return "You nodded off at a hundred and ninety. Nobody's ever called my driving relaxing, choom."; }
+            if level == 2 { return "Three times now you told me to turn where there's no street. Whose Night City were you driving in, V?"; }
+            return "Boss, we gotta talk. I'm not starting the engine till you tell me who I've been driving.";
         }
         if Equals(id, "static") {
-            if level == 1 { return "Your handshake has two signatures lately. Got a roommate in there, or is that new ICE?"; }
-            if level == 2 { return "That wasn't a glitch in the feed, V. It was in you. What's running on your hardware?"; }
-            return "V, we need to talk. I ran the numbers on that second signal. It's getting louder, and you're getting quieter.";
+            if level == 1 { return "Your handshake's got two signatures lately. Roommate in there, or is that new ICE?"; }
+            if level == 2 { return "That wasn't a glitch in the feed, V. That was you. What the hell are you running on that chrome?"; }
+            return "V, we gotta talk. I ran a trace on that second signal. It's getting louder, and you're getting quieter.";
         }
-        if level == 1 { return "You answered a question today nobody had asked. Charming. Don't do it in front of clients."; }
-        if level == 2 { return "People ask me if you're well, and I'm out of nice ways to change the subject. Are you?"; }
-        return "Boss, we need to talk. I sell trust for a living, and I can't sell what I'm not told.";
+        if level == 1 { return "You answered a question today nobody had asked. Charming. Not in front of clients, though. Bad for biz."; }
+        if level == 2 { return "Clients ask me if you're about to flatline, and I'm out of nice ways to laugh it off. Are you?"; }
+        return "Boss, we have to talk. Trust is my whole biz, and I can't move what I haven't been told.";
     }
 
     // The empire as V leaves it. For the Story page, and in short for a text.
@@ -666,16 +666,16 @@ public class CERelicFeature extends CEFeature {
 
     public static func JohnnyLines() -> array<String> {
         return [
-            "So that's the plan? Dying, and you open a business. Corpo to the bone, V. At least steal from somebody who deserves it.",
-            "Look at you. A chair, a crew, people who stand up when you walk in. I burned down a tower to get rid of one of those.",
+            "So that's the plan? Dying, and you go into biz. Corpo to the bone, V. At least klep from somebody who deserves it.",
+            "Look at you. A chair, a crew, chooms who stand up when you walk in. I nuked a tower to get rid of one of those.",
             "One gang less. Don't pop the champagne. This city grows them back like mold.",
-            "You told one of them. Good. Took me fifty years and a bullet to learn that one.",
+            "You told one of them. Good. Took me fifty years and a flatline to learn that one.",
             "Smooth. Lied right to their face. Did it to everybody I ever loved. Ask me how that went.",
-            "Mutiny! Finally something I know about. Free advice: whoever talks first is the one who's scared.",
-            "Picking who gets your stuff. Never did that. Kerry got the band and Rogue got the bill. Do better.",
-            "They took a place off you. Get it back or let it go, but quit lying awake over it. There's two of us in here.",
-            "Sold out by your own. Welcome to the club, we've got jackets.",
-            "Here we are. End of the road, and you built yourself a kingdom on the way. Kind of hate how impressed I am."
+            "Mutiny! Finally something I know about. Free advice: whichever gonk talks first is the one who's scared.",
+            "Picking who gets your stuff. Never did that. Kerry got the band and Rogue got the bill. Do better, samurai.",
+            "They klepped a place off you. Take it back or let it go, but quit lying awake over it. There's two of us in here.",
+            "Sold out by your own chooms. Welcome to the club, we've got jackets.",
+            "Here we are. End of the road, and you built a kingdom on the way. For a gonk with a bullet in the head? Kinda preem. Don't quote me."
         ];
     }
 
@@ -714,13 +714,13 @@ public class CERelicFeature extends CEFeature {
             let gangs = sys.GetGangs();
             if m.a < 0 || m.a >= ArraySize(gangs) || sys.IsBroken(gangs[m.a].id) { return false; }
             m.sender = "gang:" + gangs[m.a].id;
-            m.text = "Heard you talk to people who aren't there. Heard you fall down. We can wait, V. Can you?";
+            m.text = "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?";
             return true;
         }
         if m.kind == CERelicFeature.Report() {
             m.sender = "lookout";
             let heir = CERelic.Heir(sys);
-            m.text = (IsDefined(heir) ? heir.name + " has the keys. " : "Nobody has the keys but you. ") + "Whatever you're walking into, we'll keep the lights on. The rest is on the Story page.";
+            m.text = (IsDefined(heir) ? heir.name + " has the keys. " : "Nobody has the keys but you. ") + "Whatever you're walking into, choom, we'll keep the lights on. The rest is on the Story page.";
             return true;
         }
         if m.kind == CERelicFeature.Epilogue() {
@@ -738,33 +738,33 @@ public class CERelicFeature extends CEFeature {
             return true;
         }
         if m.kind == CERelicFeature.Caught() {
-            m.text = "New chrome, you said. I looked it up. There is no such chrome. Next time say it's none of my business, that I can respect.";
+            m.text = "New chrome, you said. I asked a ripper. No such chrome. Next time tell me it's none of my biz. That I can respect.";
             return true;
         }
         if m.kind == CERelicFeature.Covered() {
-            m.text = "Told them you're upstate on business." + (m.b > 0 ? " I picked up the takings, E$" + CEFormat.Eddies(m.b) + "." : "") + " Nobody asked twice. Sleep.";
+            m.text = "Told them you're out of town on biz." + (m.b > 0 ? " I picked up the takings, E$" + CEFormat.Eddies(m.b) + "." : "") + " Nobody asked twice. Sleep.";
             return true;
         }
         if m.kind == CERelicFeature.Meds() {
-            m.text = "Found a ripper who doesn't ask names and has something for the static. It won't fix it. It'll give you a few clean days.";
+            m.text = "Found a ripper who doesn't ask names and has something for the static. Won't fix it. Buys you a few clean days.";
             this.Answers(sys, m, ["Send it over", "I'm fine"], [m.b, 0]);
             return true;
         }
         if m.kind == CERelicFeature.Escort() {
-            m.text = "I'm riding with you for a while. You don't have to talk. You just don't get to fall over alone.";
+            m.text = "I'm on your six for a while. You don't have to talk. You just don't get to flatline alone.";
             this.Answers(sys, m, ["Get in", "I'm fine"], [0, 0]);
             return true;
         }
         if m.kind == CERelicFeature.Heir() {
             if m.answered == 0 && sys.GetFact("succ_how") > 0 { return false; }
-            m.text = "Before you go and meet whoever is waiting at Embers: if you don't come back, who sits in your chair? They'll all ask me.";
+            m.text = "Before you delta for Embers: say you don't come back. Who sits in your chair? They're all gonna ask me.";
             this.Answers(sys, m, ["You do", "Nobody. Stop asking", "I'm coming back"], [0, 0, 0]);
             return true;
         }
         if m.kind == CERelicFeature.Dispute() {
             if m.answered == 0 && !Equals(CERelic.Disputing(sys), c.id) { return false; }
             let b = sys.FindBusiness(CERelic.DisputedRacket(sys));
-            m.text = "You're not fit to run this, and I'm done pretending." + (IsDefined(b) ? " The " + b.name + " answers to me until somebody shows me different." : "");
+            m.text = "You're glitching, V. You can't run this, and I'm done covering for it." + (IsDefined(b) ? " The " + b.name + " answers to me until somebody shows me different." : "");
             this.Answers(sys, m, ["Tell them the truth", "Buy them out", "Face them down"], [0, this.BuyOut(sys, c.id), 0]);
             if m.answered == 0 { m.days = CERelicConfig.DisputeDays(); }
             return true;
