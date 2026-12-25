@@ -4,7 +4,8 @@
 -- Console helpers: GetMod("CrimeEmpire").advance(3) simulates 3 days;
 -- .reset() wipes this save's empire; .placeTerminal() makes V's spot a terminal;
 -- .selftest() checks the rules and prints the result; .money(50000) adds eddies;
--- .district() prints the district names the game reports where V stands.
+-- .district() prints the district names the game reports where V stands;
+-- .playtest() lists setups for playtesting, .notes() prints a line for the notes.
 
 local Config = require("modules/config")
 local G = require("modules/gameapi")
@@ -13,6 +14,7 @@ local Terminals = require("modules/terminals")
 local TerminalMenu = require("modules/terminalmenu")
 local UI = require("modules/ui")
 local AutoTest = require("modules/autotest")
+local Playtest = require("modules/playtest")
 
 local mod = {
     overlayOpen = false,
@@ -176,5 +178,8 @@ mod.district = function()
     local v = Empire.view()
     print("[CrimeEmpire] district: " .. tostring(v and v.district or "no save loaded"))
 end
+
+mod.playtest = function(name) Playtest.start(name) end
+mod.notes = function() Playtest.notes() end
 
 return mod

@@ -164,6 +164,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
   modules/config.lua   Lua-side settings (tick interval, terminal range)
   modules/gameapi.lua  player, session check, on-screen messages
   modules/empire.lua   thin layer over CrimeEmpireSystem for the overlay and terminal
+  modules/playtest.lua      setups for playtesting, part of the way up (see docs/PLAYTEST.md)
   modules/ui.lua       ImGui window; draws a snapshot and returns the clicked action
   modules/terminals.lua     terminal spots, saved to terminals.json
   modules/terminalmenu.lua  the Operations and Rackets pages shown at a terminal
@@ -225,7 +226,7 @@ A word matches a tag or any whole part of a name; `a+b` needs both. A word that 
 - `INFO scene tier` lines say when the game has V in a scene (above 1). Some places count as one, the Kabuki BD shop among them.
 - MO2 only lays a profile's saves over the real ones, so the mod loads the test save by exact name, stops if saving cannot be blocked, and the script backs up the real saves first and compares them by hash afterwards.
 - The mod only does any of this when `autotest.json` is in its folder. The script puts it there for one run, in a mod only the test profile enables.
-- It drives nothing: job vehicles are set down at the drop. Feel and balance still need a person.
+- It drives nothing: job vehicles are set down at the drop. Feel and balance still need a person: see [Playtesting](PLAYTEST.md).
 
 ## Console helpers (CET console)
 
@@ -236,6 +237,8 @@ GetMod("CrimeEmpire").placeTerminal()  -- make V's current spot a terminal
 GetMod("CrimeEmpire").selftest()  -- check the rules; results in the console
 GetMod("CrimeEmpire").money(50000)  -- add eddies, for testing
 GetMod("CrimeEmpire").district()  -- print the district names where V stands
+GetMod("CrimeEmpire").playtest()  -- list the playtest setups; playtest("pressure") wipes this save's empire and builds one
+GetMod("CrimeEmpire").notes()     -- one line of numbers for the playtest notes
 ```
 
 ## SiteKit
