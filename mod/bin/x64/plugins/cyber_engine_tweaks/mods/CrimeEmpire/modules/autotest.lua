@@ -4,6 +4,8 @@
 -- gives it to the "Crime Empire Test" MO2 profile and to no other.
 
 local G = require("modules/gameapi")
+local Empire = require("modules/empire")
+local Playtest = require("modules/playtest")
 
 local T = { active = false }
 
@@ -39,6 +41,28 @@ function T.fail(why) finish("ABORT " .. why) end
 
 local function tester()
     return Game.GetScriptableSystemsContainer():Get("CrimeEmpire.CrimeEmpireTest")
+end
+
+-- Builds each playtest setup, reads it back and runs three days of it. All in one
+-- frame after the last test, while saving is still blocked.
+local function playtests()
+    local ok, err = pcall(function()
+        Empire.system():GetSettings().relicMode = Enum.new("CrimeEmpire.CERelicMode", "Full")
+    end)
+    if not ok then log("INFO  the Relic stays off: " .. tostring(err)) end
+    for _, name in ipairs(Playtest.names) do
+        log("INFO  playtest: " .. name)
+        local ready, wrong, spotless = Playtest.start(name)
+        log((ready and "PASS" or "FAIL") .. "  playtest " .. name .. " took" .. (ready and "" or ", but not: " .. tostring(wrong)))
+        log((spotless == "" and "PASS" or "FAIL") .. "  playtest " .. name .. ": every racket has a spot" .. (spotless == "" and "" or ", but not: " .. tostring(spotless)))
+        log("INFO  " .. tostring(Playtest.notes()))
+        for _ = 1, 3 do
+            Empire.runDays(1)
+            log("INFO  " .. tostring(Playtest.notes()))
+        end
+        for _, row in ipairs(Empire.rows("inbox")) do log("INFO  text: " .. tostring(row.title) .. ": " .. tostring(row.text)) end
+        for _, alert in ipairs(Empire.view().alerts) do log("INFO  alert: " .. alert) end
+    end
 end
 
 function T.init()
@@ -96,6 +120,10 @@ function T.update(delta)
     for _, line in ipairs(t:Tick(delta) or {}) do
         line = tostring(line)
         if line == "DONE" then
+            if cfg.playtest then
+                local ok, err = pcall(playtests)
+                if not ok then log("FAIL  playtest setups: " .. tostring(err)) end
+            end
             finish("DONE")
         elseif line:sub(1, 5) == "ABORT" then
             finish(line)

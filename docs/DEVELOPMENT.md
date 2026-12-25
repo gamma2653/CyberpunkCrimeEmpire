@@ -213,6 +213,7 @@ pwsh tools/autotest.ps1 -Tests rules                         # one kind
 pwsh tools/autotest.ps1 -Tests trouble                       # one feature
 pwsh tools/autotest.ps1 -Tests trouble.driveby,jobs+world    # one thing, and the jobs in the street
 pwsh tools/autotest.ps1 -Tests fight -Skip car               # by tag, less another
+pwsh tools/autotest.ps1 -Playtest                            # the playtest setups, three days of each
 ```
 
 **The site's formatting** (`-Tests site`): the rules tests build every page with four empires behind it (blank, a first racket, everything V can have, everything going wrong) in every district, and fail when a text or button does not fit its column, the page's edge or the screen, when a heading is left alone at the foot of a screen, or when a button does nothing. They go by an estimate of the font's widths. `site.look.world` draws each page over the screen, compares the estimate with the width the game reports, and takes a picture of every screen. It does not open a real computer, so the browser's own frame is not covered; its size is written to the log each time V opens the site.

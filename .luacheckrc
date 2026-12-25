@@ -9,7 +9,7 @@ read_globals = {
     -- CET API
     "GetMod", "GetSingleton", "registerForEvent", "registerHotkey", "registerInput",
     "Observe", "ObserveAfter", "ObserveBefore", "Override",
-    "NewObject", "IsDefined", "FromVariant", "ToVariant",
+    "NewObject", "Enum", "IsDefined", "FromVariant", "ToVariant",
     "json", "spdlog", "dir",
     "ImGui", "ImGuiWindowFlags", "ImGuiCol", "ImGuiCond", "ImGuiStyleVar",
 

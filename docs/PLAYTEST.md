@@ -7,7 +7,7 @@ The automated tests check the rules and the simulation checks the economy. Neith
 | Slice | Save | Setup | Time |
 |---|---|---|---|
 | [1. First hour](#1-first-hour) | early, before you own anything | none | 60 min |
-| [2. Under pressure](#2-under-pressure) | any after The Heist | `playtest("pressure")` | 45 min |
+| [2. Under pressure](#2-under-pressure) | after The Heist, well before the end | `playtest("pressure")` | 45 min |
 | [3. Kingpin](#3-kingpin) | any after The Heist, the city open | `playtest("kingpin")` | 45 min |
 | [4. Late story](#4-late-story) | late, before Embers | `playtest("late")` | 30 min |
 
@@ -18,7 +18,7 @@ The automated tests check the rules and the simulation checks the economy. Neith
    ```lua
    GetMod("CrimeEmpire").playtest("pressure")
    ```
-   It says "is ready" on screen. In the console it lists anything that did not take, rackets without a spot, and most settings that aren't the default. Check by hand that **The empire and the fixers** is on *Affects pay* and **The Relic** on *Full*.
+   It says "is ready" on screen, or that it has problems. In the console it lists anything that did not take, rackets without a spot (no fights happen there: on a save from before The Heist that is most of them), and most settings that aren't the default. Check by hand that **The empire and the fixers** is on *Affects pay* and **The Relic** on *Full*.
 3. **Save to a new slot**, named after the slice. After tuning, the same slice can be played again from there.
 4. Run `GetMod("CrimeEmpire").notes()` and copy the line it prints to a copy of the [note sheet](PLAYTEST-NOTES.md).
 
@@ -54,7 +54,7 @@ At the end, run `notes()` again, then answer the sheet's questions before doing 
 **You start with** four rackets, Brick and Kenji, E$12,000, and the Tyger Claws about a day from a demand. You can't afford everything: that is the point.
 
 1. **0-5 min.** Read the overview. Can you tell what is most urgent?
-2. **5-15 min.** Skip a day. When the demand comes, decide as you would: pay, guard or fight. If it hasn't come after three days, note that and go on.
+2. **5-15 min.** Skip a day. When the Tyger Claws make their move, decide as you would: pay, guard or fight. If nothing has come after three days, note that and go on.
 3. **15-35 min.** Be there in person for at least one attack. Then leave one to the guards.
 4. **35-45 min.** Skip two or three days and handle what comes, by phone where you can.
 
@@ -68,7 +68,7 @@ At the end, run `notes()` again, then answer the sheet's questions before doing 
 
 **Question:** is there still something worth deciding?
 
-**You start with** twelve rackets, all four lieutenants, a headquarters in the Japantown pachinko parlour, E$150,000 clean, and a desk sergeant and the neighbourhood discount to pay for in clean money. The top rank is about five days off. Static is close to turning on you, and the Animals are about to move on Pacifica.
+**You start with** twelve rackets, all four lieutenants, a headquarters in the Japantown pachinko parlour, E$150,000 clean, and a desk sergeant and the neighbourhood discount to pay for in clean money. The top rank is about four days off. Static is close to turning on you, and the Animals are about to move on Pacifica.
 
 1. **0-10 min.** Go through every tab once. Which pages do you never want to open again?
 2. **10-20 min.** Spend the clean money. Was there a real choice?

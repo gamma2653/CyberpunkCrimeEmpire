@@ -19,6 +19,9 @@
     -Tests and -Skip take any whole words of a name or tag, separated by commas, and
     a+b for tests that match both: trouble, rules, fight, trouble.driveby, crew+world.
 
+    -Playtest also builds each setup of docs/PLAYTEST.md after the tests and runs three
+    days of it. Without -Tests it runs one short test before them.
+
     -TestSave picks another test save, for something that needs V further on in the
     story. Make it once with -Setup and the same -TestSave.
 
@@ -30,6 +33,7 @@
     pwsh tools/autotest.ps1 -List
     pwsh tools/autotest.ps1 -Tests rules
     pwsh tools/autotest.ps1 -Tests trouble,crew+world -Skip car
+    pwsh tools/autotest.ps1 -Playtest
     pwsh tools/autotest.ps1 -Setup -FromSave ManualSave-2 -TestSave ManualSave-901
 #>
 [CmdletBinding()]
@@ -39,6 +43,7 @@ param(
     [string[]]$Tests = @('all'),
     [string[]]$Skip = @(),
     [switch]$List,
+    [switch]$Playtest,
     [int]$MaxSeconds = 1200,
     [ValidatePattern('^ManualSave-9\d\d$')][string]$TestSave = 'ManualSave-900',
     [string]$Instance = 'E:\Modlists\PROJECT2077',
@@ -48,6 +53,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Playtest -and -not $PSBoundParameters.ContainsKey('Tests')) { $Tests = @('power.blank') }
 $testProfile = 'Crime Empire Test'
 $runnerMod = 'Crime Empire Test Runner'
 $cet = 'bin\x64\plugins\cyber_engine_tweaks\mods\CrimeEmpire'
@@ -187,7 +193,7 @@ Write-Host "Saves backed up to $backup ($($before.Count) files)"
 
 Update-TestModList
 Write-Host $summary
-$config = @{ save = $testSave; tests = ($chosen.Name -join ','); maxSeconds = $MaxSeconds }
+$config = @{ save = $testSave; tests = ($chosen.Name -join ','); maxSeconds = $MaxSeconds; playtest = [bool]$Playtest }
 Set-Content -LiteralPath (Join-Path $runnerDir "$cet\autotest.json") -Value ($config | ConvertTo-Json)
 
 # Files the mod writes can land in any of these.

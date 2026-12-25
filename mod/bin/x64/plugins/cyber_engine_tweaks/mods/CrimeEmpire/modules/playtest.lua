@@ -23,7 +23,7 @@ local SETUPS = {
             heywood_chop = { 2, { 7 } }, glen_garage = { 1, {} },
         },
         crew = { brick = 60, kenji = 50 },
-        pressure = { tyger = 68, valentinos = 40 },
+        pressure = { tyger = 74, valentinos = 40 },
         facts = { grudge_tyger = 40, fx_col_padre = 1 },
     },
     kingpin = {
@@ -55,7 +55,7 @@ SETUPS.late = setmetatable({
     more = { aware_brick = 60, aware_static = 60, aware_june = 40, aware_kenji = 20 },
 }, { __index = SETUPS.kingpin })
 
-local ORDER = { "pressure", "kingpin", "late" }
+P.names = { "pressure", "kingpin", "late" }
 
 -- What a playtest assumes. The enum settings can't be compared here; the runbook names them.
 local DEFAULTS = {
@@ -126,7 +126,7 @@ end
 
 function P.list()
     say("Playtest setups (docs/PLAYTEST.md). Each WIPES this save's empire and changes V's eddies:")
-    for _, name in ipairs(ORDER) do say('  playtest("%s"): %s', name, SETUPS[name].about) end
+    for _, name in ipairs(P.names) do say('  playtest("%s"): %s', name, SETUPS[name].about) end
 end
 
 function P.notes()
@@ -143,12 +143,15 @@ function P.notes()
     for _, g in ipairs(v.gangs) do
         if g.pressure > 0 then table.insert(pressure, g.id .. " " .. g.pressure) end
     end
-    say("%s | day %d | %s | rackets %d, held %d | E$%s a day | street E$%s | takings E$%s | clean E$%s | heat %d | crew: %s | pressure: %s",
+    local line = string.format("%s | day %d | %s | rackets %d, held %d | E$%s a day | street E$%s | takings E$%s | clean E$%s | heat %d | crew: %s | pressure: %s",
         v.version, v.day, v.rank, owned, held, Empire.fmt(v.perDay), Empire.fmt(v.money), Empire.fmt(v.takings),
         Empire.fmt(v.clean), v.heat, #crew > 0 and table.concat(crew, ", ") or "none",
         #pressure > 0 and table.concat(pressure, ", ") or "none")
+    say("%s", line)
+    return line
 end
 
+-- True when everything took.
 function P.start(name)
     if name == nil then return P.list() end
     local setup = SETUPS[name]
@@ -189,7 +192,8 @@ function P.start(name)
     if #changed > 0 then say("Settings that aren't the default: %s", table.concat(changed, ", ")) end
     P.notes()
     G.notify(string.format("Playtest \"%s\" %s: %d rackets, %d crew. Save to a NEW slot now.",
-        name, #wrong == 0 and "is ready" or "has problems, see the console", count(setup.rackets), count(setup.crew)))
+        name, #wrong + #spotless == 0 and "is ready" or "has problems, see the console", count(setup.rackets), count(setup.crew)))
+    return #wrong == 0, table.concat(wrong, ", "), table.concat(spotless, ", ")
 end
 
 return P
