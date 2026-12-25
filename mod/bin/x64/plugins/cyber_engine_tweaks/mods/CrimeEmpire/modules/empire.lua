@@ -17,6 +17,8 @@ local function world()
     return Game.GetScriptableSystemsContainer():Get("CrimeEmpire.CrimeEmpireWorld")
 end
 
+E.system = system   -- for playtest.lua, which writes facts itself
+
 -- Actions return "" on success, otherwise the reason. Turn that into ok, reason.
 local function result(reason)
     if reason == nil or reason == "" then return true end
