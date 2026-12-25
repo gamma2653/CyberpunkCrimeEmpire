@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Record the lines</title>
+<style>
+:root{--bg:#0b0d12;--panel:#141821;--text:#e8edf5;--dim:#98a3b5;--gold:#f5e642;--cyan:#5ef6ff;--red:#ff4d5e;--green:#58e08a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 system-ui,sans-serif;display:grid;grid-template-columns:320px 1fr;height:100vh}
+nav{background:var(--panel);overflow:auto;padding:16px}nav h2{color:var(--gold);font-size:15px;margin:18px 0 6px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--dim);padding:5px 8px;font:14px/1.35 inherit;font-family:inherit;border-radius:4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav button.done::before{content:"✓ ";color:var(--green)}nav button[aria-current=true]{background:#232a38;color:var(--text)}
+main{padding:5vh 6vw;display:flex;flex-direction:column;gap:22px;overflow:auto}
+#who{color:var(--cyan);font-size:20px}#voice{color:var(--dim);max-width:70ch;margin:4px 0 0;font-size:15px}
+#text{font-size:clamp(28px,3.6vw,50px);line-height:1.3;max-width:26ch;min-width:60%;min-height:4em;margin:0}
+#say{color:var(--gold)}#state{font-size:20px;min-height:1.6em}.rec #state{color:var(--red)}
+#meter{height:16px;max-width:620px;background:#222938;border-radius:8px;overflow:hidden}#bar{height:100%;width:0;background:var(--green)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row button{background:#232a38;color:var(--text);border:1px solid #3a4459;border-radius:6px;padding:10px 16px;font:inherit;cursor:pointer}
+.row button:first-child{background:var(--gold);color:#000;border-color:var(--gold)}.rec .row button:first-child{background:var(--red);border-color:var(--red)}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}button:disabled{opacity:.4;cursor:default}kbd{opacity:.7;font:13px ui-monospace,monospace;margin-left:6px}
+select{background:#232a38;color:var(--text);border:1px solid #3a4459;border-radius:6px;padding:6px;font:inherit;max-width:420px}
+@media(max-width:800px){body{grid-template-columns:1fr;height:auto}nav{order:2}}
+</style>
+<nav id="list" aria-label="Lines"></nav>
+<main>
+ <div><div id="who"></div><p id="voice"></p></div>
+ <p id="text"></p><div id="say"></div>
+ <div id="state" role="status">Press Space to record. The browser asks for the microphone once.</div>
+ <div id="meter" aria-hidden="true"><div id="bar"></div></div>
+ <div class="row">
+  <button id="record">Record<kbd>Space</kbd></button><button id="next">Next<kbd>Enter</kbd></button><button id="back">Back<kbd>←</kbd></button>
+  <button id="play">Hear my take<kbd>T</kbd></button><button id="example">Hear the example<kbd>E</kbd></button>
+ </div>
+ <label>Microphone <select id="mic"></select></label>
+</main>
+<script>
+const $=id=>document.getElementById(id);let data,at=0,ctx,stream,node,parts=null,peak=0,saving=false,starting=false;const player=new Audio();
+const line=()=>data.lines[at],say=(t)=>$('state').textContent=t;
+function draw(){
+  const l=line(),p=data.people[l.who];$('who').textContent=p.name;$('voice').textContent=p.voice;$('text').textContent=l.text;$('say').textContent=l.say?'Say: '+l.say:'';
+  $('play').disabled=!l.done;let last='';$('list').replaceChildren(...data.lines.flatMap((x,i)=>{
+    const out=[];if(x.who!==last){last=x.who;const all=data.lines.filter(y=>y.who===last),h=document.createElement('h2');h.textContent=`${data.people[last].name}: ${all.filter(y=>y.done).length} of ${all.length}`;out.push(h)}
+    const b=document.createElement('button');b.textContent=x.text;b.title=x.text;b.className=x.done?'done':'';b.setAttribute('aria-current',i===at);b.onclick=()=>go(i);out.push(b);return out}));
+  document.querySelector('[aria-current=true]').scrollIntoView({block:'nearest'})}
+function go(i){if(parts||saving||starting)return;player.pause();at=Math.max(0,Math.min(data.lines.length-1,i));say(line().done?'You have a take of this one. Space records it again.':'Space to record.');draw()}
+function next(){if(at===data.lines.length-1){const left=data.lines.findIndex(l=>!l.done);if(left<0)say('That was the last one. All done!');else go(left)}else go(at+1)}
+function hear(what){if(parts||starting)return;player.src=`/${what}/${line().id}?${Date.now()}`;player.play().catch(()=>say('That cannot be played.'))}
+async function open(){
+  if(stream)return;
+  stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:$('mic').value?{exact:$('mic').value}:undefined,channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  if(!ctx){ctx=new AudioContext();await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([`registerProcessor('tap',class extends AudioWorkletProcessor{process(i){if(i[0][0])this.port.postMessage(i[0][0].slice());return true}})`],{type:'text/javascript'})))}
+  await ctx.resume();node=new AudioWorkletNode(ctx,'tap',{numberOfOutputs:0});ctx.createMediaStreamSource(stream).connect(node);
+  node.port.onmessage=e=>{let top=0;for(const v of e.data)top=Math.max(top,Math.abs(v));if(parts){parts.push(e.data);peak=Math.max(peak,top)}
+    const w=Math.max(top,(parseFloat($('bar').style.width)||0)/100*.93);$('bar').style.width=Math.min(100,w*100)+'%';$('bar').style.background=w>.97?'var(--red)':w<.05?'#6b7689':'var(--green)'};
+  const mine=stream.getAudioTracks()[0].getSettings().deviceId,mics=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
+  $('mic').replaceChildren(...mics.map(d=>new Option(d.label||'Microphone',d.deviceId,false,d.deviceId===mine)))}
+function wav(blocks,rate){
+  // Without the first and last moment, where the key is heard.
+  const cut=Math.round(rate*.12),n=blocks.reduce((a,b)=>a+b.length,0),all=new Float32Array(n);let o=0;for(const b of blocks){all.set(b,o);o+=b.length}
+  const body=all.subarray(cut,Math.max(cut,n-cut)),v=new DataView(new ArrayBuffer(44+body.length*2)),s=(p,t)=>[...t].forEach((c,i)=>v.setUint8(p+i,c.charCodeAt()));
+  s(0,'RIFF');v.setUint32(4,36+body.length*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,body.length*2,true);
+  body.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return v.buffer}
+async function record(){
+  if(saving||starting)return;player.pause();
+  if(!parts){starting=true;try{await open()}catch(e){stream=null;return say('No microphone: '+e.message+'. Allow it for this page, then press Space again.')}finally{starting=false}
+    peak=0;parts=[];document.body.className='rec';$('record').firstChild.data='Stop';return say('Recording. Space when you are done.')}
+  const got=parts;parts=null;saving=true;document.body.className='';$('record').firstChild.data='Record';say('Saving…');
+  try{const r=await fetch('/take/'+line().id,{method:'POST',body:wav(got,ctx.sampleRate)});
+    if(r.status===422)say('Nothing was heard, so nothing was saved. Is it the right microphone?');
+    else if(!r.ok)say('It could not be saved ('+r.status+').');
+    else{line().done=true;draw();const s=(await r.json()).seconds.toFixed(1);
+      say(peak>.99?`Saved (${s} s), but too loud in places: move back a little and press Space to redo it.`:peak<.05?`Saved (${s} s), but very quiet: come closer and press Space to redo it.`:`Saved (${s} s). Enter for the next one, Space to redo it.`);hear('take')}
+  }catch(e){say('It could not be saved: is tools/record.py still running?')}finally{saving=false}}
+$('record').onclick=record;$('next').onclick=next;$('back').onclick=()=>go(at-1);$('play').onclick=()=>line().done&&hear('take');$('example').onclick=()=>hear('example');
+$('mic').onchange=async()=>{if(parts)return;stream?.getTracks().forEach(t=>t.stop());node?.disconnect();stream=null;try{await open()}catch(e){stream=null;say('That microphone does not open: '+e.message)}};
+onkeydown=e=>{if(e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
+  const f={' ':record,Enter:next,ArrowRight:next,ArrowLeft:()=>go(at-1),t:$('play').onclick,e:$('example').onclick}[e.key.length===1?e.key.toLowerCase():e.key];if(f){e.preventDefault();if(!e.repeat)f()}};
+fetch('/lines').then(r=>r.json()).then(d=>{data=d;at=Math.max(0,d.lines.findIndex(l=>!l.done));draw()});
+</script></html>

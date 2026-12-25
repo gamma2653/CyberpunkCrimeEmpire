@@ -17,8 +17,12 @@ OUT = ROOT / 'mod/r6/audioware/CrimeEmpire'
 # The languages the game is spoken in. The mod is in English whichever is chosen.
 LANGUAGES = ['en-us', 'de-de', 'es-es', 'fr-fr', 'it-it', 'jp-jp', 'kr-kr', 'pl-pl', 'pt-br', 'ru-ru', 'zh-cn']
 # Someone on the phone: narrow, pressed together, equally loud.
-PHONE = ('silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,'
-         'highpass=f=320,lowpass=f=3600,acompressor=threshold=-20dB:ratio=4,loudnorm=I=-18:TP=-2:LRA=7')
+TRIM = 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,'
+PHONE = (TRIM + 'highpass=f=320,lowpass=f=3600,acompressor=threshold=-20dB:ratio=4,loudnorm=I=-18:TP=-2:LRA=7')
+
+# A take from a microphone: the room's hum and hiss go first, or they count as sound when it is trimmed.
+MICROPHONE = 'highpass=f=80,afftdn=nr=12:nf=-45,loudnorm=I=-18:TP=-2:LRA=11,'
+OWN = 'r'   # the voice of the lines somebody recorded (tools/record.py); any of them may be missing
 
 
 def number(who, text):
@@ -38,9 +42,24 @@ def recordings():
             yield line, voice, name, OUT / line['who'] / voice / f'{name}.ogg'
 
 
+def own(line):
+    name = sound(line, OWN)
+    return name, OUT / line['who'] / OWN / f'{name}.ogg'
+
+
+def convert(source, target, filters):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(source), '-af', filters, '-ar', '48000', '-ac', '1', '-c:a', 'libvorbis', '-q:a', '4', str(target)], check=True)
+
+
+def write_manifest():
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / 'manifest.yml').write_text(manifest(), encoding='utf-8', newline='\n')
+
+
 def manifest():
     rows = ['# Written by tools/voices.py. Do not edit.', 'version: 1.0.0', 'voices:']
-    for line, voice, name, path in recordings():
+    for name, path in [r[2:] for r in recordings()] + [own(line) for line in DATA['lines']]:
         if path.exists():
             rows.append(f'  {name}:')
             rows += [f'    {code}: ./{path.relative_to(OUT).as_posix()}' for code in LANGUAGES]
@@ -63,11 +82,12 @@ def check():
         files.add(path)
         if not path.exists():
             bad.append(f"not recorded: {line['who']} {voice}: {line['text']}")
+    files.update(own(line)[1] for line in DATA['lines'])
     bad += [f'belongs to no line: {p.relative_to(ROOT).as_posix()}' for p in sorted(OUT.rglob('*.ogg')) if p not in files]
     listed = OUT / 'manifest.yml'
     if not listed.exists() or listed.read_text(encoding='utf-8') != manifest():
         bad.append('manifest.yml is out of date: python tools/voices.py manifest')
-    print('\n'.join(bad) if bad else f"{len(DATA['lines'])} lines, {len(files)} recordings, all in place")
+    print('\n'.join(bad) if bad else f"{len(DATA['lines'])} lines, {sum(p.exists() for p in files)} recordings, all in place")
     return 1 if bad else 0
 
 
@@ -89,11 +109,10 @@ def make(args):
             some = jobs[start:start + 6]
             waves, rate = model.generate_voice_clone(text=[l.get('say', l['text']) for l, _ in some], language=['English'] * len(some), voice_clone_prompt=prompt)
             for (line, path), wave in zip(some, waves):
-                path.parent.mkdir(parents=True, exist_ok=True)
                 with tempfile.TemporaryDirectory() as tmp:
                     raw = pathlib.Path(tmp) / 'raw.wav'
                     soundfile.write(raw, wave, rate)
-                    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(raw), '-af', PHONE, '-ar', '48000', '-ac', '1', '-c:a', 'libvorbis', '-q:a', '4', str(path)], check=True)
+                    convert(raw, path, PHONE)
                 seconds = soundfile.info(path).duration
                 print(f"{who} {voice} {seconds:5.2f} s {len(line['text'].split()) / seconds:4.1f} words/s  {line['text'][:60]}", flush=True)
     return 0
@@ -109,7 +128,6 @@ if __name__ == '__main__':
     if args.what == 'make':
         code = make(args)
     if args.what in ('make', 'manifest'):
-        OUT.mkdir(parents=True, exist_ok=True)
-        (OUT / 'manifest.yml').write_text(manifest(), encoding='utf-8', newline='\n')
+        write_manifest()
         code = 0
     sys.exit(check() if args.what == 'check' else code)

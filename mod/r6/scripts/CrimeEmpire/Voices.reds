@@ -14,7 +14,8 @@ enum CEVoice {
     A = 0,
     B = 1,
     C = 2,
-    Off = 3
+    Off = 3,
+    Recorded = 4   // somebody's own takes (tools/record.py), and A for the lines without one
 }
 
 public abstract class CEVoices {
@@ -47,6 +48,7 @@ public abstract class CEVoices {
             case CEVoice.A: return "a";
             case CEVoice.B: return "b";
             case CEVoice.C: return "c";
+            case CEVoice.Recorded: return "r";
         }
         return "";
     }
@@ -64,6 +66,10 @@ public abstract class CEVoices {
         if StrLen(voice) == 0 { return; }
         let sound = CEVoices.Name(who, voice, text);
         let length = CEVoices.Length(sys.GetGameInstance(), sound);
+        if length <= 0.0 && Equals(voice, "r") {
+            sound = CEVoices.Name(who, "a", text);
+            length = CEVoices.Length(sys.GetGameInstance(), sound);
+        }
         if length <= 0.0 { return; }
         CEVoices.Share(lines, length);
         let first = lines[0];

@@ -1,0 +1,125 @@
+"""A page for recording the lines yourself, one after another.
+
+    python tools/record.py [--who brick] [--port 8777]
+
+It opens in the browser and runs on this computer only. Every take is kept as it was recorded in
+voice/takes (not in git), and goes into the mod trimmed, levelled and with the phone effect. In the
+game, choose "Recorded" for the voice. Needs ffmpeg.
+"""
+import argparse, http.server, json, pathlib, subprocess, sys, threading, urllib.parse, webbrowser
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import voices
+
+TAKES = voices.ROOT / 'voice/takes'
+PAGE = pathlib.Path(__file__).with_name('record.html')
+LINES = {voices.own(line)[0]: line for line in voices.DATA['lines']}
+LIMIT = 50_000_000
+busy = threading.Lock()
+
+
+def files(name):
+    """What the page may ask for by this line's name."""
+    line = LINES[name]
+    first = voices.sound(line, 'a')
+    return {
+        'raw': TAKES / line['who'] / f'{name}.wav',
+        'take': voices.own(line)[1],
+        'example': voices.OUT / line['who'] / 'a' / f'{first}.ogg',
+    }
+
+
+def listing(who):
+    people = {k: {'name': c['name'], 'voice': c['voices']['a']} for k, c in voices.DATA['characters'].items() if who in (None, k)}
+    return {'people': people, 'lines': [
+        {'id': name, 'who': line['who'], 'text': line['text'], 'say': line.get('say', ''), 'done': files(name)['take'].exists()}
+        for name, line in LINES.items() if line['who'] in people]}
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def answer(self, code, body=b'', kind='application/json'):
+        self.send_response(code)
+        self.send_header('Content-Type', kind)
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(body)
+
+    def ours(self):
+        """Only this page, on this computer: not another site open in the browser."""
+        here = f'127.0.0.1:{self.server.server_port}'
+        return self.headers.get('Host') == here and self.headers.get('Origin', f'http://{here}') == f'http://{here}'
+
+    def line(self):
+        parts = urllib.parse.urlparse(self.path).path.strip('/').split('/')
+        return parts if len(parts) == 2 and parts[1] in LINES else (None, None)
+
+    def do_GET(self):
+        if not self.ours():
+            return self.answer(403)
+        if self.path == '/':
+            return self.answer(200, PAGE.read_bytes(), 'text/html; charset=utf-8')
+        if self.path == '/lines':
+            return self.answer(200, json.dumps(listing(self.server.who)).encode())
+        what, name = self.line()
+        path = files(name).get(what) if name else None
+        if not path or not path.exists():
+            return self.answer(404)
+        self.answer(200, path.read_bytes(), 'audio/ogg' if path.suffix == '.ogg' else 'audio/wav')
+
+    def do_POST(self):
+        what, name = self.line()
+        size = int(self.headers.get('Content-Length', 0))
+        if not self.ours() or what != 'take' or not 0 < size < LIMIT:
+            return self.answer(403)
+        body = self.rfile.read(size)
+        if body[:4] != b'RIFF':
+            return self.answer(400)
+        paths = files(name)
+        fresh = paths['raw'].with_suffix('.new.wav')
+        with busy:
+            fresh.parent.mkdir(parents=True, exist_ok=True)
+            fresh.write_bytes(body)
+            made = paths['take'].with_suffix('.new.ogg')
+            try:
+                voices.convert(fresh, made, voices.MICROPHONE + voices.PHONE)
+                seconds = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(made)],
+                                               check=True, capture_output=True, text=True).stdout.strip() or 0)
+            except (subprocess.CalledProcessError, ValueError):
+                seconds = 0
+            if seconds < 0.4:   # nothing said: the take before it stays
+                fresh.unlink(missing_ok=True)
+                made.unlink(missing_ok=True)
+                return self.answer(422)
+            if paths['raw'].exists():
+                paths['raw'].replace(paths['raw'].with_suffix('.before.wav'))
+            fresh.replace(paths['raw'])
+            made.replace(paths['take'])
+            voices.write_manifest()
+        self.answer(200, json.dumps({'seconds': seconds}).encode())
+
+
+def serve(port, who=None):
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', port), Handler)
+    server.who = who
+    return server
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--who', choices=list(voices.DATA['characters']))
+    parser.add_argument('--port', type=int, default=8777)
+    parser.add_argument('--no-browser', action='store_true')
+    args = parser.parse_args()
+    server = serve(args.port, args.who)
+    address = f'http://127.0.0.1:{args.port}/'
+    print(f'{address}   (Ctrl+C to stop)', flush=True)
+    if not args.no_browser:
+        webbrowser.open(address)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass

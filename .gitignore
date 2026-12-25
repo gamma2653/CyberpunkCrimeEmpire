@@ -4,3 +4,5 @@
 dist/
 terminals.json
 test-results/
+voice/takes/
+__pycache__/
