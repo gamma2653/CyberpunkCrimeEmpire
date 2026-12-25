@@ -40,7 +40,7 @@ public abstract class CEErrands {
         if Equals(id, "brick") {
             e.title = "Brick's sister";
             e.district = "Heywood";
-            e.ask = "Not biz. My sister took eddies off a sarakin in Heywood, and he wants his interest or her fingers. I need you on my six. You chippin' in?";
+            e.ask = "Not biz. My sister took eddies off a credshark in Heywood, and he wants his interest or her fingers. I need you on my six. You chippin' in?";
             e.there = "That's him, by the phone. For E$6,000 he forgets her name. Or he takes a good look at our chrome and forgets it for free.";
             e.yes = "Pay him off";
             e.price = 6000;

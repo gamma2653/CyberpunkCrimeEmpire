@@ -15,7 +15,8 @@ enum CEVoice {
     B = 1,
     C = 2,
     Off = 3,
-    Recorded = 4   // somebody's own takes (tools/record.py), and A for the lines without one
+    Recorded = 4,  // somebody's own takes (tools/record.py), and A for the lines without one
+    Own = 5        // generated from somebody's own voice, in a mod of its own (tools/voices.py own), or A
 }
 
 public abstract class CEVoices {
@@ -40,7 +41,7 @@ public abstract class CEVoices {
         return "";
     }
 
-    // The one chosen in the settings: "a", "b" or "c", or "" for none.
+    // The one chosen in the settings: "a", "b", "c", "r" or "o", or "" for none.
     public static func Chosen(sys: ref<CrimeEmpireSystem>, who: String) -> String {
         let settings = sys.GetSettings();
         let voice = Equals(who, "brick") ? settings.voiceBrick : settings.voiceTyger;
@@ -49,6 +50,7 @@ public abstract class CEVoices {
             case CEVoice.B: return "b";
             case CEVoice.C: return "c";
             case CEVoice.Recorded: return "r";
+            case CEVoice.Own: return "o";
         }
         return "";
     }
@@ -66,7 +68,7 @@ public abstract class CEVoices {
         if StrLen(voice) == 0 { return; }
         let sound = CEVoices.Name(who, voice, text);
         let length = CEVoices.Length(sys.GetGameInstance(), sound);
-        if length <= 0.0 && Equals(voice, "r") {
+        if length <= 0.0 && (Equals(voice, "r") || Equals(voice, "o")) {
             sound = CEVoices.Name(who, "a", text);
             length = CEVoices.Length(sys.GetGameInstance(), sound);
         }

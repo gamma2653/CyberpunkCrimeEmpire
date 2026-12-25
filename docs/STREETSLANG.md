@@ -5,7 +5,7 @@ Everybody who texts V is from Night City and sounds like it. Use this for every 
 ## Rules
 
 1. **One or two street words a line.** More, and it reads like a dictionary. A line that already sounds like the person needs none.
-2. **The meaning must survive without the word.** "Took eddies off a sarakin, and he wants his interest or her fingers" explains itself.
+2. **The meaning must survive without the word.** "Took eddies off a credshark, and he wants his interest or her fingers" explains itself.
 3. **Each person has their own.** The table below. Akemi Kurosu never says choom; Brick never says anything twice.
 4. **At most 160 characters**, with the longest name or amount filled in. The rules tests check most of them.
 5. **Money is eddies, work is a gig, business is biz**, police are badges. Buttons and explanations stay in plain words.
@@ -18,7 +18,7 @@ Everybody who texts V is from Night City and sounds like it. Use this for every 
 | Kenji | cars, dry | delta, gonk, choom |
 | Mara "Static" | the Net | ICE, daemon, trace, jack out, meat, chrome |
 | Juniper | smooth, clients first | biz, corpo, delta |
-| Akemi Kurosu, Tyger Claws | perfect manners, whole words, never crude | giri, ledger, sarakin, eddies, iron |
+| Akemi Kurosu, Tyger Claws | perfect manners, whole words, never crude | giri, ledger, eddies, iron |
 | Don Evaristo Quiroga, Valentinos | family, saints | Spanish: familia, hermano, amigo, abuelo |
 | Colonel Harlan Pruitt, 6th Street | parade ground | merc, iron, punk, six |
 | Ursula "Anvil" Krall, Animals | very short, the gym | juice, meat, gonk, preem |
@@ -55,8 +55,7 @@ Everybody who texts V is from Night City and sounds like it. Use this for every 
 | 2020 hindsight | watching your own back | F W |
 | ICE, daemon | what guards a system, what is set loose in one | F W |
 | corpo | from the corporations | F W |
-| sarakin | loan shark, from the Japanese for a lender to salarymen | O |
-| credshark | loan shark on the Net; a **tapeworm** in the credit he gives is the collateral | O |
+| credshark | loan shark, often on the Net; a **tapeworm** in the credit he gives is the collateral | O |
 | bleeder | extortionist | O |
 | bopper | hitman | O |
 | haze, hazing | double-cross | W O |
@@ -105,5 +104,5 @@ All from the Cyberpunk Wiki. The last column is a suggestion.
 
 From the mod owner's list; good for lines still to be written.
 
-- **Debt:** on a sarakin's ledger; in the red; on the clock for eddies; got a tapeworm on my cred; a meat-and-chrome debt (they take organs and implants when the eddies run out).
+- **Debt:** on a credshark's ledger; in the red; on the clock for eddies; got a tapeworm on my cred; a meat-and-chrome debt (they take organs and implants when the eddies run out).
 - **Backup:** you chippin' in with me on this?; need you on my six; run C-YA for me; don't delta on me now; pack your iron and stand tall; ride or flatline.
