@@ -3,11 +3,16 @@
     python tools/voices.py check       every line is still in the scripts, and has all its recordings
     python tools/voices.py manifest    write Audioware's list of the recordings
     <VoiceGen python> tools/voices.py make --models <folder> [--who brick] [--redo "words in the line"]
+    <VoiceGen python> tools/voices.py own  --models <folder> --who brick [--redo "words in the line"]
 
 `make` needs Qwen3-TTS (qwen-tts, PyTorch, the 1.7B Base model in <folder>/Base) and ffmpeg. It makes
 only what is missing. A voice stays the same because every line is made from its clip in voice/refs;
 those clips were invented by the VoiceDesign model from the descriptions in lines.json. Nobody's real
 voice was used.
+
+`own` does the same from a clip of your own voice (voice/own/brick.wav, and its exact words in
+voice/own/brick.txt). Everything stays in voice/own, which is not in git: voice/own/mod is a mod by
+itself. Only use your own voice, or that of somebody who agreed to it.
 """
 import argparse, json, pathlib, re, subprocess, sys, tempfile, zlib
 
@@ -22,6 +27,8 @@ PHONE = (TRIM + 'highpass=f=320,lowpass=f=3600,acompressor=threshold=-20dB:ratio
 
 # A take from a microphone: the room's hum and hiss go first, or they count as sound when it is trimmed.
 MICROPHONE = 'highpass=f=80,afftdn=nr=12:nf=-45,loudnorm=I=-18:TP=-2:LRA=11,'
+MINE = 'o'  # the voice generated from somebody's own (voice/own), never part of this mod
+MINE_OUT = ROOT / 'voice/own/mod/r6/audioware/CrimeEmpireOwnVoice'
 OWN = 'r'   # the voice of the lines somebody recorded (tools/record.py); any of them may be missing
 
 
@@ -47,6 +54,12 @@ def own(line):
     return name, OUT / line['who'] / OWN / f'{name}.ogg'
 
 
+def mine():
+    for line in DATA['lines']:
+        name = sound(line, MINE)
+        yield line, MINE, name, MINE_OUT / line['who'] / f'{name}.ogg'
+
+
 def convert(source, target, filters):
     target.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(source), '-af', filters, '-ar', '48000', '-ac', '1', '-c:a', 'libvorbis', '-q:a', '4', str(target)], check=True)
@@ -57,12 +70,24 @@ def write_manifest():
     (OUT / 'manifest.yml').write_text(manifest(), encoding='utf-8', newline='\n')
 
 
+def write_mine():
+    used = [r[2:] for r in mine()]
+    for path in MINE_OUT.rglob('*.ogg'):
+        if path not in [p for _, p in used]:
+            path.unlink()   # its line was reworded
+    (MINE_OUT / 'manifest.yml').write_text(listing(used, MINE_OUT), encoding='utf-8', newline='\n')
+
+
 def manifest():
+    return listing([r[2:] for r in recordings()] + [own(line) for line in DATA['lines']], OUT)
+
+
+def listing(sounds, folder):
     rows = ['# Written by tools/voices.py. Do not edit.', 'version: 1.0.0', 'voices:']
-    for name, path in [r[2:] for r in recordings()] + [own(line) for line in DATA['lines']]:
+    for name, path in sounds:
         if path.exists():
             rows.append(f'  {name}:')
-            rows += [f'    {code}: ./{path.relative_to(OUT).as_posix()}' for code in LANGUAGES]
+            rows += [f'    {code}: ./{path.relative_to(folder).as_posix()}' for code in LANGUAGES]
     return '\n'.join(rows) + '\n'
 
 
@@ -95,7 +120,7 @@ def make(args):
     import soundfile, torch
     from qwen_tts import Qwen3TTSModel
     todo = {}
-    for line, voice, name, path in recordings():
+    for line, voice, name, path in (mine() if args.what == 'own' else recordings()):
         if (args.who and line['who'] != args.who) or (path.exists() and not (args.redo and args.redo in line['text'])):
             continue
         todo.setdefault((line['who'], voice), []).append((line, path))
@@ -104,7 +129,11 @@ def make(args):
         return 0
     model = Qwen3TTSModel.from_pretrained(str(pathlib.Path(args.models) / 'Base'), device_map='cuda:0', dtype=torch.bfloat16, attn_implementation='sdpa')
     for (who, voice), jobs in todo.items():
-        prompt = model.create_voice_clone_prompt(ref_audio=soundfile.read(ROOT / f'voice/refs/{who}-{voice}.flac'), ref_text=DATA['characters'][who]['ref'])
+        clip, words = ROOT / f'voice/refs/{who}-{voice}.flac', DATA['characters'][who]['ref']
+        if voice == MINE:
+            clip = ROOT / f'voice/own/{who}.wav'
+            words = clip.with_suffix('.txt').read_text(encoding='utf-8').strip()
+        prompt = model.create_voice_clone_prompt(ref_audio=soundfile.read(clip), ref_text=words)
         for start in range(0, len(jobs), 6):
             some = jobs[start:start + 6]
             waves, rate = model.generate_voice_clone(text=[l.get('say', l['text']) for l, _ in some], language=['English'] * len(some), voice_clone_prompt=prompt)
@@ -120,13 +149,18 @@ def make(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('what', choices=['check', 'manifest', 'make'])
+    parser.add_argument('what', choices=['check', 'manifest', 'make', 'own'])
     parser.add_argument('--models')
     parser.add_argument('--who')
     parser.add_argument('--redo')
     args = parser.parse_args()
+    if args.what == 'own' and not args.who:
+        parser.error('own needs --who')
     if args.what == 'make':
         code = make(args)
+    if args.what == 'own':
+        code = make(args)
+        write_mine()
     if args.what in ('make', 'manifest'):
         write_manifest()
         code = 0

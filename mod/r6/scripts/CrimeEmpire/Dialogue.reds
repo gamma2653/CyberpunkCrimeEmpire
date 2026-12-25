@@ -323,6 +323,8 @@ public class CEDialogueFeature extends CEFeature {
         sys.Check(Equals(CEVoices.Chosen(sys, "brick"), "c"), "voices: the one from the settings");
         settings.voiceBrick = CEVoice.Recorded;
         sys.Check(Equals(CEVoices.Chosen(sys, "brick"), "r"), "voices: or somebody's own takes");
+        settings.voiceBrick = CEVoice.Own;
+        sys.Check(Equals(CEVoices.Chosen(sys, "brick"), "o"), "voices: or one generated from their voice");
         settings.voiceBrick = CEVoice.Off;
         sys.Check(Equals(CEVoices.Chosen(sys, "brick"), ""), "voices: or none");
         let lines: array<ref<CELine>>;

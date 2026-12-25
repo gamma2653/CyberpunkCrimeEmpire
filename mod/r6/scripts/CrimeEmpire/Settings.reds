@@ -218,24 +218,26 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
     @runtimeProperty("ModSettings.displayName", "Voice: Brick")
-    @runtimeProperty("ModSettings.description", "Which voice Brick speaks with. Needs Audioware and 'Texts as subtitles'. Lines with a changing name or amount in them stay silent. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest.")
+    @runtimeProperty("ModSettings.description", "Which voice Brick speaks with. Needs Audioware and 'Texts as subtitles'. Lines with a changing name or amount in them stay silent. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or A without it.")
     @runtimeProperty("ModSettings.displayValues.A", "A: gravelly")
     @runtimeProperty("ModSettings.displayValues.B", "B: blunt")
     @runtimeProperty("ModSettings.displayValues.C", "C: soft-spoken")
     @runtimeProperty("ModSettings.displayValues.Off", "Silent")
     @runtimeProperty("ModSettings.displayValues.Recorded", "Recorded")
+    @runtimeProperty("ModSettings.displayValues.Own", "Own voice")
     public let voiceBrick: CEVoice = CEVoice.A;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
     @runtimeProperty("ModSettings.displayName", "Voice: Akemi Kurosu")
-    @runtimeProperty("ModSettings.description", "Which voice the boss of the Tyger Claws speaks with. Needs Audioware and 'Texts as subtitles'. Lines with a changing name or amount in them stay silent. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest.")
+    @runtimeProperty("ModSettings.description", "Which voice the boss of the Tyger Claws speaks with. Needs Audioware and 'Texts as subtitles'. Lines with a changing name or amount in them stay silent. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or A without it.")
     @runtimeProperty("ModSettings.displayValues.A", "A: velvety")
     @runtimeProperty("ModSettings.displayValues.B", "B: icy")
     @runtimeProperty("ModSettings.displayValues.C", "C: older, dry")
     @runtimeProperty("ModSettings.displayValues.Off", "Silent")
     @runtimeProperty("ModSettings.displayValues.Recorded", "Recorded")
+    @runtimeProperty("ModSettings.displayValues.Own", "Own voice")
     public let voiceTyger: CEVoice = CEVoice.A;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
