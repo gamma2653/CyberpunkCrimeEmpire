@@ -80,7 +80,7 @@ public abstract class CEBossConfig {
                 "A small discourtesy. I have put it on your ledger, with the others.",
                 "You gave me your word and then you spent it like loose eddies. I will not ask for it twice.",
                 "You stood beside us while the street was betting on our funeral. That is giri. I do not forget it.",
-                "You chose the losing guest at my table. Even a sarakin would pity you the bill.",
+                "You chose the losing guest at my table. Even a moneylender would pity you the bill.",
                 "This quarrel is bad for biz. Shall we be civil for ten days? There is a small fee, for the tea.",
                 "I have run out of polite words. Settle your ledger in eddies, or I will send people who take it in chrome.",
                 "The {enemy} have forgotten whose streets these are. I would be grateful for your iron, and I am generous when grateful.",

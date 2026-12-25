@@ -1,42 +1,42 @@
 # Written by tools/voices.py. Do not edit.
 version: 1.0.0
 voices:
-  ce_vo_brick_a_669285709988:
-    en-us: ./brick/a/ce_vo_brick_a_669285709988.ogg
-    de-de: ./brick/a/ce_vo_brick_a_669285709988.ogg
-    es-es: ./brick/a/ce_vo_brick_a_669285709988.ogg
-    fr-fr: ./brick/a/ce_vo_brick_a_669285709988.ogg
-    it-it: ./brick/a/ce_vo_brick_a_669285709988.ogg
-    jp-jp: ./brick/a/ce_vo_brick_a_669285709988.ogg
-    kr-kr: ./brick/a/ce_vo_brick_a_669285709988.ogg
-    pl-pl: ./brick/a/ce_vo_brick_a_669285709988.ogg
-    pt-br: ./brick/a/ce_vo_brick_a_669285709988.ogg
-    ru-ru: ./brick/a/ce_vo_brick_a_669285709988.ogg
-    zh-cn: ./brick/a/ce_vo_brick_a_669285709988.ogg
-  ce_vo_brick_b_669285709988:
-    en-us: ./brick/b/ce_vo_brick_b_669285709988.ogg
-    de-de: ./brick/b/ce_vo_brick_b_669285709988.ogg
-    es-es: ./brick/b/ce_vo_brick_b_669285709988.ogg
-    fr-fr: ./brick/b/ce_vo_brick_b_669285709988.ogg
-    it-it: ./brick/b/ce_vo_brick_b_669285709988.ogg
-    jp-jp: ./brick/b/ce_vo_brick_b_669285709988.ogg
-    kr-kr: ./brick/b/ce_vo_brick_b_669285709988.ogg
-    pl-pl: ./brick/b/ce_vo_brick_b_669285709988.ogg
-    pt-br: ./brick/b/ce_vo_brick_b_669285709988.ogg
-    ru-ru: ./brick/b/ce_vo_brick_b_669285709988.ogg
-    zh-cn: ./brick/b/ce_vo_brick_b_669285709988.ogg
-  ce_vo_brick_c_669285709988:
-    en-us: ./brick/c/ce_vo_brick_c_669285709988.ogg
-    de-de: ./brick/c/ce_vo_brick_c_669285709988.ogg
-    es-es: ./brick/c/ce_vo_brick_c_669285709988.ogg
-    fr-fr: ./brick/c/ce_vo_brick_c_669285709988.ogg
-    it-it: ./brick/c/ce_vo_brick_c_669285709988.ogg
-    jp-jp: ./brick/c/ce_vo_brick_c_669285709988.ogg
-    kr-kr: ./brick/c/ce_vo_brick_c_669285709988.ogg
-    pl-pl: ./brick/c/ce_vo_brick_c_669285709988.ogg
-    pt-br: ./brick/c/ce_vo_brick_c_669285709988.ogg
-    ru-ru: ./brick/c/ce_vo_brick_c_669285709988.ogg
-    zh-cn: ./brick/c/ce_vo_brick_c_669285709988.ogg
+  ce_vo_brick_a_674416527819:
+    en-us: ./brick/a/ce_vo_brick_a_674416527819.ogg
+    de-de: ./brick/a/ce_vo_brick_a_674416527819.ogg
+    es-es: ./brick/a/ce_vo_brick_a_674416527819.ogg
+    fr-fr: ./brick/a/ce_vo_brick_a_674416527819.ogg
+    it-it: ./brick/a/ce_vo_brick_a_674416527819.ogg
+    jp-jp: ./brick/a/ce_vo_brick_a_674416527819.ogg
+    kr-kr: ./brick/a/ce_vo_brick_a_674416527819.ogg
+    pl-pl: ./brick/a/ce_vo_brick_a_674416527819.ogg
+    pt-br: ./brick/a/ce_vo_brick_a_674416527819.ogg
+    ru-ru: ./brick/a/ce_vo_brick_a_674416527819.ogg
+    zh-cn: ./brick/a/ce_vo_brick_a_674416527819.ogg
+  ce_vo_brick_b_674416527819:
+    en-us: ./brick/b/ce_vo_brick_b_674416527819.ogg
+    de-de: ./brick/b/ce_vo_brick_b_674416527819.ogg
+    es-es: ./brick/b/ce_vo_brick_b_674416527819.ogg
+    fr-fr: ./brick/b/ce_vo_brick_b_674416527819.ogg
+    it-it: ./brick/b/ce_vo_brick_b_674416527819.ogg
+    jp-jp: ./brick/b/ce_vo_brick_b_674416527819.ogg
+    kr-kr: ./brick/b/ce_vo_brick_b_674416527819.ogg
+    pl-pl: ./brick/b/ce_vo_brick_b_674416527819.ogg
+    pt-br: ./brick/b/ce_vo_brick_b_674416527819.ogg
+    ru-ru: ./brick/b/ce_vo_brick_b_674416527819.ogg
+    zh-cn: ./brick/b/ce_vo_brick_b_674416527819.ogg
+  ce_vo_brick_c_674416527819:
+    en-us: ./brick/c/ce_vo_brick_c_674416527819.ogg
+    de-de: ./brick/c/ce_vo_brick_c_674416527819.ogg
+    es-es: ./brick/c/ce_vo_brick_c_674416527819.ogg
+    fr-fr: ./brick/c/ce_vo_brick_c_674416527819.ogg
+    it-it: ./brick/c/ce_vo_brick_c_674416527819.ogg
+    jp-jp: ./brick/c/ce_vo_brick_c_674416527819.ogg
+    kr-kr: ./brick/c/ce_vo_brick_c_674416527819.ogg
+    pl-pl: ./brick/c/ce_vo_brick_c_674416527819.ogg
+    pt-br: ./brick/c/ce_vo_brick_c_674416527819.ogg
+    ru-ru: ./brick/c/ce_vo_brick_c_674416527819.ogg
+    zh-cn: ./brick/c/ce_vo_brick_c_674416527819.ogg
   ce_vo_brick_a_597238888840:
     en-us: ./brick/a/ce_vo_brick_a_597238888840.ogg
     de-de: ./brick/a/ce_vo_brick_a_597238888840.ogg
@@ -757,42 +757,42 @@ voices:
     pt-br: ./tyger/c/ce_vo_tyger_c_499352355156.ogg
     ru-ru: ./tyger/c/ce_vo_tyger_c_499352355156.ogg
     zh-cn: ./tyger/c/ce_vo_tyger_c_499352355156.ogg
-  ce_vo_tyger_a_418435463414:
-    en-us: ./tyger/a/ce_vo_tyger_a_418435463414.ogg
-    de-de: ./tyger/a/ce_vo_tyger_a_418435463414.ogg
-    es-es: ./tyger/a/ce_vo_tyger_a_418435463414.ogg
-    fr-fr: ./tyger/a/ce_vo_tyger_a_418435463414.ogg
-    it-it: ./tyger/a/ce_vo_tyger_a_418435463414.ogg
-    jp-jp: ./tyger/a/ce_vo_tyger_a_418435463414.ogg
-    kr-kr: ./tyger/a/ce_vo_tyger_a_418435463414.ogg
-    pl-pl: ./tyger/a/ce_vo_tyger_a_418435463414.ogg
-    pt-br: ./tyger/a/ce_vo_tyger_a_418435463414.ogg
-    ru-ru: ./tyger/a/ce_vo_tyger_a_418435463414.ogg
-    zh-cn: ./tyger/a/ce_vo_tyger_a_418435463414.ogg
-  ce_vo_tyger_b_418435463414:
-    en-us: ./tyger/b/ce_vo_tyger_b_418435463414.ogg
-    de-de: ./tyger/b/ce_vo_tyger_b_418435463414.ogg
-    es-es: ./tyger/b/ce_vo_tyger_b_418435463414.ogg
-    fr-fr: ./tyger/b/ce_vo_tyger_b_418435463414.ogg
-    it-it: ./tyger/b/ce_vo_tyger_b_418435463414.ogg
-    jp-jp: ./tyger/b/ce_vo_tyger_b_418435463414.ogg
-    kr-kr: ./tyger/b/ce_vo_tyger_b_418435463414.ogg
-    pl-pl: ./tyger/b/ce_vo_tyger_b_418435463414.ogg
-    pt-br: ./tyger/b/ce_vo_tyger_b_418435463414.ogg
-    ru-ru: ./tyger/b/ce_vo_tyger_b_418435463414.ogg
-    zh-cn: ./tyger/b/ce_vo_tyger_b_418435463414.ogg
-  ce_vo_tyger_c_418435463414:
-    en-us: ./tyger/c/ce_vo_tyger_c_418435463414.ogg
-    de-de: ./tyger/c/ce_vo_tyger_c_418435463414.ogg
-    es-es: ./tyger/c/ce_vo_tyger_c_418435463414.ogg
-    fr-fr: ./tyger/c/ce_vo_tyger_c_418435463414.ogg
-    it-it: ./tyger/c/ce_vo_tyger_c_418435463414.ogg
-    jp-jp: ./tyger/c/ce_vo_tyger_c_418435463414.ogg
-    kr-kr: ./tyger/c/ce_vo_tyger_c_418435463414.ogg
-    pl-pl: ./tyger/c/ce_vo_tyger_c_418435463414.ogg
-    pt-br: ./tyger/c/ce_vo_tyger_c_418435463414.ogg
-    ru-ru: ./tyger/c/ce_vo_tyger_c_418435463414.ogg
-    zh-cn: ./tyger/c/ce_vo_tyger_c_418435463414.ogg
+  ce_vo_tyger_a_435744634018:
+    en-us: ./tyger/a/ce_vo_tyger_a_435744634018.ogg
+    de-de: ./tyger/a/ce_vo_tyger_a_435744634018.ogg
+    es-es: ./tyger/a/ce_vo_tyger_a_435744634018.ogg
+    fr-fr: ./tyger/a/ce_vo_tyger_a_435744634018.ogg
+    it-it: ./tyger/a/ce_vo_tyger_a_435744634018.ogg
+    jp-jp: ./tyger/a/ce_vo_tyger_a_435744634018.ogg
+    kr-kr: ./tyger/a/ce_vo_tyger_a_435744634018.ogg
+    pl-pl: ./tyger/a/ce_vo_tyger_a_435744634018.ogg
+    pt-br: ./tyger/a/ce_vo_tyger_a_435744634018.ogg
+    ru-ru: ./tyger/a/ce_vo_tyger_a_435744634018.ogg
+    zh-cn: ./tyger/a/ce_vo_tyger_a_435744634018.ogg
+  ce_vo_tyger_b_435744634018:
+    en-us: ./tyger/b/ce_vo_tyger_b_435744634018.ogg
+    de-de: ./tyger/b/ce_vo_tyger_b_435744634018.ogg
+    es-es: ./tyger/b/ce_vo_tyger_b_435744634018.ogg
+    fr-fr: ./tyger/b/ce_vo_tyger_b_435744634018.ogg
+    it-it: ./tyger/b/ce_vo_tyger_b_435744634018.ogg
+    jp-jp: ./tyger/b/ce_vo_tyger_b_435744634018.ogg
+    kr-kr: ./tyger/b/ce_vo_tyger_b_435744634018.ogg
+    pl-pl: ./tyger/b/ce_vo_tyger_b_435744634018.ogg
+    pt-br: ./tyger/b/ce_vo_tyger_b_435744634018.ogg
+    ru-ru: ./tyger/b/ce_vo_tyger_b_435744634018.ogg
+    zh-cn: ./tyger/b/ce_vo_tyger_b_435744634018.ogg
+  ce_vo_tyger_c_435744634018:
+    en-us: ./tyger/c/ce_vo_tyger_c_435744634018.ogg
+    de-de: ./tyger/c/ce_vo_tyger_c_435744634018.ogg
+    es-es: ./tyger/c/ce_vo_tyger_c_435744634018.ogg
+    fr-fr: ./tyger/c/ce_vo_tyger_c_435744634018.ogg
+    it-it: ./tyger/c/ce_vo_tyger_c_435744634018.ogg
+    jp-jp: ./tyger/c/ce_vo_tyger_c_435744634018.ogg
+    kr-kr: ./tyger/c/ce_vo_tyger_c_435744634018.ogg
+    pl-pl: ./tyger/c/ce_vo_tyger_c_435744634018.ogg
+    pt-br: ./tyger/c/ce_vo_tyger_c_435744634018.ogg
+    ru-ru: ./tyger/c/ce_vo_tyger_c_435744634018.ogg
+    zh-cn: ./tyger/c/ce_vo_tyger_c_435744634018.ogg
   ce_vo_tyger_a_485752829988:
     en-us: ./tyger/a/ce_vo_tyger_a_485752829988.ogg
     de-de: ./tyger/a/ce_vo_tyger_a_485752829988.ogg

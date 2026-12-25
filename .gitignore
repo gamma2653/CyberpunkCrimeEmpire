@@ -5,5 +5,6 @@ dist/
 terminals.json
 test-results/
 voice/takes/
+mod/r6/audioware/CrimeEmpire/*/r/
 voice/own/
 __pycache__/
