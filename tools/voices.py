@@ -25,6 +25,9 @@ LANGUAGES = ['en-us', 'de-de', 'es-es', 'fr-fr', 'it-it', 'jp-jp', 'kr-kr', 'pl-
 TRIM = 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,'
 PHONE = (TRIM + 'highpass=f=320,lowpass=f=3600,acompressor=threshold=-20dB:ratio=4,loudnorm=I=-18:TP=-2:LRA=7')
 
+# After that, for a voice that comes out too low in the bass or in pitch.
+TUNE = {('dakota', 'a'): ',rubberband=pitch=0.953:formant=preserved,bass=g=-6:f=420:w=0.7,treble=g=2:f=2500:w=0.7,loudnorm=I=-18:TP=-2:LRA=7'}
+
 # A take from a microphone: the room's hum and hiss go first, or they count as sound when it is trimmed.
 MICROPHONE = 'highpass=f=80,afftdn=nr=12:nf=-45,loudnorm=I=-18:TP=-2:LRA=11,'
 MINE = 'o'  # the voice generated from somebody's own (voice/own), never part of this mod
@@ -138,12 +141,12 @@ def make(args):
         prompt = model.create_voice_clone_prompt(ref_audio=soundfile.read(clip), ref_text=words)
         for start in range(0, len(jobs), 6):
             some = jobs[start:start + 6]
-            waves, rate = model.generate_voice_clone(text=[l.get('say', l['text']) for l, _ in some], language=['English'] * len(some), voice_clone_prompt=prompt)
+            waves, rate = model.generate_voice_clone(text=[l.get('say', l['text']) for l, _ in some], language=['English'] * len(some), voice_clone_prompt=prompt, max_new_tokens=600)  # it can fail to stop; this is 48 s
             for (line, path), wave in zip(some, waves):
                 with tempfile.TemporaryDirectory() as tmp:
                     raw = pathlib.Path(tmp) / 'raw.wav'
                     soundfile.write(raw, wave, rate)
-                    convert(raw, path, PHONE)
+                    convert(raw, path, PHONE + TUNE.get((who, voice), ''))
                 seconds = soundfile.info(path).duration
                 print(f"{who} {voice} {seconds:5.2f} s {len(line['text'].split()) / seconds:4.1f} words/s  {line['text'][:60]}", flush=True)
     return 0

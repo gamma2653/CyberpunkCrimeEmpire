@@ -120,14 +120,14 @@
       "name": "Dakota Smith",
       "ref": "Out here you learn to read the sky. It tells you who's coming, and how long you've got.",
       "voices": {
-        "a": "Female, sixties, low weathered calm voice, desert nomad elder, American accent from the southwest, slow, earthy, wise."
+        "a": "Female, sixties, very low husky contralto, clear and direct, desert nomad leader, American accent, warm, stubborn, unhurried but lively."
       }
     },
     "panam": {
       "name": "Panam Palmer",
-      "ref": "Okay, listen. The engine is fine, the plan is fine, and I am completely fine. Get in the truck.",
+      "ref": "Out here you learn to read the sky. It tells you who's coming, and how long you've got.",
       "voices": {
-        "a": "Female, early thirties, lively clear mezzo, nomad driver, American accent, direct, stubborn, warm, energetic."
+        "a": "Female, sixties, low weathered calm voice, desert nomad elder, American accent from the southwest, slow, earthy, wise."
       }
     },
     "judy": {
