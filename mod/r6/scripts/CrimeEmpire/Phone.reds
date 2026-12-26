@@ -271,12 +271,12 @@ public abstract class CEPhone {
         owner.Ignored(sys, m);
     }
 
-    // The one place a message leaves for the screen: spoken as subtitles (Dialogue.reds)
-    // when it can be, else as a notice.
+    // The one place a message leaves for the screen: as a notice, or read aloud
+    // (Dialogue.reds) when V's settings say so.
     private static func Deliver(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
         if !IsDefined(m) || sys.IsQuiet() || !sys.GetSettings().phonePopups { return; }
         if sys.IsSomebodyElse() { return; }   // it waits under Messages
-        CEDialogue.Feature(sys).Say(sys, m);
+        CEDialogue.Feature(sys).Say(sys, m, false);
     }
 
     // The game's own notification, the kind it shows for an access point's reward.
@@ -682,7 +682,12 @@ public class CEPhoneFeature extends CEFeature {
             return "";
         }
         let parts = StrSplit(command, ":");
-        if ArraySize(parts) == 2 && Equals(parts[0], "hear") { return CEPhone.Send(sys, CEPhoneFeature.Test(), 0, 10 + StringToInt(parts[1])) >= 0 ? "" : "It would not send"; }
+        if ArraySize(parts) == 2 && Equals(parts[0], "hear") { 
+            let slot = CEPhone.SendSilently(sys, CEPhoneFeature.Test(), 0, 10 + StringToInt(parts[1]));
+            if slot < 0 { return "It would not send"; }
+            CEDialogue.Feature(sys).Say(sys, CEPhone.Read(sys, slot), true);
+            return "";
+        }
         if ArraySize(parts) == 2 && Equals(parts[0], "again") {
             let old = CEPhone.Read(sys, StringToInt(parts[1]));
             if !IsDefined(old) { return "That message is gone"; }

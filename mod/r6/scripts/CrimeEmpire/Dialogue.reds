@@ -138,6 +138,7 @@ public class CEDialogueFeature extends CEFeature {
     private let m_queue: array<String>;      // CEDialogue.KeyOf() of each, first one first
     private let m_slots: array<Int32>;
     private let m_heard: array<String>;
+    private let m_aloud: array<String>;      // those V asked to hear, whatever the settings say
     private let m_lines: array<ref<CELine>>; // of the first in the queue, once it has begun
     private let m_next: Int32;
     private let m_showing: ref<CELine>;
@@ -152,16 +153,20 @@ public class CEDialogueFeature extends CEFeature {
     public func Showing() -> ref<CELine> { return this.m_showing; }
     public func IsOnScreen(line: ref<CELine>) -> Bool { return IsDefined(this.m_screen) && this.m_screen.CrimeEmpireHasLine(CEDialogue.Number(line.id)); }
 
-    // Whether texts can be subtitles at all: the player's setting here, and the game's own.
-    public func CanSpeak(sys: ref<CrimeEmpireSystem>) -> Bool {
-        return CEDialogue.CanNumber() && sys.GetSettings().spokenTexts && !(IsDefined(this.m_screen) && this.m_screen.CrimeEmpireIsOff());
+    // Whether there can be subtitles at all.
+    public func CanShow() -> Bool { return CEDialogue.CanNumber() && !(IsDefined(this.m_screen) && this.m_screen.CrimeEmpireIsOff()); }
+
+    // Whether this text is read aloud: by the settings, or because V asked for it.
+    private func CanSpeak(sys: ref<CrimeEmpireSystem>, key: String) -> Bool {
+        return this.CanShow() && (sys.GetSettings().textsAloud || ArrayContains(this.m_aloud, key));
     }
 
-    // Says a message when its turn comes, or puts it up as a notice.
-    public func Say(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
+    // Puts a message up as a notice, or reads it aloud when its turn comes.
+    public func Say(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>, aloud: Bool) -> Void {
         let key = CEDialogue.KeyOf(m);
         if ArrayContains(this.m_queue, key) { return; }
-        if !CEDialogue.IsPerson(m.sender) || !this.CanSpeak(sys) || ArraySize(this.m_queue) >= CEDialogueConfig.Queue() {
+        if aloud && !ArrayContains(this.m_aloud, key) { ArrayPush(this.m_aloud, key); }
+        if !CEDialogue.IsPerson(m.sender) || !this.CanSpeak(sys, key) || ArraySize(this.m_queue) >= CEDialogueConfig.Queue() {
             CEPhone.Notice(sys, m);
             this.Heard(key);
             return;
@@ -171,19 +176,20 @@ public class CEDialogueFeature extends CEFeature {
         this.Beat(sys);
     }
 
-    // Has V heard it, so the replies can be offered? If not, it is said now.
+    // Has V heard it, so the replies can be offered? If not, V is told now.
     public func Offer(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
         if sys.IsQuiet() || ArrayContains(this.m_heard, CEDialogue.KeyOf(m)) { return true; }
-        this.Say(sys, m);
+        this.Say(sys, m, false);
         return ArrayContains(this.m_heard, CEDialogue.KeyOf(m));
     }
 
     public func Again(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
         ArrayRemove(this.m_heard, CEDialogue.KeyOf(m));
-        this.Say(sys, m);
+        this.Say(sys, m, true);
     }
 
     private func Heard(key: String) -> Void {
+        ArrayRemove(this.m_aloud, key);
         if ArrayContains(this.m_heard, key) { return; }
         ArrayPush(this.m_heard, key);
         while ArraySize(this.m_heard) > CEDialogueConfig.Remember() { ArrayErase(this.m_heard, 0); }
@@ -231,7 +237,7 @@ public class CEDialogueFeature extends CEFeature {
             }
             let busy = this.IsBusy(sys);
             if busy { this.m_waited += CEDialogueConfig.Beat(); }
-            if this.m_waited >= CEDialogueConfig.Patience() || !this.CanSpeak(sys) {
+            if this.m_waited >= CEDialogueConfig.Patience() || !this.CanSpeak(sys, this.m_queue[0]) {
                 CEPhone.Notice(sys, m);
                 this.Done();
                 return;
@@ -262,11 +268,11 @@ public class CEDialogueFeature extends CEFeature {
         this.m_waited = 0.0;
     }
 
-    private func InMenu(sys: ref<CrimeEmpireSystem>) -> Bool {
+    public func InMenu(sys: ref<CrimeEmpireSystem>) -> Bool {
         return GameInstance.GetBlackboardSystem(sys.GetGameInstance()).Get(GetAllBlackboardDefs().UI_System).GetBool(GetAllBlackboardDefs().UI_System.IsInMenu);
     }
 
-    private func OthersTalk() -> Bool {
+    public func OthersTalk() -> Bool {
         if !IsDefined(this.m_screen) { return true; }
         return this.m_screen.CrimeEmpireLineCount() > 0;
     }
@@ -360,9 +366,9 @@ public class CEDialogueFeature extends CEFeature {
             sys.TestBlank();
             sys.GetSettings().phonePopups = true;
             sys.GetSettings().phoneAnywhere = true;
-            sys.GetSettings().spokenTexts = true;
+            sys.GetSettings().textsAloud = true;
             sys.SetFact("crew_brick", 1);
-            t.Expect(IsDefined(this.m_screen) && this.CanSpeak(sys), "dialogue: the game's subtitles are there and turned on");
+            t.Expect(IsDefined(this.m_screen) && this.CanShow(), "dialogue: the game's subtitles are there and turned on");
             this.m_testSeen = 0;
             this.m_testLast = "";
             this.m_testEarly = false;
@@ -407,7 +413,7 @@ public class CEDialogueFeature extends CEFeature {
             if t.Time() < 1.0 { return true; }
             sys.TestBlank();
             sys.GetSettings().phonePopups = true;
-            sys.GetSettings().spokenTexts = true;
+            sys.GetSettings().textsAloud = true;
             sys.GetSettings().voiceBrick = CEVoice.A;
             sys.GetSettings().voiceTyger = CEVoice.A;
             sys.SetFact("crew_brick", 1);

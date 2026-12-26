@@ -210,15 +210,15 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
-    @runtimeProperty("ModSettings.displayName", "Texts as subtitles")
-    @runtimeProperty("ModSettings.description", "What people text V is shown as subtitles, one line after another, when nobody else is talking. Uses the game's own subtitle settings; with cinematic subtitles off there, texts are notices.")
-    public let spokenTexts: Bool = true;
+    @runtimeProperty("ModSettings.displayName", "Read texts aloud")
+    @runtimeProperty("ModSettings.description", "What people text V is also played as subtitles, and spoken where there is a recording, when nobody else is talking. Off: texts arrive silently.")
+    public let textsAloud: Bool = false;   // not spokenTexts: Mod Settings keeps old values, and that one was on by default
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
     @runtimeProperty("ModSettings.displayName", "Voice: Brick")
-    @runtimeProperty("ModSettings.description", "Which voice Brick speaks with. Needs Audioware and 'Texts as subtitles'. Lines with a changing name or amount in them stay silent. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or A without it.")
+    @runtimeProperty("ModSettings.description", "Which voice Brick speaks with. Needs Audioware. Needs 'Read texts aloud'. Lines with a changing name or amount in them stay silent. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or A without it.")
     @runtimeProperty("ModSettings.displayValues.A", "A: gravelly")
     @runtimeProperty("ModSettings.displayValues.B", "B: blunt")
     @runtimeProperty("ModSettings.displayValues.C", "C: soft-spoken")
@@ -231,7 +231,7 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
     @runtimeProperty("ModSettings.displayName", "Voice: Akemi Kurosu")
-    @runtimeProperty("ModSettings.description", "Which voice the boss of the Tyger Claws speaks with. Needs Audioware and 'Texts as subtitles'. Lines with a changing name or amount in them stay silent. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or A without it.")
+    @runtimeProperty("ModSettings.description", "Which voice the boss of the Tyger Claws speaks with. Needs Audioware and 'Read texts aloud'. Lines with a changing name or amount in them stay silent. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or A without it.")
     @runtimeProperty("ModSettings.displayValues.A", "A: velvety")
     @runtimeProperty("ModSettings.displayValues.B", "B: icy")
     @runtimeProperty("ModSettings.displayValues.C", "C: older, dry")
