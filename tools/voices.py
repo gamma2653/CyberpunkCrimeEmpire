@@ -2,7 +2,7 @@
 
     python tools/voices.py check       every line is still in the scripts, and has all its recordings
     python tools/voices.py manifest    write Audioware's list of the recordings
-    <VoiceGen python> tools/voices.py make --models <folder> [--who brick] [--redo "words in the line"]
+    <VoiceGen python> tools/voices.py make --models <folder> [--who brick,kenji] [--redo "words in the line"]
     <VoiceGen python> tools/voices.py own  --models <folder> --who brick [--redo "words in the line"]
 
 `make` needs Qwen3-TTS (qwen-tts, PyTorch, the 1.7B Base model in <folder>/Base) and ffmpeg. It makes
@@ -25,11 +25,15 @@ LANGUAGES = ['en-us', 'de-de', 'es-es', 'fr-fr', 'it-it', 'jp-jp', 'kr-kr', 'pl-
 TRIM = 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,'
 PHONE = (TRIM + 'highpass=f=320,lowpass=f=3600,acompressor=threshold=-20dB:ratio=4,loudnorm=I=-18:TP=-2:LRA=7')
 
+# After that, for a voice that comes out too low in the bass or in pitch.
+TUNE = {('dakota', 'a'): ',rubberband=pitch=0.953:formant=preserved,bass=g=-6:f=420:w=0.7,treble=g=2:f=2500:w=0.7,loudnorm=I=-18:TP=-2:LRA=7'}
+
 # A take from a microphone: the room's hum and hiss go first, or they count as sound when it is trimmed.
 MICROPHONE = 'highpass=f=80,afftdn=nr=12:nf=-45,loudnorm=I=-18:TP=-2:LRA=11,'
 MINE = 'o'  # the voice generated from somebody's own (voice/own), never part of this mod
 MINE_OUT = ROOT / 'voice/own/mod/r6/audioware/CrimeEmpireOwnVoice'
 OWN = 'r'   # the voice of the lines somebody recorded (tools/record.py); any of them may be missing
+OWN_OUT = ROOT / 'mod/r6/audioware/CrimeEmpireTakes'   # private: not in git, and package.ps1 leaves it out
 
 
 def number(who, text):
@@ -51,7 +55,7 @@ def recordings():
 
 def own(line):
     name = sound(line, OWN)
-    return name, OUT / line['who'] / OWN / f'{name}.ogg'
+    return name, OWN_OUT / line['who'] / f'{name}.ogg'
 
 
 def mine():
@@ -70,6 +74,11 @@ def write_manifest():
     (OUT / 'manifest.yml').write_text(manifest(), encoding='utf-8', newline='\n')
 
 
+def write_takes():
+    OWN_OUT.mkdir(parents=True, exist_ok=True)
+    (OWN_OUT / 'manifest.yml').write_text(listing([own(line) for line in DATA['lines']], OWN_OUT), encoding='utf-8', newline='\n')
+
+
 def write_mine():
     used = [r[2:] for r in mine()]
     for path in MINE_OUT.rglob('*.ogg'):
@@ -79,7 +88,7 @@ def write_mine():
 
 
 def manifest():
-    return listing([r[2:] for r in recordings()] + [own(line) for line in DATA['lines']], OUT)
+    return listing([r[2:] for r in recordings()], OUT)
 
 
 def listing(sounds, folder):
@@ -94,20 +103,22 @@ def listing(sounds, folder):
 def check():
     scripts = '\n'.join(p.read_text(encoding='utf-8') for p in sorted((ROOT / 'mod/r6/scripts/CrimeEmpire').glob('*.reds')))
     scripts = scripts.replace('\\"', '"')
+    scripts = re.sub(r'\*(\w[^*"\n]*)\*', r'\1', scripts)   # *stressed words*: bold in the subtitles, not in lines.json
     gangs = '|'.join(re.escape(g) for g in re.findall(r'CEGang\.Make\("\w+", "([^"]+)"', scripts))
     bad = []
     for line in DATA['lines']:
-        # As written, with a gang's name filled in, or put together from two parts.
+        # As written, with a gang's name filled in, or put together from parts. A placeholder
+        # (CEVoices.Plain) is where the text changes: what is around it has to be there.
         text = line['text']
         named = re.sub(gangs, '{enemy}', text, count=1)
-        if f'"{text}"' not in scripts and f'"{named}"' not in scripts and not all(f'{p}"' in scripts for p in line.get('parts', [None])):
+        around = line.get('parts') or [p for p in re.split(r'\{racket\}|\{gang\}|\{crew\}|# day|#', text) if p]
+        if f'"{text}"' not in scripts and f'"{named}"' not in scripts and not (around != [text] and all(p in scripts for p in around)):
             bad.append(f"no longer in the scripts: {line['who']}: {text}")
     files = set()
     for line, voice, name, path in recordings():
         files.add(path)
         if not path.exists():
             bad.append(f"not recorded: {line['who']} {voice}: {line['text']}")
-    files.update(own(line)[1] for line in DATA['lines'])
     bad += [f'belongs to no line: {p.relative_to(ROOT).as_posix()}' for p in sorted(OUT.rglob('*.ogg')) if p not in files]
     listed = OUT / 'manifest.yml'
     if not listed.exists() or listed.read_text(encoding='utf-8') != manifest():
@@ -121,7 +132,7 @@ def make(args):
     from qwen_tts import Qwen3TTSModel
     todo = {}
     for line, voice, name, path in (mine() if args.what == 'own' else recordings()):
-        if (args.who and line['who'] != args.who) or (path.exists() and not (args.redo and args.redo in line['text'])):
+        if (args.who and line['who'] not in args.who.split(',')) or (path.exists() and not (args.redo and args.redo in line['text'])):
             continue
         todo.setdefault((line['who'], voice), []).append((line, path))
     if not todo:
@@ -136,12 +147,12 @@ def make(args):
         prompt = model.create_voice_clone_prompt(ref_audio=soundfile.read(clip), ref_text=words)
         for start in range(0, len(jobs), 6):
             some = jobs[start:start + 6]
-            waves, rate = model.generate_voice_clone(text=[l.get('say', l['text']) for l, _ in some], language=['English'] * len(some), voice_clone_prompt=prompt)
+            waves, rate = model.generate_voice_clone(text=[l.get('say', l['text']) for l, _ in some], language=['English'] * len(some), voice_clone_prompt=prompt, max_new_tokens=600)  # it can fail to stop; this is 48 s
             for (line, path), wave in zip(some, waves):
                 with tempfile.TemporaryDirectory() as tmp:
                     raw = pathlib.Path(tmp) / 'raw.wav'
                     soundfile.write(raw, wave, rate)
-                    convert(raw, path, PHONE)
+                    convert(raw, path, PHONE + TUNE.get((who, voice), ''))
                 seconds = soundfile.info(path).duration
                 print(f"{who} {voice} {seconds:5.2f} s {len(line['text'].split()) / seconds:4.1f} words/s  {line['text'][:60]}", flush=True)
     return 0

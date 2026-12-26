@@ -2,4 +2,4 @@
 "crime-empire": minor
 ---
 
-What people text V now plays as subtitles, with the speaker's name, in short lines that no longer run off the screen. They wait until nobody else is talking, and the replies appear after the last line. "Texts as subtitles" in the settings turns it off.
+"Say that again" beside a text's replies now reads it aloud: played as subtitles, with the speaker's name, in short lines that no longer run off the screen. "Read texts aloud" in the settings (off by default) does that for every text, when nobody else is talking.

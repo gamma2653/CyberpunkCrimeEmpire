@@ -446,6 +446,7 @@ public class CEBossFeature extends CEFeature {
             m.days = CEBossConfig.TruceWait();
             m.Reply("Agreed", m.b);
             m.Reply("No", 0);
+            m.hint = "Agreed: no demands or attacks from them for " + CEFormat.Days(CEBossConfig.TruceDays()) + ", unless you hit them first. No, or no answer: they hold it against you.";
             return true;
         }
         if m.kind == CEBossFeature.Vendetta() {
@@ -454,6 +455,7 @@ public class CEBossFeature extends CEFeature {
             m.days = CEBossConfig.VendettaWait();
             m.Reply("Blood money", m.b);
             m.Reply("Come and get me", 0);
+            m.hint = "Blood money: most of their grudge is gone. Come and get me, or no answer: their pressure goes up by " + IntToString(CEBossConfig.VendettaPressure()) + ", so an attack is closer.";
             return true;
         }
         if m.kind == CEBossFeature.War() {
@@ -464,6 +466,7 @@ public class CEBossFeature extends CEFeature {
             m.days = CETerritory.WarDays();
             m.Reply("I'm chippin' in (E$" + CEFormat.Eddies(sys.GetWarBackCost()) + ")", 0);   // BackGang takes it
             m.Reply("Stay out of it", 0);
+            if m.answered == 0 { m.hint = "Chip in: you are on their side, the " + enemy.name + " turn on you, and the war's fights go on your map. Stay out: nothing changes."; }
             return true;
         }
         return false;

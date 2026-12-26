@@ -4,13 +4,15 @@
 <style>
 :root{--bg:#0b0d12;--panel:#141821;--text:#e8edf5;--dim:#98a3b5;--gold:#f5e642;--cyan:#5ef6ff;--red:#ff4d5e;--green:#58e08a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 system-ui,sans-serif;display:grid;grid-template-columns:320px 1fr;height:100vh}
-nav{background:var(--panel);overflow:auto;padding:16px}nav h2{color:var(--gold);font-size:15px;margin:18px 0 6px}
+nav{background:var(--panel);overflow:auto;padding:16px}nav h2{margin:4px 0;font-size:15px}nav h2 button{color:var(--gold);font-size:15px;display:flex;justify-content:space-between;gap:8px}nav h2 button.done{color:var(--green)}
+#total{color:var(--dim);font-size:14px;margin:0 0 12px 8px}progress{width:100%;accent-color:var(--green)}
 nav button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--dim);padding:5px 8px;font:14px/1.35 inherit;font-family:inherit;border-radius:4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav button.done::before{content:"✓ ";color:var(--green)}nav button[aria-current=true]{background:#232a38;color:var(--text)}
 main{padding:5vh 6vw;display:flex;flex-direction:column;gap:22px;overflow:auto}
 #who{color:var(--cyan);font-size:20px}#voice{color:var(--dim);max-width:70ch;margin:4px 0 0;font-size:15px}
 #text{font-size:clamp(28px,3.6vw,50px);line-height:1.3;max-width:26ch;min-width:60%;min-height:4em;margin:0}
-#say{color:var(--gold)}#state{font-size:20px;min-height:1.6em}.rec #state{color:var(--red)}
+#say{color:var(--dim)}#edit{font:inherit;font-size:26px;width:100%;max-width:760px;background:var(--panel);color:var(--text);border:1px solid var(--gold);border-radius:6px;padding:12px}[hidden]{display:none!important}
+nav button.edited::after{content:" ✎";color:var(--gold)}#state{font-size:20px;min-height:1.6em}.rec #state{color:var(--red)}
 #meter{height:16px;max-width:620px;background:#222938;border-radius:8px;overflow:hidden}#bar{height:100%;width:0;background:var(--green)}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row button{background:#232a38;color:var(--text);border:1px solid #3a4459;border-radius:6px;padding:10px 16px;font:inherit;cursor:pointer}
 .row button:first-child{background:var(--gold);color:#000;border-color:var(--gold)}.rec .row button:first-child{background:var(--red);border-color:var(--red)}
@@ -21,26 +23,45 @@ select{background:#232a38;color:var(--text);border:1px solid #3a4459;border-radi
 <nav id="list" aria-label="Lines"></nav>
 <main>
  <div><div id="who"></div><p id="voice"></p></div>
- <p id="text"></p><div id="say"></div>
+ <p id="text"></p><textarea id="edit" rows="3" aria-label="New wording" hidden></textarea><div id="say"></div>
  <div id="state" role="status">Allow the microphone when the browser asks.</div>
  <div id="meter" aria-hidden="true"><div id="bar"></div></div>
  <div class="row">
-  <button id="record">Record<kbd>Space</kbd></button><button id="next">Next<kbd>Enter</kbd></button><button id="back">Back<kbd>←</kbd></button>
-  <button id="play">Hear my take<kbd>T</kbd></button><button id="example">Hear the example<kbd>E</kbd></button>
+  <button id="record">Record<kbd>Space</kbd></button><button id="next">Next<kbd>Enter</kbd></button><button id="back">Back<kbd>←</kbd></button><button id="todo">Next without a take<kbd>N</kbd></button>
+  <button id="play">Hear my take<kbd>T</kbd></button><button id="example">Hear the example<kbd>E</kbd></button><button id="reword">Change the wording<kbd>W</kbd></button>
  </div>
  <label>Microphone <select id="mic"></select></label>
 </main>
 <script>
 const $=id=>document.getElementById(id);let data,at=0,ctx,stream,node,parts=null,peak=0,saving=false,starting=false;const player=new Audio();
-const line=()=>data.lines[at],say=(t)=>$('state').textContent=t;
+const line=()=>data.lines[at],spoken=l=>l.want||l.say||l.text,say=(t)=>$('state').textContent=t;
 function draw(){
-  const l=line(),p=data.people[l.who];$('who').textContent=p.name;$('voice').textContent=p.voice;$('text').textContent=l.text;$('say').textContent=l.say?'Say: '+l.say:'';
-  $('play').disabled=!l.done;let last='';$('list').replaceChildren(...data.lines.flatMap((x,i)=>{
-    const out=[];if(x.who!==last){last=x.who;const all=data.lines.filter(y=>y.who===last),h=document.createElement('h2');h.textContent=`${data.people[last].name}: ${all.filter(y=>y.done).length} of ${all.length}`;out.push(h)}
-    const b=document.createElement('button');b.textContent=x.text;b.title=x.text;b.className=x.done?'done':'';b.setAttribute('aria-current',i===at);b.onclick=()=>go(i);out.push(b);return out}));
+  const l=line(),p=data.people[l.who];$('who').textContent=p.name;$('voice').textContent=p.voice;$('text').textContent=spoken(l);$('say').textContent=l.want?'Your wording, not in the mod yet. Now: '+(l.say||l.text):l.say?'On screen: '+l.text:'';
+  $('play').disabled=!l.done;let last='';
+  const total=document.createElement('div'),bar=document.createElement('progress'),made=data.lines.filter(x=>x.done).length;total.id='total';total.textContent=`${made} of ${data.lines.length} recorded`;bar.max=data.lines.length;bar.value=made;bar.setAttribute('aria-label','Recorded');total.append(bar);
+  // Everybody's name, and the lines of whoever's turn it is.
+  $('list').replaceChildren(total,...data.lines.flatMap((x,i)=>{
+    const out=[];if(x.who!==last){last=x.who;const all=data.lines.filter(y=>y.who===last),n=all.filter(y=>y.done).length,h=document.createElement('h2'),k=document.createElement('button'),c=document.createElement('span');
+      k.textContent=data.people[last].name;c.textContent=`${n} / ${all.length}`;k.append(c);k.setAttribute('aria-expanded',last===l.who);if(n===all.length)k.className='done';const first=i;k.onclick=()=>go(first+Math.max(0,all.findIndex(y=>!y.done)));h.append(k);out.push(h)}
+    if(x.who!==l.who)return out;
+    const b=document.createElement('button');b.textContent=b.title=spoken(x);b.className=(x.done?'done ':'')+(x.want?'edited':'');b.setAttribute('aria-current',i===at);b.onclick=()=>go(i);out.push(b);return out}));
   document.querySelector('[aria-current=true]').scrollIntoView({block:'nearest'})}
-function go(i){if(parts||saving||starting)return;player.pause();at=Math.max(0,Math.min(data.lines.length-1,i));say(line().done?'You have a take of this one. Space records it again.':'Space to record.');draw()}
+function go(i){if(parts||saving||starting||editing())return;player.pause();at=Math.max(0,Math.min(data.lines.length-1,i));say(line().done?'You have a take of this one. Space records it again.':'Space to record.');draw()}
 function next(){if(at===data.lines.length-1){const left=data.lines.findIndex(l=>!l.done);if(left<0)say('That was the last one. All done!');else go(left)}else go(at+1)}
+function todo(){const n=data.lines.length;for(let k=1;k<=n;k++){const i=(at+k)%n;if(!data.lines[i].done)return go(i)}say('Every line has a take. All done!')}
+const editing=()=>!$('edit').hidden;
+function close(){$('edit').hidden=true;$('text').hidden=false;$('edit').blur()}
+function reword(){
+  if(parts||saving||starting||editing())return;player.pause();
+  $('edit').value=spoken(line());$('text').hidden=true;$('edit').hidden=false;$('edit').focus();say('Enter keeps it, Esc leaves it as it was. Empty it to go back to the wording in the mod.')}
+async function keep(){
+  if(saving)return;saving=true;
+  try{const l=line(),r=await fetch('/edit/'+l.id,{method:'POST',body:JSON.stringify({want:$('edit').value})});
+    if(r.status===410){close();await reworded()}
+    else if(!r.ok)say('It could not be saved ('+r.status+').');
+    else{l.want=(await r.json()).want;close();draw();say(!l.want?'Back to the wording in the mod.':l.done?'Noted. Your take stays; Space records it again if it says something else.':'Noted. Space to record it.')}
+  }catch(e){say('It could not be saved: is tools/record.py still running?')}finally{saving=false}}
+$('edit').onkeydown=e=>{e.stopPropagation();if(e.isComposing)return;if(e.key==='Enter'){e.preventDefault();if(!e.repeat)keep()}else if(e.key==='Escape'){close();say('Left as it was.')}};
 function hear(what){if(parts||starting)return;player.src=`/${what}/${line().id}?${Date.now()}`;player.play().catch(async()=>{const r=await fetch(`/${what}/${line().id}`).catch(()=>null);if(r?.status===410)reworded();else say(r?'That cannot be played.':'Is tools/record.py still running?')})}
 async function reworded(){await load();say('The lines were reworded, so here they are again. Nothing was saved for the old one.')}
 async function load(){data=await(await fetch('/lines')).json();at=Math.max(0,data.lines.findIndex(l=>!l.done));draw()}
@@ -66,7 +87,7 @@ function wav(blocks,rate){
   s(0,'RIFF');v.setUint32(4,36+body.length*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,body.length*2,true);
   body.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return v.buffer}
 async function record(){
-  if(saving||starting)return;player.pause();
+  if(saving||starting||editing())return;player.pause();
   if(!parts){starting=true;try{await open();await ctx.resume()}catch(e){return say('No microphone: '+e.message+'. Allow it for this page, then press Space again.')}finally{starting=false}
     peak=0;parts=[];document.body.className='rec';$('record').firstChild.data='Stop';return say('Recording. Space when you are done.')}
   const got=parts;parts=null;saving=true;document.body.className='';$('record').firstChild.data='Record';say('Saving…');
@@ -77,12 +98,12 @@ async function record(){
     else{line().done=true;draw();const s=(await r.json()).seconds.toFixed(1);
       say(peak>.99?`Saved (${s} s), but too loud in places: move back a little and press Space to redo it.`:peak<.05?`Saved (${s} s), but very quiet: come closer and press Space to redo it.`:`Saved (${s} s). Enter for the next one, Space to redo it.`);hear('take')}
   }catch(e){say('It could not be saved: is tools/record.py still running?')}finally{saving=false}}
-$('record').onclick=record;$('next').onclick=next;$('back').onclick=()=>go(at-1);$('play').onclick=()=>line().done&&hear('take');$('example').onclick=()=>hear('example');
+$('record').onclick=record;$('next').onclick=next;$('back').onclick=()=>go(at-1);$('todo').onclick=todo;$('play').onclick=()=>line().done&&hear('take');$('example').onclick=()=>hear('example');$('reword').onclick=reword;
 $('mic').onchange=async()=>{if(parts||opening)return;localStorage.mic=$('mic').value;stream?.getTracks().forEach(t=>t.stop());node?.disconnect();stream=null;try{await open();await ctx.resume()}catch(e){say('That microphone does not open: '+e.message)}};
 navigator.mediaDevices.ondevicechange=()=>{if(stream&&!parts)mics(stream)};
 // The browser runs sound only after the first key or click, and names the microphones only once they are allowed.
 for(const what of ['keydown','pointerdown'])addEventListener(what,()=>ctx?.resume());
 onkeydown=e=>{if(e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
-  const f={' ':record,Enter:next,ArrowRight:next,ArrowLeft:()=>go(at-1),t:$('play').onclick,e:$('example').onclick}[e.key.length===1?e.key.toLowerCase():e.key];if(f){e.preventDefault();if(!e.repeat)f()}};
+  const f={' ':record,Enter:next,ArrowRight:next,ArrowLeft:()=>go(at-1),n:todo,t:$('play').onclick,e:$('example').onclick,w:reword}[e.key.length===1?e.key.toLowerCase():e.key];if(f){e.preventDefault();if(!e.repeat)f()}};
 load().then(open).then(()=>say('Choose your microphone below. Space to record.')).catch(e=>say('No microphone yet: '+e.message+'. Allow it for this page, then press Space.'));
 </script></html>

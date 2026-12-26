@@ -33,9 +33,11 @@ public abstract class CECrewConfig {
         return records[index];
     }
 
-    // A fixed look where one is known for the record, else n"random".
+    // Always the same look, the one in their picture on the phone (tools/portraits.py).
     public static func Look(index: Int32) -> CName {
+        if index == 0 { return n"gang__cyberpunk_ma_merc_solo__lvl2_05"; }
         if index == 1 { return n"gang__cyberpunk_ma_merc_solo__lvl2_04"; }
+        if index == 2 { return n"gang__cyberpunk_wa_gang_cyberpunk_wa_08_1"; }
         return index == 3 ? n"gang__cyberpunk_wa_gang_cyberpunk_wa_05" : n"random";
     }
 }
@@ -306,6 +308,7 @@ public class CECrewFeature extends CEFeature {
         }
         m.Reply(bonus, 0);
         m.Reply("Later", 0);
+        m.hint = "Bonus: loyalty +" + IntToString(CEConfig.LoyaltyBonus()) + ". Later: they stay unhappy, and may walk out or turn on you.";
         return true;
     }
 

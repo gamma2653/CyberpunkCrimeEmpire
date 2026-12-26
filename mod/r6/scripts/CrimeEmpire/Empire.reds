@@ -431,6 +431,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     }
 
     private func OnDetach() -> Void {
+        CECalls.Feature(this).Leave(this);
         if IsDefined(this.m_settings) {
             this.m_settings.Unregister();
         }
@@ -559,6 +560,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPush(this.m_features, new CEFriendsFeature());
             ArrayPush(this.m_features, new CEEndgameFeature());
             ArrayPush(this.m_features, new CEDialogueFeature());
+            ArrayPush(this.m_features, new CECallsFeature());
             this.SortFeatures();
         }
         return this.m_features;
@@ -900,9 +902,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         }
         let guards = this.GetGuards(id);
         for c in guards {
-            defense += this.SkillOf(c);
-            if Equals(c.id, "brick") { defense += CEConfig.GuardMuscleBonus(); }
-            if this.HasEmpireUpgrade(2) { defense += 10; }
+            defense += this.GuardWorth(c);
         }
         if Equals(id, this.GetBase()) { defense += 15 * this.BaseLevel(); }
         if this.IsWeak(id) { defense -= CEConfig.WeakDefense(); }
@@ -1041,6 +1041,19 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let defense = this.GetDefense(id);
         let attack = this.GetAttackOn(id);
         return Clamp(100 * defense / Max(defense + attack, 1), 5, 95);
+    }
+
+    // What a lieutenant adds to a racket's defense.
+    public func GuardWorth(c: ref<CECrew>) -> Int32 {
+        return this.SkillOf(c) + (Equals(c.id, "brick") ? CEConfig.GuardMuscleBonus() : 0) + (this.HasEmpireUpgrade(2) ? 10 : 0);
+    }
+
+    // The odds with one more guard.
+    public func HoldChanceWith(id: String, c: ref<CECrew>) -> Int32 {
+        let b = this.FindBusiness(id);
+        if !IsDefined(b) { return 0; }
+        let defense = this.GetDefense(id) + this.GuardWorth(c);
+        return Clamp(100 * defense / Max(defense + this.GetAttackOn(id), 1), 5, 95);
     }
 
     // Pressure at which the gang makes a demand on this racket.
@@ -2277,6 +2290,15 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return best;
     }
 
+    // The best at guarding, which is not the most skilled: Brick, if free.
+    public func BestFreeGuard() -> ref<CECrew> {
+        let best: ref<CECrew>;
+        for c in this.GetCrew() {
+            if this.IsFree(c.id) && (!IsDefined(best) || this.GuardWorth(c) > this.GuardWorth(best)) { best = c; }
+        }
+        return best;
+    }
+
     // ---- jobs V does in person ----------------------------------------------
 
     // One at a time: a contract from the board that V does on the street. It
@@ -2438,7 +2460,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let slot = 0;
         while slot < CEConfig.OfferSlots() {
             let offer = this.MakeOffer(slot);
-            if IsDefined(offer) { ArrayPush(list, offer); }
+            // A demand is a text; it is listed here only once that text is gone.
+            if IsDefined(offer) && (offer.kind < CEConfig.DemandKindBase() || !CEPhoneFeature.HasDemand(this, offer.target)) { ArrayPush(list, offer); }
             slot += 1;
         }
         return list;
@@ -3840,6 +3863,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             CETest.Of("takeover.attack2.world", "fight"),
             CETest.Of("takeover.attack3.world", "fight"),
             CETest.Of("takeover.calloff.world", "fight car"),
+            CETest.Of("takeover.standdown.world", "fight car"),
             CETest.Of("jobs.stash.world", "fight"),
             CETest.Of("jobs.shipment.world", "fight car"),
             CETest.Of("jobs.witness.world", "fight"),
@@ -4245,6 +4269,12 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(StrLen(missing) == 0, "cars: every gang's cars are in the game" + missing);
         this.Check(CEArrivalConfig.Stop(90.0, 0.0, 10.0, false) == 0 && CEArrivalConfig.Stop(20.0, 0.0, 10.0, false) == 1, "cars: they drive until they are near, and get out there");
         this.Check(CEArrivalConfig.Stop(50.0, 5.0, 10.0, false) == 1 && CEArrivalConfig.Stop(50.0, 0.0, 10.0, true) == 1, "cars: held up or shot at on the way they get out");
+        this.Check(!CEArrivalConfig.Asks(110.0, 5.0) && CEArrivalConfig.Asks(70.0, 0.0) && CEArrivalConfig.Asks(110.0, 31.0), "cars: they set out once V is near, or has kept them waiting long enough");
+        this.Check(CEArrivalConfig.Stop(90.0, CEArrivalConfig.Stood(90.0, 0.0, 10.0), 20.0, false) == 0 && CEArrivalConfig.Stop(90.0, CEArrivalConfig.Stood(90.0, 0.0, 16.0), 20.0, false) == 1 && CEArrivalConfig.Stop(150.0, CEArrivalConfig.Stood(150.0, 0.0, 16.0), 20.0, false) == 2, "cars: one that drives on without getting nearer is given up long before its time is out");
+        this.Check(CEArrivalConfig.Stop(50.0, CEArrivalConfig.Stood(50.0, 0.0, 9.0), 20.0, false) == 1, "cars: close by, sooner still");
+        let from = new Vector4(0.0, 0.0, 0.0, 1.0);
+        let north = new Vector4(0.0, 1.0, 0.0, 0.0);
+        this.Check(CEWorldUtil.IsAhead(from, north, new Vector4(3.0, 20.0, 0.0, 1.0)) && !CEWorldUtil.IsAhead(from, north, new Vector4(3.0, -20.0, 0.0, 1.0)) && CEWorldUtil.IsAhead(from, north, new Vector4(3.0, -5.0, 0.0, 1.0)), "on foot: they start behind V, but not right behind");
         this.Check(CEArrivalConfig.Stop(100.0, 5.0, 20.0, false) == 0 && CEArrivalConfig.Stop(100.0, 13.0, 20.0, false) == 2 && CEArrivalConfig.Stop(100.0, 0.0, 60.0, false) == 2, "cars: a car that never gets near is given up");
     }
 

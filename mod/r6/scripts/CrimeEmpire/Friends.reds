@@ -138,6 +138,7 @@ public class CEFriendsFeature extends CEFeature {
         m.days = CEFriendsConfig.AnswerDays();
         m.Reply("You're in", 0);
         m.Reply("I'd rather keep you out of it", 0);
+        m.hint = "In: " + f.what + " You can change your mind on the Money page.";
         return true;
     }
 

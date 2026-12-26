@@ -12,9 +12,9 @@ Copy this file for each slice. How to: [Playtesting](PLAYTEST.md).
 
 ## As it happens
 
-One line each. **B** bored, **C** confused, **A** annoyed, **F** fun, **X** broken.
+One line each, with the time on your clock. **B** bored, **C** confused, **A** annoyed, **F** fun, **X** broken.
 
-| Min | | What |
+| Time | | What |
 |--:|:-:|---|
 |  |  |  |
 |  |  |  |

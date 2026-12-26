@@ -3,7 +3,7 @@
     Zip the contents of mod\ into dist\CrimeEmpire-<version>.zip.
 
 .DESCRIPTION
-    The zip root holds bin\ and r6\ (laid out like the game folder), so it can be
+    The zip root holds archive\, bin\ and r6\ (laid out like the game folder), so it can be
     installed with MO2 or extracted into the game folder. The version is the one in
     release.json unless another is given.
 
@@ -43,6 +43,8 @@ try {
     foreach ($f in Get-ChildItem -LiteralPath $source -Recurse -File -Force) {
         if ($exclude | Where-Object { $f.Name -like $_ }) { continue }
         $rel = $f.FullName.Substring($srcFull.Length).Replace('\', '/')
+        # Somebody's own voice (tools/record.py) is private.
+        if ($rel -like 'r6/audioware/CrimeEmpireTakes/*' -or $rel -like 'r6/audioware/CrimeEmpire/*/r/*') { continue }
         [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
             $archive, $f.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal)
         $entries++

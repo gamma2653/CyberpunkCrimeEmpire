@@ -85,7 +85,7 @@ public abstract class CESite {
                 let force = sys.GetForce(b.id);
                 let what = force >= 3 ? "Under attack: the " + g.name + " are storming the " + b.name + ". Get there today."
                     : (force == 2 ? "Trouble: a " + g.name + " crew is at the " : "Trouble: a few " + g.name + " hotheads are at the ") + b.name + ". Run them off today, or they trash it.";
-                ArrayPush(now, what + (sys.HasFightLocation(b.id) ? " On your map." : " No spot marked: your guards are on their own."));
+                ArrayPush(now, what + (sys.HasFightLocation(b.id) ? " It is the red diamond on your map: click it there for a route." : " No spot marked: your guards are on their own."));
             } else if sys.IsThreatened(b.id) && sys.IsOwned(b.id) {
                 ArrayPush(soon, "The " + g.name + " want the " + b.name + ". They attack in " + CEFormat.Days(sys.ThreatDays(b.id)) + ".");
             }

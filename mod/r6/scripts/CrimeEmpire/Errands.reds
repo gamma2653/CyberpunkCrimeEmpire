@@ -41,7 +41,7 @@ public abstract class CEErrands {
             e.title = "Brick's sister";
             e.district = "Heywood";
             e.ask = "Not biz. My sister took eddies off a credshark in Heywood, and he wants his interest or her fingers. I need you on my six. You chippin' in?";
-            e.there = "That's him, by the phone. For E$6,000 he forgets her name. Or he takes a good look at our chrome and forgets it for free.";
+            e.there = "That's him, by the phone. For E$6,000 he forgets her name. Or he takes a good look at our chrome and he forgets it for free.";
             e.yes = "Pay him off";
             e.price = 6000;
             e.yesLoyalty = 20;
@@ -222,6 +222,7 @@ public class CEErrandsFeature extends CEFeature {
             m.days = CEErrandsConfig.AnswerDays();
             m.Reply("Got your six", 0);
             m.Reply("Not now", 0);
+            m.hint = "Got your six: a place goes on your map, and what they need is waiting there. Not now: they may ask again in " + CEFormat.Days(CEErrandsConfig.AskAgain()) + ".";
             return true;
         }
         if m.kind == CEErrandsFeature.There() {
@@ -230,6 +231,7 @@ public class CEErrandsFeature extends CEFeature {
             if !open || sys.GetFact("err_step") != 3 { return false; }
             m.Reply(e.yes, sys.Price(e.price));
             m.Reply(e.no, 0);
+            m.hint = "Either way they are closer to you for having come." + (e.noHeat > 0 ? " The free one brings heat +" + IntToString(e.noHeat) + "." : "");
             return true;
         }
         if m.kind == CEErrandsFeature.After() { m.text = e.after; return true; }
