@@ -525,7 +525,7 @@ Lieutenants and gangs text V, and V can answer from the text:
 | Text | From | Replies |
 |---|---|---|
 | A gang demands a racket | the gang | **Pay E$x**, **Post (best free crew) there**, **Strike back**, **Let them come** |
-| Trouble at the door | whoever is posted there, else your lookout | none |
+| Trouble at the door | whoever is posted there, else a lieutenant who is around, else your lookout | none |
 | An NCPD raid and what they seized | Kenji if hired, else your lookout | none |
 | What the rackets brought in | Juniper if hired, else your best crew member | **Bring it over** (collects the takings) |
 | The best-paying job left on the day's board, with the odds | the free crew member who would go | **Do it**, **I'll do it myself**, **Pass**; it waits a day |
@@ -536,11 +536,34 @@ The replies do exactly what the buttons on the site do, at the same price. A dem
 
 **Where:** the Inbox page (its tab counts offers and texts waiting for an answer), **Messages** at a terminal, and the overlay. With one lieutenant hired, the newest text that waits for an answer is also offered as a choice prompt wherever V stands (**Answer texts from anywhere** in the settings, and **Phone messages on screen** for the notice when one arrives). Events the rules already announce on screen arrive without a second notice.
 
+### Calls
+
+Hired lieutenants are contacts on V's phone, under their own names, and what matters they ring about:
+
+- an attack on a racket: whoever is posted there, else the first lieutenant who is around (Brick first);
+- a problem of their own: not seeing the eddies, something personal, V's health, who takes the chair, a lieutenant who wants out from under V.
+
+Pick up and they say it, as subtitles and in their voice where there is a recording. The replies are offered once they have hung up. Ignore or reject the call and it stays as a text, with a notice of the missed call. Everybody else (gangs, fixers, NCPD, the lookout) and everyday news stay texts.
+
+The phone doesn't ring in a flashback, a fight, a scene, a menu, during or right after another call or a conversation, while V has the phone out, or for 45 seconds after loading, sleeping or skipping time. A call waits up to three minutes for a better moment and then becomes a text. A call from the game always goes first: ours is dropped at once and kept as a text.
+
+**V can call them** from the phone's Contacts. They say what they have been waiting to say, or else how things stand: a racket under attack, a grievance, heat, the takings. One who is on a gig or laid up doesn't pick up.
+
+**Calls from lieutenants** in the settings turns their calls off; they text instead, and V can still call. Calls need Codeware and the game's cinematic subtitles. Without either, lieutenants text, also when V calls. Contacts have the game's "unknown" picture for now.
+
+Under the hood: the game keeps its contacts in the journal, which scripts cannot add to, but its call screen and contact list are scripts. Our contact ids start with `crimeempire_`, `Calls.reds` puts them in the list and their names on the call screen, and `PhoneSystem` does the rest as for any call. V's answer is read where quests read it, from the fact `phonecall_<contact>_with_player`; those facts go back to 0 after every call. To give another lieutenant a contact, add the id to `CECallsConfig.People()`; to make another message a call, add its kind to `CECallsConfig.Matters()`.
+
+### Threads on V's phone
+
+With Phone Extension Framework (by r457 & gh057, on Nexus) installed (optional), each lieutenant's texts are also a thread in the phone's own Messages, with V's answers, and V replies there. A new text shows the phone's own pop-up, which opens the thread. A reply does exactly what it does on the site, and is to the newest text that waits. Ringing them works from Contacts, not from inside a thread.
+
+Without the framework, contacts and calls work the same, and texts are under **Messages** on the site and in the choice prompt. Gangs, fixers and the lookout have no thread in either case.
+
 ### What people say
 
-A text from a person is shown as subtitles, with the sender's name, split into short lines that stay as long as they take to read. It waits until V is out of a fight and nobody else is talking, and stops while a menu is open. The replies appear after the last line, with **Say that again** for anybody who missed it. After two minutes without a quiet moment it becomes a notice instead. NCPD messages are always notices, and so is everything when **Texts as subtitles** is off, or cinematic subtitles are off in the game's own settings. The full text is in the Inbox either way.
+Texts arrive silently, as a notice; the full text is under Messages. With **Read texts aloud** on (it is off by default), a text from a person is also played as subtitles, with the sender's name, split into short lines that stay as long as they take to read. It waits until V is out of a fight and nobody else is talking, and stops while a menu is open. The replies then appear after the last line. After two minutes without a quiet moment it becomes a notice instead. NCPD messages are always notices, and so is everything when cinematic subtitles are off in the game's own settings. **Say that again** beside the replies reads a text aloud whatever the setting.
 
-**Voices.** With [Audioware](https://www.nexusmods.com/cyberpunk2077/mods/12001) installed, Brick and Akemi Kurosu are heard as well: three voices each, chosen under **Voice: Brick** and **Voice: Akemi Kurosu** in the Messages settings (A is the default; **Silent** turns one off, and **Recorded** is for [takes of your own](DEVELOPMENT.md#voices)). A choice counts from the next text on. The subtitles then last as long as the recording. Everybody else, and any line with a changing amount in it, stays silent for now. The voices follow the game's dialogue volume. **Hear Brick** and **Hear Akemi Kurosu** in the overlay's **Debug > Events** tab play a line at once.
+**Voices.** With [Audioware](https://www.nexusmods.com/cyberpunk2077/mods/12001) installed, Brick and Akemi Kurosu have voices, Brick in calls and both in texts that are read aloud: three voices each, chosen under **Voice: Brick** and **Voice: Akemi Kurosu** in the Messages settings (A is the default; **Silent** turns one off, and **Recorded** is for [takes of your own](DEVELOPMENT.md#voices)). A choice counts from the next text on. The subtitles then last as long as the recording. Everybody else, and any line with a changing amount in it, stays silent for now. The voices follow the game's dialogue volume. **Hear Brick** and **Hear Akemi Kurosu** in the overlay's **Debug > Events** tab play a line at once.
 
 The voices are generated, from descriptions and not from anybody's voice. How to change or add one: [Voices](DEVELOPMENT.md#voices).
 
@@ -560,7 +583,7 @@ There is room for twelve texts. A new one pushes out the oldest that needs no an
 - *The game's own Messages app* shows journal entries that ship in the game's journal files. `JournalManager` can find entries and change their state, and can create a scripted quest from a template, but has no function that adds a contact or a message. Codeware adds `GetEntries` and makes the fields of `JournalPhoneMessage`, `JournalPhoneConversation` and `JournalPhoneChoiceEntry` writable, including a container's list of entries, but nothing that registers a new one with the manager. Putting texts there would take an archive and ArchiveXL, which this mod does not rely on, so it is left out and the mod keeps its own threads.
 - *The notice* is the game's own notification: a `CustomNotificationEvent` (`header`, `description`, both strings) sent with `UISystem.QueueEvent`. `JournalNotificationQueue.OnCustomNotification` hands both to its `PushNotification`. No game script sends this event, but the game sends that same queue `HackingRewardNotificationEvent` and `NCPDJobDoneEvent` in just this way. **Not seen in game yet.**
 - *The phone's own message pop-up* (`NewHudPhoneGameController.PushSMSNotification`) wants a `JournalPhoneMessage` from the journal, so it is no use here.
-- *Phone Extension Framework* is not installed and its scripts are not on this PC. The only trace is another mod calling it, which does not confirm how it works, so there is no adapter for it. `CEPhone.Deliver` is the one place a text leaves for the screen, if one is written later.
+- *Phone Extension Framework* (r457 & gh057) gets around that by adding its own entries to the phone's lists and drawing its own messages in the thread window. `PhoneApp.reds` uses it when it is there. It does texts only; calls are ours. It has no public repository that we know of: the adapter was written and compiled against a copy of its scripts found in somebody else's repository, which may differ from the version on Nexus.
 
 **Sending texts from a feature:** call `CEPhone.Send(sys, kind, a, b)` (`SendSilently` without the notice), with `kind` = `Owner() * 100` + a number of your own from 0 to 99. Only numbers are stored, so your `Write(sys, m)` fills in the sender, text, days and replies (`m.Reply(label, cost)`) again on every read, and returns false once the matter is over. `Answered(sys, m, choice)` acts on a reply; return a reason to refuse it and its cost is paid back. `Ignored(sys, m)` is called when it runs out of days or is pushed out. `SenderName` gives a sender another name. `CEPhone` also has `Find`, `Drop`, `Forget`, `Messages`, `Waiting`, `Answer`, `SenderName` and `Reach`. Things to know:
 
@@ -612,5 +635,5 @@ With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 - **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back, rival bosses, alliances and gang wars on or off; **Trouble (%)**, the chance of the smaller troubles (0 turns them off).
 - **Story and territory:** the story on or off, starting it before The Heist, **Story ties** (what V did in the game's own quests), rackets finding their own spots, **Attackers drive in**, guards on the street, **Gang guards** (each gang's posts on its own ground), **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
 - **The city and V:** **The empire and the fixers** (off, affects pay, blocks gigs, blocks gigs and story), **The Relic** (off, flavor only, full), **Something personal**, **Friends of V** and **Lifepath matters**.
-- **Messages:** on-screen notices on or off; **Phone messages on screen**, **Texts as subtitles**, the voices of Brick and Akemi Kurosu, and **Answer texts from anywhere**; the daily chance of a new offer; **Endersité text size** (the site fits itself to every computer's window; higher makes everything larger and shows less at once).
+- **Messages:** on-screen notices on or off; **Phone messages on screen**, **Calls from lieutenants**, **Read texts aloud**, the voices of Brick and Akemi Kurosu, and **Answer texts from anywhere**; the daily chance of a new offer; **Endersité text size** (the site fits itself to every computer's window; higher makes everything larger and shows less at once).
 - **Testing:** ignore Street Cred requirements.

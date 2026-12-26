@@ -31,7 +31,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 
 | Method | For |
 |---|---|
-| `Owner()` | its number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing and alliances, 7 gang ground, 8 story ties, 10 the site, 11 fixers, 12 the Relic, 13 errands, 14 friends of V, 15 the endgame, 16 what people say, 9 the self-test's double |
+| `Owner()` | its number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing and alliances, 7 gang ground, 8 story ties, 10 the site, 11 fixers, 12 the Relic, 13 errands, 14 friends of V, 15 the endgame, 16 what people say, 17 calls, 9 the self-test's double |
 | `FactKeys(sys)` | every fact it uses, without the prefix. 0 must mean "nothing yet" |
 | `RunDay(sys, day)` | once per simulated day, near its end |
 | `Heard(sys, event, id, amount)` | the events below |
@@ -142,6 +142,8 @@ mod/r6/scripts/CrimeEmpire/
   SiteTest.reds        the site's formatting tests
   Features.reds        plug-in points: the base class for a feature in a file of its own
   Phone.reds           texts with replies, and the prompt to answer from anywhere
+  Calls.reds           lieutenants as contacts: when they ring, the call itself, and V calling them
+  PhoneApp.reds        their texts as threads in the phone's Messages, with Phone Extension Framework
   Voices.reds          the recordings of what people say, played by Audioware
   Crew.reds            lieutenants in person: standing, coming along, turning on V
   Bosses.reds          rival bosses: grudges, truces, vendettas
