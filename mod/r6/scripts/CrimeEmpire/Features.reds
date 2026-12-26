@@ -35,7 +35,7 @@ public class CERow extends IScriptable {
 
 // Everything here does nothing; a feature overrides what it needs.
 public abstract class CEFeature extends IScriptable {
-    // Stable number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing, 7 ground, 8 story ties, 10 the site, 11 the fixers, 12 the Relic, 13 personal errands, 14 friends of V, 15 the endgame, 16 what people say, 9 the self-test's double.
+    // Stable number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing, 7 ground, 8 story ties, 10 the site, 11 the fixers, 12 the Relic, 13 personal errands, 14 friends of V, 15 the endgame, 16 what people say, 17 calls, 9 the self-test's double.
     public func Owner() -> Int32 { return 0; }
 
     // Every fact it uses, without the prefix.

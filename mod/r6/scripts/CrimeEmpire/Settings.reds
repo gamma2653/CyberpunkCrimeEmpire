@@ -210,15 +210,22 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
+    @runtimeProperty("ModSettings.displayName", "Calls from lieutenants")
+    @runtimeProperty("ModSettings.description", "Lieutenants ring V about what matters: an attack, or a problem of their own. A call V doesn't take is kept as a text. Off: they text. V can call them either way. Needs Codeware, and cinematic subtitles on in the game's settings.")
+    public let phoneCalls: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Messages")
+    @runtimeProperty("ModSettings.category.order", "3")
     @runtimeProperty("ModSettings.displayName", "Read texts aloud")
-    @runtimeProperty("ModSettings.description", "What people text V is also played as subtitles, and spoken where there is a recording, when nobody else is talking. Off: texts arrive silently.")
+    @runtimeProperty("ModSettings.description", "What people text V is also played as subtitles, and spoken where there is a recording, when nobody else is talking. Off: texts arrive silently, and only calls are heard.")
     public let textsAloud: Bool = false;   // not spokenTexts: Mod Settings keeps old values, and that one was on by default
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
     @runtimeProperty("ModSettings.displayName", "Voice: Brick")
-    @runtimeProperty("ModSettings.description", "Which voice Brick speaks with. Needs Audioware. Needs 'Read texts aloud'. Lines with a changing name or amount in them stay silent. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or A without it.")
+    @runtimeProperty("ModSettings.description", "Which voice Brick speaks with. Needs Audioware. Heard in calls, and in texts with 'Read texts aloud'. Lines with a changing name or amount in them stay silent. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or A without it.")
     @runtimeProperty("ModSettings.displayValues.A", "A: gravelly")
     @runtimeProperty("ModSettings.displayValues.B", "B: blunt")
     @runtimeProperty("ModSettings.displayValues.C", "C: soft-spoken")

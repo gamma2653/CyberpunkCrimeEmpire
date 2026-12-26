@@ -167,7 +167,7 @@ public class CEDialogueFeature extends CEFeature {
         if ArrayContains(this.m_queue, key) { return; }
         if aloud && !ArrayContains(this.m_aloud, key) { ArrayPush(this.m_aloud, key); }
         if !CEDialogue.IsPerson(m.sender) || !this.CanSpeak(sys, key) || ArraySize(this.m_queue) >= CEDialogueConfig.Queue() {
-            CEPhone.Notice(sys, m);
+            CEPhone.Notice(sys, m, false);
             this.Heard(key);
             return;
         }
@@ -176,9 +176,12 @@ public class CEDialogueFeature extends CEFeature {
         this.Beat(sys);
     }
 
-    // Has V heard it, so the replies can be offered? If not, V is told now.
+    public func MarkHeard(m: ref<CEMessage>) -> Void { this.Heard(CEDialogue.KeyOf(m)); }
+
+    // Has V heard it, so the replies can be offered? If not, V is told now, or a call is about to.
     public func Offer(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
         if sys.IsQuiet() || ArrayContains(this.m_heard, CEDialogue.KeyOf(m)) { return true; }
+        if CECalls.Feature(sys).Has(m) { return false; }
         this.Say(sys, m, false);
         return ArrayContains(this.m_heard, CEDialogue.KeyOf(m));
     }
@@ -238,7 +241,7 @@ public class CEDialogueFeature extends CEFeature {
             let busy = this.IsBusy(sys);
             if busy { this.m_waited += CEDialogueConfig.Beat(); }
             if this.m_waited >= CEDialogueConfig.Patience() || !this.CanSpeak(sys, this.m_queue[0]) {
-                CEPhone.Notice(sys, m);
+                CEPhone.Notice(sys, m, false);
                 this.Done();
                 return;
             }
@@ -277,10 +280,10 @@ public class CEDialogueFeature extends CEFeature {
         return this.m_screen.CrimeEmpireLineCount() > 0;
     }
 
-    // A fight, a cutscene, or somebody else talking.
+    // A fight, a cutscene, a call, or somebody else talking.
     private func IsBusy(sys: ref<CrimeEmpireSystem>) -> Bool {
         let player = GetPlayer(sys.GetGameInstance());
-        return !IsDefined(player) || player.IsInCombat() || player.IsDead() || PlayerPuppet.GetSceneTier(player) >= 3 || this.OthersTalk();
+        return !IsDefined(player) || player.IsInCombat() || player.IsDead() || PlayerPuppet.GetSceneTier(player) >= 3 || CECalls.Feature(sys).IsOnCall() || this.OthersTalk();
     }
 
     // ---- tests ---------------------------------------------------------------

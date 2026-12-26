@@ -103,6 +103,11 @@ public abstract class CEVoices {
     public static func Play(game: GameInstance, sound: CName) -> Void {}
 
     @if(ModuleExists("Audioware"))
+    public static func Stop(game: GameInstance, sound: CName) -> Void { GameInstance.GetAudioSystemExt(game).Stop(sound); }
+    @if(!ModuleExists("Audioware"))
+    public static func Stop(game: GameInstance, sound: CName) -> Void {}
+
+    @if(ModuleExists("Audioware"))
     public static func CanPlay() -> Bool { return true; }
     @if(!ModuleExists("Audioware"))
     public static func CanPlay() -> Bool { return false; }

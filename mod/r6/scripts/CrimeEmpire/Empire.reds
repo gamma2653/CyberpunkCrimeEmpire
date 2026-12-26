@@ -431,6 +431,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     }
 
     private func OnDetach() -> Void {
+        CECalls.Feature(this).Leave(this);
         if IsDefined(this.m_settings) {
             this.m_settings.Unregister();
         }
@@ -559,6 +560,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPush(this.m_features, new CEFriendsFeature());
             ArrayPush(this.m_features, new CEEndgameFeature());
             ArrayPush(this.m_features, new CEDialogueFeature());
+            ArrayPush(this.m_features, new CECallsFeature());
             this.SortFeatures();
         }
         return this.m_features;

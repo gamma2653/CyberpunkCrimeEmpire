@@ -271,18 +271,29 @@ public abstract class CEPhone {
         owner.Ignored(sys, m);
     }
 
-    // The one place a message leaves for the screen: as a notice, or read aloud
-    // (Dialogue.reds) when V's settings say so.
+    // The one place a message leaves for the screen: as a call when it matters (Calls.reds),
+    // else as a notice, or read aloud (Dialogue.reds) when V's settings say so.
     private static func Deliver(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
-        if !IsDefined(m) || sys.IsQuiet() || !sys.GetSettings().phonePopups { return; }
-        if sys.IsSomebodyElse() { return; }   // it waits under Messages
+        if !IsDefined(m) || sys.IsQuiet() || sys.IsSomebodyElse() { return; }   // it waits under Messages
+        if CECalls.Feature(sys).Ring(sys, m, false) || !sys.GetSettings().phonePopups { return; }
         CEDialogue.Feature(sys).Say(sys, m, false);
     }
 
-    // The game's own notification, the kind it shows for an access point's reward.
-    public static func Notice(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
+    // V has seen or heard it.
+    public static func MarkRead(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
+        if m.slot >= 0 && sys.GetFact(CEPhone.Key("s", m.slot)) == 0 { sys.SetFact(CEPhone.Key("s", m.slot), 1); }
+    }
+
+    // Tells a page drawn before the message changed from one that is up to date.
+    public static func Stamp(m: ref<CEMessage>) -> Int32 { return m.seq * 10 + ArraySize(m.replies); }
+
+    // The phone's own pop-up for those with a thread there (PhoneApp.reds), else the game's
+    // notification, the kind it shows for an access point's reward.
+    public static func Notice(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>, missed: Bool) -> Void {
+        let name = CEPhone.SenderName(sys, m.sender);
+        if CEPhoneApp.Notify(sys, m, missed ? name + " (missed call)" : name) { return; }
         let notice = new CustomNotificationEvent();
-        notice.header = "New message from " + CEPhone.SenderName(sys, m.sender);
+        notice.header = (missed ? "Missed call from " : "New message from ") + name;
         notice.description = m.text;
         GameInstance.GetUISystem(sys.GetGameInstance()).QueueEvent(notice);
     }
@@ -329,7 +340,8 @@ public class CEPhoneFeature extends CEFeature {
             CEPhone.SendSilently(sys, CEPhoneFeature.Demand(), sys.BusinessIndex(id), 0);
         } else if Equals(event, "attack") {
             CEPhone.Forget(sys, CEPhoneFeature.Attack(), sys.BusinessIndex(id));
-            CEPhone.SendSilently(sys, CEPhoneFeature.Attack(), sys.BusinessIndex(id), amount);
+            let slot = CEPhone.SendSilently(sys, CEPhoneFeature.Attack(), sys.BusinessIndex(id), amount);
+            CECalls.Feature(sys).Ring(sys, CEPhone.Read(sys, slot), true);
         } else if Equals(event, "raid") {
             // Kenji drove, or he did not: that stays as it was, whoever is hired later.
             CEPhone.SendSilently(sys, CEPhoneFeature.Raid(), sys.BusinessIndex(id) + (sys.IsHired("kenji") ? 100 : 0), amount);
@@ -462,7 +474,8 @@ public class CEPhoneFeature extends CEFeature {
         if !IsDefined(b) || !sys.IsOwned(b.id) || !sys.IsUnderSiege(b.id) { return false; }
         let g = sys.FindGang(b.gang);
         let guards = sys.GetGuards(b.id);
-        m.sender = ArraySize(guards) > 0 ? "crew:" + guards[0].id : "lookout";
+        let from = ArraySize(guards) > 0 ? guards[0].id : CECalls.Reporter(sys);
+        m.sender = StrLen(from) > 0 ? "crew:" + from : "lookout";
         if m.b >= 3 {
             m.text = g.name + " all over the " + b.name + ", and they came to stay. Get here today, or it's on whoever's holding the door.";
         } else {
@@ -632,7 +645,7 @@ public class CEPhoneFeature extends CEFeature {
                     let m = left[i];
                     if Equals(m.sender, sender) {
                         ArrayPush(rows, this.MakeRow(sys, m));
-                        if m.unread { sys.SetFact(CEPhone.Key("s", m.slot), 1); }
+                        CEPhone.MarkRead(sys, m);
                         ArrayErase(left, i);
                     } else {
                         i += 1;
@@ -658,14 +671,11 @@ public class CEPhoneFeature extends CEFeature {
         while i < ArraySize(m.replies) {
             let cost = m.costs[i];
             let label = cost > 0 ? m.replies[i] + " (E$" + CEFormat.Eddies(cost) + ")" : m.replies[i];
-            // The last part tells a page drawn before the message changed from one that is up to date.
-            row.Button(label, "reply:" + IntToString(m.slot) + ":" + IntToString(i) + ":" + IntToString(this.Stamp(m)), cost <= 0 || sys.GetMoney() >= cost);
+            row.Button(label, "reply:" + IntToString(m.slot) + ":" + IntToString(i) + ":" + IntToString(CEPhone.Stamp(m)), cost <= 0 || sys.GetMoney() >= cost);
             i += 1;
         }
         return row;
     }
-
-    private func Stamp(m: ref<CEMessage>) -> Int32 { return m.seq * 10 + ArraySize(m.replies); }
 
     public func Alerts(sys: ref<CrimeEmpireSystem>) -> array<String> {
         let out: array<String>;
@@ -698,7 +708,7 @@ public class CEPhoneFeature extends CEFeature {
         let slot = StringToInt(parts[1]);
         if ArraySize(parts) > 3 {
             let m = CEPhone.Read(sys, slot);
-            if !IsDefined(m) || this.Stamp(m) != StringToInt(parts[3]) { return "That message has changed. Look again."; }
+            if !IsDefined(m) || CEPhone.Stamp(m) != StringToInt(parts[3]) { return "That message has changed. Look again."; }
         }
         return CEPhone.Answer(sys, slot, StringToInt(parts[2]));
     }
