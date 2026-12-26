@@ -4247,6 +4247,12 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(StrLen(missing) == 0, "cars: every gang's cars are in the game" + missing);
         this.Check(CEArrivalConfig.Stop(90.0, 0.0, 10.0, false) == 0 && CEArrivalConfig.Stop(20.0, 0.0, 10.0, false) == 1, "cars: they drive until they are near, and get out there");
         this.Check(CEArrivalConfig.Stop(50.0, 5.0, 10.0, false) == 1 && CEArrivalConfig.Stop(50.0, 0.0, 10.0, true) == 1, "cars: held up or shot at on the way they get out");
+        this.Check(!CEArrivalConfig.Asks(110.0, 5.0) && CEArrivalConfig.Asks(70.0, 0.0) && CEArrivalConfig.Asks(110.0, 31.0), "cars: they set out once V is near, or has kept them waiting long enough");
+        this.Check(CEArrivalConfig.Stop(90.0, CEArrivalConfig.Stood(90.0, 0.0, 10.0), 20.0, false) == 0 && CEArrivalConfig.Stop(90.0, CEArrivalConfig.Stood(90.0, 0.0, 16.0), 20.0, false) == 1 && CEArrivalConfig.Stop(150.0, CEArrivalConfig.Stood(150.0, 0.0, 16.0), 20.0, false) == 2, "cars: one that drives on without getting nearer is given up long before its time is out");
+        this.Check(CEArrivalConfig.Stop(50.0, CEArrivalConfig.Stood(50.0, 0.0, 9.0), 20.0, false) == 1, "cars: close by, sooner still");
+        let from = new Vector4(0.0, 0.0, 0.0, 1.0);
+        let north = new Vector4(0.0, 1.0, 0.0, 0.0);
+        this.Check(CEWorldUtil.IsAhead(from, north, new Vector4(3.0, 20.0, 0.0, 1.0)) && !CEWorldUtil.IsAhead(from, north, new Vector4(3.0, -20.0, 0.0, 1.0)) && CEWorldUtil.IsAhead(from, north, new Vector4(3.0, -5.0, 0.0, 1.0)), "on foot: they start behind V, but not right behind");
         this.Check(CEArrivalConfig.Stop(100.0, 5.0, 20.0, false) == 0 && CEArrivalConfig.Stop(100.0, 13.0, 20.0, false) == 2 && CEArrivalConfig.Stop(100.0, 0.0, 60.0, false) == 2, "cars: a car that never gets near is given up");
     }
 
