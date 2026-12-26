@@ -493,6 +493,9 @@ public class CEPowerFeature extends CEFeature {
         let size = CEPowerConfig.CrewSize();
         if t.Phase() == 0 {
             sys.TestOwn(racket);
+            // A lieutenant an earlier test posted here would fight too.
+            let crew = sys.GetCrew();
+            for c in crew { sys.SetFact("crewpost_" + c.id, 0); }
             sys.SetFact("power_own", CEConfig.Bit(CEPowerConfig.Crew()));
             sys.SetFact("power_call", 0);
             t.Enter(1);

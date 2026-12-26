@@ -221,6 +221,7 @@ public class CEDialogueFeature extends CEFeature {
             if this.m_next >= ArraySize(this.m_lines) { this.Done(); }
             return;
         }
+        if sys.IsSomebodyElse() { return; }   // said when V is back
         if ArraySize(this.m_lines) == 0 {
             // Its matter may be over, or V may have answered it on the site meanwhile.
             let m = CEPhone.Read(sys, this.m_slots[0]);

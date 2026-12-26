@@ -385,7 +385,7 @@ public class CEGroundFeature extends CEFeature {
         }
         let here = player.GetWorldPosition();
         if this.m_skipping && Vector4.Distance(here, this.m_skip) > CEGroundConfig.LeaveRange() { this.m_skipping = false; }
-        if !sys.GetSettings().gangGuards || world.Kind() != 0 || player.IsDead() { return; }
+        if !sys.GetSettings().gangGuards || world.Kind() != 0 || player.IsDead() || player.IsReplacer() { return; }
         this.LookForPost(world, sys, here, dt);
     }
 

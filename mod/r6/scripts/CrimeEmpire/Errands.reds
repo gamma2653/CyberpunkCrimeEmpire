@@ -141,7 +141,7 @@ public class CEErrandsFeature extends CEFeature {
         let i = 0;
         while i < ArraySize(crew) {
             let id = crew[i].id;
-            if CECrewRules.IsAround(sys, id) && !CEErrands.IsDone(sys, id) && sys.GetLoyalty(id) >= CEErrandsConfig.AskAt() && sys.Roll(Cast<Float>(CEErrandsConfig.AskChance()) / 100.0) {
+            if CECrewRules.IsAround(sys, id) && !CEErrands.IsDone(sys, id) && sys.GetLoyalty(id) >= CEErrandsConfig.AskAt() && sys.Happens(Cast<Float>(CEErrandsConfig.AskChance()) / 100.0) {
                 this.Begin(sys, i);
                 return;
             }

@@ -396,7 +396,7 @@ public class CEStandingFeature extends CEFeature {
             } else if !sys.IsBroken(g.id) {
                 let friendly = CEStanding.Level(sys, g.id) == 2;
                 sys.SetFact("allyfriend_" + g.id, friendly ? sys.GetFact("allyfriend_" + g.id) + 1 : 0);
-                if this.WantsAlliance(sys, g.id, day) && sys.Roll(CEAllyConfig.OfferChance()) { this.SendOffer(sys, g.id); }
+                if this.WantsAlliance(sys, g.id, day) && sys.Happens(CEAllyConfig.OfferChance()) { this.SendOffer(sys, g.id); }
                 let now = CEStanding.Get(sys, g.id);
                 if now != 0 { CEStanding.Move(sys, g.id, now > 0 ? -CEStandingConfig.DailyDrift() : CEStandingConfig.DailyDrift()); }
             }

@@ -407,6 +407,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private let m_empireUpgrades: array<ref<CEUpgrade>>;
     // Self-test only: 0 rolls dice, 1 makes every roll fail, 2 makes every roll succeed.
     private let m_forceRoll: Int32;
+    private let m_testElse: Bool;   // self-test only: as if somebody else than V were played
     private let m_features: array<ref<CEFeature>>;
     private let m_featuresReady: Bool;
 
@@ -414,6 +415,11 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func Roll(chance: Float) -> Bool {
         if this.m_forceRoll > 0 { return this.m_forceRoll == 2; }
         return RandF() < chance;
+    }
+
+    // For what comes at V unasked: when it would happen while somebody else is played, it doesn't.
+    public func Happens(chance: Float) -> Bool {
+        return this.Roll(chance) && !this.IsSomebodyElse();
     }
 
     public static func GetInstance(game: GameInstance) -> ref<CrimeEmpireSystem> {
@@ -446,6 +452,12 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     public func InSession() -> Bool {
         return IsDefined(this.Player());
+    }
+
+    // Somebody else than V is being played, as in Johnny's flashbacks. The empire goes on, but nothing of it is shown.
+    public func IsSomebodyElse() -> Bool {
+        let player = this.Player();
+        return this.m_testElse || (IsDefined(player) && player.IsReplacer());
     }
 
     public func GetFact(key: String) -> Int32 {
@@ -501,7 +513,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPop(this.m_log);
         }
         let player = this.Player();
-        if IsDefined(player) && this.GetSettings().notices {
+        if IsDefined(player) && this.GetSettings().notices && !this.IsSomebodyElse() {
             player.SetWarningMessage(message);
         }
     }
@@ -1561,7 +1573,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // One day of war. Returns what V earned arming both sides.
     private func RunWar(day: Int32) -> Int32 {
         if !this.IsWarOn() {
-            if this.GetSettings().gangWars && day >= this.GetFact("war_cool") - 1 && this.Roll(CETerritory.WarChance()) {
+            if this.GetSettings().gangWars && day >= this.GetFact("war_cool") - 1 && this.Happens(CETerritory.WarChance()) {
                 this.StartWar("");
             }
             return 0;
@@ -2146,7 +2158,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private func RunRestless(c: ref<CECrew>, day: Int32, takings: Int32) -> Int32 {
         if !this.IsRestless(c.id) { return takings; }
         let skim = Cast<Int32>(Cast<Float>(takings) * CEConfig.SkimShare());
-        if this.GetFact("crewback_" + c.id) <= 0 && this.Roll(CEConfig.BetrayChance()) {
+        if this.GetFact("crewback_" + c.id) <= 0 && this.Happens(CEConfig.BetrayChance()) {
             let worst: ref<CEGang> = null;
             for g in this.GetGangs() {
                 if !this.IsBroken(g.id) && (!IsDefined(worst) || this.GetPressure(g.id) > this.GetPressure(worst.id)) { worst = g; }
@@ -2847,7 +2859,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 if this.IsCrackdown() { chance *= 1.5; }
                 if this.GetChapter() > 4 { chance *= 0.8; }   // friends on the force after chapter 4
                 chance = this.ModifyFraction("raid_chance", "", chance);
-                if this.Roll(chance) {
+                if this.Happens(chance) {
                     let target = owned[RandRange(0, ArraySize(owned))];
                     let share = this.IsHired("kenji") ? CEConfig.WheelmanSeizeShare() * (this.IsLoyal("kenji") ? 0.5 : 1.0) : CEConfig.RaidSeizeShare();
                     if this.HasEmpireUpgrade(0) { share /= 2.0; }
@@ -2930,7 +2942,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             // Inbox.
             this.SetFact("heat", RoundF(heat));
             this.ExpireOffers(day);
-            if RandF() * 100.0 < Cast<Float>(settings.offerChance) {
+            if RandF() * 100.0 < Cast<Float>(settings.offerChance) && !this.IsSomebodyElse() {
                 this.NewOffer(day);
             }
             d += 1;
@@ -2985,7 +2997,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 let chance = MinF(CEConfig.GangHitMaxChance(), Cast<Float>(pressure - CEConfig.GangHitBase()) / 100.0);
                 if calm { chance /= 2.0; }
                 chance = this.ModifyFraction("hit_chance", g.id, chance);
-                if this.Roll(chance) {
+                if this.Happens(chance) {
                     let target = turf[RandRange(0, ArraySize(turf))];
                     this.SetFact("press_" + g.id, pressure);
                     let anger = this.AngerAt(target.id);
@@ -3039,7 +3051,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                     let hold = Cast<Float>(this.HoldChance(b.id)) / 100.0;
                     this.SettleSiege(b, this.Roll(hold), false);
                 }
-            } else if this.IsThreatened(b.id) && this.GetFact("threat_" + b.id) - 1 <= day {
+            } else if this.IsThreatened(b.id) && this.GetFact("threat_" + b.id) - 1 <= day && !this.IsSomebodyElse() {
                 // They come as angry as they are now, not as they were when they asked.
                 let g = this.FindGang(b.gang);
                 let force = this.AngerAt(b.id);
@@ -3068,7 +3080,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                         if !IsDefined(target) || this.GetDefense(b.id) < this.GetDefense(target.id) { target = b; }
                     }
                 }
-                if IsDefined(target) {
+                if IsDefined(target) && !this.IsSomebodyElse() {
                     let days = CEConfig.DemandDays();
                     if this.HasUpgrade(target.id, 2) { days += 1; }
                     if this.HasEmpireUpgrade(7) { days += 1; }
@@ -3693,6 +3705,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.SetFact(key, 0);
         }
         this.m_forceRoll = 0;
+        this.m_testElse = false;
         this.GiveMoney(1000000);
     }
 
@@ -3937,6 +3950,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         s.storyEnabled = savedFlags[7];
         s.storyAnytime = savedFlags[8];
         this.m_forceRoll = 0;
+        this.m_testElse = false;
         this.m_quiet = false;
         this.Check(this.GetMoney() == moneyBefore, "V's eddies restored");
 
@@ -4187,6 +4201,14 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private func TestDemand() -> Void {
         this.StageTakeovers();
         this.SetFact("press_tyger", 90);
+        this.m_testElse = true;
+        this.RunTakeovers(this.GetDay());
+        this.Check(!this.IsThreatened("kabuki_bd"), "no demand while somebody else than V is played");
+        this.m_forceRoll = 2;
+        let unasked = this.Happens(1.0);
+        this.m_testElse = false;
+        this.Check(!unasked && this.Happens(1.0), "what comes unasked only comes to V");
+        this.m_forceRoll = 0;
         this.RunTakeovers(this.GetDay());
         this.Check(this.IsThreatened("kabuki_bd") && this.ThreatDays("kabuki_bd") == CEConfig.DemandDays(), "Tyger Claws demand their weakest racket at 90 pressure");
         this.Check(!this.IsThreatened("jpt_pachinko"), "one demand at a time per gang");
@@ -4231,6 +4253,10 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("press_tyger", 90);
         this.RunTakeovers(this.GetDay());
         this.SetFact("eday", this.GetDay() + CEConfig.DemandDays());
+        this.m_testElse = true;
+        this.RunTakeovers(this.GetDay());
+        this.Check(this.IsThreatened("kabuki_bd") && !this.IsUnderSiege("kabuki_bd"), "the attack waits until V is back");
+        this.m_testElse = false;
         this.RunTakeovers(this.GetDay());
         let sieges = this.GetSieges();
         this.Check(this.IsUnderSiege("kabuki_bd") && ArraySize(sieges) == 1, "they attack when time runs out");
