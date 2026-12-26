@@ -173,8 +173,8 @@
     },
     {
       "who": "brick",
-      "text": "That's him, by the phone. For E$6,000 he forgets her name. Or he takes a good look at our chrome and forgets it for free.",
-      "say": "That's him, by the phone. For six thousand eddies he forgets her name. Or he takes a good look at our chrome and forgets it for free."
+      "text": "That's him, by the phone. For E$6,000 he forgets her name. Or he takes a good look at our chrome and he forgets it for free.",
+      "say": "That's him, by the phone. For six thousand eddies he forgets her name. Or he takes a good look at our chrome and he forgets it for free."
     },
     {
       "who": "brick",
@@ -194,11 +194,11 @@
     },
     {
       "who": "brick",
-      "text": "New chrome, you said. I asked a ripper. No such chrome. Next time tell me it's none of my biz. That I can respect."
+      "text": "New chrome, you said. I asked a ripper. No such chrome. Next time tell me if it's none of my biz. That I can respect."
     },
     {
       "who": "brick",
-      "text": "Found a ripper who doesn't ask names and has something for the static. Won't fix it. Buys you a few clean days."
+      "text": "Found a ripper who doesn't ask names and has something for the static. Won't fix it. Buys you a few clean days, though."
     },
     {
       "who": "brick",
@@ -210,10 +210,10 @@
     },
     {
       "who": "brick",
-      "text": "Told them you're out of town on biz. Nobody asked twice. Sleep.",
+      "text": "Told them you're out of town on biz. Nobody asked twice. Sleep easy, choom.",
       "parts": [
         "Told them you're out of town on biz.",
-        " Nobody asked twice. Sleep."
+        " Nobody asked twice. Sleep easy, choom."
       ]
     },
     {
@@ -1005,24 +1005,24 @@
     },
     {
       "who": "brick",
-      "text": "A {gang} crew just rolled up at the {racket}. They'll trash the place if nobody flatlines them today.",
-      "say": "A whole crew just rolled up at one of your rackets, boss. They'll trash the place if nobody flatlines them today.",
+      "text": "A {gang} crew just rolled up at the {racket}. They'll trash the place if nobody flatlines them soon.",
+      "say": "A whole crew just rolled up at one of your rackets, boss. They'll trash the place if nobody flatlines them soon.",
       "parts": [
         "A ",
         "crew just rolled up",
         " at the ",
-        "They'll trash the place if nobody flatlines them today."
+        "They'll trash the place if nobody flatlines them soon."
       ]
     },
     {
       "who": "brick",
-      "text": "Couple of {gang} gonks kicking off at the {racket}. They'll trash the place if nobody flatlines them today.",
-      "say": "Couple of gonks kicking off at one of your rackets, boss. They'll trash the place if nobody flatlines them today.",
+      "text": "Couple of {gang} gonks kicking off at the {racket}. They'll trash the place if nobody flatlines them soon.",
+      "say": "Couple of gonks kicking off at one of your rackets, boss. They'll trash the place if nobody flatlines them soon.",
       "parts": [
         "Couple of ",
         "gonks kicking off",
         " at the ",
-        "They'll trash the place if nobody flatlines them today."
+        "They'll trash the place if nobody flatlines them soon."
       ]
     },
     {
@@ -1089,12 +1089,12 @@
     },
     {
       "who": "brick",
-      "text": "Told them you're out of town on biz. I picked up the takings, E$#. Nobody asked twice. Sleep.",
-      "say": "Told them you're out of town on biz. I picked up the takings. Nobody asked twice. Sleep.",
+      "text": "Told them you're out of town on biz. I picked up the takings, E$#. Nobody asked twice. Sleep easy, choom.",
+      "say": "Told them you're out of town on biz. I picked up the takings. Nobody asked twice. Sleep easy, choom.",
       "parts": [
         "Told them you're out of town on biz.",
         " I picked up the takings, E$",
-        " Nobody asked twice. Sleep."
+        " Nobody asked twice. Sleep easy, choom."
       ]
     },
     {

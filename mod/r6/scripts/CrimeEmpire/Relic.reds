@@ -741,15 +741,19 @@ public class CERelicFeature extends CEFeature {
             return true;
         }
         if m.kind == CERelicFeature.Caught() {
-            m.text = "New chrome, you said. I asked a ripper. No such chrome. Next time tell me it's none of my biz. That I can respect.";
+            m.text = Equals(c.id, "brick")
+                ? "New chrome, you said. I asked a ripper. No such chrome. Next time tell me if it's none of my biz. That I can respect."
+                : "New chrome, you said. I asked a ripper. No such chrome. Next time tell me it's none of my biz. That I can respect.";
             return true;
         }
         if m.kind == CERelicFeature.Covered() {
-            m.text = "Told them you're out of town on biz." + (m.b > 0 ? " I picked up the takings, E$" + CEFormat.Eddies(m.b) + "." : "") + " Nobody asked twice. Sleep.";
+            m.text = "Told them you're out of town on biz." + (m.b > 0 ? " I picked up the takings, E$" + CEFormat.Eddies(m.b) + "." : "") + (Equals(c.id, "brick") ? " Nobody asked twice. Sleep easy, choom." : " Nobody asked twice. Sleep.");
             return true;
         }
         if m.kind == CERelicFeature.Meds() {
-            m.text = "Found a ripper who doesn't ask names and has something for the static. Won't fix it. Buys you a few clean days.";
+            m.text = Equals(c.id, "brick")
+                ? "Found a ripper who doesn't ask names and has something for the static. Won't fix it. Buys you a few clean days, though."
+                : "Found a ripper who doesn't ask names and has something for the static. Won't fix it. Buys you a few clean days.";
             this.Answers(sys, m, ["Send it over", "I'm fine"], [m.b, 0]);
             m.hint = "Send it: no bad days for " + CEFormat.Days(CERelicConfig.MedsDays()) + ". I'm fine, or no answer: they take it a little hard.";
             return true;
