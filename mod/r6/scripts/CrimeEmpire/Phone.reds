@@ -19,6 +19,7 @@ public class CEMessage extends IScriptable {
     public let days: Int32;       // days it waits for an answer; 0 = until its slot is needed
     public let answered: Int32;   // 0 not yet, n = reply n-1 was chosen, -1 ran out unanswered
     public let unread: Bool;      // not yet shown on an inbox page
+    public let spoken: String;    // the text's recording, where the text itself changes; see CEVoices.Plain
     public let hint: String;      // what each reply does, in plain words; shown under it, never said
 
     public func Reply(label: String, cost: Int32) -> Void {
@@ -590,6 +591,7 @@ public class CEPhoneFeature extends CEFeature {
         m.sender = "crew:" + c.id;
         m.days = CEPhoneConfig.JobDays();
         m.text = "Got a gig on the line. " + job.title + (job.payout > 0 ? ", E$" + CEFormat.Eddies(job.payout) : ", and the heat drops") + ".";
+        m.spoken = "Got a gig on the line. " + (m.answered != 0 || IsDefined(free) ? "Want me on it?" : "Nobody's free to run it right now, though.");
         if m.answered == 0 { m.text += IsDefined(free) ? " I'd call it " + IntToString(sys.SuccessChance(job, c)) + "%. Want me on it?" : " Nobody's free to run it right now, though."; }
         m.Reply("Do it", 0);
         m.Reply("I'll do it myself", 0);
@@ -688,7 +690,17 @@ public class CEPhoneFeature extends CEFeature {
         let rows: array<ref<CERow>>;
         if Equals(page, "testing") {
             ArrayPush(rows, CERow.Make("Phone", "", 0).Button("Send a test message", "test", true).Button("Clear messages", "clear", true));
-            ArrayPush(rows, CERow.Make("Voices", CEVoices.CanPlay() ? "" : "Needs Audioware", 0).Button("Hear Brick", "hear:0", CEVoices.CanPlay()).Button("Hear Akemi Kurosu", "hear:1", CEVoices.CanPlay()));
+            let voices = CEVoices.People();
+            let row: ref<CERow>;
+            let i = 0;
+            while i < ArraySize(voices) {
+                if i % 4 == 0 {
+                    row = CERow.Make(i == 0 ? "Hear their voices" : "", CEVoices.CanPlay() ? "" : "Needs Audioware", 0);
+                    ArrayPush(rows, row);
+                }
+                row.Button(CEPhone.PlainName(sys, CEVoices.SenderOf(voices[i])), "hear:" + IntToString(i), CEVoices.CanPlay());
+                i += 1;
+            }
         } else if Equals(page, "prompt") {
             if !sys.GetSettings().phoneAnywhere || CEPhone.Reach(sys) < CEPhoneConfig.ReachAnywhere() { return rows; }
             let list = CEPhone.Messages(sys);
@@ -845,7 +857,8 @@ public class CEPhoneFeature extends CEFeature {
         let shown = ArraySize(rows);
         this.Command(sys, "legend");
         rows = sys.GetRows("inbox");
-        sys.Check(ArraySize(rows) == shown + ArraySize(CEPhone.Legend()) / 2, "phone: and a legend for the words");
+        let legend = CEPhone.Legend();
+        sys.Check(ArraySize(rows) == shown + ArraySize(legend) / 2, "phone: and a legend for the words");
         this.Command(sys, "legend");
         sys.Check(ArraySize(rows) >= 2 && !m.unread && m.answered == 0, "phone: shown on the page, it is read but still open");
         sys.Check(CEPhone.Send(sys, 198, 0, 0) == -1, "phone: a message nobody can write is not sent");

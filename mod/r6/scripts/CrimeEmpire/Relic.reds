@@ -664,6 +664,8 @@ public class CERelicFeature extends CEFeature {
 
     // ---- Johnny ---------------------------------------------------------------------------------------------
 
+    public static func JohnnyName() -> String { return "Johnny, in your head"; }
+
     public static func JohnnyLines() -> array<String> {
         return [
             "So that's the plan? Dying, and you go into biz. Corpo to the bone, V. At least klep from somebody who deserves it.",
@@ -706,7 +708,7 @@ public class CERelicFeature extends CEFeature {
         if m.kind == CERelicFeature.Johnny() {
             let lines = CERelicFeature.JohnnyLines();
             if m.a < 0 || m.a >= ArraySize(lines) { return false; }
-            m.sender = "Johnny, in your head";
+            m.sender = CERelicFeature.JohnnyName();
             m.text = lines[m.a];
             return true;
         }

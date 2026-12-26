@@ -65,7 +65,7 @@ local DEFAULTS = {
     takeoversEnabled = true, hostileTurf = true, heldFightBack = true, rivalBosses = true, alliances = true,
     gangWars = true, storyEnabled = true, storyAnytime = false, storyTies = true, autoSpots = true,
     guardsOnStreet = true, gangGuards = true, driveIn = true, crewInPerson = true, notices = true,
-    phonePopups = true, phoneCalls = true, textsAloud = false, phoneAnywhere = true, policeLookAway = true, shopDiscounts = true,
+    phonePopups = true, phoneCalls = true, spokenTexts = true, phoneAnywhere = true, policeLookAway = true, shopDiscounts = true,
     crewErrands = true, friendsOfV = true, lifepathStart = true, ignoreStreetCred = false,
 }
 

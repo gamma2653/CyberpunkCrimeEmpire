@@ -3863,6 +3863,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             CETest.Of("takeover.attack2.world", "fight"),
             CETest.Of("takeover.attack3.world", "fight"),
             CETest.Of("takeover.calloff.world", "fight car"),
+            CETest.Of("takeover.standdown.world", "fight car"),
             CETest.Of("jobs.stash.world", "fight"),
             CETest.Of("jobs.shipment.world", "fight car"),
             CETest.Of("jobs.witness.world", "fight"),

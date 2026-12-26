@@ -295,6 +295,12 @@ public class CEFixersFeature extends CEFeature {
 
     public func Owner() -> Int32 { return 11; }
 
+    public static func WarningOf(id: String) -> String {
+        let table = CEFixers.Table();
+        for f in table { if Equals(f.id, id) { return f.warn; } }
+        return "";
+    }
+
     public func Table() -> array<ref<CEFixer>> {
         if ArraySize(this.m_table) == 0 { this.m_table = CEFixers.Table(); }
         return this.m_table;

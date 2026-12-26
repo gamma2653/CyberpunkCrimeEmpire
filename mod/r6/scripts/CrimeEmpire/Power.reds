@@ -495,7 +495,10 @@ public class CEPowerFeature extends CEFeature {
             sys.TestOwn(racket);
             // A lieutenant an earlier test posted here would fight too.
             let crew = sys.GetCrew();
-            for c in crew { sys.SetFact("crewpost_" + c.id, 0); }
+            for c in crew {
+                sys.SetFact("crewpost_" + c.id, 0);
+                sys.SetFact("crew_" + c.id, 0);   // with no post they stand at a racket all the same
+            }
             sys.SetFact("power_own", CEConfig.Bit(CEPowerConfig.Crew()));
             sys.SetFact("power_call", 0);
             t.Enter(1);

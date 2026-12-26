@@ -108,10 +108,12 @@ public class CEEndgameFeature extends CEFeature {
         CEPhone.Send(sys, CEEndgameFeature.Packs(), 0, 0);
     }
 
+    public static func PacksText() -> String { return "Left you a bag at the drop. MaxDocs and Bounce Backs, the good ones, no scav trash. Come back and bitch about the brand."; }
+
     public func Write(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
         if m.kind != CEEndgameFeature.Packs() || !CEEndgame.Has(sys, "tower") { return false; }
         m.sender = sys.IsHired("kenji") ? "crew:kenji" : "lookout";
-        m.text = "Left you a bag at the drop. MaxDocs and Bounce Backs, the good ones, no scav trash. Come back and bitch about the brand.";
+        m.text = CEEndgameFeature.PacksText();
         return true;
     }
 

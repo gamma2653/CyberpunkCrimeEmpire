@@ -106,7 +106,7 @@ public abstract class CECalls {
         d.contactId = CECalls.ContactId(id);
         d.hash = CECalls.Hash(id);
         d.localizedName = c.name;
-        d.avatarID = t"PhoneAvatars.Avatar_Unknown";
+        d.avatarID = CECalls.Avatar(id);
         d.timeStamp = GameInstance.GetTimeSystem(sys.GetGameInstance()).GetGameTime();
         d.type = isText ? MessengerContactType.SingleThread : MessengerContactType.Contact;
         d.isCallable = !isText;   // the thread window can only ring contacts from the game's journal
@@ -125,13 +125,29 @@ public abstract class CECalls {
         return d;
     }
 
+    // Their picture: init.lua makes the records, for the sheet in archive/pc/mod.
+    public static func Avatar(id: String) -> TweakDBID {
+        let own = TDBID.Create("PhoneAvatars.CrimeEmpire_" + id);
+        return IsDefined(TweakDBInterface.GetUIIconRecord(own)) ? own : t"PhoneAvatars.Avatar_Unknown";
+    }
+
+    // The picture for the call screen: ours for a call of ours, else the game's.
+    public static func AvatarOnLine(given: TweakDBID) -> TweakDBID {
+        let line = CECalls.Line(GetGameInstance());
+        let id = CECalls.WhoIs(NameToString(line.contactName));
+        return StrLen(id) > 0 ? CECalls.Avatar(id) : given;
+    }
+
     // ---- rules ---------------------------------------------------------------
 
     // Is this something they call about, rather than text?
     public static func IsCall(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
         if !IsDefined(m) || !sys.GetSettings().phoneCalls || m.answered != 0 || !StrBeginsWith(m.sender, "crew:") { return false; }
         let id = StrAfterFirst(m.sender, ":");
-        return ArrayContains(CECallsConfig.Matters(), m.kind) && ArrayContains(CECallsConfig.People(), id) && CECrewRules.IsAround(sys, id);
+        // In locals first: searching a function's result directly goes wrong in game.
+        let matters = CECallsConfig.Matters();
+        let people = CECallsConfig.People();
+        return ArrayContains(matters, m.kind) && ArrayContains(people, id) && CECrewRules.IsAround(sys, id);
     }
 
     // Who tells V when nobody is posted where it happens: the first on the list who is around, or "".
@@ -161,10 +177,11 @@ public abstract class CECalls {
     // What V hears when calling: what they have been waiting to say, else how things stand.
     public static func Answer(sys: ref<CrimeEmpireSystem>, id: String) -> ref<CEMessage> {
         let thread = CECalls.Thread(sys, id);
+        let matters = CECallsConfig.Matters();
         let i = ArraySize(thread) - 1;
         while i >= 0 {
             let old = thread[i];
-            if old.IsWaiting() || (old.unread && ArrayContains(CECallsConfig.Matters(), old.kind)) { return old; }
+            if old.IsWaiting() || (old.unread && ArrayContains(matters, old.kind)) { return old; }
             i -= 1;
         }
         let m = new CEMessage();
@@ -206,7 +223,9 @@ public abstract class CECalls {
         let game = GetGameInstance();
         let sys = CrimeEmpireSystem.GetInstance(game);
         if !IsDefined(sys) { return ""; }
-        let c = sys.FindCrew(CECalls.WhoIs(NameToString(CECalls.Line(game).contactName)));
+        // In a local first: a field of a function's result directly is empty in game.
+        let line = CECalls.Line(game);
+        let c = sys.FindCrew(CECalls.WhoIs(NameToString(line.contactName)));
         return IsDefined(c) ? c.name : "";
     }
 
@@ -320,8 +339,9 @@ public class CECallsFeature extends CEFeature {
             // Should the beat ever be lost, this starts it again.
             this.m_sinceBeat += dt;
             if this.m_sinceBeat > 10.0 { this.m_beating = false; this.Beat(sys); }
-        } else if CECalls.IsLive(CECalls.Line(sys.GetGameInstance())) && CECalls.IsOurs(CECalls.Line(sys.GetGameInstance()).contactName) {
-            CECalls.Sweep(sys.GetGameInstance());
+        } else {
+            let line = CECalls.Line(sys.GetGameInstance());
+            if CECalls.IsLive(line) && CECalls.IsOurs(line.contactName) { CECalls.Sweep(sys.GetGameInstance()); }
         }
     }
 
@@ -364,6 +384,23 @@ public class CECallsFeature extends CEFeature {
         this.m_gameClock = gameNow;
         if CECalls.IsLive(CECalls.Line(game)) { this.Peace(sys, CECallsConfig.AfterCall()); }
         if CEDialogue.Feature(sys).OthersTalk() { this.Peace(sys, CECallsConfig.AfterTalk()); }
+    }
+
+    private let m_testShown: Bool;
+
+    // For a test that waits in vain: what stands in the way, and who V is in a fight with.
+    public func TestWhyNot(sys: ref<CrimeEmpireSystem>) -> String {
+        let why = CECalls.WhyNot(this.Now(sys));
+        let player = sys.Player();
+        if !IsDefined(player) || !player.IsInCombat() { return why; }
+        let threats = player.GetTargetTrackerComponent().GetHostileThreats(false);
+        for threat in threats {
+            let who = threat.entity as ScriptedPuppet;
+            if IsDefined(who) {
+                why += "; " + TDBID.ToStringDEBUG(who.GetRecordID()) + " " + FloatToString(Vector4.Distance(who.GetWorldPosition(), player.GetWorldPosition())) + " m off" + (who.IsDead() ? ", dead" : "") + (VehicleComponent.IsMountedToVehicle(sys.GetGameInstance(), who) ? ", in a car" : "");
+            }
+        }
+        return why;
     }
 
     private func Now(sys: ref<CrimeEmpireSystem>) -> ref<CEMoment> {
@@ -671,8 +708,13 @@ public class CECallsFeature extends CEFeature {
             if !IsDefined(sys.FindCrew(id)) || ArrayContains(hashes, CECalls.Hash(id)) { known = false; }
             ArrayPush(hashes, CECalls.Hash(id));
         }
-        sys.Check(known && ArraySize(people) == ArraySize(sys.GetCrew()), "calls: every lieutenant has a contact of their own");
+        let crew = sys.GetCrew();
+        sys.Check(known && ArraySize(people) == ArraySize(crew), "calls: every lieutenant has a contact of their own");
         sys.Check(!CECalls.IsOurs(n"mr_hands") && !CECalls.IsOurs(n"brick") && !CECalls.IsOurs(n"") && CECalls.IsOurs(n"crimeempire_brick"), "calls: the game's contacts are not ours");
+        let pictured = true;
+        for id in people { if CECalls.Avatar(id) == t"PhoneAvatars.Avatar_Unknown" { pictured = false; } }
+        sys.Check(pictured && c.avatarID == CECalls.Avatar("brick"), "calls: every lieutenant has a picture of their own");
+        sys.Check(CECalls.Avatar("nobody") == t"PhoneAvatars.Avatar_Unknown", "calls: anybody else gets the game's unknown one");
         CEPhone.SendSilently(sys, CECallsFeature.Test(), 0, 0);
         CEPhone.SendSilently(sys, CECrewFeature.Unhappy(), 0, 0);
         CEPhone.SendSilently(sys, CEPhoneFeature.Test(), 0, 0);
@@ -759,6 +801,7 @@ public class CECallsFeature extends CEFeature {
             sys.SetFact("loyal_brick", 61);
             t.Expect(IsDefined(this.m_hud), "calls: V's phone is there");
             this.TestRing(sys);
+            this.m_testShown = false;
             t.Expect(this.Has(CEPhone.Read(sys, this.m_testSlot)), "calls: Brick means to call");
             t.Enter(1);
             return true;
@@ -780,15 +823,23 @@ public class CECallsFeature extends CEFeature {
         if t.Phase() == 2 {
             if !IsDefined(this.m_showing) && t.Time() < 10.0 { return true; }
             t.Expect(ours && this.m_talking && IsDefined(this.m_showing), "calls: V picks up and hears Brick");
+            t.Expect(StrLen(CECalls.NameOnLine()) > 0 && CECalls.AvatarOnLine(t"PhoneAvatars.Avatar_Unknown") == CECalls.Avatar("brick"), "calls: with Brick's name and picture on the screen");
             t.ShotNow("calls-talking");
             t.Enter(3);
             return true;
         }
         if t.Phase() == 3 {
+            // Once more when the picture has faded in.
+            if this.IsOnCall() && t.Time() > 2.0 && !this.m_testShown {
+                this.m_testShown = true;
+                t.ShotNow("calls-picture");
+                return true;
+            }
             if this.IsOnCall() && t.Time() < 60.0 { return true; }
             if t.Time() < 1.0 { return true; }
             t.Expect(!this.IsOnCall() && !ours, "calls: the call ends");
-            t.Expect(CECalls.Phone(game).IsPhoneAvailable() && !m.unread && ArraySize(sys.GetRows("prompt")) > 0, "calls: the line is free, and V can answer");
+            let prompt = sys.GetRows("prompt");
+            t.Expect(CECalls.Phone(game).IsPhoneAvailable() && !m.unread && ArraySize(prompt) > 0, "calls: the line is free, and V can answer");
             this.TestRing(sys);
             t.Enter(4);
             return true;
@@ -920,17 +971,17 @@ public final func SetCallInfo(const contactName: script_ref<String>, contactEntr
 @wrapMethod(HoloAudioCallLogicController)
 public final func ShowIncomingContact(avatarID: TweakDBID, const contactName: script_ref<String>) -> Void {
     let name = CECalls.NameOnLine();
-    if StrLen(name) > 0 { wrappedMethod(avatarID, name); } else { wrappedMethod(avatarID, contactName); }
+    if StrLen(name) > 0 { wrappedMethod(CECalls.AvatarOnLine(avatarID), name); } else { wrappedMethod(avatarID, contactName); }
 }
 
 @wrapMethod(HoloAudioCallLogicController)
 public final func StartAudiocall(avatarID: TweakDBID, const contactName: script_ref<String>, showAvatar: Bool) -> Void {
     let name = CECalls.NameOnLine();
-    if StrLen(name) > 0 { wrappedMethod(avatarID, name, showAvatar); } else { wrappedMethod(avatarID, contactName, showAvatar); }
+    if StrLen(name) > 0 { wrappedMethod(CECalls.AvatarOnLine(avatarID), name, true); } else { wrappedMethod(avatarID, contactName, showAvatar); }
 }
 
 @wrapMethod(HoloAudioCallLogicController)
 public final func ShowEndCallContact(avatarID: TweakDBID, const contactName: script_ref<String>) -> Void {
     let name = CECalls.NameOnLine();
-    if StrLen(name) > 0 { wrappedMethod(avatarID, name); } else { wrappedMethod(avatarID, contactName); }
+    if StrLen(name) > 0 { wrappedMethod(CECalls.AvatarOnLine(avatarID), name); } else { wrappedMethod(avatarID, contactName); }
 }

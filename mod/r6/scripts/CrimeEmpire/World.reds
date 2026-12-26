@@ -1631,6 +1631,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.Untag(id);
         if ArrayContains(this.m_carPeople, id) {
             ArrayRemove(this.m_carPeople, id);
+            // The game takes nobody away in plain sight: they stop fighting, and go
+            // once V looks elsewhere (TidyCars asks again until then).
+            this.StandDown(this.Body(id) as ScriptedPuppet);
+            ArrayPush(this.m_leaving, id);
             GameInstance.GetPreventionSpawnSystem(this.GetGameInstance()).RequestDespawn(id);
             return;
         }
@@ -1640,6 +1644,18 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         } else {
             des.DeleteEntity(id);
         }
+    }
+
+    private func StandDown(npc: ref<ScriptedPuppet>) -> Void {
+        let player = GetPlayer(this.GetGameInstance());
+        if !IsDefined(npc) || npc.IsDead() || !IsDefined(player) { return; }
+        // Sic()'s order first: for two minutes it makes V a threat again and again.
+        let ai = npc.GetAIControllerComponent();
+        if IsDefined(ai) { ai.CancelOrInterruptCommand(n"AIInjectCombatThreatCommand", true, true); }
+        CEWorldUtil.SetStance(npc, player, EAIAttitude.AIA_Neutral);
+        CEWorldUtil.SetStance(player, npc, EAIAttitude.AIA_Neutral);
+        let tracker = npc.GetTargetTrackerComponent();
+        if IsDefined(tracker) { tracker.ClearThreats(); }
     }
 
     public func DespawnTagged(tag: CName) -> Void {
@@ -2199,6 +2215,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         while l >= 0 {
             if !this.IsIn(this.m_leaving[l]) { ArrayErase(this.m_leaving, l); }
             else {
+                // More than once: they tell each other about V.
+                this.StandDown(this.Body(this.m_leaving[l]) as ScriptedPuppet);
                 let car = this.Body(this.m_leaving[l]) as WheeledObject;
                 if IsDefined(car) && again && AbsF(car.GetCurrentSpeed()) < 1.0 { this.TurnBack(car); }
                 GameInstance.GetPreventionSpawnSystem(this.GetGameInstance()).RequestDespawn(this.m_leaving[l]);
