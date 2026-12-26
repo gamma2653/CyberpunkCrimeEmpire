@@ -366,7 +366,7 @@ public class CEBossFeature extends CEFeature {
                     sys.SetFact("bossvend_" + g.id, 1);
                     CEPhone.Send(sys, CEBossFeature.Vendetta(), sys.GangIndex(g.id), sys.Price(CEBossConfig.BloodMoney() + CEBossConfig.BloodMoneyPerGrudge() * grudge));
                 }
-                if this.WantsTruce(sys, g.id, day) && sys.Roll(CEBossConfig.TruceChance()) { this.OfferTruce(sys, g.id); }
+                if this.WantsTruce(sys, g.id, day) && sys.Happens(CEBossConfig.TruceChance()) { this.OfferTruce(sys, g.id); }
                 this.Move(sys, g.id, -CEBossConfig.DailyFall(), 0);
             }
         }

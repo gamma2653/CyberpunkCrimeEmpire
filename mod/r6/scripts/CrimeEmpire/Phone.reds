@@ -275,6 +275,7 @@ public abstract class CEPhone {
     // when it can be, else as a notice.
     private static func Deliver(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
         if !IsDefined(m) || sys.IsQuiet() || !sys.GetSettings().phonePopups { return; }
+        if sys.IsSomebodyElse() { return; }   // it waits under Messages
         CEDialogue.Feature(sys).Say(sys, m);
     }
 

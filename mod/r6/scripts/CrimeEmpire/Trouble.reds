@@ -631,7 +631,7 @@ public class CETroubleFeature extends CEFeature {
         if percent <= 0 || day < sys.GetFact("trouble_next") || (sys.IsQuiet() && !this.m_testing) { return; }
         let kinds = CETrouble.Possible(sys);
         let n = ArraySize(kinds);
-        if n == 0 || !sys.Roll(Cast<Float>(CETroubleConfig.BaseChance() * percent) / 10000.0) { return; }
+        if n == 0 || !sys.Happens(Cast<Float>(CETroubleConfig.BaseChance() * percent) / 10000.0) { return; }
         let kind = kinds[RandRange(0, n)];
         CETrouble.Start(sys, kind, CETrouble.Target(sys, kind));
     }

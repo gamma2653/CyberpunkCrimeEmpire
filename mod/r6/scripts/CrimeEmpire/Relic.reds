@@ -359,7 +359,7 @@ public class CERelicFeature extends CEFeature {
     private func BadDay(sys: ref<CrimeEmpireSystem>, stage: Int32) -> Void {
         let chance = CERelicConfig.BadDay() * stage;
         if CEEndgame.Has(sys, "cure") { chance /= 2; }
-        if CERelic.IsTreated(sys) || !sys.Roll(Cast<Float>(chance) / 100.0) { return; }
+        if CERelic.IsTreated(sys) || !sys.Happens(Cast<Float>(chance) / 100.0) { return; }
         sys.SetFact("relic_bad", 1);
         sys.SetFact("relic_show", 1);
         let who = CERelic.Coverer(sys);
@@ -449,7 +449,7 @@ public class CERelicFeature extends CEFeature {
         if CERelic.IsLeaked(sys) || this.Average(sys) >= CERelicConfig.SealedAt() { return; }
         let crew = sys.GetCrew();
         for c in crew {
-            if sys.IsRestless(c.id) && CERelic.Aware(sys, c.id) >= CERelicConfig.AwareToTalk() && sys.Roll(Cast<Float>(CERelicConfig.LeakChance() * stage) / 100.0) {
+            if sys.IsRestless(c.id) && CERelic.Aware(sys, c.id) >= CERelicConfig.AwareToTalk() && sys.Happens(Cast<Float>(CERelicConfig.LeakChance() * stage) / 100.0) {
                 this.StartLeak(sys, day);
                 return;
             }
@@ -486,7 +486,7 @@ public class CERelicFeature extends CEFeature {
         while i < ArraySize(crew) {
             let id = crew[i].id;
             if CECrewRules.IsAround(sys, id) && sys.GetLoyalty(id) < CERelicConfig.DisputeBelow() && (CERelic.Knows(sys, id) || CERelic.Aware(sys, id) >= CERelicConfig.AwareToDispute())
-                && sys.Roll(Cast<Float>(CERelicConfig.DisputeChance()) / 100.0) {
+                && sys.Happens(Cast<Float>(CERelicConfig.DisputeChance()) / 100.0) {
                 this.StartDispute(sys, day, i);
                 return;
             }
