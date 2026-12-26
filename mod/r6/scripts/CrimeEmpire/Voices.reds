@@ -11,11 +11,11 @@ import Audioware.LocaleExt
 import Codeware.Localization.PlayerGender
 
 enum CEVoice {
-    A = 0,
-    B = 1,
-    C = 2,
-    Off = 3,
-    Recorded = 4,  // somebody's own takes (tools/record.py), and A for the lines without one
+    Recorded = 0,  // spoken by a person: takes made on this computer (tools/record.py), those that come with the mod, or A
+    A = 1,         // A to C are generated
+    B = 2,
+    C = 3,
+    Off = 4,
     Own = 5        // generated from somebody's own voice, in a mod of its own (tools/voices.py own), or A
 }
 
@@ -148,6 +148,7 @@ public abstract class CEVoices {
         if StrLen(voice) == 0 { return; }
         let sound = sys.GetSettings().voiceTakes ? CEVoices.Find(sys, m, who, "r") : n"";
         if !IsNameValid(sound) { sound = CEVoices.Find(sys, m, who, voice); }
+        if !IsNameValid(sound) && Equals(voice, "r") { sound = CEVoices.Find(sys, m, who, "h"); }
         if !IsNameValid(sound) && (Equals(voice, "r") || Equals(voice, "o")) { sound = CEVoices.Find(sys, m, who, "a"); }
         if !IsNameValid(sound) { return; }
         CEVoices.Share(lines, CEVoices.Length(sys.GetGameInstance(), sound));

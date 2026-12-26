@@ -2,6 +2,7 @@
 
     python tools/voices.py check       every line is still in the scripts, and has all its recordings
     python tools/voices.py manifest    write Audioware's list of the recordings
+    python tools/voices.py ship --who brick    put somebody's takes in the mod, for everybody: ask them first
     <VoiceGen python> tools/voices.py make --models <folder> [--who brick,kenji] [--redo "words in the line"]
     <VoiceGen python> tools/voices.py own  --models <folder> --who brick [--redo "words in the line"]
 
@@ -14,7 +15,7 @@ voice was used.
 voice/own/brick.txt). Everything stays in voice/own, which is not in git: voice/own/mod is a mod by
 itself. Only use your own voice, or that of somebody who agreed to it.
 """
-import argparse, json, pathlib, re, subprocess, sys, tempfile, zlib
+import argparse, json, pathlib, re, shutil, subprocess, sys, tempfile, zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = json.loads((ROOT / 'voice/lines.json').read_text(encoding='utf-8'))
@@ -32,6 +33,7 @@ TUNE = {('dakota', 'a'): ',rubberband=pitch=0.953:formant=preserved,bass=g=-6:f=
 MICROPHONE = 'highpass=f=80,afftdn=nr=12:nf=-45,loudnorm=I=-18:TP=-2:LRA=11,'
 MINE = 'o'  # the voice generated from somebody's own (voice/own), never part of this mod
 MINE_OUT = ROOT / 'voice/own/mod/r6/audioware/CrimeEmpireOwnVoice'
+SHIPPED = 'h'   # a person's voice that comes with the mod: 'recorded' in lines.json, copied from the takes by `ship`
 OWN = 'r'   # the voice of the lines somebody recorded (tools/record.py); any of them may be missing
 OWN_OUT = ROOT / 'mod/r6/audioware/CrimeEmpireTakes'   # private: not in git, and package.ps1 leaves it out
 
@@ -51,6 +53,23 @@ def recordings():
         for voice in DATA['characters'][line['who']]['voices']:
             name = sound(line, voice)
             yield line, voice, name, OUT / line['who'] / voice / f'{name}.ogg'
+
+
+def shipped():
+    """Lines a person says in the mod. One may be missing after a rewording: the game plays voice a then."""
+    for line in DATA['lines']:
+        if DATA['characters'][line['who']].get('recorded'):
+            name = sound(line, SHIPPED)
+            yield line, SHIPPED, name, OUT / line['who'] / SHIPPED / f'{name}.ogg'
+
+
+def ship(who):
+    """Only the finished takes go in, never the raw ones."""
+    for line, _, _, path in shipped():
+        take = own(line)[1]
+        if line['who'] in who and take.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(take, path)
 
 
 def own(line):
@@ -88,7 +107,7 @@ def write_mine():
 
 
 def manifest():
-    return listing([r[2:] for r in recordings()], OUT)
+    return listing([r[2:] for r in (*recordings(), *shipped())], OUT)
 
 
 def listing(sounds, folder):
@@ -119,6 +138,10 @@ def check():
         files.add(path)
         if not path.exists():
             bad.append(f"not recorded: {line['who']} {voice}: {line['text']}")
+    for line, _, _, path in shipped():
+        files.add(path)
+        if not path.exists():
+            print(f"no take in the mod, generated instead: {line['who']}: {line['text']}")
     bad += [f'belongs to no line: {p.relative_to(ROOT).as_posix()}' for p in sorted(OUT.rglob('*.ogg')) if p not in files]
     listed = OUT / 'manifest.yml'
     if not listed.exists() or listed.read_text(encoding='utf-8') != manifest():
@@ -160,19 +183,24 @@ def make(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('what', choices=['check', 'manifest', 'make', 'own'])
+    parser.add_argument('what', choices=['check', 'manifest', 'make', 'own', 'ship'])
     parser.add_argument('--models')
     parser.add_argument('--who')
     parser.add_argument('--redo')
     args = parser.parse_args()
     if args.what == 'own' and not args.who:
         parser.error('own needs --who')
+    if args.what == 'ship':
+        people = [w for w, c in DATA['characters'].items() if c.get('recorded')]
+        if not args.who or set(args.who.split(',')) - set(people):
+            parser.error("ship needs --who, with 'recorded' in lines.json: " + ', '.join(people))
+        ship(args.who.split(','))
     if args.what == 'make':
         code = make(args)
     if args.what == 'own':
         code = make(args)
         write_mine()
-    if args.what in ('make', 'manifest'):
+    if args.what in ('make', 'manifest', 'ship'):
         write_manifest()
         code = 0
     sys.exit(check() if args.what == 'check' else code)

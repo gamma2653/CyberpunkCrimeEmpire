@@ -378,7 +378,7 @@ public class CEDialogueFeature extends CEFeature {
         settings.voiceBrick = CEVoice.C;
         sys.Check(Equals(CEVoices.Chosen(sys, "brick"), "c"), "voices: the one from the settings");
         settings.voiceBrick = CEVoice.Recorded;
-        sys.Check(Equals(CEVoices.Chosen(sys, "brick"), "r"), "voices: or somebody's own takes");
+        sys.Check(Equals(CEVoices.Chosen(sys, "brick"), "r"), "voices: or the recorded one");
         settings.voiceBrick = CEVoice.Own;
         sys.Check(Equals(CEVoices.Chosen(sys, "brick"), "o"), "voices: or one generated from their voice");
         settings.voiceBrick = CEVoice.Off;
@@ -489,6 +489,17 @@ public class CEDialogueFeature extends CEFeature {
                 t.Expect(ArraySize(said) > 0 && Equals(said[0].sound, CEVoices.Name(who, "r", own.text)) && !Equals(usual[0].sound, said[0].sound), "voices: " + who + "'s own take is played when that is on");
             }
         }
+        // Brick's own voice is a person's, and comes with the mod.
+        t.Expect(CEVoices.Length(game, CEVoices.Name("brick", "h", CEVoices.Sample("brick"))) > 0.5, "voices: Brick's recorded voice is there");
+        let chosen = sys.GetSettings().voiceBrick;
+        sys.GetSettings().voiceBrick = CEVoice.Recorded;
+        let person = new CEMessage();
+        person.sender = "crew:brick";
+        person.text = CEVoices.Sample("brick");
+        let spoken = CEDialogue.Lines(sys, person);
+        // A take made on this computer goes first.
+        t.Expect(ArraySize(spoken) > 0 && (Equals(spoken[0].sound, CEVoices.Name("brick", "h", person.text)) || Equals(spoken[0].sound, CEVoices.Name("brick", "r", person.text))), "voices: and is played when it is chosen");
+        sys.GetSettings().voiceBrick = chosen;
         sys.SetFact("lvl_kabuki_bd", 1);
         sys.DebugAttack("kabuki_bd", 1);
         for id in ["brick", "kenji", "static", "june"] {
