@@ -19,6 +19,7 @@ public class CEMessage extends IScriptable {
     public let days: Int32;       // days it waits for an answer; 0 = until its slot is needed
     public let answered: Int32;   // 0 not yet, n = reply n-1 was chosen, -1 ran out unanswered
     public let unread: Bool;      // not yet shown on an inbox page
+    public let hint: String;      // what each reply does, in plain words; shown under it, never said
 
     public func Reply(label: String, cost: Int32) -> Void {
         ArrayPush(this.replies, label);
@@ -190,6 +191,38 @@ public abstract class CEPhone {
         return sender;
     }
 
+    // What a message is about, in a word. Legend() says what the words mean.
+    public static func Topic(kind: Int32) -> String {
+        let n = kind % 100;
+        switch kind / 100 {
+            case 1: return n == 3 || n == 2 ? "MONEY" : (n == 4 || n == 5 ? "JOB" : (n == 99 ? "TEST" : "THREAT"));
+            case 2: return "CREW";
+            case 3: return n == 1 || n == 3 ? "OFFER" : (n == 4 ? "NEWS" : "THREAT");
+            case 5: return "THREAT";
+            case 6: return n == 0 ? "OFFER" : "NEWS";
+            case 8: return n == 0 ? "OFFER" : "NEWS";
+            case 11: return n == 4 ? "OFFER" : "FIXER";
+            case 12: return n == 6 ? "THREAT" : (n == 10 ? "MONEY" : (n < 4 || n == 5 ? "CREW" : "NEWS"));
+            case 13: return "CREW";
+            case 14: return "OFFER";
+            case 17: return "TEST";
+        }
+        return "NEWS";
+    }
+
+    // Pairs: the word, and what to expect of it.
+    public static func Legend() -> array<String> {
+        return [
+            "THREAT", "Somebody is after what is yours. Leave it and they come anyway. Where you can go and fight, it is a red diamond on your map.",
+            "OFFER", "A deal, from a gang, a fixer or a friend. It runs out by itself. More deals are on the Offers page.",
+            "JOB", "Work for your crew, or how it went. You can send somebody, or do it yourself for half again the pay.",
+            "MONEY", "What came in, and what NCPD took.",
+            "CREW", "One of your lieutenants wants something from you. What you say changes their loyalty.",
+            "FIXER", "What a fixer thinks of the way you do business. On bad terms they pay less, and may stop calling.",
+            "NEWS", "Good to know. Nothing to answer."
+        ];
+    }
+
     // How much V can run by phone: hired crew, 0 to 4.
     public static func Reach(sys: ref<CrimeEmpireSystem>) -> Int32 { return Min(sys.HiredCount(), 4); }
 
@@ -304,6 +337,7 @@ public class CEPhoneFeature extends CEFeature {
     private let m_jobShownAt: Float;
     private let m_testOver: Bool;
     private let m_testIgnored: Int32;
+    private let m_legend: Bool;   // open on the page
 
     public static func Demand() -> Int32 { return 100; }
     public static func Attack() -> Int32 { return 101; }
@@ -430,22 +464,50 @@ public class CEPhoneFeature extends CEFeature {
         return false;
     }
 
+    // There is a text about the demand on that racket, answered or not.
+    public static func HasDemand(sys: ref<CrimeEmpireSystem>, id: String) -> Bool {
+        let list = CEPhone.Messages(sys);
+        for m in list { if m.kind == CEPhoneFeature.Demand() && m.a == sys.BusinessIndex(id) { return true; } }
+        return false;
+    }
+
     // What V can do about a demand now: 0 pay, 1 post a guard, 2 strike back, 3 let them come.
+    // Whoever strikes is back tomorrow, too late for an attack that is already on.
     private func DemandActs(sys: ref<CrimeEmpireSystem>, b: ref<CEBusiness>) -> array<Int32> {
         let acts: array<Int32>;
         if sys.DemandSlot(b.id) >= 0 { ArrayPush(acts, 0); }
         if CEPhone.Reach(sys) >= CEPhoneConfig.ReachGuards() && IsDefined(sys.BestFreeCrew()) {
             ArrayPush(acts, 1);
-            ArrayPush(acts, 2);
+            if !sys.IsUnderSiege(b.id) { ArrayPush(acts, 2); }
         }
         ArrayPush(acts, 3);
         return acts;
     }
 
     private func DemandLabel(sys: ref<CrimeEmpireSystem>, b: ref<CEBusiness>, act: Int32, crew: ref<CECrew>) -> String {
+        let who = IsDefined(crew) ? crew.name : "somebody";
         if act == 0 { return "Pay E$" + CEFormat.Eddies(sys.GetDemandCost(b.gang)); }
-        if act == 1 { return "Post " + (IsDefined(crew) ? crew.name : "somebody") + " there"; }
-        return act == 2 ? "Strike back" : "Let them come";
+        if act == 1 { return "Post " + who + " there"; }
+        return act == 2 ? "Send " + who + " to hit them first" : "Don't pay";
+    }
+
+    // Who a reply would send: a guard to stand there, else whoever is best.
+    private func DemandCrew(sys: ref<CrimeEmpireSystem>, act: Int32) -> ref<CECrew> { return act == 1 ? sys.BestFreeGuard() : sys.BestFreeCrew(); }
+
+    private func DemandHint(sys: ref<CrimeEmpireSystem>, b: ref<CEBusiness>, acts: array<Int32>) -> String {
+        let siege = sys.IsUnderSiege(b.id);
+        let hint = "";
+        for act in acts {
+            let crew = this.DemandCrew(sys, act);
+            if act == 0 { hint += siege ? "Pay: they pull out." : "Pay: they back off, for now."; }
+            else if act == 1 { hint += " Post: " + crew.name + " guards it until you call them back. Guards alone would hold it " + IntToString(sys.HoldChanceWith(b.id, crew)) + "% of the time, instead of " + IntToString(sys.HoldChance(b.id)) + "%."; }
+            else if act == 2 { hint += " Hit first: " + crew.name + " goes without you and is back tomorrow. " + IntToString(sys.StrikeChance(crew, b.gang)) + "% to make them call it off."; }
+            else {
+                hint += siege ? " Don't pay: get there today and fight," : " Don't pay: they attack in " + CEFormat.Days(sys.ThreatDays(b.id)) + ". Be there and fight,";
+                hint += " or it is up to the guards (" + IntToString(sys.HoldChance(b.id)) + "%)." + (sys.HasFightLocation(b.id) ? "" : " It has no spot on your map yet, so only guards can fight for it.");
+            }
+        }
+        return hint;
     }
 
     // Once answered, b holds what V did * 10 + the crew member's index + 1.
@@ -465,7 +527,8 @@ public class CEPhoneFeature extends CEFeature {
             return true;
         }
         let acts = this.DemandActs(sys, b);
-        for act in acts { m.Reply(this.DemandLabel(sys, b, act, sys.BestFreeCrew()), 0); }
+        for act in acts { m.Reply(this.DemandLabel(sys, b, act, this.DemandCrew(sys, act)), 0); }
+        m.hint = this.DemandHint(sys, b, acts);
         return true;
     }
 
@@ -507,6 +570,7 @@ public class CEPhoneFeature extends CEFeature {
         } else if CEPhone.Reach(sys) >= CEPhoneConfig.ReachTakings() && sys.GetTakings() > 0 {
             m.text += " E$" + CEFormat.Eddies(sys.GetTakings()) + " in the bag. Want it?";
             m.Reply("Bring it over", 0);
+            m.hint = "Bring it over: the takings are in your pocket, as street money.";
         }
         return true;
     }
@@ -530,6 +594,9 @@ public class CEPhoneFeature extends CEFeature {
         m.Reply("Do it", 0);
         m.Reply("I'll do it myself", 0);
         m.Reply("Pass", 0);
+        if m.answered == 0 {
+            m.hint = (IsDefined(free) ? "Do it: " + free.name + " goes and is away " + CEFormat.Days(job.days) + ". " : "") + "Myself: it goes on your map, for E$" + CEFormat.Eddies(sys.MyJobPay(job)) + ". Pass: nothing lost.";
+        }
         return true;
     }
 
@@ -554,6 +621,7 @@ public class CEPhoneFeature extends CEFeature {
         m.text = "We like what you did with the " + b.name + ". We're keeping it. Come see us, if you've got the eddies or the iron.";
         m.Reply("Buy it back (E$" + CEFormat.Eddies(sys.BuyBackCost(b)) + ")", 0);
         m.Reply("I'm coming for it", 0);
+        m.hint = "Buy it back: it is yours again right away. Coming for it: a fight to take it back goes on your map.";
         return true;
     }
 
@@ -603,7 +671,7 @@ public class CEPhoneFeature extends CEFeature {
         let b = this.RacketAt(sys, m.a);
         let acts = this.DemandActs(sys, b);
         let act = acts[choice];
-        let crew = sys.BestFreeCrew();
+        let crew = this.DemandCrew(sys, act);
         sys.SetFact(CEPhone.Key("b", m.slot), act * 10 + (IsDefined(crew) ? this.CrewIndex(sys, crew.id) + 1 : 0));
         if act == 0 { return sys.AcceptOffer(sys.DemandSlot(b.id)); }
         if act == 1 { return sys.PostGuard(crew.id, b.id); }
@@ -652,6 +720,15 @@ public class CEPhoneFeature extends CEFeature {
                     }
                 }
             }
+            if ArraySize(rows) > 0 {
+                ArrayPush(rows, CERow.Make("What the labels mean", "", 0).Button(this.m_legend ? "Hide" : "Show", "legend", true));
+                let words = CEPhone.Legend();
+                let w = 0;
+                while this.m_legend && w + 1 < ArraySize(words) {
+                    ArrayPush(rows, CERow.Make(words[w], words[w + 1], 0));
+                    w += 2;
+                }
+            }
         }
         return rows;
     }
@@ -665,7 +742,8 @@ public class CEPhoneFeature extends CEFeature {
         } else if m.IsWaiting() && m.days > 0 {
             note += ". Waits " + CEFormat.Days(Max(m.day + m.days - sys.GetDay(), 1)) + " for an answer.";
         }
-        let row = CERow.Make(CEPhone.SenderName(sys, m.sender) + ": " + m.text, note, m.IsWaiting() ? 2 : 0);
+        if m.IsWaiting() && StrLen(m.hint) > 0 { note += (StrEndsWith(note, ".") ? " " : ". ") + m.hint; }
+        let row = CERow.Make("[" + CEPhone.Topic(m.kind) + "] " + CEPhone.SenderName(sys, m.sender) + ": " + m.text, note, m.IsWaiting() ? 2 : 0);
         if !m.IsWaiting() { return row; }
         let i = 0;
         while i < ArraySize(m.replies) {
@@ -687,6 +765,10 @@ public class CEPhoneFeature extends CEFeature {
     // "reply:<slot>:<choice>", with or without the stamp.
     public func Command(sys: ref<CrimeEmpireSystem>, command: String) -> String {
         if Equals(command, "test") { return CEPhone.Send(sys, CEPhoneFeature.Test(), 0, 0) >= 0 ? "" : "It would not send"; }
+        if Equals(command, "legend") {
+            this.m_legend = !this.m_legend;
+            return "";
+        }
         if Equals(command, "clear") {
             CEPhone.ClearAll(sys);
             return "";
@@ -759,6 +841,12 @@ public class CEPhoneFeature extends CEFeature {
         sys.Check(CEPhone.Waiting(sys) == 1, "phone: only a message with replies waits");
         let rows = sys.GetRows("inbox");
         let m = CEPhone.Read(sys, first);
+        sys.Check(StrBeginsWith(rows[0].text, "[TEST] "), "phone: each with a word for what it is about");
+        let shown = ArraySize(rows);
+        this.Command(sys, "legend");
+        rows = sys.GetRows("inbox");
+        sys.Check(ArraySize(rows) == shown + ArraySize(CEPhone.Legend()) / 2, "phone: and a legend for the words");
+        this.Command(sys, "legend");
         sys.Check(ArraySize(rows) >= 2 && !m.unread && m.answered == 0, "phone: shown on the page, it is read but still open");
         sys.Check(CEPhone.Send(sys, 198, 0, 0) == -1, "phone: a message nobody can write is not sent");
         m = CEPhone.Find(sys, test, 7);
@@ -840,7 +928,14 @@ public class CEPhoneFeature extends CEFeature {
 
     private func TestDemand(sys: ref<CrimeEmpireSystem>) -> Void {
         let m = this.StageDemand(sys, 0);
-        sys.Check(IsDefined(m) && Equals(m.sender, "gang:tyger") && sys.DemandSlot("kabuki_bd") >= 0, "phone: a demand arrives as a text and as an offer");
+        sys.Check(IsDefined(m) && Equals(m.sender, "gang:tyger") && sys.DemandSlot("kabuki_bd") >= 0, "phone: a demand arrives as a text that can be paid");
+        if !IsDefined(m) { return; }
+        sys.Check(sys.GetOfferCount() == 0 && StrLen(m.hint) > 0, "phone: once, not among the offers too, and says what each answer does");
+        let none = CEPhone.Answer(sys, m.slot, 1);
+        sys.Check(Equals(none, "") && sys.IsThreatened("kabuki_bd") && sys.GetOfferCount() == 0, "phone: not paying is an answer, and they still come");
+        CEPhone.Forget(sys, CEPhoneFeature.Demand(), sys.BusinessIndex("kabuki_bd"));
+        sys.Check(sys.GetOfferCount() == 1, "phone: with the text gone the demand is among the offers");
+        m = this.StageDemand(sys, 0);
         if !IsDefined(m) { return; }
         sys.Check(ArraySize(m.replies) == 2, "phone: with nobody hired V can pay or wait");
         let prompt = this.Rows(sys, "prompt");
@@ -862,7 +957,8 @@ public class CEPhoneFeature extends CEFeature {
         sys.GetSettings().phoneAnywhere = true;
 
         m = this.StageDemand(sys, 2);
-        let best = sys.BestFreeCrew();
+        let best = sys.BestFreeGuard();
+        sys.Check(Equals(best.id, "brick") && sys.HoldChanceWith("kabuki_bd", best) > sys.HoldChance("kabuki_bd"), "phone: Brick is the one to guard it, not the most skilled");
         sys.Check(IsDefined(m) && ArraySize(m.replies) == 4, "phone: two lieutenants can guard or strike by text");
         why = CEPhone.Answer(sys, m.slot, 1);
         sys.Check(Equals(why, "") && Equals(sys.GetCrewPost(best.id), "kabuki_bd"), "phone: 'Post ... there' posts the crew member");
@@ -871,7 +967,11 @@ public class CEPhoneFeature extends CEFeature {
         m = this.StageDemand(sys, 2);
         best = sys.BestFreeCrew();
         why = CEPhone.Answer(sys, m.slot, 2);
-        sys.Check(Equals(why, "") && sys.IsStriking(best.id), "phone: 'Strike back' sends them out");
+        sys.Check(Equals(why, "") && sys.IsStriking(best.id), "phone: 'hit them first' sends them out");
+        m = this.StageDemand(sys, 2);
+        sys.DebugAttack("kabuki_bd", 3);
+        m = CEPhone.Find(sys, CEPhoneFeature.Demand(), sys.BusinessIndex("kabuki_bd"));
+        sys.Check(!IsDefined(m) || ArraySize(m.replies) == 3, "phone: with the attack on it is too late to hit them first");
     }
 
     private func TestNews(sys: ref<CrimeEmpireSystem>) -> Void {

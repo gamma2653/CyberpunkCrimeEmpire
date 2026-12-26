@@ -306,6 +306,7 @@ public class CECrewFeature extends CEFeature {
         }
         m.Reply(bonus, 0);
         m.Reply("Later", 0);
+        m.hint = "Bonus: loyalty +" + IntToString(CEConfig.LoyaltyBonus()) + ". Later: they stay unhappy, and may walk out or turn on you.";
         return true;
     }
 

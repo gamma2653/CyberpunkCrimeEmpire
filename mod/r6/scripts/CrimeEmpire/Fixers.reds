@@ -570,6 +570,7 @@ public class CEFixersFeature extends CEFeature {
             m.days = CEFixersConfig.AnswerDays();
             m.Reply("Speak for me", sys.Price(CEFixersConfig.BrokerCost()));
             m.Reply("I'll handle it", 0);
+            m.hint = "Speak for me: their pressure drops by " + IntToString(CEFixersConfig.BrokerPressure()) + ". Handle it: nothing changes.";
             return true;
         }
         if m.kind == CEFixersFeature.Balance() {
@@ -582,6 +583,7 @@ public class CEFixersFeature extends CEFeature {
             m.days = CEFixersConfig.AnswerDays();
             m.Reply("For the parish", sys.Price(CEFixersConfig.BalanceCost()));
             m.Reply("Let them be frightened", 0);
+            m.hint = "For the parish: Padre stays your friend. Frightened, or no answer: he turns on you, and every gang's pressure goes up by " + IntToString(CEFixersConfig.BalancePressure()) + ".";
             return true;
         }
         let table = this.Table();
@@ -598,6 +600,7 @@ public class CEFixersFeature extends CEFeature {
             m.Reply("Let me make it right", CEFixers.AmendsCost(sys, f.id));
             m.Reply("I'll keep it quiet", 0);
             m.Reply("Not your business", 0);
+            m.hint = "Make it right: you are on good terms again, or closer to it. Keep it quiet: the same, slowly, if you make no trouble in " + f.area + " for " + CEFormat.Days(CEFixersConfig.EaseDays()) + ". Not your business: they like you less, and may shut you out.";
             return true;
         }
         if m.kind == CEFixersFeature.Shut() { m.text = f.shut; return true; }

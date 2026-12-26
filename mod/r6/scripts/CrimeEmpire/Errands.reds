@@ -222,6 +222,7 @@ public class CEErrandsFeature extends CEFeature {
             m.days = CEErrandsConfig.AnswerDays();
             m.Reply("Got your six", 0);
             m.Reply("Not now", 0);
+            m.hint = "Got your six: a place goes on your map, and what they need is waiting there. Not now: they may ask again in " + CEFormat.Days(CEErrandsConfig.AskAgain()) + ".";
             return true;
         }
         if m.kind == CEErrandsFeature.There() {
@@ -230,6 +231,7 @@ public class CEErrandsFeature extends CEFeature {
             if !open || sys.GetFact("err_step") != 3 { return false; }
             m.Reply(e.yes, sys.Price(e.price));
             m.Reply(e.no, 0);
+            m.hint = "Either way they are closer to you for having come." + (e.noHeat > 0 ? " The free one brings heat +" + IntToString(e.noHeat) + "." : "");
             return true;
         }
         if m.kind == CEErrandsFeature.After() { m.text = e.after; return true; }

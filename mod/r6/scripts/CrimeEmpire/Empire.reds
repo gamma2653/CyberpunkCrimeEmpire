@@ -902,9 +902,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         }
         let guards = this.GetGuards(id);
         for c in guards {
-            defense += this.SkillOf(c);
-            if Equals(c.id, "brick") { defense += CEConfig.GuardMuscleBonus(); }
-            if this.HasEmpireUpgrade(2) { defense += 10; }
+            defense += this.GuardWorth(c);
         }
         if Equals(id, this.GetBase()) { defense += 15 * this.BaseLevel(); }
         if this.IsWeak(id) { defense -= CEConfig.WeakDefense(); }
@@ -1043,6 +1041,19 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let defense = this.GetDefense(id);
         let attack = this.GetAttackOn(id);
         return Clamp(100 * defense / Max(defense + attack, 1), 5, 95);
+    }
+
+    // What a lieutenant adds to a racket's defense.
+    public func GuardWorth(c: ref<CECrew>) -> Int32 {
+        return this.SkillOf(c) + (Equals(c.id, "brick") ? CEConfig.GuardMuscleBonus() : 0) + (this.HasEmpireUpgrade(2) ? 10 : 0);
+    }
+
+    // The odds with one more guard.
+    public func HoldChanceWith(id: String, c: ref<CECrew>) -> Int32 {
+        let b = this.FindBusiness(id);
+        if !IsDefined(b) { return 0; }
+        let defense = this.GetDefense(id) + this.GuardWorth(c);
+        return Clamp(100 * defense / Max(defense + this.GetAttackOn(id), 1), 5, 95);
     }
 
     // Pressure at which the gang makes a demand on this racket.
@@ -2279,6 +2290,15 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return best;
     }
 
+    // The best at guarding, which is not the most skilled: Brick, if free.
+    public func BestFreeGuard() -> ref<CECrew> {
+        let best: ref<CECrew>;
+        for c in this.GetCrew() {
+            if this.IsFree(c.id) && (!IsDefined(best) || this.GuardWorth(c) > this.GuardWorth(best)) { best = c; }
+        }
+        return best;
+    }
+
     // ---- jobs V does in person ----------------------------------------------
 
     // One at a time: a contract from the board that V does on the street. It
@@ -2440,7 +2460,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let slot = 0;
         while slot < CEConfig.OfferSlots() {
             let offer = this.MakeOffer(slot);
-            if IsDefined(offer) { ArrayPush(list, offer); }
+            // A demand is a text; it is listed here only once that text is gone.
+            if IsDefined(offer) && (offer.kind < CEConfig.DemandKindBase() || !CEPhoneFeature.HasDemand(this, offer.target)) { ArrayPush(list, offer); }
             slot += 1;
         }
         return list;

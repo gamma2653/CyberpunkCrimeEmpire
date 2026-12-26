@@ -319,6 +319,7 @@ public class CETiesFeature extends CEFeature {
         m.days = CETiesConfig.AnswerDays();
         m.Reply(yes, t.gift > 0 ? 0 : sys.Price(t.price));
         m.Reply("No", 0);
+        m.hint = t.gift > 0 ? "Send it: the money is yours, for nothing. No: nothing changes." : "Make it right: they think better of you. No: nothing changes.";
         return true;
     }
 

@@ -91,17 +91,17 @@ After a demand they come as angry as they are *when time runs out*: pay tribute 
 
 From 75 pressure a gang comes to take one of your rackets on its turf (the worst defended):
 
-1. **Demand.** It lands in the Inbox and at the top of every page: pay (pressure -50), or they attack in 2 days (3 with lookouts at that racket, one more with informants).
-2. **Attack.** When time runs out they storm it. You have one in-game day to get there. If you marked the racket's spot, it is pinned on your map; within 120 m the attackers set out by car, and meet your posted guards (and two hired guns, if you bought them) beside you. Kill them all and the racket holds (pressure -50, a little heat). Walk away (300 m) and it is called off.
+1. **Demand.** It is a text, under Messages, and stands at the top of every page: pay (pressure -50), or they attack in 2 days (3 with lookouts at that racket, one more with informants).
+2. **Attack.** When time runs out they storm it. You have one in-game day to get there. If you marked the racket's spot, it is a red diamond on your map, 10 m beside the spot so a shop's icon doesn't hide it; click it there for a route. Within 120 m the fight is on: the attackers set out by car once you are within 80 m (or after 30 seconds), and meet your posted guards (and two hired guns, if you bought them) beside you. Kill them all and the racket holds (pressure -50, a little heat). Walk away (300 m) and it is called off.
 3. **The dice.** If nobody fights it out by the end of that day, the racket's defense (base, level, upgrades, guards, Brick +20, armory +10 a guard; -25 while weak after a raid) is rolled against the gang's strength (their base, half their pressure, +10 per racket they already hold). Holding cuts pressure by 30.
 4. **Lost.** The gang holds it: no income, its security torn out, guards posted there laid up, the gang's pressure rising faster, and **every member of that gang in that district shoots on sight**. Buy it back at a markup, or **Take it back**: a mission at the marked spot. Most places: clear out every gang member inside (6 to 12 of them). The Arroyo clinic, the City Center data broker and the Dogtown market: stand at the access point (within 6 m) for 90 seconds while the upload runs (54 with a netrunner den) and they keep coming.
 5. **Wear them down.** The long way back, for a strong V. While a gang holds a marked racket and no retake is open, its soldiers come at V whenever V is within 60 m of the spot, a few at a time (3 + strength/20 + one per racket they hold, at most 8), topped up every 25 seconds. Each one killed there counts: 30 + half the gang's strength + 10 for each other racket it holds (45 for the Tyger Claws holding one). Reach it and they walk away from the place (it reopens after a day). The tally carries over between visits but fades by 3 a day. The overlay and the Rackets page show it. Leave (150 m) to stop.
 
-**They drive in.** Attackers, a drive-by crew and a stash raid come in up to three cars, their gang's own where it has any, from 110 to 230 m down the road. They stop within about 32 m of V or the racket, or wherever traffic holds them up, get out and come for V. The fight is not won while a car is still on its way. If the game finds no road (it is asked twice, the second time closer by) a car gets stuck far off, or nobody could walk to you from where it stopped (a flyover, a road below the street), those people come on foot as before. Called off, the cars turn away. Their cars stay until V is 70 m off. **Attackers drive in** in the settings turns it off. Gangs already dug in somewhere, sabotage and rescues have no cars.
+**They drive in.** Attackers, a drive-by crew and a stash raid come in up to three cars, their gang's own where it has any, from 110 to 230 m down the road. They make for the racket, or for V once V is within 45 m of it. They stop within about 32 m of V or the racket, or wherever traffic holds them up, get out and come for V. The fight is not won while a car is still on its way. If the game finds no road (it is asked twice, the second time closer by) a car gets stuck far off or gets no nearer for 15 seconds, or nobody could walk to you from where it stopped (a flyover, a road below the street), those people come on foot, from about 24 m off and out of V's sight where there is such ground. Called off, the cars turn away. Their cars stay until V is 70 m off. **Attackers drive in** in the settings turns it off. Gangs already dug in somewhere, sabotage and rescues have no cars.
 
-Where fighters on foot appear: fights wait until the walkable ground (navmesh) around the mark has loaded. Each spawn point must sit on that ground within 4 m of the mark's height and have a walking route to the mark (`CalculatePathOnlyHumanNavmesh`), which keeps them out of sealed rooms. Anyone who still has not come within 30 m of V after 60 seconds is assumed stuck and replaced; a replaced one does not count as a kill.
+Where fighters on foot appear: fights wait until the walkable ground (navmesh) around the mark has loaded. Each spawn point must sit on that ground within 4 m of the mark's height and have a walking route to the mark (`CalculatePathOnlyHumanNavmesh`), which keeps them out of sealed rooms. Anyone who still has not come within 30 m of V after 60 seconds (those V spends more than 60 m from the fight don't count) is assumed stuck and replaced; a replaced one does not count as a kill.
 
-In a fight that ends when nobody is left, the last two get a red outline that shows through walls (not in plain view), and are set on V again every 15 seconds. At a racket, one that is still more than 20 m from V after 90 seconds without a kill is replaced.
+When a gang comes to a racket of V's, all of them get a marker and a red outline that shows through walls (not in plain view) from the start; in other fights that end when nobody is left, the last two do. The last two are also set on V again every 15 seconds. At a racket, one that is still more than 20 m from V after 90 seconds without a kill is replaced.
 
 NCPD feeds into it: a raid leaves the racket weak for 3 days (rivals need 15 less pressure to come for it), and above 80 heat a raid also closes the place for 2 days.
 
@@ -127,7 +127,7 @@ Besides demands and attacks, four smaller things can go wrong, one at a time. No
 
 At a racket V can simply turn up: it is on the map until V leaves it to somebody else, so nobody needs a computer to answer first. A rescue only starts with the reply. While V is fighting, the deadline waits. A racket without a spot cannot be defended in person, so the dice settle it at the deadline, and the text says so; with no place to hold a rescue, the lieutenant has a 25% chance to slip away. The open trouble and its time left are listed with the alerts and on the Turf page. If the racket is lost, the lieutenant leaves the crew or the gang is broken, the matter is simply over.
 
-**On the street** it is a fight like the others: within 120 m (80 m for a rescue) they drive up (a drive-by, a stash raid) or are there already, with the racket's posted guards, hired guns and whoever is standing outside on V's side. The last two get the red outline.
+**On the street** it is a fight like the others: within 120 m (80 m for a rescue) they drive up (a drive-by, a stash raid) or are there already, with the racket's posted guards, hired guns and whoever is standing outside on V's side. All of them get the red outline.
 
 **Testing buttons:** a drive-by or sabotage at the nearest racket, a kidnapping, a stash raid, and **Settle the open trouble by the dice**. They skip the requirements, but not the need for a racket (with a spot, for the first two) or a lieutenant. Calling off a fight ends the trouble without an outcome, and whoever was held walks free.
 
@@ -524,7 +524,7 @@ Lieutenants and gangs text V, and V can answer from the text:
 
 | Text | From | Replies |
 |---|---|---|
-| A gang demands a racket | the gang | **Pay E$x**, **Post (best free crew) there**, **Strike back**, **Let them come** |
+| A gang demands a racket | the gang | **Pay E$x**, **Post (best free guard) there**, **Send (best free crew) to hit them first** (not once the attack is on: they would be back too late), **Don't pay** |
 | Trouble at the door | whoever is posted there, else a lieutenant who is around, else your lookout | none |
 | An NCPD raid and what they seized | Kenji if hired, else your lookout | none |
 | What the rackets brought in | Juniper if hired, else your best crew member | **Bring it over** (collects the takings) |
@@ -532,7 +532,9 @@ Lieutenants and gangs text V, and V can answer from the text:
 | How a job went | whoever did it | none |
 | A gang took a racket | the gang | **Buy it back (E$x)**, **I'm coming for it** (opens the retake) |
 
-The replies do exactly what the buttons on the site do, at the same price. A demand is still an offer in the Inbox too: settling one settles the other, and **Let them come** leaves the offer there in case V thinks again. A text goes away when its matter is over.
+The replies do exactly what the buttons on the site do, at the same price. A demand is only a text, not an offer too, and V answers it once; it turns up under Offers only if its text was pushed out of a full inbox. A text goes away when its matter is over.
+
+Under a text that waits, the page says in plain words what each reply does, with the odds. Every text also starts with a word for what it is about: **THREAT**, **OFFER**, **JOB**, **MONEY**, **CREW**, **FIXER** or **NEWS**. **What the labels mean**, at the end of the page, explains them. A feature that sends texts sets `CEMessage.hint` for the first and adds its kinds to `CEPhone.Topic()` for the second.
 
 **Where:** the Inbox page (its tab counts offers and texts waiting for an answer), **Messages** at a terminal, and the overlay. With one lieutenant hired, the newest text that waits for an answer is also offered as a choice prompt wherever V stands (**Answer texts from anywhere** in the settings, and **Phone messages on screen** for the notice when one arrives). Events the rules already announce on screen arrive without a second notice.
 
