@@ -194,7 +194,7 @@ public abstract class CECalls {
     public static func HowThingsStand(sys: ref<CrimeEmpireSystem>, id: String) -> String {
         let owned = sys.OwnedAll();
         for b in owned {
-            if sys.IsUnderSiege(b.id) { return "Can't talk, boss. They're at the " + b.name + " right now. Get over there."; }
+            if sys.IsUnderSiege(b.id) { return "Can't talk, boss. They're at the " + b.name + (Equals(id, "brick") ? " right now. Jackin' out." : " right now. Get over there."); }
         }
         if sys.GetLoyalty(id) < CECrewConfig.WarnUnder() { return "You want something? Funny. So do I. Eddies, mostly."; }
         if Equals(CECrewRules.With(sys), id) { return "I'm with you, choom. Point, and I'll go."; }

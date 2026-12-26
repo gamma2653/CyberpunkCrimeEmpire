@@ -565,7 +565,7 @@ public class CEPhoneFeature extends CEFeature {
         let c = this.CrewAt(sys, m.b - 1);
         if !IsDefined(c) { return false; }
         m.sender = "crew:" + c.id;
-        m.text = "Counted the eddies twice: E$" + CEFormat.Eddies(m.a) + " in from the rackets.";
+        m.text = (Equals(c.id, "brick") ? "Counted the eddies twice myself: E$" : "Counted the eddies twice: E$") + CEFormat.Eddies(m.a) + " in from the rackets.";
         if m.answered > 0 {
             m.Chosen("Bring it over");
         } else if CEPhone.Reach(sys) >= CEPhoneConfig.ReachTakings() && sys.GetTakings() > 0 {

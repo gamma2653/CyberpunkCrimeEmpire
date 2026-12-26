@@ -1027,8 +1027,8 @@
     },
     {
       "who": "brick",
-      "text": "Can't talk, boss. They're at the {racket} right now. Get over there.",
-      "say": "Can't talk, boss. They're at your racket right now. Get over there."
+      "text": "Can't talk, boss. They're at the {racket} right now. Jackin' out.",
+      "say": "Can't talk, boss. They're at your racket right now. Jackin' out."
     },
     {
       "who": "brick",
@@ -1053,15 +1053,15 @@
     },
     {
       "who": "brick",
-      "text": "Counted the eddies twice: E$# in from the rackets.",
-      "say": "Counted the eddies twice. All in from the rackets."
+      "text": "Counted the eddies twice myself: E$# in from the rackets.",
+      "say": "Counted the eddies twice myself. All in from the rackets."
     },
     {
       "who": "brick",
-      "text": "Counted the eddies twice: E$# in from the rackets. E$# in the bag. Want it?",
-      "say": "Counted the eddies twice. All in from the rackets, and in the bag. Want it?",
+      "text": "Counted the eddies twice myself: E$# in from the rackets. E$# in the bag. Want it?",
+      "say": "Counted the eddies twice myself. All in from the rackets, and in the bag. Want it?",
       "parts": [
-        "Counted the eddies twice: E$",
+        "Counted the eddies twice myself: E$",
         " in from the rackets.",
         " in the bag. Want it?"
       ]

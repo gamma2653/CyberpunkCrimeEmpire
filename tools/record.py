@@ -5,6 +5,7 @@
 It opens in the browser and runs on this computer only. Every take is kept as it was recorded in
 voice/takes of the main checkout, also when this runs in a worktree, and goes into the mod trimmed,
 levelled and with the phone effect. Neither is in git. In the game, turn on "Your own recordings".
+Wordings changed on the page wait in voice/takes/edits.json until they are put in the scripts.
 Needs ffmpeg.
 """
 import argparse, concurrent.futures, http.server, json, pathlib, subprocess, sys, threading, urllib.parse, webbrowser
@@ -23,6 +24,7 @@ def main_checkout():
 
 
 TAKES = main_checkout() / 'voice/takes'
+EDITS = TAKES / 'edits.json'
 PAGE = pathlib.Path(__file__).with_name('record.html')
 SOURCE = voices.ROOT / 'voice/lines.json'
 LINES = {}
@@ -54,11 +56,31 @@ def files(name):
     }
 
 
+def edits():
+    """Wordings asked for on the page, by the line's name."""
+    return json.loads(EDITS.read_text(encoding='utf-8')) if EDITS.exists() else {}
+
+
+def edit(name, want):
+    """Only noted down: the line and its takes keep their name until the scripts say it too."""
+    with busy:
+        line, noted = LINES[name], edits()
+        noted.pop(name, None)
+        if want and want != line.get('say', line['text']):
+            noted[name] = {'who': line['who'], 'text': line['text'], 'say': line.get('say', ''), 'want': want}
+        EDITS.parent.mkdir(parents=True, exist_ok=True)
+        fresh = EDITS.with_suffix('.new.json')
+        fresh.write_text(json.dumps(noted, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
+        fresh.replace(EDITS)
+        return noted.get(name, {}).get('want', '')
+
+
 def listing(who):
+    wanted = edits()
     people = {k: {'name': c['name'], 'voice': c['voices']['a']} for k, c in voices.DATA['characters'].items() if not who or k in who}
     order = list(people)
     return {'people': people, 'lines': [
-        {'id': name, 'who': line['who'], 'text': line['text'], 'say': line.get('say', ''), 'done': files(name)['raw'].exists()}
+        {'id': name, 'who': line['who'], 'text': line['text'], 'say': line.get('say', ''), 'done': files(name)['raw'].exists(), 'want': wanted.get(name, {}).get('want', '')}
         for name, line in sorted(LINES.items(), key=lambda x: order.index(x[1]['who']) if x[1]['who'] in people else -1) if line['who'] in people]}
 
 
@@ -116,6 +138,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not self.ours() or not 0 < size < LIMIT:
             return self.answer(403)
         body = self.rfile.read(size)
+        if what == 'edit':
+            try:
+                want = ' '.join(json.loads(body)['want'].split())
+            except (ValueError, KeyError, TypeError, AttributeError):
+                return self.answer(400)
+            return self.answer(200, json.dumps({'want': edit(name, want)}).encode())
         if what != 'take':
             return self.answer(410)
         if body[:4] != b'RIFF':
