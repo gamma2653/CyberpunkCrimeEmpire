@@ -547,7 +547,7 @@ Hired lieutenants are contacts on V's phone, under their own names, and what mat
 
 Pick up and they say it, in their own voice and as subtitles. The replies are offered once they have hung up. Ignore or reject the call and it stays as a text, with a notice of the missed call. Everybody else (gangs, fixers, NCPD, the lookout) and everyday news stay texts.
 
-The phone doesn't ring in a flashback, a fight, a scene, a menu, during or right after another call or a conversation, while V has the phone out, or for 45 seconds after loading, sleeping or skipping time. A call waits up to three minutes for a better moment and then becomes a text. A call from the game always goes first: ours is dropped at once and kept as a text.
+The phone doesn't ring in a flashback, a fight, a cutscene, a menu, during or right after another call or a conversation, while V has the phone out, or for 45 seconds after loading, sleeping or skipping time. A call waits up to three minutes for a better moment and then becomes a text. A call from the game always goes first: ours is dropped at once and kept as a text.
 
 **V can call them** from the phone's Contacts. They say what they have been waiting to say, or else how things stand: a racket under attack, a grievance, heat, the takings. One who is on a gig or laid up doesn't pick up.
 
