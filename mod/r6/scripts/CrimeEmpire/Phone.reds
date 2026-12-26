@@ -13,7 +13,8 @@ public class CEMessage extends IScriptable {
     public let day: Int32;        // empire day it arrived
     public let seq: Int32;        // higher = newer
     public let sender: String;    // "crew:<id>", "gang:<id>", "fixer", "ncpd", "lookout", or a plain name
-    public let text: String;
+    public let text: String;      // Write() may mark *stressed words*; everybody else gets it without the marks
+    public let marked: String;    // the same with them, or ""
     public let replies: array<String>;
     public let costs: array<Int32>;   // eddies each reply costs, 0 = free; same length as replies
     public let days: Int32;       // days it waits for an answer; 0 = until its slot is needed
@@ -248,7 +249,9 @@ public abstract class CEPhone {
         m.seq = sys.GetFact(CEPhone.Key("q", slot));
         m.unread = state == 0;
         m.answered = state / 2 == 1 ? -1 : Max(state / 2 - 1, 0);
-        return owner.Write(sys, m) ? m : null;
+        if !owner.Write(sys, m) { return null; }
+        CEDialogue.Unmark(m);
+        return m;
     }
 
     public static func Clear(sys: ref<CrimeEmpireSystem>, slot: Int32) -> Void {

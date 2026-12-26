@@ -775,7 +775,7 @@ public class CERelicFeature extends CEFeature {
             if m.answered == 0 && !Equals(CERelic.Disputing(sys), c.id) { return false; }
             let b = sys.FindBusiness(CERelic.DisputedRacket(sys));
             if Equals(c.id, "brick") && IsDefined(b) {
-                m.text = "You're glitching, V. You're not capable of running this op, and I'm done covering for it. The " + b.name + " answers to me until someone shows me they can.";
+                m.text = "You're glitching, V. You're not capable of running this op, and I'm done covering for it. The " + b.name + " answers to me until *someone* shows me they can.";
             } else {
                 m.text = "You're glitching, V. You can't run this, and I'm done covering for it." + (IsDefined(b) ? " The " + b.name + " answers to me until somebody shows me different." : "");
             }

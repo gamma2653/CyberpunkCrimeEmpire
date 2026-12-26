@@ -103,6 +103,7 @@ def listing(sounds, folder):
 def check():
     scripts = '\n'.join(p.read_text(encoding='utf-8') for p in sorted((ROOT / 'mod/r6/scripts/CrimeEmpire').glob('*.reds')))
     scripts = scripts.replace('\\"', '"')
+    scripts = re.sub(r'\*(\w[^*"\n]*)\*', r'\1', scripts)   # *stressed words*: bold in the subtitles, not in lines.json
     gangs = '|'.join(re.escape(g) for g in re.findall(r'CEGang\.Make\("\w+", "([^"]+)"', scripts))
     bad = []
     for line in DATA['lines']:

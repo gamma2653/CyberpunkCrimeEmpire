@@ -21,6 +21,7 @@ public class CELine extends IScriptable {
     public let id: Uint64;        // the same for the same words by the same sender, in every game
     public let speaker: String;
     public let text: String;
+    public let marked: String;    // the same with its *stressed words* marked, or ""
     public let seconds: Float;    // from its length, or its share of the recording's
     public let sound: CName;      // the whole text's recording, which starts with its first line
     public let voiced: Bool;      // is part of a recording
@@ -43,7 +44,33 @@ public abstract class CEDialogue {
         return TDBID.ToNumber(TDBID.Create("CrimeEmpire." + sender + "." + text));
     }
 
-    private static func EndsSentence(word: String) -> Bool {
+    // A stressed word is written *like this*. Only the subtitles show it, in bold.
+    public static func Unmarked(text: String) -> String { return StrReplaceAll(text, "*", ""); }
+
+    public static func Unmark(m: ref<CEMessage>) -> Void {
+        if !StrContains(m.text, "*") { return; }
+        m.marked = m.text;
+        m.text = CEDialogue.Unmarked(m.text);
+    }
+
+    // The game draws styles only in a line that is partly in a speaker's mother tongue. This one
+    // has no such part.
+    public static func Styled(marked: String) -> String {
+        let out = "";
+        let rest = StrReplaceAll(marked, "\"", "'");
+        let bold = false;
+        let cut = StrFindFirst(rest, "*");
+        while cut >= 0 {
+            out += StrLeft(rest, cut) + (bold ? "</>" : "<Rich style=\\\"Bold\\\">");
+            bold = !bold;
+            rest = StrRight(rest, StrLen(rest) - cut - 1);
+            cut = StrFindFirst(rest, "*");
+        }
+        return "<mothertongue l=\"eng\" m=\"\" b=\"\" a=\"" + out + rest + (bold ? "</>" : "") + "\"/>";
+    }
+
+    private static func EndsSentence(written: String) -> Bool {
+        let word = CEDialogue.Unmarked(written);
         if Equals(word, "Mr.") || Equals(word, "Ms.") || Equals(word, "Mrs.") || Equals(word, "Dr.") || Equals(word, "St.") { return false; }
         return StrEndsWith(word, ".") || StrEndsWith(word, "!") || StrEndsWith(word, "?");
     }
@@ -89,9 +116,15 @@ public abstract class CEDialogue {
     public static func Lines(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> array<ref<CELine>> {
         let out: array<ref<CELine>>;
         let name = CEPhone.SenderName(sys, m.sender);
-        let texts = CEDialogue.Split(m.text);
-        for text in texts {
+        CEDialogue.Unmark(m);
+        let texts = CEDialogue.Split(StrLen(m.marked) > 0 ? m.marked : m.text);
+        let bold = false;
+        for written in texts {
             let line = new CELine();
+            let text = CEDialogue.Unmarked(written);
+            if bold || !Equals(text, written) { line.marked = (bold ? "*" : "") + written; }
+            // Stressed words may go on in the next line.
+            if (StrLen(written) - StrLen(text)) % 2 == 1 { bold = !bold; }
             line.id = CEDialogue.IdOf(m.sender, text);
             line.speaker = name;
             line.text = text;
@@ -118,7 +151,7 @@ public abstract class CEDialogue {
     public static func Show(game: GameInstance, line: ref<CELine>) -> Void {
         let data: scnDialogLineData;
         data.id = CEDialogue.Number(line.id);
-        data.text = line.text;
+        data.text = StrLen(line.marked) > 0 ? CEDialogue.Styled(line.marked) : line.text;
         data.type = scnDialogLineType.OwnerlessRegular;   // the one type that needs no speaker in the world
         data.speaker = GetPlayer(game);
         data.speakerName = line.speaker;
@@ -293,7 +326,8 @@ public class CEDialogueFeature extends CEFeature {
             CETest.Of("dialogue.lines.rules", "phone"),
             CETest.Of("dialogue.voices.rules", "phone"),
             CETest.Of("dialogue.subtitles.world", "phone"),
-            CETest.Of("dialogue.voices.world", "phone")
+            CETest.Of("dialogue.voices.world", "phone"),
+            CETest.Of("dialogue.stressed.world", "phone")
         ];
     }
 
@@ -316,6 +350,12 @@ public class CEDialogueFeature extends CEFeature {
         sys.Check(fits && Equals(whole, long), "dialogue: a long sentence is split and no word is lost");
         lines = CEDialogue.Split("");
         sys.Check(ArraySize(lines) == 0, "dialogue: nothing said, nothing shown");
+        let stressed = new CEMessage();
+        stressed.sender = "crew:brick";
+        stressed.text = "Until *someone* shows me they *can.* And not before.";
+        let said = CEDialogue.Lines(sys, stressed);
+        sys.Check(ArraySize(said) == 1 && Equals(said[0].text, "Until someone shows me they can. And not before.") && Equals(stressed.text, said[0].text), "dialogue: a stressed word is plain everywhere else");
+        sys.Check(StrContains(CEDialogue.Styled(said[0].marked), ">someone</> shows me they <") && !StrContains(CEDialogue.Styled(said[0].marked), "*"), "dialogue: and bold in the subtitles");
         let id = CEDialogue.IdOf("crew:brick", text);
         sys.Check(id == CEDialogue.IdOf("crew:brick", text) && id != CEDialogue.IdOf("crew:kenji", text) && id != CEDialogue.IdOf("crew:brick", long), "dialogue: a line's id depends on who says what");
         sys.Check(CEDialogue.Seconds("No.") == CEDialogueConfig.Shortest() && CEDialogue.Seconds(long) > CEDialogue.Seconds("Think about it."), "dialogue: longer lines stay longer");
@@ -377,6 +417,7 @@ public class CEDialogueFeature extends CEFeature {
     @if(ModuleExists("Codeware"))
     public func AutoTest(t: ref<CrimeEmpireTest>, name: String, player: ref<PlayerPuppet>) -> Bool {
         if Equals(name, "dialogue.voices.world") { return this.VoicesTest(t); }
+        if Equals(name, "dialogue.stressed.world") { return this.StyleTest(t); }
         if !Equals(name, "dialogue.subtitles.world") { return false; }
         let sys = t.Empire();
         if t.Phase() == 0 {
@@ -466,6 +507,33 @@ public class CEDialogueFeature extends CEFeature {
         t.Expect(ArraySize(shown) > 0 && !IsNameValid(shown[0].sound), "voices: attack calls can be silenced, and keep their subtitles");
         sys.GetSettings().voiceAttacks = true;
         sys.DebugCallOff();
+    }
+
+    // A stressed word, in a line that wraps. Whether it is bold is for the picture to show.
+    @if(ModuleExists("Codeware"))
+    private func StyleTest(t: ref<CrimeEmpireTest>) -> Bool {
+        let sys = t.Empire();
+        let m = new CEMessage();
+        m.sender = "crew:brick";
+        m.text = "One of your rackets answers to me until *someone* shows me they can, all right?";
+        let lines = CEDialogue.Lines(sys, m);
+        if t.Phase() == 0 {
+            if t.Time() < 1.0 { return true; }
+            CEDialogue.Show(sys.GetGameInstance(), lines[0]);
+            t.Enter(1);
+            return true;
+        }
+        if t.Phase() == 1 {
+            if t.Time() < 1.5 { return true; }
+            t.Expect(this.IsOnScreen(lines[0]), "dialogue: a line with a stressed word is on screen");
+            t.ShotNow("dialogue-stressed");
+            t.Enter(2);
+            return true;
+        }
+        if t.Time() < 1.0 { return true; }
+        CEDialogue.Hide(sys.GetGameInstance(), lines[0]);
+        t.Next();
+        return true;
     }
 
     // Brick, then the boss: each with a recording as long as its subtitles.

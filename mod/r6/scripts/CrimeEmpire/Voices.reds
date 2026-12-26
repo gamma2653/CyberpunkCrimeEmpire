@@ -136,7 +136,7 @@ public abstract class CEVoices {
 
     // The same name in tools/voices.py: sound().
     public static func Name(who: String, voice: String, text: String) -> CName {
-        return StringToName("ce_vo_" + who + "_" + voice + "_" + ToString(CEDialogue.IdOf(who, text)));
+        return StringToName("ce_vo_" + who + "_" + voice + "_" + ToString(CEDialogue.IdOf(who, CEDialogue.Unmarked(text))));
     }
 
     // Gives the lines of a text its recording, and each its share of the time.
