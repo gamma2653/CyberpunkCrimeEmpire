@@ -382,6 +382,23 @@ public abstract class CETrouble {
         return "Pay";   // the phone adds the price
     }
 
+    // What each reply does.
+    public static func Hint(sys: ref<CrimeEmpireSystem>, acts: array<Int32>) -> String {
+        let kind = CETrouble.Kind(sys);
+        let hint = "";
+        for act in acts {
+            if StrLen(hint) > 0 { hint += " "; }
+            switch act {
+                case 1: hint += CETrouble.Label(sys, act) + ": it goes on your map, and you fight them there."; break;
+                case 2: hint += CETrouble.Label(sys, act) + ": the guards do it without you, " + IntToString(CETrouble.Odds(sys)) + "% to hold."; break;
+                case 3: hint += CETrouble.Label(sys, act) + ": they go alone, " + IntToString(CETrouble.SendChance(sys, sys.BestFreeCrew())) + "% to stop it."; break;
+                case 4: hint += CETrouble.Label(sys, act) + (kind == 3 ? ": you don't pay and don't go." : ": it blows, and the racket earns less for a while."); break;
+                default: hint += "Pay: they are back tomorrow.";
+            }
+        }
+        return hint;
+    }
+
     public static func Act(sys: ref<CrimeEmpireSystem>, act: Int32) -> String {
         if act == 1 || act == 2 {
             sys.SetFact("trouble_go", act);
@@ -703,6 +720,7 @@ public class CETroubleFeature extends CEFeature {
         }
         let acts = CETrouble.Acts(sys);
         for act in acts { m.Reply(CETrouble.Label(sys, act), act == 5 ? sys.GetFact("trouble_amt") : 0); }
+        m.hint = CETrouble.Hint(sys, acts);
         return true;
     }
 

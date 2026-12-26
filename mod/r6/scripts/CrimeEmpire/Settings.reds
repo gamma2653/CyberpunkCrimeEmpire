@@ -210,15 +210,22 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
-    @runtimeProperty("ModSettings.displayName", "Texts as subtitles")
-    @runtimeProperty("ModSettings.description", "What people text V is shown as subtitles, one line after another, when nobody else is talking. Uses the game's own subtitle settings; with cinematic subtitles off there, texts are notices.")
-    public let spokenTexts: Bool = true;
+    @runtimeProperty("ModSettings.displayName", "Calls from lieutenants")
+    @runtimeProperty("ModSettings.description", "Lieutenants ring V about what matters: an attack, or a problem of their own. A call V doesn't take is kept as a text. Off: they text. V can call them either way. Needs Codeware, and cinematic subtitles on in the game's settings.")
+    public let phoneCalls: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
+    @runtimeProperty("ModSettings.displayName", "Read texts aloud")
+    @runtimeProperty("ModSettings.description", "What people text V is also played as subtitles, and spoken, when nobody else is talking. Who is heard is set under Voices. Off: texts arrive silently, and only calls are heard.")
+    public let spokenTexts: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
     @runtimeProperty("ModSettings.displayName", "Voice: Brick")
-    @runtimeProperty("ModSettings.description", "Which voice Brick speaks with. Needs Audioware and 'Texts as subtitles'. Lines with a changing name or amount in them stay silent. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or A without it.")
+    @runtimeProperty("ModSettings.description", "Which voice Brick speaks with. Needs Audioware. Heard in calls, and in texts with 'Read texts aloud'. A changing name or amount is only in the subtitles. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or A without it.")
     @runtimeProperty("ModSettings.displayValues.A", "A: gravelly")
     @runtimeProperty("ModSettings.displayValues.B", "B: blunt")
     @runtimeProperty("ModSettings.displayValues.C", "C: soft-spoken")
@@ -228,10 +235,10 @@ public class CESettings extends IScriptable {
     public let voiceBrick: CEVoice = CEVoice.A;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
-    @runtimeProperty("ModSettings.category", "Messages")
-    @runtimeProperty("ModSettings.category.order", "3")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
     @runtimeProperty("ModSettings.displayName", "Voice: Akemi Kurosu")
-    @runtimeProperty("ModSettings.description", "Which voice the boss of the Tyger Claws speaks with. Needs Audioware and 'Texts as subtitles'. Lines with a changing name or amount in them stay silent. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or A without it.")
+    @runtimeProperty("ModSettings.description", "Which voice the boss of the Tyger Claws speaks with. Needs Audioware. Heard in texts with 'Read texts aloud'. A changing name or amount is only in the subtitles. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or A without it.")
     @runtimeProperty("ModSettings.displayValues.A", "A: velvety")
     @runtimeProperty("ModSettings.displayValues.B", "B: icy")
     @runtimeProperty("ModSettings.displayValues.C", "C: older, dry")
@@ -239,6 +246,160 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.displayValues.Recorded", "Recorded")
     @runtimeProperty("ModSettings.displayValues.Own", "Own voice")
     public let voiceTyger: CEVoice = CEVoice.A;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Attack calls")
+    @runtimeProperty("ModSettings.description", "Whether lieutenants, or your lookout, are heard when they report an attack. Off: the subtitles stay, without a voice.")
+    public let voiceAttacks: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Kenji Mori")
+    @runtimeProperty("ModSettings.description", "Whether Kenji Mori is heard. Off: the subtitles stay, without a voice.")
+    public let voiceKenji: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Static")
+    @runtimeProperty("ModSettings.description", "Whether Static is heard. Off: the subtitles stay, without a voice.")
+    public let voiceStatic: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Juniper Hale")
+    @runtimeProperty("ModSettings.description", "Whether Juniper Hale is heard. Off: the subtitles stay, without a voice.")
+    public let voiceJune: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: your lookout")
+    @runtimeProperty("ModSettings.description", "Whether your lookout is heard. Off: the subtitles stay, without a voice.")
+    public let voiceLookout: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Don Evaristo Quiroga")
+    @runtimeProperty("ModSettings.description", "Whether the boss of the Valentinos is heard. Off: the subtitles stay, without a voice.")
+    public let voiceValentinos: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Colonel Harlan Pruitt")
+    @runtimeProperty("ModSettings.description", "Whether the boss of 6th Street is heard. Off: the subtitles stay, without a voice.")
+    public let voiceSixth: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Ursula Krall")
+    @runtimeProperty("ModSettings.description", "Whether the boss of the Animals is heard. Off: the subtitles stay, without a voice.")
+    public let voiceAnimals: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Anselme Dorvil")
+    @runtimeProperty("ModSettings.description", "Whether the boss of the Voodoo Boys is heard. Off: the subtitles stay, without a voice.")
+    public let voiceVoodoo: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Major Ilse Rademaker")
+    @runtimeProperty("ModSettings.description", "Whether the boss of Barghest is heard. Off: the subtitles stay, without a voice.")
+    public let voiceBarghest: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Johnny")
+    @runtimeProperty("ModSettings.description", "Whether Johnny is heard. The voice is an invented one, not the game's. Off: the subtitles stay, without a voice.")
+    public let voiceJohnny: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Regina Jones")
+    @runtimeProperty("ModSettings.description", "Whether Regina Jones is heard in this mod's texts. The voice is an invented one, not the game's. Off: the subtitles stay, without a voice.")
+    public let voiceRegina: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Wakako Okada")
+    @runtimeProperty("ModSettings.description", "Whether Wakako Okada is heard in this mod's texts. The voice is an invented one, not the game's. Off: the subtitles stay, without a voice.")
+    public let voiceWakako: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Padre")
+    @runtimeProperty("ModSettings.description", "Whether Padre is heard in this mod's texts. The voice is an invented one, not the game's. Off: the subtitles stay, without a voice.")
+    public let voicePadre: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: El Capitan")
+    @runtimeProperty("ModSettings.description", "Whether El Capitan is heard in this mod's texts. The voice is an invented one, not the game's. Off: the subtitles stay, without a voice.")
+    public let voiceCapitan: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Mr. Hands")
+    @runtimeProperty("ModSettings.description", "Whether Mr. Hands is heard in this mod's texts. The voice is an invented one, not the game's. Off: the subtitles stay, without a voice.")
+    public let voiceHands: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Dino Dinovic")
+    @runtimeProperty("ModSettings.description", "Whether Dino Dinovic is heard in this mod's texts. The voice is an invented one, not the game's. Off: the subtitles stay, without a voice.")
+    public let voiceDino: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Dakota Smith")
+    @runtimeProperty("ModSettings.description", "Whether Dakota Smith is heard in this mod's texts. The voice is an invented one, not the game's. Off: the subtitles stay, without a voice.")
+    public let voiceDakota: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Panam Palmer")
+    @runtimeProperty("ModSettings.description", "Whether Panam Palmer is heard in this mod's texts. The voice is an invented one, not the game's. Off: the subtitles stay, without a voice.")
+    public let voicePanam: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Judy Alvarez")
+    @runtimeProperty("ModSettings.description", "Whether Judy Alvarez is heard in this mod's texts. The voice is an invented one, not the game's. Off: the subtitles stay, without a voice.")
+    public let voiceJudy: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: River Ward")
+    @runtimeProperty("ModSettings.description", "Whether River Ward is heard in this mod's texts. The voice is an invented one, not the game's. Off: the subtitles stay, without a voice.")
+    public let voiceRiver: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Kerry Eurodyne")
+    @runtimeProperty("ModSettings.description", "Whether Kerry Eurodyne is heard in this mod's texts. The voice is an invented one, not the game's. Off: the subtitles stay, without a voice.")
+    public let voiceKerry: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Messages")
@@ -273,7 +434,7 @@ public class CESettings extends IScriptable {
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "The city and V")
-    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.category.order", "5")
     @runtimeProperty("ModSettings.displayName", "The empire and the fixers")
     @runtimeProperty("ModSettings.description", "What a falling out with a fixer costs. Pay: better or worse pay for gigs. Gigs: one who has had enough also pays nothing and takes no calls. Gigs and story: Warning: falling out with a fixer can stop the main story until you make amends.")
     @runtimeProperty("ModSettings.displayValues.Off", "Off")
@@ -284,7 +445,7 @@ public class CESettings extends IScriptable {
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "The city and V")
-    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.category.order", "5")
     @runtimeProperty("ModSettings.displayName", "The Relic")
     @runtimeProperty("ModSettings.description", "Your lieutenants notice what the Relic does to V as the main story goes on. Flavor only: texts and brief episodes, nothing that costs or earns. Full: trust, bad days, covering, rumours and disputes.")
     @runtimeProperty("ModSettings.displayValues.Off", "Off")
@@ -294,28 +455,28 @@ public class CESettings extends IScriptable {
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "The city and V")
-    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.category.order", "5")
     @runtimeProperty("ModSettings.displayName", "Something personal")
     @runtimeProperty("ModSettings.description", "Lieutenants who trust V ask for one thing of their own. Being there for them is part of what makes them cover for V.")
     public let crewErrands: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "The city and V")
-    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.category.order", "5")
     @runtimeProperty("ModSettings.displayName", "Friends of V")
     @runtimeProperty("ModSettings.description", "Panam, Judy, River and Kerry can help the empire once their own stories are told. V decides who gets involved.")
     public let friendsOfV: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "The city and V")
-    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.category.order", "5")
     @runtimeProperty("ModSettings.displayName", "Lifepath matters")
     @runtimeProperty("ModSettings.description", "A small head start: a corpo launders cheaper, a nomad pays lower wages, a streetkid pays the gangs less.")
     public let lifepathStart: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Testing")
-    @runtimeProperty("ModSettings.category.order", "5")
+    @runtimeProperty("ModSettings.category.order", "6")
     @runtimeProperty("ModSettings.displayName", "Ignore Street Cred")
     @runtimeProperty("ModSettings.description", "Unlock every racket and crew member regardless of Street Cred. For testing.")
     public let ignoreStreetCred: Bool = false;

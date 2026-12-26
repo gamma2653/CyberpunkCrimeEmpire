@@ -17,6 +17,14 @@ module CrimeEmpire
 // ---- hostile turf --------------------------------------------------------
 
 public abstract class CEWorldUtil {
+    // Whether somebody appearing there would do so before the eyes of whoever
+    // stands at from, or at their back.
+    public static func IsAhead(from: Vector4, forward: Vector4, spot: Vector4) -> Bool {
+        let way = new Vector4(spot.X - from.X, spot.Y - from.Y, 0.0, 0.0);
+        let far = SqrtF(way.X * way.X + way.Y * way.Y);
+        return far < 12.0 || (way.X * forward.X + way.Y * forward.Y) / far > 0.25;
+    }
+
     // Our gang id for a puppet, or "" for anyone else.
     public static func GangOf(npc: ref<ScriptedPuppet>) -> String {
         if !IsDefined(npc) { return ""; }
@@ -122,6 +130,8 @@ public abstract class CEWorldConfig {
     public static func NavmeshRadius() -> Float { return 20.0; }
     public static func StuckRange() -> Float { return 30.0; }
     public static func StuckSeconds() -> Float { return 60.0; }
+    public static func HereRange() -> Float { return 60.0; }     // V further from the fight than this: nobody is stuck, V isn't there
+    public static func FootRadius() -> Float { return 24.0; }    // attackers on foot start about this far from the racket
     public static func WearLeaveRange() -> Float { return 150.0; }
     public static func CleanupRange() -> Float { return 150.0; }
     public static func UploadRange() -> Float { return 6.0; }
@@ -413,7 +423,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             data.visibleThroughWalls = true;
             let drop = Equals(id, "job") && this.m_driving;
             data.debugCaption = CEPins.Caption(CEPins.Title(empire, id), empire.PlaceName(id), CEPins.Picture(empire, id));
-            ArrayPush(this.m_pins, mappins.RegisterMappin(data, drop ? empire.GetMyJobDrop() : CEPins.Aside(empire, id, empire.GetFightLocation(id))));
+            ArrayPush(this.m_pins, mappins.RegisterMappin(data, drop ? empire.GetMyJobDrop() : CEPins.Aside(empire.GetFightLocation(id))));
         }
     }
 
@@ -683,7 +693,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
         this.RunCars(player, dt);
         this.Wire(player);
-        this.Recycle(player, this.m_centerNav);
+        this.Recycle(player, this.m_centerNav, dt);
 
         // Nobody showed up: try once more right around V, then leave it to the dice.
         this.m_elapsed += dt;
@@ -778,7 +788,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             return;
         }
         if this.m_seen > 0 {
-            this.Say(IntToString(left) + " " + empire.FindGang(this.m_gang).name + " left" + (left <= CEWorldConfig.LastFew() && this.MarksLastFew() ? ", marked" : "") + this.ClockText(empire));
+            this.Say(IntToString(left) + " " + empire.FindGang(this.m_gang).name + " left" + (this.IsMarking(left) ? ", marked" : "") + this.ClockText(empire));
         }
     }
 
@@ -951,7 +961,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     }
 
     // Markers: over V's own people when V is close, so they stand out in a crowd,
-    // and over the last enemies of a fight, so nobody has to hunt for them.
+    // and over enemies: all of them when they come to V's racket from anywhere, or
+    // the last of any other fight, so nobody has to hunt for them.
     private func UpdateTags(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>) -> Void {
         let friends: array<EntityID>;
         let foes: array<EntityID>;
@@ -960,7 +971,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             for id in this.m_standing { if this.IsUp(id, here, CEWorldConfig.TagRange()) { ArrayPush(friends, id); } }
             for id in this.m_guards { if !ArrayContains(friends, id) && this.IsUp(id, here, CEWorldConfig.TagRange()) { ArrayPush(friends, id); } }
         }
-        if this.MarksLastFew() && this.m_seen > 0 && this.EnemiesLeft() <= CEWorldConfig.LastFew() {
+        if this.IsMarking(this.EnemiesLeft()) {
             for id in this.m_enemies { if this.IsUp(id, here, CEWorldConfig.AbortRange()) { ArrayPush(foes, id); } }
         }
         // The witness runs when shooting starts; V has to be able to follow.
@@ -973,6 +984,11 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         for id in friends { this.Tag(id, gamedataMappinVariant.GenericRoleVariant); }
         for id in foes { this.Tag(id, gamedataMappinVariant.BountyHuntVariant); }
+    }
+
+    private func IsMarking(left: Int32) -> Bool {
+        if !this.MarksLastFew() || this.m_seen == 0 { return false; }
+        return this.m_kind == 1 || this.m_kind == 9 || left <= CEWorldConfig.LastFew();
     }
 
     // Fights won by leaving nobody standing.
@@ -1228,7 +1244,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         this.m_elapsed += dt;
         this.Wire(player);
-        if !this.m_driving { this.Recycle(player, this.m_centerNav); }
+        if !this.m_driving { this.Recycle(player, this.m_centerNav, dt); }
         if this.m_jobKind == 0 {
             let left = this.EnemiesLeft();
             if this.m_seen == 0 {
@@ -1485,11 +1501,14 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     // An enemy that has not come within StuckRange of V for StuckSeconds is
     // probably shut in somewhere it cannot leave: replace it near the mark.
-    private func Recycle(player: ref<PlayerPuppet>, center: Vector4) -> Void {
+    private func Recycle(player: ref<PlayerPuppet>, center: Vector4, dt: Float) -> Void {
         let des = GameInstance.GetDynamicEntitySystem();
         let here = player.GetWorldPosition();
+        let away = Vector4.Distance(here, center) > CEWorldConfig.HereRange();
         let i = ArraySize(this.m_watch) - 1;
         while i >= 0 {
+            // V is what they are measured against, so the time V is elsewhere is not theirs.
+            if away { this.m_watchSince[i] = this.m_watchSince[i] + dt; }
             let id = this.m_watch[i];
             let npc = this.Body(id) as ScriptedPuppet;
             let drop = false;
@@ -1612,6 +1631,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.Untag(id);
         if ArrayContains(this.m_carPeople, id) {
             ArrayRemove(this.m_carPeople, id);
+            // The game takes nobody away in plain sight: they stop fighting, and go
+            // once V looks elsewhere (TidyCars asks again until then).
+            this.StandDown(this.Body(id) as ScriptedPuppet);
+            ArrayPush(this.m_leaving, id);
             GameInstance.GetPreventionSpawnSystem(this.GetGameInstance()).RequestDespawn(id);
             return;
         }
@@ -1621,6 +1644,18 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         } else {
             des.DeleteEntity(id);
         }
+    }
+
+    private func StandDown(npc: ref<ScriptedPuppet>) -> Void {
+        let player = GetPlayer(this.GetGameInstance());
+        if !IsDefined(npc) || npc.IsDead() || !IsDefined(player) { return; }
+        // Sic()'s order first: for two minutes it makes V a threat again and again.
+        let ai = npc.GetAIControllerComponent();
+        if IsDefined(ai) { ai.CancelOrInterruptCommand(n"AIInjectCombatThreatCommand", true, true); }
+        CEWorldUtil.SetStance(npc, player, EAIAttitude.AIA_Neutral);
+        CEWorldUtil.SetStance(player, npc, EAIAttitude.AIA_Neutral);
+        let tracker = npc.GetTargetTrackerComponent();
+        if IsDefined(tracker) { tracker.ClearThreats(); }
     }
 
     public func DespawnTagged(tag: CName) -> Void {
@@ -1843,16 +1878,32 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         // Those only set out now: give them the time anyone gets to appear.
         if this.m_seen == 0 { this.m_elapsed = 0.0; }
         let n = 0;
+        let records = CEWorldConfig.GangRecords(this.m_gang);
         while n < count {
-            this.SpawnEnemy(this.m_centerNav, n, count, 12.0);
+            this.AddEnemy(this.Spawn(records[RandRange(0, ArraySize(records))], this.OutOfSight(this.m_centerNav, n, count), this.m_centerNav, n"CrimeEmpire.Enemy"));
             n += 1;
         }
     }
 
+    // Ground some way off that V is not looking at, so nobody pops up in front of
+    // V. The last one tried if V can see them all.
+    private func OutOfSight(center: Vector4, n: Int32, of: Int32) -> Vector4 {
+        let player = GetPlayer(this.GetGameInstance());
+        let spot: Vector4;
+        let attempt = 0;
+        while attempt < 4 {
+            spot = this.Around(center, n * 4 + attempt * of, of * 4, CEWorldConfig.FootRadius());
+            if !IsDefined(player) || !CEWorldUtil.IsAhead(player.GetWorldPosition(), player.GetWorldForward(), spot) { return spot; }
+            attempt += 1;
+        }
+        return spot;
+    }
+
     private func RunCars(player: ref<PlayerPuppet>, dt: Float) -> Void {
+        let asks = CEArrivalConfig.Asks(Vector4.Distance(player.GetWorldPosition(), this.m_centerNav), this.m_elapsed);
         for a in this.m_cars {
-            a.age += dt;
-            if a.state == 0 && a.age >= a.wait { this.AskForCar(a); }
+            if a.state > 0 || asks { a.age += dt; }
+            if a.state == 0 && asks && a.age >= a.wait { this.AskForCar(a); }
             else if a.state == 1 && a.age > CEArrivalConfig.AnswerSeconds() {
                 GameInstance.GetPreventionSpawnSystem(this.GetGameInstance()).CancelSpawnRequest(a.request);
                 ArrayPush(this.m_carsOff, a.request);
@@ -1927,16 +1978,24 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         return false;
     }
 
-    // To the road nearest V, at the pace of someone in a hurry. The game's own
-    // order would let it stop twenty metres short of V, or drive past.
+    // To the road nearest V once V is there, else to the racket, at the pace of
+    // someone in a hurry. The game's own order would let it stop twenty metres
+    // short of V, or drive past.
     private func Drive(a: ref<CEArrival>) -> Void {
         let car = this.Body(a.car) as WheeledObject;
-        let info: NearestRoadFromPlayerInfo;
-        GameInstance.GetPreventionSpawnSystem(this.GetGameInstance()).GetNearestRoadFromPlayerInfo(info);
-        // It has no answer while V stands far from any road: then V is the goal, as
-        // for the police, and the car goes as near as the road takes it.
-        a.road = Vector4.IsXYZZero(info.point) ? GetPlayer(this.GetGameInstance()).GetWorldPosition() : info.point;
-        this.Log("cars: sent to " + (Vector4.IsXYZZero(info.point) ? "V" : "the road by V"));
+        let here = GetPlayer(this.GetGameInstance()).GetWorldPosition();
+        if Vector4.Distance(here, this.m_centerNav) > CEArrivalConfig.ThereRange() {
+            // Where V is now is not where V will be.
+            a.road = this.m_centerNav;
+            this.Log("cars: sent to the racket");
+        } else {
+            let info: NearestRoadFromPlayerInfo;
+            GameInstance.GetPreventionSpawnSystem(this.GetGameInstance()).GetNearestRoadFromPlayerInfo(info);
+            // It has no answer while V stands far from any road: then V is the goal, as
+            // for the police, and the car goes as near as the road takes it.
+            a.road = Vector4.IsXYZZero(info.point) ? here : info.point;
+            this.Log("cars: sent to " + (Vector4.IsXYZZero(info.point) ? "V" : "the road by V"));
+        }
         if !IsDefined(car) { return; }
         let go = new AIVehicleDriveToPointAutonomousCommand();
         go.targetPosition = Vector4.Vector4To3(a.road);
@@ -2000,12 +2059,12 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let pos = car.GetWorldPosition();
         let near = MinF(Vector4.Distance(pos, player.GetWorldPosition()), Vector4.Distance(pos, this.m_centerNav));
         this.Log("cars: " + ToString(a.request) + " is " + IntToString(RoundF(near)) + " m off at " + IntToString(RoundF(speed)) + " m/s, " + IntToString(ArraySize(a.crew)) + " in it, " + IntToString(RoundF(Vector4.Distance(pos, a.road))) + " m to go");
-        // Creeping about in traffic is as good as standing in it.
-        if near > CEArrivalConfig.CloseRange() || a.best == 0.0 || near < a.best - 3.0 {
+        // Creeping about in traffic is as good as standing in it, and so is driving the wrong way.
+        if a.best == 0.0 || near < a.best - 3.0 {
             a.best = near;
             a.held = 0.0;
         } else { a.held += dt; }
-        let stop = CEArrivalConfig.Stop(near, a.held >= CEArrivalConfig.HeldSeconds() ? CEArrivalConfig.StillSeconds() : a.still, a.age, hit);
+        let stop = CEArrivalConfig.Stop(near, CEArrivalConfig.Stood(near, a.still, a.held), a.age, hit);
         if stop == 0 && Vector4.Distance(pos, a.road) < CEArrivalConfig.RoadRange() { stop = 1; }
         if stop == 1 {
             a.kerb = this.KerbBy(pos);
@@ -2156,6 +2215,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         while l >= 0 {
             if !this.IsIn(this.m_leaving[l]) { ArrayErase(this.m_leaving, l); }
             else {
+                // More than once: they tell each other about V.
+                this.StandDown(this.Body(this.m_leaving[l]) as ScriptedPuppet);
                 let car = this.Body(this.m_leaving[l]) as WheeledObject;
                 if IsDefined(car) && again && AbsF(car.GetCurrentSpeed()) < 1.0 { this.TurnBack(car); }
                 GameInstance.GetPreventionSpawnSystem(this.GetGameInstance()).RequestDespawn(this.m_leaving[l]);

@@ -188,6 +188,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         else if Equals(test, "takeover.attack2.world") { this.RunAttack(player, 2); }
         else if Equals(test, "takeover.attack3.world") { this.RunAttack(player, 3); }
         else if Equals(test, "takeover.calloff.world") { this.RunCallOff(); }
+        else if Equals(test, "takeover.standdown.world") { this.RunStandDown(player); }
         else if Equals(test, "jobs.stash.world") { this.RunJobTest(player, 0); }
         else if Equals(test, "jobs.shipment.world") { this.RunJobTest(player, 1); }
         else if Equals(test, "jobs.witness.world") { this.RunJobTest(player, 2); }
@@ -563,6 +564,53 @@ public class CrimeEmpireTest extends ScriptableSystem {
     }
 
     // Called off with the attackers still on the road: nobody arrives after all.
+    // Called off with the attackers out of their cars and at V: they leave V alone.
+    private func RunStandDown(player: ref<PlayerPuppet>) -> Void {
+        let empire = this.Empire();
+        let world = this.World();
+        this.m_racket = "waterfront_skim";
+        if this.m_phase == 0 {
+            empire.TestOwn(this.m_racket);
+            this.Enter(1);
+            this.MoveTo(empire.GetLocation(this.m_racket));
+            return;
+        }
+        if this.m_phase == 1 {
+            let why = empire.DebugAttack(this.m_racket, 2);
+            this.m_expected = empire.AttackerCount(this.m_racket);
+            if StrLen(why) > 0 {
+                this.Expect(false, "stand down: " + why);
+                this.Next();
+                return;
+            }
+            this.Enter(2);
+            return;
+        }
+        if this.m_phase == 2 {
+            let here = world.TestKind() == 1 && world.TestSeen() >= this.m_expected;
+            if !(here && player.IsInCombat()) && this.m_time < 90.0 && !(here && world.TestByCar() == 0) { return; }
+            // On its own this test may be somewhere without a road; after rackets.spots.world it is by one.
+            if here && world.TestByCar() == 0 {
+                this.Say("INFO  stand down: no road here, nobody came by car");
+                this.Next();
+                return;
+            }
+            this.Expect(here && player.IsInCombat(), "stand down: " + IntToString(world.TestByCar()) + " came by car, and fight V");
+            this.Enter(3);
+            return;
+        }
+        if this.m_phase == 3 {
+            // Into the fight a little, so that all of them know V.
+            if this.m_time < 5.0 { return; }
+            world.Abort();
+            this.Enter(4);
+            return;
+        }
+        if player.IsInCombat() && this.m_time < 25.0 { return; }
+        this.Expect(!player.IsInCombat(), "stand down: called off, V is out of the fight after " + IntToString(RoundF(this.m_time)) + " s" + (player.IsInCombat() ? "; " + CECalls.Feature(empire).TestWhyNot(empire) : ""));
+        this.Next();
+    }
+
     private func RunCallOff() -> Void {
         let empire = this.Empire();
         let world = this.World();

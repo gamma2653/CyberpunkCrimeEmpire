@@ -91,17 +91,17 @@ After a demand they come as angry as they are *when time runs out*: pay tribute 
 
 From 75 pressure a gang comes to take one of your rackets on its turf (the worst defended):
 
-1. **Demand.** It lands in the Inbox and at the top of every page: pay (pressure -50), or they attack in 2 days (3 with lookouts at that racket, one more with informants).
-2. **Attack.** When time runs out they storm it. You have one in-game day to get there. If you marked the racket's spot, it is pinned on your map; within 120 m the attackers set out by car, and meet your posted guards (and two hired guns, if you bought them) beside you. Kill them all and the racket holds (pressure -50, a little heat). Walk away (300 m) and it is called off.
+1. **Demand.** It is a text, under Messages, and stands at the top of every page: pay (pressure -50), or they attack in 2 days (3 with lookouts at that racket, one more with informants).
+2. **Attack.** When time runs out they storm it. You have one in-game day to get there. If you marked the racket's spot, it is a red diamond on your map, 10 m beside the spot so a shop's icon doesn't hide it; click it there for a route. Within 120 m the fight is on: the attackers set out by car once you are within 80 m (or after 30 seconds), and meet your posted guards (and two hired guns, if you bought them) beside you. Kill them all and the racket holds (pressure -50, a little heat). Walk away (300 m) and it is called off.
 3. **The dice.** If nobody fights it out by the end of that day, the racket's defense (base, level, upgrades, guards, Brick +20, armory +10 a guard; -25 while weak after a raid) is rolled against the gang's strength (their base, half their pressure, +10 per racket they already hold). Holding cuts pressure by 30.
 4. **Lost.** The gang holds it: no income, its security torn out, guards posted there laid up, the gang's pressure rising faster, and **every member of that gang in that district shoots on sight**. Buy it back at a markup, or **Take it back**: a mission at the marked spot. Most places: clear out every gang member inside (6 to 12 of them). The Arroyo clinic, the City Center data broker and the Dogtown market: stand at the access point (within 6 m) for 90 seconds while the upload runs (54 with a netrunner den) and they keep coming.
 5. **Wear them down.** The long way back, for a strong V. While a gang holds a marked racket and no retake is open, its soldiers come at V whenever V is within 60 m of the spot, a few at a time (3 + strength/20 + one per racket they hold, at most 8), topped up every 25 seconds. Each one killed there counts: 30 + half the gang's strength + 10 for each other racket it holds (45 for the Tyger Claws holding one). Reach it and they walk away from the place (it reopens after a day). The tally carries over between visits but fades by 3 a day. The overlay and the Rackets page show it. Leave (150 m) to stop.
 
-**They drive in.** Attackers, a drive-by crew and a stash raid come in up to three cars, their gang's own where it has any, from 110 to 230 m down the road. They stop within about 32 m of V or the racket, or wherever traffic holds them up, get out and come for V. The fight is not won while a car is still on its way. If the game finds no road (it is asked twice, the second time closer by) a car gets stuck far off, or nobody could walk to you from where it stopped (a flyover, a road below the street), those people come on foot as before. Called off, the cars turn away. Their cars stay until V is 70 m off. **Attackers drive in** in the settings turns it off. Gangs already dug in somewhere, sabotage and rescues have no cars.
+**They drive in.** Attackers, a drive-by crew and a stash raid come in up to three cars, their gang's own where it has any, from 110 to 230 m down the road. They make for the racket, or for V once V is within 45 m of it. They stop within about 32 m of V or the racket, or wherever traffic holds them up, get out and come for V. The fight is not won while a car is still on its way. If the game finds no road (it is asked twice, the second time closer by) a car gets stuck far off or gets no nearer for 15 seconds, or nobody could walk to you from where it stopped (a flyover, a road below the street), those people come on foot, from about 24 m off and out of V's sight where there is such ground. Called off, the cars turn away. Their cars stay until V is 70 m off. **Attackers drive in** in the settings turns it off. Gangs already dug in somewhere, sabotage and rescues have no cars.
 
-Where fighters on foot appear: fights wait until the walkable ground (navmesh) around the mark has loaded. Each spawn point must sit on that ground within 4 m of the mark's height and have a walking route to the mark (`CalculatePathOnlyHumanNavmesh`), which keeps them out of sealed rooms. Anyone who still has not come within 30 m of V after 60 seconds is assumed stuck and replaced; a replaced one does not count as a kill.
+Where fighters on foot appear: fights wait until the walkable ground (navmesh) around the mark has loaded. Each spawn point must sit on that ground within 4 m of the mark's height and have a walking route to the mark (`CalculatePathOnlyHumanNavmesh`), which keeps them out of sealed rooms. Anyone who still has not come within 30 m of V after 60 seconds (those V spends more than 60 m from the fight don't count) is assumed stuck and replaced; a replaced one does not count as a kill.
 
-In a fight that ends when nobody is left, the last two get a red outline that shows through walls (not in plain view), and are set on V again every 15 seconds. At a racket, one that is still more than 20 m from V after 90 seconds without a kill is replaced.
+When a gang comes to a racket of V's, all of them get a marker and a red outline that shows through walls (not in plain view) from the start; in other fights that end when nobody is left, the last two do. The last two are also set on V again every 15 seconds. At a racket, one that is still more than 20 m from V after 90 seconds without a kill is replaced.
 
 NCPD feeds into it: a raid leaves the racket weak for 3 days (rivals need 15 less pressure to come for it), and above 80 heat a raid also closes the place for 2 days.
 
@@ -127,7 +127,7 @@ Besides demands and attacks, four smaller things can go wrong, one at a time. No
 
 At a racket V can simply turn up: it is on the map until V leaves it to somebody else, so nobody needs a computer to answer first. A rescue only starts with the reply. While V is fighting, the deadline waits. A racket without a spot cannot be defended in person, so the dice settle it at the deadline, and the text says so; with no place to hold a rescue, the lieutenant has a 25% chance to slip away. The open trouble and its time left are listed with the alerts and on the Turf page. If the racket is lost, the lieutenant leaves the crew or the gang is broken, the matter is simply over.
 
-**On the street** it is a fight like the others: within 120 m (80 m for a rescue) they drive up (a drive-by, a stash raid) or are there already, with the racket's posted guards, hired guns and whoever is standing outside on V's side. The last two get the red outline.
+**On the street** it is a fight like the others: within 120 m (80 m for a rescue) they drive up (a drive-by, a stash raid) or are there already, with the racket's posted guards, hired guns and whoever is standing outside on V's side. All of them get the red outline.
 
 **Testing buttons:** a drive-by or sabotage at the nearest racket, a kidnapping, a stash raid, and **Settle the open trouble by the dice**. They skip the requirements, but not the need for a racket (with a spot, for the first two) or a lieutenant. Calling off a fight ends the trouble without an outcome, and whoever was held walks free.
 
@@ -524,25 +524,52 @@ Lieutenants and gangs text V, and V can answer from the text:
 
 | Text | From | Replies |
 |---|---|---|
-| A gang demands a racket | the gang | **Pay E$x**, **Post (best free crew) there**, **Strike back**, **Let them come** |
-| Trouble at the door | whoever is posted there, else your lookout | none |
+| A gang demands a racket | the gang | **Pay E$x**, **Post (best free guard) there**, **Send (best free crew) to hit them first** (not once the attack is on: they would be back too late), **Don't pay** |
+| Trouble at the door | whoever is posted there, else a lieutenant who is around, else your lookout | none |
 | An NCPD raid and what they seized | Kenji if hired, else your lookout | none |
 | What the rackets brought in | Juniper if hired, else your best crew member | **Bring it over** (collects the takings) |
 | The best-paying job left on the day's board, with the odds | the free crew member who would go | **Do it**, **I'll do it myself**, **Pass**; it waits a day |
 | How a job went | whoever did it | none |
 | A gang took a racket | the gang | **Buy it back (E$x)**, **I'm coming for it** (opens the retake) |
 
-The replies do exactly what the buttons on the site do, at the same price. A demand is still an offer in the Inbox too: settling one settles the other, and **Let them come** leaves the offer there in case V thinks again. A text goes away when its matter is over.
+The replies do exactly what the buttons on the site do, at the same price. A demand is only a text, not an offer too, and V answers it once; it turns up under Offers only if its text was pushed out of a full inbox. A text goes away when its matter is over.
+
+Under a text that waits, the page says in plain words what each reply does, with the odds. Every text also starts with a word for what it is about: **THREAT**, **OFFER**, **JOB**, **MONEY**, **CREW**, **FIXER** or **NEWS**. **What the labels mean**, at the end of the page, explains them. A feature that sends texts sets `CEMessage.hint` for the first and adds its kinds to `CEPhone.Topic()` for the second.
 
 **Where:** the Inbox page (its tab counts offers and texts waiting for an answer), **Messages** at a terminal, and the overlay. With one lieutenant hired, the newest text that waits for an answer is also offered as a choice prompt wherever V stands (**Answer texts from anywhere** in the settings, and **Phone messages on screen** for the notice when one arrives). Events the rules already announce on screen arrive without a second notice.
 
+### Calls
+
+Hired lieutenants are contacts on V's phone, under their own names, and what matters they ring about:
+
+- an attack on a racket: whoever is posted there, else the first lieutenant who is around (Brick first);
+- a problem of their own: not seeing the eddies, something personal, V's health, who takes the chair, a lieutenant who wants out from under V.
+
+Pick up and they say it, in their own voice and as subtitles. The replies are offered once they have hung up. Ignore or reject the call and it stays as a text, with a notice of the missed call. Everybody else (gangs, fixers, NCPD, the lookout) and everyday news stay texts.
+
+The phone doesn't ring in a flashback, a fight, a scene, a menu, during or right after another call or a conversation, while V has the phone out, or for 45 seconds after loading, sleeping or skipping time. A call waits up to three minutes for a better moment and then becomes a text. A call from the game always goes first: ours is dropped at once and kept as a text.
+
+**V can call them** from the phone's Contacts. They say what they have been waiting to say, or else how things stand: a racket under attack, a grievance, heat, the takings. One who is on a gig or laid up doesn't pick up.
+
+**Calls from lieutenants** in the settings turns their calls off; they text instead, and V can still call. Calls need Codeware and the game's cinematic subtitles. Without either, lieutenants text, also when V calls. Each has a picture of their own, and looks like it in person.
+
+Under the hood: the game keeps its contacts in the journal, which scripts cannot add to, but its call screen and contact list are scripts. Our contact ids start with `crimeempire_`, `Calls.reds` puts them in the list and their names on the call screen, and `PhoneSystem` does the rest as for any call. V's answer is read where quests read it, from the fact `phonecall_<contact>_with_player`; those facts go back to 0 after every call. To give another lieutenant a contact, add the id to `CECallsConfig.People()`; to make another message a call, add its kind to `CECallsConfig.Matters()`.
+
+### Threads on V's phone
+
+With Phone Extension Framework (by r457 & gh057, on Nexus) installed (optional), each lieutenant's texts are also a thread in the phone's own Messages, with V's answers, and V replies there. A new text shows the phone's own pop-up, which opens the thread. A reply does exactly what it does on the site, and is to the newest text that waits. Ringing them works from Contacts, not from inside a thread.
+
+Without the framework, contacts and calls work the same, and texts are under **Messages** on the site and in the choice prompt. Gangs, fixers and the lookout have no thread in either case.
+
 ### What people say
 
-A text from a person is shown as subtitles, with the sender's name, split into short lines that stay as long as they take to read. It waits until V is out of a fight and nobody else is talking, and stops while a menu is open. The replies appear after the last line, with **Say that again** for anybody who missed it. After two minutes without a quiet moment it becomes a notice instead. NCPD messages are always notices, and so is everything when **Texts as subtitles** is off, or cinematic subtitles are off in the game's own settings. The full text is in the Inbox either way.
+A text from a person is read aloud: spoken, and shown as subtitles, with the sender's name, split into short lines that stay as long as they take to read. It waits until V is out of a fight and nobody else is talking, and stops while a menu is open. The replies then appear after the last line. After two minutes without a quiet moment it becomes a notice instead. NCPD messages are always notices, and so is everything when cinematic subtitles are off in the game's own settings. With **Read texts aloud** off, texts arrive silently, as a notice, and only calls are heard; the full text is always under Messages. **Say that again** beside the replies reads a text aloud whatever the setting.
 
-**Voices.** With [Audioware](https://www.nexusmods.com/cyberpunk2077/mods/12001) installed, Brick and Akemi Kurosu are heard as well: three voices each, chosen under **Voice: Brick** and **Voice: Akemi Kurosu** in the Messages settings (A is the default; **Silent** turns one off, and **Recorded** is for [takes of your own](DEVELOPMENT.md#voices)). A choice counts from the next text on. The subtitles then last as long as the recording. Everybody else, and any line with a changing amount in it, stays silent for now. The voices follow the game's dialogue volume. **Hear Brick** and **Hear Akemi Kurosu** in the overlay's **Debug > Events** tab play a line at once.
+**Voices.** With [Audioware](https://www.nexusmods.com/cyberpunk2077/mods/12001) installed, everybody who texts or calls V has a voice: the lieutenants, the gangs' bosses, the fixers, V's friends, Johnny and the lookout. The subtitles always stay, and last as long as the recording. Names, places and amounts that change are only in the subtitles: the voice says "one of your rackets" where the subtitles name it. NCPD and Endersité have no voice.
 
-The voices are generated, from descriptions and not from anybody's voice. How to change or add one: [Voices](DEVELOPMENT.md#voices).
+The settings have a **Voices** page. **Attack calls** silences reports of an attack, whoever makes them, and each person has a switch of their own; a silenced one still has subtitles. Brick and Akemi Kurosu have three voices each to choose from (A is the default; **Silent** turns them off, and **Recorded** is for [takes of your own](DEVELOPMENT.md#voices)). A choice counts from the next text on. The voices follow the game's dialogue volume. **Hear their voices** in the overlay's **Debug > Events** tab plays a line of anybody's at once.
+
+The voices are generated, from descriptions and not from anybody's voice. That goes for the game's own characters too: Johnny, Panam or Padre sound like somebody else here, because their actors never spoke these lines. How to change or add one: [Voices](DEVELOPMENT.md#voices).
 
 **It grows with the crew.** V starts out doing everything on foot and ends up running it by phone:
 
@@ -560,7 +587,7 @@ There is room for twelve texts. A new one pushes out the oldest that needs no an
 - *The game's own Messages app* shows journal entries that ship in the game's journal files. `JournalManager` can find entries and change their state, and can create a scripted quest from a template, but has no function that adds a contact or a message. Codeware adds `GetEntries` and makes the fields of `JournalPhoneMessage`, `JournalPhoneConversation` and `JournalPhoneChoiceEntry` writable, including a container's list of entries, but nothing that registers a new one with the manager. Putting texts there would take an archive and ArchiveXL, which this mod does not rely on, so it is left out and the mod keeps its own threads.
 - *The notice* is the game's own notification: a `CustomNotificationEvent` (`header`, `description`, both strings) sent with `UISystem.QueueEvent`. `JournalNotificationQueue.OnCustomNotification` hands both to its `PushNotification`. No game script sends this event, but the game sends that same queue `HackingRewardNotificationEvent` and `NCPDJobDoneEvent` in just this way. **Not seen in game yet.**
 - *The phone's own message pop-up* (`NewHudPhoneGameController.PushSMSNotification`) wants a `JournalPhoneMessage` from the journal, so it is no use here.
-- *Phone Extension Framework* is not installed and its scripts are not on this PC. The only trace is another mod calling it, which does not confirm how it works, so there is no adapter for it. `CEPhone.Deliver` is the one place a text leaves for the screen, if one is written later.
+- *Phone Extension Framework* (r457 & gh057) gets around that by adding its own entries to the phone's lists and drawing its own messages in the thread window. `PhoneApp.reds` uses it when it is there. It does texts only; calls are ours. It has no public repository that we know of: the adapter was written and compiled against a copy of its scripts found in somebody else's repository, which may differ from the version on Nexus.
 
 **Sending texts from a feature:** call `CEPhone.Send(sys, kind, a, b)` (`SendSilently` without the notice), with `kind` = `Owner() * 100` + a number of your own from 0 to 99. Only numbers are stored, so your `Write(sys, m)` fills in the sender, text, days and replies (`m.Reply(label, cost)`) again on every read, and returns false once the matter is over. `Answered(sys, m, choice)` acts on a reply; return a reason to refuse it and its cost is paid back. `Ignored(sys, m)` is called when it runs out of days or is pushed out. `SenderName` gives a sender another name. `CEPhone` also has `Find`, `Drop`, `Forget`, `Messages`, `Waiting`, `Answer`, `SenderName` and `Reach`. Things to know:
 
@@ -612,5 +639,6 @@ With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 - **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back, rival bosses, alliances and gang wars on or off; **Trouble (%)**, the chance of the smaller troubles (0 turns them off).
 - **Story and territory:** the story on or off, starting it before The Heist, **Story ties** (what V did in the game's own quests), rackets finding their own spots, **Attackers drive in**, guards on the street, **Gang guards** (each gang's posts on its own ground), **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
 - **The city and V:** **The empire and the fixers** (off, affects pay, blocks gigs, blocks gigs and story), **The Relic** (off, flavor only, full), **Something personal**, **Friends of V** and **Lifepath matters**.
-- **Messages:** on-screen notices on or off; **Phone messages on screen**, **Texts as subtitles**, the voices of Brick and Akemi Kurosu, and **Answer texts from anywhere**; the daily chance of a new offer; **Endersité text size** (the site fits itself to every computer's window; higher makes everything larger and shows less at once).
+- **Messages:** on-screen notices on or off; **Phone messages on screen**, **Calls from lieutenants**, **Read texts aloud** and **Answer texts from anywhere**; the daily chance of a new offer; **Endersité text size** (the site fits itself to every computer's window; higher makes everything larger and shows less at once).
+- **Voices:** whether attack calls are heard, a switch for each person, and which voice Brick and Akemi Kurosu have. The subtitles stay either way.
 - **Testing:** ignore Street Cred requirements.

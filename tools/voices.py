@@ -2,7 +2,7 @@
 
     python tools/voices.py check       every line is still in the scripts, and has all its recordings
     python tools/voices.py manifest    write Audioware's list of the recordings
-    <VoiceGen python> tools/voices.py make --models <folder> [--who brick] [--redo "words in the line"]
+    <VoiceGen python> tools/voices.py make --models <folder> [--who brick,kenji] [--redo "words in the line"]
     <VoiceGen python> tools/voices.py own  --models <folder> --who brick [--redo "words in the line"]
 
 `make` needs Qwen3-TTS (qwen-tts, PyTorch, the 1.7B Base model in <folder>/Base) and ffmpeg. It makes
@@ -97,10 +97,12 @@ def check():
     gangs = '|'.join(re.escape(g) for g in re.findall(r'CEGang\.Make\("\w+", "([^"]+)"', scripts))
     bad = []
     for line in DATA['lines']:
-        # As written, with a gang's name filled in, or put together from two parts.
+        # As written, with a gang's name filled in, or put together from parts. A placeholder
+        # (CEVoices.Plain) is where the text changes: what is around it has to be there.
         text = line['text']
         named = re.sub(gangs, '{enemy}', text, count=1)
-        if f'"{text}"' not in scripts and f'"{named}"' not in scripts and not all(f'{p}"' in scripts for p in line.get('parts', [None])):
+        around = line.get('parts') or [p for p in re.split(r'\{racket\}|\{gang\}|\{crew\}|# day|#', text) if p]
+        if f'"{text}"' not in scripts and f'"{named}"' not in scripts and not (around != [text] and all(p in scripts for p in around)):
             bad.append(f"no longer in the scripts: {line['who']}: {text}")
     files = set()
     for line, voice, name, path in recordings():
@@ -121,7 +123,7 @@ def make(args):
     from qwen_tts import Qwen3TTSModel
     todo = {}
     for line, voice, name, path in (mine() if args.what == 'own' else recordings()):
-        if (args.who and line['who'] != args.who) or (path.exists() and not (args.redo and args.redo in line['text'])):
+        if (args.who and line['who'] not in args.who.split(',')) or (path.exists() and not (args.redo and args.redo in line['text'])):
             continue
         todo.setdefault((line['who'], voice), []).append((line, path))
     if not todo:

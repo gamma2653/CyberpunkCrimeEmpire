@@ -31,7 +31,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 
 | Method | For |
 |---|---|
-| `Owner()` | its number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing and alliances, 7 gang ground, 8 story ties, 10 the site, 11 fixers, 12 the Relic, 13 errands, 14 friends of V, 15 the endgame, 16 what people say, 9 the self-test's double |
+| `Owner()` | its number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing and alliances, 7 gang ground, 8 story ties, 10 the site, 11 fixers, 12 the Relic, 13 errands, 14 friends of V, 15 the endgame, 16 what people say, 17 calls, 9 the self-test's double |
 | `FactKeys(sys)` | every fact it uses, without the prefix. 0 must mean "nothing yet" |
 | `RunDay(sys, day)` | once per simulated day, near its end |
 | `Heard(sys, event, id, amount)` | the events below |
@@ -142,6 +142,8 @@ mod/r6/scripts/CrimeEmpire/
   SiteTest.reds        the site's formatting tests
   Features.reds        plug-in points: the base class for a feature in a file of its own
   Phone.reds           texts with replies, and the prompt to answer from anywhere
+  Calls.reds           lieutenants as contacts: when they ring, the call itself, and V calling them
+  PhoneApp.reds        their texts as threads in the phone's Messages, with Phone Extension Framework
   Voices.reds          the recordings of what people say, played by Audioware
   Crew.reds            lieutenants in person: standing, coming along, turning on V
   Bosses.reds          rival bosses: grudges, truces, vendettas
@@ -173,7 +175,10 @@ tools/
   simulate.py          plays the economy offline with the numbers in the .reds files (see Balance)
   voices.py            checks, lists and makes the recordings (see Voices)
   record.py            a page for recording the lines yourself (record.html)
+  portraits.py         draws and packs the lieutenants' pictures (see Portraits)
 voice/                 the lines that are spoken, and a clip of each voice
+art/portraits/         the lieutenants' pictures, one file each
+mod/archive/pc/mod/    CrimeEmpire.archive: those pictures, as the game reads them
 ```
 
 ## Voices
@@ -187,8 +192,15 @@ What people say follows [How people talk](STREETSLANG.md): the glossary, and who
 **A generated voice from your own:** put a clean clip of 10 to 15 seconds in `voice/own/brick.wav` and its exact words in `voice/own/brick.txt`, then `tools/voices.py own --who brick --models <folder>`. It says every line in that voice, as voice `o`. Nothing of it goes into this mod or into git: `voice/own/mod` is a mod by itself, to be installed beside Crime Empire. Choose **Own voice** in the settings; without that mod it is voice A. Only use your own voice, or that of somebody who agreed to it.
 
 - Another line: add it to `lines.json` (`say` is for what is spoken differently from how it is written), then `tools/voices.py make --models <folder>`. It makes only what is missing; `--redo "some words"` makes a line again.
-- Another person: also a clip per voice in `voice/refs`, and an entry in `CEVoices.People()` (`Voices.reds`) with a setting.
+- A text with something in it that changes has one recording for all its forms. `CEVoices.Plain()` turns a racket's, gang's or lieutenant's name into `{racket}`, `{gang}` or `{crew}`, an amount into `#` and a number of days into `# day`, and drops what is in brackets. Write the line in `lines.json` that way, and put what is spoken instead in `say`. If too much changes, as with a job's title, the text's `Write()` sets `m.spoken` to the words that were recorded. A recording of the exact text goes first.
+- `parts` in `lines.json` is for a line the scripts put together from several strings: `check` looks for each of them.
+- Another person: also a clip per voice in `voice/refs`, and an entry in `CEVoices.People()` (at the end), `SenderOf()` and `IsHeard()` (`Voices.reds`), with a setting.
+- Never make a voice from a recording of the game or of its actors, or describe one as sounding like them.
 - Making them needs [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) and ffmpeg. The clips were invented by its VoiceDesign model from the descriptions; the Base model then speaks every line in the clip's voice.
+
+## Portraits
+
+A lieutenant's picture on V's phone is a screenshot of them as they stand in the game, redrawn in the two colours of the game's own by `tools/portraits.py draw`. `tools/portraits.py pack` puts all four in `CrimeEmpire.archive` with [WolvenKit](https://github.com/WolvenKit/WolvenKit)'s console. `init.lua` gives each a `PhoneAvatars.CrimeEmpire_<id>` record, and `CECalls.Avatar()` falls back to the game's "unknown" picture without one. How they look is fixed in `CECrewConfig.Look()`: change that and the picture has to be made again.
 
 ## Testing
 

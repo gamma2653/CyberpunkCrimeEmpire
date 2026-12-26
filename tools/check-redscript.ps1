@@ -12,6 +12,9 @@
     @if(!ModuleExists(...)) paths. Browser Extension needs Mod Settings, so leave
     those two out together; so does Audioware with Codeware.
 
+    -Extra adds a folder of scripts from anywhere, for an optional dependency that is
+    not installed here, such as Phone Extension Framework.
+
     This cannot run in CI: it needs the game's copyrighted script bundle.
 
 .EXAMPLE
@@ -19,6 +22,7 @@
     pwsh tools/check-redscript.ps1 -KeepTemp
     pwsh tools/check-redscript.ps1 -Without Codeware,Audioware
     pwsh tools/check-redscript.ps1 -Without BrowserExtension,ModSettings
+    pwsh tools/check-redscript.ps1 -Extra C:\temp\PhoneExtension
 #>
 [CmdletBinding()]
 param(
@@ -27,6 +31,7 @@ param(
     [string]$Scc = 'E:\Modlists\PROJECT2077\mods\redscript\engine\tools\scc.exe',
     [int]$TimeoutSeconds = 120,
     [string[]]$Without = @(),
+    [string]$Extra = '',
     [switch]$KeepTemp
 )
 
@@ -78,6 +83,14 @@ try {
         } else {
             Copy-Item -Path $src -Destination $dest -Force
         }
+    }
+
+    if ($Extra) {
+        if (-not (Test-Path -LiteralPath $Extra -PathType Container)) { Write-Error "Not a folder: $Extra"; exit 1 }
+        $dest = Join-Path $scriptsDir 'Extra'
+        New-Item -ItemType Directory -Force -Path $dest | Out-Null
+        Copy-Item -Path (Join-Path $Extra '*') -Destination $dest -Recurse -Force
+        Write-Host "Added: $Extra"
     }
 
     $ours = @()

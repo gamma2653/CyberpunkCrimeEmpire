@@ -2,4 +2,4 @@
 "crime-empire": minor
 ---
 
-What people text V now plays as subtitles, with the speaker's name, in short lines that no longer run off the screen. They wait until nobody else is talking, and the replies appear after the last line. "Texts as subtitles" in the settings turns it off.
+What people text V is now read aloud: played as subtitles, with the speaker's name, in short lines that no longer run off the screen, when nobody else is talking. "Read texts aloud" in the settings turns it off, and texts then arrive silently.

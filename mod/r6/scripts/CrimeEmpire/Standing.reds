@@ -462,6 +462,7 @@ public class CEStandingFeature extends CEFeature {
             m.days = CEAllyConfig.OfferWait();
             m.Reply("Allies", m.b);
             m.Reply("Not now", 0);
+            m.hint = "Allies: they leave you alone and help in your fights. Not now: it costs you nothing.";
             return true;
         }
         if m.kind == CEStandingFeature.News() {

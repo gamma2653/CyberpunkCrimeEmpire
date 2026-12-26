@@ -17,6 +17,153 @@
         "b": "Female, late thirties, cool clear mezzo voice, refined and icy, fluent English with a light Japanese accent, measured pauses, faint smile in the voice, dangerous.",
         "c": "Female, mid sixties, dry smoky low voice, matriarch, fluent English with a soft Japanese accent, unhurried, almost kind, utterly in control."
       }
+    },
+    "kenji": {
+      "name": "Kenji Mori",
+      "ref": "Get in, choom. Seat belt's broken, brakes are fine. Mostly. We'll be there before they know we left.",
+      "voices": {
+        "a": "Male, late twenties, bright quick tenor, Japanese-American street racer, relaxed American accent, fast and cheeky, a little breathless, friendly grin in the voice."
+      }
+    },
+    "static": {
+      "name": "Mara \"Static\" Okafor",
+      "ref": "I've been inside their net for an hour. Nobody noticed. People never look at the quiet port.",
+      "voices": {
+        "a": "Female, early thirties, low dry mezzo, netrunner who sleeps too little, American accent with a slight Nigerian lilt, flat and precise, deadpan, quietly intense."
+      }
+    },
+    "june": {
+      "name": "Juniper Hale",
+      "ref": "Everybody in this town wants something. I just write it down, and wait until it costs more.",
+      "voices": {
+        "a": "Female, mid forties, smooth warm contralto, polished American accent, fixer and dealmaker, amused and confident, unhurried, like sharing a secret over a drink."
+      }
+    },
+    "valentinos": {
+      "name": "Don Evaristo Quiroga",
+      "ref": "Sit, sit. Eat something first. A man who talks business on an empty stomach talks nonsense.",
+      "voices": {
+        "a": "Male, late sixties, rich gravelly baritone, Mexican patriarch, warm English with a strong Mexican Spanish accent, slow, ceremonious, tender and threatening at once."
+      }
+    },
+    "sixth": {
+      "name": "Colonel Harlan Pruitt",
+      "ref": "I run a clean outfit. Boots on the ground at five, weapons checked, and nobody gets left behind.",
+      "voices": {
+        "a": "Male, late fifties, hard clipped baritone, retired army officer, American accent from Texas, barked short sentences, stern, parade ground discipline."
+      }
+    },
+    "animals": {
+      "name": "Ursula \"Anvil\" Krall",
+      "ref": "You want to talk? Talk fast. I've got two hundred kilos on the bar and it's getting cold.",
+      "voices": {
+        "a": "Female, late thirties, very deep husky powerful voice, huge bodybuilder and brawler, American accent, blunt heavy short words, slow, rough, a growl underneath."
+      }
+    },
+    "voodoo": {
+      "name": "Anselme Dorvil",
+      "ref": "You think the line is empty. The line is never empty. I have been here since before you called.",
+      "voices": {
+        "a": "Male, fifties, soft deep whispery bass, Haitian Creole accent in English, calm, hypnotic, knowing, measured pauses, almost gentle."
+      }
+    },
+    "barghest": {
+      "name": "Major Ilse Rademaker",
+      "ref": "Read the contract. Then read it again. Everything that happens to you after this is in there.",
+      "voices": {
+        "a": "Female, late forties, cold crisp alto, mercenary officer, English with a light Dutch South African accent, exact, bureaucratic, no warmth at all."
+      }
+    },
+    "regina": {
+      "name": "Regina Jones",
+      "ref": "I used to write the news. Now I just make sure there's a little less of it every morning.",
+      "voices": {
+        "a": "Female, fifties, brisk warm voice with a rasp, former journalist, American accent, no nonsense, tired but caring, speaks quickly."
+      }
+    },
+    "wakako": {
+      "name": "Wakako Okada",
+      "ref": "Good things come to those who listen. I have listened in this city for a very long time.",
+      "voices": {
+        "a": "Female, late seventies, thin dry elderly voice, precise English with a Japanese accent, courteous, sly, patient grandmother with sharp teeth."
+      }
+    },
+    "padre": {
+      "name": "Padre",
+      "ref": "God hears everyone in this barrio, my child. I only try to make sure that He is not interrupted.",
+      "voices": {
+        "a": "Male, early sixties, calm resonant baritone, former priest, English with a soft Mexican Spanish accent, slow, grave, compassionate."
+      }
+    },
+    "capitan": {
+      "name": "El Capitan",
+      "ref": "Relax, relax. Truck's running, sun's out, everybody gets paid by Friday. What could go wrong?",
+      "voices": {
+        "a": "Male, fifties, cheerful raspy baritone, working class, American accent with a light Latino colour, easygoing, chatty, salesman's charm."
+      }
+    },
+    "hands": {
+      "name": "Mr. Hands",
+      "ref": "You have never seen my face, and you never will. Consider it the first courtesy I am doing you.",
+      "voices": {
+        "a": "Male, forties, smooth velvety low tenor, refined neutral accent, secretive, polite, detached, every word chosen, faintly amused."
+      }
+    },
+    "dino": {
+      "name": "Dino Dinovic",
+      "ref": "Now that's what I call a party! Turn it up, choom, the neighbours are corpos, let them suffer.",
+      "voices": {
+        "a": "Male, forties, loud energetic raspy baritone, rock club owner, American accent with a hint of Slavic, laughing, fast, full of swagger."
+      }
+    },
+    "dakota": {
+      "name": "Dakota Smith",
+      "ref": "Out here you learn to read the sky. It tells you who's coming, and how long you've got.",
+      "voices": {
+        "a": "Female, sixties, low weathered calm voice, desert nomad elder, American accent from the southwest, slow, earthy, wise."
+      }
+    },
+    "panam": {
+      "name": "Panam Palmer",
+      "ref": "Okay, listen. The engine is fine, the plan is fine, and I am completely fine. Get in the truck.",
+      "voices": {
+        "a": "Female, early thirties, lively clear mezzo, nomad driver, American accent, direct, stubborn, warm, energetic."
+      }
+    },
+    "judy": {
+      "name": "Judy Alvarez",
+      "ref": "I built this rig from parts nobody wanted. Works better than the new ones. Most things do.",
+      "voices": {
+        "a": "Female, late twenties, soft slightly husky alto, technician, casual American accent, wry, gentle, a bit guarded."
+      }
+    },
+    "river": {
+      "name": "River Ward",
+      "ref": "I've sat in this car too many nights watching the wrong door. Coffee's cold. It's always cold.",
+      "voices": {
+        "a": "Male, late thirties, deep steady quiet baritone, former detective, American accent, sincere, weary, measured."
+      }
+    },
+    "kerry": {
+      "name": "Kerry Eurodyne",
+      "ref": "Third encore, somebody set the drums on fire, and I thought, finally, a decent show.",
+      "voices": {
+        "a": "Male, sounds sixty, bright worn tenor, ageing rock star, American accent, theatrical, sarcastic, playful, restless."
+      }
+    },
+    "johnny": {
+      "name": "Johnny",
+      "ref": "You hear that? That's the sound of nobody asking the right question. Get used to it, kid.",
+      "voices": {
+        "a": "Male, forties, rough smoky mid baritone with grit, angry rock singer, American accent, sneering, sarcastic, quick emphatic delivery, bitter humour."
+      }
+    },
+    "lookout": {
+      "name": "Your lookout",
+      "ref": "I'm on the roof across the street. Nobody looks up in this town. That's how I make a living.",
+      "voices": {
+        "a": "Young adult, about twenty, light hoarse voice, street kid keeping watch, American accent, nervous energy, quick and low as if not to be overheard."
+      }
     }
   },
   "lines": [
@@ -157,6 +304,1556 @@
     {
       "who": "tyger",
       "text": "You sat at my table with a mantis blade under the cloth. I will return it to you, point first."
+    },
+    {
+      "who": "tyger",
+      "text": "You have been a considerate neighbour. I would like to call you a friend, and friends share their tea, their turf and their enemies."
+    },
+    {
+      "who": "tyger",
+      "text": "Look out the window of the {racket}. That's us at the door.",
+      "say": "Look out the window of your racket. That's us at the door."
+    },
+    {
+      "who": "tyger",
+      "text": "The {racket} is on our turf. Pay your dues in eddies, or we come and take it in # day.",
+      "say": "That racket of yours is on our turf. Pay your dues in eddies, or we come and take it."
+    },
+    {
+      "who": "tyger",
+      "text": "We like what you did with the {racket}. We're keeping it. Come see us, if you've got the eddies or the iron.",
+      "say": "We like what you did with the place. We're keeping it. Come see us, if you've got the eddies or the iron."
+    },
+    {
+      "who": "tyger",
+      "text": "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?"
+    },
+    {
+      "who": "tyger",
+      "text": "We've got {crew}. E$# in # day, or we part them out: chrome to the scavs, meat to the landfill.",
+      "say": "We've got one of yours. Pay up in time, or we part them out. Chrome to the scavs, meat to the landfill."
+    },
+    {
+      "who": "valentinos",
+      "text": "My boys broke some things, amigo. Things can be fixed. Remember that while it is still only things."
+    },
+    {
+      "who": "valentinos",
+      "text": "That place belongs to la familia now. We lit a candle to Santa Muerte for you."
+    },
+    {
+      "who": "valentinos",
+      "text": "Bueno. Eddies on the table, and we both sleep tonight."
+    },
+    {
+      "who": "valentinos",
+      "text": "You flatlined my sons with your own hands. Their mothers know your name, cabrón."
+    },
+    {
+      "who": "valentinos",
+      "text": "One more scar for la familia. We count them every Sunday."
+    },
+    {
+      "who": "valentinos",
+      "text": "We shook hands, pendejo. My abuelo buried men for less, and he was the gentle one."
+    },
+    {
+      "who": "valentinos",
+      "text": "You stood with us like blood, hermano. My table has a chair for you."
+    },
+    {
+      "who": "valentinos",
+      "text": "You carried iron for the people who shot at my familia. The saints forgive. I am not a saint."
+    },
+    {
+      "who": "valentinos",
+      "text": "Too many funerals, amigo. Ten days of peace, some eddies for the widows, and nobody touches what is yours."
+    },
+    {
+      "who": "valentinos",
+      "text": "Every candle in my church has your name on it. Put eddies in the plate, or I come to collect the rest."
+    },
+    {
+      "who": "valentinos",
+      "text": "The Tyger Claws came for la familia. Stand with us, hermano, and you will never eat alone in Heywood."
+    },
+    {
+      "who": "valentinos",
+      "text": "The 6th Street came for la familia. Stand with us, hermano, and you will never eat alone in Heywood.",
+      "say": "The Sixth Street came for la familia. Stand with us, hermano, and you will never eat alone in Heywood."
+    },
+    {
+      "who": "valentinos",
+      "text": "The Animals came for la familia. Stand with us, hermano, and you will never eat alone in Heywood."
+    },
+    {
+      "who": "valentinos",
+      "text": "The Voodoo Boys came for la familia. Stand with us, hermano, and you will never eat alone in Heywood."
+    },
+    {
+      "who": "valentinos",
+      "text": "The Barghest came for la familia. Stand with us, hermano, and you will never eat alone in Heywood."
+    },
+    {
+      "who": "valentinos",
+      "text": "They took my house, not my name. Bury us properly, with music. It is all I ask."
+    },
+    {
+      "who": "valentinos",
+      "text": "Mi madre asks why you are not familia yet. I had no answer. Sit with us, and my sons are your sons."
+    },
+    {
+      "who": "valentinos",
+      "text": "You leave by the front door, hat in hand. Vaya con Dios. Your chair stays where it is, for a while."
+    },
+    {
+      "who": "valentinos",
+      "text": "Familia pays its share, even in a bad week. Not one eddie, not one call. The chair is gone."
+    },
+    {
+      "who": "valentinos",
+      "text": "I called you hermano in front of the saints. Now I have to explain to them what I am about to do."
+    },
+    {
+      "who": "valentinos",
+      "text": "Look out the window of the {racket}. That's us at the door.",
+      "say": "Look out the window of your racket. That's us at the door."
+    },
+    {
+      "who": "valentinos",
+      "text": "The {racket} is on our turf. Pay your dues in eddies, or we come and take it in # day.",
+      "say": "That racket of yours is on our turf. Pay your dues in eddies, or we come and take it."
+    },
+    {
+      "who": "valentinos",
+      "text": "We like what you did with the {racket}. We're keeping it. Come see us, if you've got the eddies or the iron.",
+      "say": "We like what you did with the place. We're keeping it. Come see us, if you've got the eddies or the iron."
+    },
+    {
+      "who": "valentinos",
+      "text": "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?"
+    },
+    {
+      "who": "valentinos",
+      "text": "We've got {crew}. E$# in # day, or we part them out: chrome to the scavs, meat to the landfill.",
+      "say": "We've got one of yours. Pay up in time, or we part them out. Chrome to the scavs, meat to the landfill."
+    },
+    {
+      "who": "sixth",
+      "text": "Be advised: your joint has been inspected. It failed. So did the gonks guarding it."
+    },
+    {
+      "who": "sixth",
+      "text": "Position taken and held. Your people can collect their boots. The iron stays here."
+    },
+    {
+      "who": "sixth",
+      "text": "Eddies received and logged. That's how a decent street runs."
+    },
+    {
+      "who": "sixth",
+      "text": "You led from the front. Noted. Next time I send vets who can shoot."
+    },
+    {
+      "who": "sixth",
+      "text": "Minor losses on our side. The after-action report has your name in it, punk. Twice."
+    },
+    {
+      "who": "sixth",
+      "text": "We had terms. You broke them. In my outfit there's a wall for that."
+    },
+    {
+      "who": "sixth",
+      "text": "You held the line with us, merc. That buys you a salute, and I don't hand those out."
+    },
+    {
+      "who": "sixth",
+      "text": "You ran iron to the other side of my war. I keep a list. Congratulations on your promotion."
+    },
+    {
+      "who": "sixth",
+      "text": "Proposal: ten-day ceasefire. You cover our ammo, my people stand down. Answer yes or no."
+    },
+    {
+      "who": "sixth",
+      "text": "Final notice. Pay up in eddies, or every rifle I've got gets your address."
+    },
+    {
+      "who": "sixth",
+      "text": "We're in the field against the Tyger Claws. I need shooters, not spectators. You in or not?"
+    },
+    {
+      "who": "sixth",
+      "text": "We're in the field against the Valentinos. I need shooters, not spectators. You in or not?"
+    },
+    {
+      "who": "sixth",
+      "text": "We're in the field against the Animals. I need shooters, not spectators. You in or not?"
+    },
+    {
+      "who": "sixth",
+      "text": "We're in the field against the Voodoo Boys. I need shooters, not spectators. You in or not?"
+    },
+    {
+      "who": "sixth",
+      "text": "We're in the field against the Barghest. I need shooters, not spectators. You in or not?"
+    },
+    {
+      "who": "sixth",
+      "text": "Command post lost. Colors struck. You fought a clean war, merc. Dismissed."
+    },
+    {
+      "who": "sixth",
+      "text": "You've proven reliable, merc. I'm authorizing a joint op: my rifles beside yours, your eddies on time. Confirm."
+    },
+    {
+      "who": "sixth",
+      "text": "Withdrawal acknowledged. Orderly, by the book. Alliance stood down. Watch your six out there."
+    },
+    {
+      "who": "sixth",
+      "text": "Supply failure on your end. An outfit that can't pay can't hold a block. Alliance terminated."
+    },
+    {
+      "who": "sixth",
+      "text": "Fire from our own side. There's a word for that, and there's a bullet for it. You'll get both."
+    },
+    {
+      "who": "sixth",
+      "text": "Look out the window of the {racket}. That's us at the door.",
+      "say": "Look out the window of your racket. That's us at the door."
+    },
+    {
+      "who": "sixth",
+      "text": "The {racket} is on our turf. Pay your dues in eddies, or we come and take it in # day.",
+      "say": "That racket of yours is on our turf. Pay your dues in eddies, or we come and take it."
+    },
+    {
+      "who": "sixth",
+      "text": "We like what you did with the {racket}. We're keeping it. Come see us, if you've got the eddies or the iron.",
+      "say": "We like what you did with the place. We're keeping it. Come see us, if you've got the eddies or the iron."
+    },
+    {
+      "who": "sixth",
+      "text": "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?"
+    },
+    {
+      "who": "sixth",
+      "text": "We've got {crew}. E$# in # day, or we part them out: chrome to the scavs, meat to the landfill.",
+      "say": "We've got one of yours. Pay up in time, or we part them out. Chrome to the scavs, meat to the landfill."
+    },
+    {
+      "who": "animals",
+      "text": "Smashed your place. Good warm-up. Didn't even need the juice."
+    },
+    {
+      "who": "animals",
+      "text": "Yours was weak meat. Ours now. That's how it works."
+    },
+    {
+      "who": "animals",
+      "text": "You paid. Smart. Weak, but smart, little gonk."
+    },
+    {
+      "who": "animals",
+      "text": "You hit hard. Good meat, good chrome. Still gonna fold you."
+    },
+    {
+      "who": "animals",
+      "text": "That stung. Stings make you bigger. So does juice."
+    },
+    {
+      "who": "animals",
+      "text": "You said truce. Then you swung. Okay, gonk. No more talking."
+    },
+    {
+      "who": "animals",
+      "text": "You lifted with us. Heavy stuff. Preem form. Respect."
+    },
+    {
+      "who": "animals",
+      "text": "You spotted for the other side. We flatlined them anyway. You're next set."
+    },
+    {
+      "who": "animals",
+      "text": "Everybody's sore. Rest ten days. You buy the juice, we stay home."
+    },
+    {
+      "who": "animals",
+      "text": "I see your face on the bag. Every night. Pay up, or I quit hitting the bag."
+    },
+    {
+      "who": "animals",
+      "text": "Big fight. Us and the Tyger Claws. Wanna run with the big meat, yeah?"
+    },
+    {
+      "who": "animals",
+      "text": "Big fight. Us and the Valentinos. Wanna run with the big meat, yeah?"
+    },
+    {
+      "who": "animals",
+      "text": "Big fight. Us and the 6th Street. Wanna run with the big meat, yeah?",
+      "say": "Big fight. Us and the Sixth Street. Wanna run with the big meat, yeah?"
+    },
+    {
+      "who": "animals",
+      "text": "Big fight. Us and the Voodoo Boys. Wanna run with the big meat, yeah?"
+    },
+    {
+      "who": "animals",
+      "text": "Big fight. Us and the Barghest. Wanna run with the big meat, yeah?"
+    },
+    {
+      "who": "animals",
+      "text": "Huh. Didn't think any gonk could. Go on, then. You're the big one now."
+    },
+    {
+      "who": "animals",
+      "text": "You're solid, choom. We should lift together. You buy the juice, we stand next to you. Simple."
+    },
+    {
+      "who": "animals",
+      "text": "Quitting the gym? Fine. You said it straight. No hard feelings. Some."
+    },
+    {
+      "who": "animals",
+      "text": "No eddies, no gym. You're out, gonk."
+    },
+    {
+      "who": "animals",
+      "text": "I was spotting you. You dropped the bar on me. Now I drop everything on you."
+    },
+    {
+      "who": "animals",
+      "text": "Look out the window of the {racket}. That's us at the door.",
+      "say": "Look out the window of your racket. That's us at the door."
+    },
+    {
+      "who": "animals",
+      "text": "The {racket} is on our turf. Pay your dues in eddies, or we come and take it in # day.",
+      "say": "That racket of yours is on our turf. Pay your dues in eddies, or we come and take it."
+    },
+    {
+      "who": "animals",
+      "text": "We like what you did with the {racket}. We're keeping it. Come see us, if you've got the eddies or the iron.",
+      "say": "We like what you did with the place. We're keeping it. Come see us, if you've got the eddies or the iron."
+    },
+    {
+      "who": "animals",
+      "text": "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?"
+    },
+    {
+      "who": "animals",
+      "text": "We've got {crew}. E$# in # day, or we part them out: chrome to the scavs, meat to the landfill.",
+      "say": "We've got one of yours. Pay up in time, or we part them out. Chrome to the scavs, meat to the landfill."
+    },
+    {
+      "who": "voodoo",
+      "text": "Your cameras went dark a minute before we came. Check your ICE, ranyon. What is left of it."
+    },
+    {
+      "who": "voodoo",
+      "text": "Our daemons were inside that place long before we walked in. Now you see them too."
+    },
+    {
+      "who": "voodoo",
+      "text": "The eddies cleared. I knew the amount before you did."
+    },
+    {
+      "who": "voodoo",
+      "text": "I watched you do it, through eleven different eyes. You favor your left, ranyon."
+    },
+    {
+      "who": "voodoo",
+      "text": "A small loss. I had already moved the data that mattered."
+    },
+    {
+      "who": "voodoo",
+      "text": "I heard you decide to break it. I was hoping the signal lied."
+    },
+    {
+      "who": "voodoo",
+      "text": "You were a clean signal in a great deal of noise. We will keep your line open, zanmi."
+    },
+    {
+      "who": "voodoo",
+      "text": "I read every message you sent them. We zeroed them. Now I am reading the rest."
+    },
+    {
+      "who": "voodoo",
+      "text": "Your people are tired, I hear them say so. Ten quiet days, for some eddies. I will know your answer first."
+    },
+    {
+      "who": "voodoo",
+      "text": "I have your voice, your routes and your door codes. Buy them back, or I drop them all on the open Net."
+    },
+    {
+      "who": "voodoo",
+      "text": "The Tyger Claws are scratching at our ICE. Help us burn them out, and I will stop listening to your calls."
+    },
+    {
+      "who": "voodoo",
+      "text": "The Valentinos are scratching at our ICE. Help us burn them out, and I will stop listening to your calls."
+    },
+    {
+      "who": "voodoo",
+      "text": "The 6th Street are scratching at our ICE. Help us burn them out, and I will stop listening to your calls.",
+      "say": "The Sixth Street are scratching at our ICE. Help us burn them out, and I will stop listening to your calls."
+    },
+    {
+      "who": "voodoo",
+      "text": "The Animals are scratching at our ICE. Help us burn them out, and I will stop listening to your calls."
+    },
+    {
+      "who": "voodoo",
+      "text": "The Barghest are scratching at our ICE. Help us burn them out, and I will stop listening to your calls."
+    },
+    {
+      "who": "voodoo",
+      "text": "You found the one room I could not see. Byen jwe, ranyon. I am going off the grid now."
+    },
+    {
+      "who": "voodoo",
+      "text": "I have listened to you for some time, and I like what I hear. Let us share a subnet. You were going to say yes."
+    },
+    {
+      "who": "voodoo",
+      "text": "I knew you would delta before you wrote it. Go quietly. I will close the port behind you."
+    },
+    {
+      "who": "voodoo",
+      "text": "The eddies did not come. I watched you not send them. Our line is closed."
+    },
+    {
+      "who": "voodoo",
+      "text": "I heard everything except this. That will not happen twice. Every door you own just lost its ICE."
+    },
+    {
+      "who": "voodoo",
+      "text": "Look out the window of the {racket}. That's us at the door.",
+      "say": "Look out the window of your racket. That's us at the door."
+    },
+    {
+      "who": "voodoo",
+      "text": "The {racket} is on our turf. Pay your dues in eddies, or we come and take it in # day.",
+      "say": "That racket of yours is on our turf. Pay your dues in eddies, or we come and take it."
+    },
+    {
+      "who": "voodoo",
+      "text": "We like what you did with the {racket}. We're keeping it. Come see us, if you've got the eddies or the iron.",
+      "say": "We like what you did with the place. We're keeping it. Come see us, if you've got the eddies or the iron."
+    },
+    {
+      "who": "voodoo",
+      "text": "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?"
+    },
+    {
+      "who": "voodoo",
+      "text": "We've got {crew}. E$# in # day, or we part them out: chrome to the scavs, meat to the landfill.",
+      "say": "We've got one of yours. Pay up in time, or we part them out. Chrome to the scavs, meat to the landfill."
+    },
+    {
+      "who": "barghest",
+      "text": "Damage was inflicted on your premises under standing orders. Dogtown does not do refunds."
+    },
+    {
+      "who": "barghest",
+      "text": "The asset has changed ownership. Dispute it in person. Bring iron, and a will."
+    },
+    {
+      "who": "barghest",
+      "text": "Eddies received. Your account is in good standing, for now."
+    },
+    {
+      "who": "barghest",
+      "text": "You zeroed my unit personally. Your file has been moved to a shorter list."
+    },
+    {
+      "who": "barghest",
+      "text": "Losses are inside the margin. The margin is getting thinner, merc, and so is my patience."
+    },
+    {
+      "who": "barghest",
+      "text": "You were under contract. Breach has one penalty clause: flatline. I wrote it."
+    },
+    {
+      "who": "barghest",
+      "text": "Your support was effective. I have logged it as a favor owed. Unlike the corpos, I pay those."
+    },
+    {
+      "who": "barghest",
+      "text": "You bankrolled the other party. We flatlined them, and the costs are being passed on to you."
+    },
+    {
+      "who": "barghest",
+      "text": "Terms: ten days without hostilities, one payment in eddies, no extension. Sign or decline."
+    },
+    {
+      "who": "barghest",
+      "text": "Your balance with us is past due. Settle it in eddies, or we repo it in chrome."
+    },
+    {
+      "who": "barghest",
+      "text": "Operations have begun against the Tyger Claws. I am hiring mercs. You know the terms."
+    },
+    {
+      "who": "barghest",
+      "text": "Operations have begun against the Valentinos. I am hiring mercs. You know the terms."
+    },
+    {
+      "who": "barghest",
+      "text": "Operations have begun against the 6th Street. I am hiring mercs. You know the terms.",
+      "say": "Operations have begun against the Sixth Street. I am hiring mercs. You know the terms."
+    },
+    {
+      "who": "barghest",
+      "text": "Operations have begun against the Animals. I am hiring mercs. You know the terms."
+    },
+    {
+      "who": "barghest",
+      "text": "Operations have begun against the Voodoo Boys. I am hiring mercs. You know the terms."
+    },
+    {
+      "who": "barghest",
+      "text": "All contracts are void. That includes mine. You were an expensive merc to fight."
+    },
+    {
+      "who": "barghest",
+      "text": "Your conduct meets our standard for partners, merc. Attached: one contract of alliance. The fee is not negotiable."
+    },
+    {
+      "who": "barghest",
+      "text": "Termination by notice received and accepted. You read the contract. Few mercs do."
+    },
+    {
+      "who": "barghest",
+      "text": "Payment missed. The contract ends today under clause four. Do not come to Dogtown to discuss it."
+    },
+    {
+      "who": "barghest",
+      "text": "Breach of alliance. There is no clause for this, because no gonk has ever tried it. I am writing one now."
+    },
+    {
+      "who": "barghest",
+      "text": "Look out the window of the {racket}. That's us at the door.",
+      "say": "Look out the window of your racket. That's us at the door."
+    },
+    {
+      "who": "barghest",
+      "text": "The {racket} is on our turf. Pay your dues in eddies, or we come and take it in # day.",
+      "say": "That racket of yours is on our turf. Pay your dues in eddies, or we come and take it."
+    },
+    {
+      "who": "barghest",
+      "text": "We like what you did with the {racket}. We're keeping it. Come see us, if you've got the eddies or the iron.",
+      "say": "We like what you did with the place. We're keeping it. Come see us, if you've got the eddies or the iron."
+    },
+    {
+      "who": "barghest",
+      "text": "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?"
+    },
+    {
+      "who": "barghest",
+      "text": "We've got {crew}. E$# in # day, or we part them out: chrome to the scavs, meat to the landfill.",
+      "say": "We've got one of yours. Pay up in time, or we part them out. Chrome to the scavs, meat to the landfill."
+    },
+    {
+      "who": "tyger",
+      "text": "There are empty chairs at my table since your evening in that penthouse. I would accept an apology, if it were heavy enough in eddies."
+    },
+    {
+      "who": "tyger",
+      "text": "You kept your iron holstered over Clouds when others did not. I shall ask my people to do the same."
+    },
+    {
+      "who": "tyger",
+      "text": "Shobo was no ornament to us. He was still ours. Next time you zero one of mine, please ask first."
+    },
+    {
+      "who": "tyger",
+      "text": "The gift arrived in good order, and you asked no questions. Your next gig will find a few doors unlocked."
+    },
+    {
+      "who": "tyger",
+      "text": "We were promised a gift and received an excuse. I am told you opened the box."
+    },
+    {
+      "who": "voodoo",
+      "text": "We know who walked out of the chapel, ranyon, and who was flatlined in it. There is no price for that."
+    },
+    {
+      "who": "voodoo",
+      "text": "You ran the gig, and you left the way you came. Rare, for a ranyon. We will look elsewhere for a while."
+    },
+    {
+      "who": "animals",
+      "text": "You dropped Sasquatch. Big debt, gonk. Pay some of it, or carry it."
+    },
+    {
+      "who": "animals",
+      "text": "Saw you fight at the club. No tricks. Preem hands. I sent somebody to spot you on your next gig."
+    },
+    {
+      "who": "valentinos",
+      "text": "They tell me you stood at the ofrenda for Jackie Welles. Who honors our dead, la familia leaves in peace a while."
+    },
+    {
+      "who": "valentinos",
+      "text": "Gustavo Orta was familia. Light a candle, a big one, and I may sleep again."
+    },
+    {
+      "who": "valentinos",
+      "text": "You were paid to flatline Gustavo Orta, and he is still breathing. La familia took note."
+    },
+    {
+      "who": "sixth",
+      "text": "Heard about your score at the party. That's discipline, merc. My people will cover your six on the next gig."
+    },
+    {
+      "who": "sixth",
+      "text": "We invited you in, and you flatlined the host. Reparations are in order. Dismissed."
+    },
+    {
+      "who": "sixth",
+      "text": "Some gonk walked a virus into my Arroyo post. Your description matches. Consider yourself on report."
+    },
+    {
+      "who": "barghest",
+      "text": "Colonel Hansen flatlined the night you came to the stadium. Both facts are in your file."
+    },
+    {
+      "who": "barghest",
+      "text": "The question of command is settled, and you had a hand in it. There are eddies owed for that. Shall I release them?"
+    },
+    {
+      "who": "kenji",
+      "text": "You nodded off at a hundred and ninety. Nobody's ever called my driving relaxing, choom."
+    },
+    {
+      "who": "kenji",
+      "text": "Three times now you told me to turn where there's no street. Whose Night City were you driving in, V?"
+    },
+    {
+      "who": "kenji",
+      "text": "Boss, we gotta talk. I'm not starting the engine till you tell me who I've been driving."
+    },
+    {
+      "who": "kenji",
+      "text": "Race in Westbrook tonight, and the car that flatlined my brother is on the grid. Don't wanna go. Don't wanna go alone, either."
+    },
+    {
+      "who": "kenji",
+      "text": "Same paint, different gonk at the wheel. I could buy it and feed it to a crusher. Or we just watch it delta."
+    },
+    {
+      "who": "kenji",
+      "text": "Drove home at the speed limit. First time in my life. Thanks for riding along, choom."
+    },
+    {
+      "who": "static",
+      "text": "Your handshake's got two signatures lately. Roommate in there, or is that new ICE?"
+    },
+    {
+      "who": "static",
+      "text": "That wasn't a glitch in the feed, V. That was you. What the hell are you running on that chrome?"
+    },
+    {
+      "who": "static",
+      "text": "V, we gotta talk. I ran a trace on that second signal. It's getting louder, and you're getting quieter."
+    },
+    {
+      "who": "static",
+      "text": "Ran with a crew in Watson before you. One of them never jacked out. Eleven months in an ice bath, meat breathing, nobody home. I have to go see."
+    },
+    {
+      "who": "static",
+      "text": "Meat's still breathing. A clinic could keep it that way for years. Or I pull the plug, and you hold the light."
+    },
+    {
+      "who": "static",
+      "text": "I killed the daemon that pinged me their pulse. Every day, eleven months. It's quiet now."
+    },
+    {
+      "who": "june",
+      "text": "You answered a question today nobody had asked. Charming. Not in front of clients, though. Bad for biz."
+    },
+    {
+      "who": "june",
+      "text": "Clients ask me if you're about to flatline, and I'm out of nice ways to laugh it off. Are you?"
+    },
+    {
+      "who": "june",
+      "text": "Boss, we have to talk. Trust is my whole biz, and I can't move what I haven't been told."
+    },
+    {
+      "who": "june",
+      "text": "An old partner of mine downtown is selling my name to people I buried. Time they saw who's chippin' in with me now. Coming?"
+    },
+    {
+      "who": "june",
+      "text": "Corner table, cheap corpo suit. They'd sell me the client list for E$9,000. Or you stand there, smile, and let them count your chrome.",
+      "say": "Corner table, cheap corpo suit. They'd sell me the client list for nine thousand eddies. Or you stand there, smile, and let them count your chrome."
+    },
+    {
+      "who": "june",
+      "text": "They deltaed out of town. Didn't even finish the drink. You have a terrible smile, V. Never let a ripper fix it."
+    },
+    {
+      "who": "brick",
+      "text": "{gang} all over the {racket}, and they came to stay. Get here today, or it's on whoever's holding the door.",
+      "say": "They're all over one of your rackets, boss, and they came to stay. Get here today, or it's on whoever's holding the door."
+    },
+    {
+      "who": "brick",
+      "text": "A {gang} crew just rolled up at the {racket}. They'll trash the place if nobody flatlines them today.",
+      "say": "A whole crew just rolled up at one of your rackets, boss. They'll trash the place if nobody flatlines them today.",
+      "parts": [
+        "A ",
+        "crew just rolled up",
+        " at the ",
+        "They'll trash the place if nobody flatlines them today."
+      ]
+    },
+    {
+      "who": "brick",
+      "text": "Couple of {gang} gonks kicking off at the {racket}. They'll trash the place if nobody flatlines them today.",
+      "say": "Couple of gonks kicking off at one of your rackets, boss. They'll trash the place if nobody flatlines them today.",
+      "parts": [
+        "Couple of ",
+        "gonks kicking off",
+        " at the ",
+        "They'll trash the place if nobody flatlines them today."
+      ]
+    },
+    {
+      "who": "brick",
+      "text": "Can't talk, boss. They're at the {racket} right now. Get over there.",
+      "say": "Can't talk, boss. They're at your racket right now. Get over there."
+    },
+    {
+      "who": "brick",
+      "text": "You want something? Funny. So do I. Eddies, mostly."
+    },
+    {
+      "who": "brick",
+      "text": "I'm with you, choom. Point, and I'll go."
+    },
+    {
+      "who": "brick",
+      "text": "Keep it short. Badges are all over us, and they've got ears."
+    },
+    {
+      "who": "brick",
+      "text": "All quiet. E$# in the bag, whenever you want it.",
+      "say": "All quiet. Eddies in the bag, whenever you want them."
+    },
+    {
+      "who": "brick",
+      "text": "All quiet, boss. Nobody's bleeding who shouldn't be."
+    },
+    {
+      "who": "brick",
+      "text": "Counted the eddies twice: E$# in from the rackets.",
+      "say": "Counted the eddies twice. All in from the rackets."
+    },
+    {
+      "who": "brick",
+      "text": "Counted the eddies twice: E$# in from the rackets. E$# in the bag. Want it?",
+      "say": "Counted the eddies twice. All in from the rackets, and in the bag. Want it?",
+      "parts": [
+        "Counted the eddies twice: E$",
+        " in from the rackets.",
+        " in the bag. Want it?"
+      ]
+    },
+    {
+      "who": "brick",
+      "text": "Got a gig on the line. Want me on it?",
+      "parts": [
+        "Got a gig on the line. ",
+        "Want me on it?"
+      ]
+    },
+    {
+      "who": "brick",
+      "text": "Got a gig on the line. Nobody's free to run it right now, though.",
+      "parts": [
+        "Got a gig on the line. ",
+        "Nobody's free to run it right now, though."
+      ]
+    },
+    {
+      "who": "brick",
+      "text": "Gig's done, nice and clean. E$# is in with the takings.",
+      "say": "Gig's done, nice and clean. The eddies are in with the takings."
+    },
+    {
+      "who": "brick",
+      "text": "Told them you're out of town on biz. I picked up the takings, E$#. Nobody asked twice. Sleep.",
+      "say": "Told them you're out of town on biz. I picked up the takings. Nobody asked twice. Sleep.",
+      "parts": [
+        "Told them you're out of town on biz.",
+        " I picked up the takings, E$",
+        " Nobody asked twice. Sleep."
+      ]
+    },
+    {
+      "who": "brick",
+      "text": "You're glitching, V. You can't run this, and I'm done covering for it."
+    },
+    {
+      "who": "brick",
+      "text": "You're glitching, V. You can't run this, and I'm done covering for it. The {racket} answers to me until somebody shows me different.",
+      "say": "You're glitching, V. You can't run this, and I'm done covering for it. One of your rackets answers to me until somebody shows me different.",
+      "parts": [
+        "You're glitching, V. You can't run this, and I'm done covering for it.",
+        " answers to me until somebody shows me different."
+      ]
+    },
+    {
+      "who": "kenji",
+      "text": "{gang} all over the {racket}, and they came to stay. Get here today, or it's on whoever's holding the door.",
+      "say": "They're all over one of your rackets, boss, and they came to stay. Get here today, or it's on whoever's holding the door."
+    },
+    {
+      "who": "kenji",
+      "text": "A {gang} crew just rolled up at the {racket}. They'll trash the place if nobody flatlines them today.",
+      "say": "A whole crew just rolled up at one of your rackets, boss. They'll trash the place if nobody flatlines them today.",
+      "parts": [
+        "A ",
+        "crew just rolled up",
+        " at the ",
+        "They'll trash the place if nobody flatlines them today."
+      ]
+    },
+    {
+      "who": "kenji",
+      "text": "Couple of {gang} gonks kicking off at the {racket}. They'll trash the place if nobody flatlines them today.",
+      "say": "Couple of gonks kicking off at one of your rackets, boss. They'll trash the place if nobody flatlines them today.",
+      "parts": [
+        "Couple of ",
+        "gonks kicking off",
+        " at the ",
+        "They'll trash the place if nobody flatlines them today."
+      ]
+    },
+    {
+      "who": "kenji",
+      "text": "Can't talk, boss. They're at the {racket} right now. Get over there.",
+      "say": "Can't talk, boss. They're at your racket right now. Get over there."
+    },
+    {
+      "who": "kenji",
+      "text": "You want something? Funny. So do I. Eddies, mostly."
+    },
+    {
+      "who": "kenji",
+      "text": "I'm with you, choom. Point, and I'll go."
+    },
+    {
+      "who": "kenji",
+      "text": "Keep it short. Badges are all over us, and they've got ears."
+    },
+    {
+      "who": "kenji",
+      "text": "All quiet. E$# in the bag, whenever you want it.",
+      "say": "All quiet. Eddies in the bag, whenever you want them."
+    },
+    {
+      "who": "kenji",
+      "text": "All quiet. Engine's warm, if you need me."
+    },
+    {
+      "who": "kenji",
+      "text": "Counted the eddies twice: E$# in from the rackets.",
+      "say": "Counted the eddies twice. All in from the rackets."
+    },
+    {
+      "who": "kenji",
+      "text": "Counted the eddies twice: E$# in from the rackets. E$# in the bag. Want it?",
+      "say": "Counted the eddies twice. All in from the rackets, and in the bag. Want it?",
+      "parts": [
+        "Counted the eddies twice: E$",
+        " in from the rackets.",
+        " in the bag. Want it?"
+      ]
+    },
+    {
+      "who": "kenji",
+      "text": "Got a gig on the line. Want me on it?",
+      "parts": [
+        "Got a gig on the line. ",
+        "Want me on it?"
+      ]
+    },
+    {
+      "who": "kenji",
+      "text": "Got a gig on the line. Nobody's free to run it right now, though.",
+      "parts": [
+        "Got a gig on the line. ",
+        "Nobody's free to run it right now, though."
+      ]
+    },
+    {
+      "who": "kenji",
+      "text": "Gig went sideways. I got out, but I'm no use to you till a ripper's patched me up."
+    },
+    {
+      "who": "kenji",
+      "text": "Gig's done, nice and clean. E$# is in with the takings.",
+      "say": "Gig's done, nice and clean. The eddies are in with the takings."
+    },
+    {
+      "who": "kenji",
+      "text": "Gig's done. Nobody's singing to the badges."
+    },
+    {
+      "who": "kenji",
+      "text": "We gotta talk. I keep bleeding for this and I'm not seeing the eddies. Fix that, or find some other gonk to watch your six."
+    },
+    {
+      "who": "kenji",
+      "text": "New chrome, you said. I asked a ripper. No such chrome. Next time tell me it's none of my biz. That I can respect."
+    },
+    {
+      "who": "kenji",
+      "text": "Told them you're out of town on biz. Nobody asked twice. Sleep.",
+      "parts": [
+        "Told them you're out of town on biz.",
+        " Nobody asked twice. Sleep."
+      ]
+    },
+    {
+      "who": "kenji",
+      "text": "Told them you're out of town on biz. I picked up the takings, E$#. Nobody asked twice. Sleep.",
+      "say": "Told them you're out of town on biz. I picked up the takings. Nobody asked twice. Sleep.",
+      "parts": [
+        "Told them you're out of town on biz.",
+        " I picked up the takings, E$",
+        " Nobody asked twice. Sleep."
+      ]
+    },
+    {
+      "who": "kenji",
+      "text": "Found a ripper who doesn't ask names and has something for the static. Won't fix it. Buys you a few clean days."
+    },
+    {
+      "who": "kenji",
+      "text": "I'm on your six for a while. You don't have to talk. You just don't get to flatline alone."
+    },
+    {
+      "who": "kenji",
+      "text": "Before you delta for Embers: say you don't come back. Who sits in your chair? They're all gonna ask me."
+    },
+    {
+      "who": "kenji",
+      "text": "You're glitching, V. You can't run this, and I'm done covering for it."
+    },
+    {
+      "who": "kenji",
+      "text": "You're glitching, V. You can't run this, and I'm done covering for it. The {racket} answers to me until somebody shows me different.",
+      "say": "You're glitching, V. You can't run this, and I'm done covering for it. One of your rackets answers to me until somebody shows me different.",
+      "parts": [
+        "You're glitching, V. You can't run this, and I'm done covering for it.",
+        " answers to me until somebody shows me different."
+      ]
+    },
+    {
+      "who": "static",
+      "text": "{gang} all over the {racket}, and they came to stay. Get here today, or it's on whoever's holding the door.",
+      "say": "They're all over one of your rackets, V, and they came to stay. Get here today, or it's on whoever's holding the door."
+    },
+    {
+      "who": "static",
+      "text": "A {gang} crew just rolled up at the {racket}. They'll trash the place if nobody flatlines them today.",
+      "say": "A whole crew just rolled up at one of your rackets, V. They'll trash the place if nobody flatlines them today.",
+      "parts": [
+        "A ",
+        "crew just rolled up",
+        " at the ",
+        "They'll trash the place if nobody flatlines them today."
+      ]
+    },
+    {
+      "who": "static",
+      "text": "Couple of {gang} gonks kicking off at the {racket}. They'll trash the place if nobody flatlines them today.",
+      "say": "Couple of gonks kicking off at one of your rackets, V. They'll trash the place if nobody flatlines them today.",
+      "parts": [
+        "Couple of ",
+        "gonks kicking off",
+        " at the ",
+        "They'll trash the place if nobody flatlines them today."
+      ]
+    },
+    {
+      "who": "static",
+      "text": "Can't talk, boss. They're at the {racket} right now. Get over there.",
+      "say": "Can't talk, boss. They're at your racket right now. Get over there."
+    },
+    {
+      "who": "static",
+      "text": "You want something? Funny. So do I. Eddies, mostly."
+    },
+    {
+      "who": "static",
+      "text": "I'm with you, choom. Point, and I'll go."
+    },
+    {
+      "who": "static",
+      "text": "Keep it short. Badges are all over us, and they've got ears."
+    },
+    {
+      "who": "static",
+      "text": "All quiet. E$# in the bag, whenever you want it.",
+      "say": "All quiet. Eddies in the bag, whenever you want them."
+    },
+    {
+      "who": "static",
+      "text": "Net's quiet. I don't trust it, but it's quiet."
+    },
+    {
+      "who": "static",
+      "text": "Counted the eddies twice: E$# in from the rackets.",
+      "say": "Counted the eddies twice. All in from the rackets."
+    },
+    {
+      "who": "static",
+      "text": "Counted the eddies twice: E$# in from the rackets. E$# in the bag. Want it?",
+      "say": "Counted the eddies twice. All in from the rackets, and in the bag. Want it?",
+      "parts": [
+        "Counted the eddies twice: E$",
+        " in from the rackets.",
+        " in the bag. Want it?"
+      ]
+    },
+    {
+      "who": "static",
+      "text": "Got a gig on the line. Want me on it?",
+      "parts": [
+        "Got a gig on the line. ",
+        "Want me on it?"
+      ]
+    },
+    {
+      "who": "static",
+      "text": "Got a gig on the line. Nobody's free to run it right now, though.",
+      "parts": [
+        "Got a gig on the line. ",
+        "Nobody's free to run it right now, though."
+      ]
+    },
+    {
+      "who": "static",
+      "text": "Gig went sideways. I got out, but I'm no use to you till a ripper's patched me up."
+    },
+    {
+      "who": "static",
+      "text": "Gig's done, nice and clean. E$# is in with the takings.",
+      "say": "Gig's done, nice and clean. The eddies are in with the takings."
+    },
+    {
+      "who": "static",
+      "text": "Gig's done. Nobody's singing to the badges."
+    },
+    {
+      "who": "static",
+      "text": "We gotta talk. I keep bleeding for this and I'm not seeing the eddies. Fix that, or find some other gonk to watch your six."
+    },
+    {
+      "who": "static",
+      "text": "New chrome, you said. I asked a ripper. No such chrome. Next time tell me it's none of my biz. That I can respect."
+    },
+    {
+      "who": "static",
+      "text": "Told them you're out of town on biz. Nobody asked twice. Sleep.",
+      "parts": [
+        "Told them you're out of town on biz.",
+        " Nobody asked twice. Sleep."
+      ]
+    },
+    {
+      "who": "static",
+      "text": "Told them you're out of town on biz. I picked up the takings, E$#. Nobody asked twice. Sleep.",
+      "say": "Told them you're out of town on biz. I picked up the takings. Nobody asked twice. Sleep.",
+      "parts": [
+        "Told them you're out of town on biz.",
+        " I picked up the takings, E$",
+        " Nobody asked twice. Sleep."
+      ]
+    },
+    {
+      "who": "static",
+      "text": "Found a ripper who doesn't ask names and has something for the static. Won't fix it. Buys you a few clean days."
+    },
+    {
+      "who": "static",
+      "text": "I'm on your six for a while. You don't have to talk. You just don't get to flatline alone."
+    },
+    {
+      "who": "static",
+      "text": "Before you delta for Embers: say you don't come back. Who sits in your chair? They're all gonna ask me."
+    },
+    {
+      "who": "static",
+      "text": "You're glitching, V. You can't run this, and I'm done covering for it."
+    },
+    {
+      "who": "static",
+      "text": "You're glitching, V. You can't run this, and I'm done covering for it. The {racket} answers to me until somebody shows me different.",
+      "say": "You're glitching, V. You can't run this, and I'm done covering for it. One of your rackets answers to me until somebody shows me different.",
+      "parts": [
+        "You're glitching, V. You can't run this, and I'm done covering for it.",
+        " answers to me until somebody shows me different."
+      ]
+    },
+    {
+      "who": "june",
+      "text": "{gang} all over the {racket}, and they came to stay. Get here today, or it's on whoever's holding the door.",
+      "say": "They're all over one of your rackets, V, and they came to stay. Get here today, or it's on whoever's holding the door."
+    },
+    {
+      "who": "june",
+      "text": "A {gang} crew just rolled up at the {racket}. They'll trash the place if nobody flatlines them today.",
+      "say": "A whole crew just rolled up at one of your rackets, V. They'll trash the place if nobody flatlines them today.",
+      "parts": [
+        "A ",
+        "crew just rolled up",
+        " at the ",
+        "They'll trash the place if nobody flatlines them today."
+      ]
+    },
+    {
+      "who": "june",
+      "text": "Couple of {gang} gonks kicking off at the {racket}. They'll trash the place if nobody flatlines them today.",
+      "say": "Couple of gonks kicking off at one of your rackets, V. They'll trash the place if nobody flatlines them today.",
+      "parts": [
+        "Couple of ",
+        "gonks kicking off",
+        " at the ",
+        "They'll trash the place if nobody flatlines them today."
+      ]
+    },
+    {
+      "who": "june",
+      "text": "Can't talk, boss. They're at the {racket} right now. Get over there.",
+      "say": "Can't talk, boss. They're at your racket right now. Get over there."
+    },
+    {
+      "who": "june",
+      "text": "You want something? Funny. So do I. Eddies, mostly."
+    },
+    {
+      "who": "june",
+      "text": "I'm with you, choom. Point, and I'll go."
+    },
+    {
+      "who": "june",
+      "text": "Keep it short. Badges are all over us, and they've got ears."
+    },
+    {
+      "who": "june",
+      "text": "All quiet. E$# in the bag, whenever you want it.",
+      "say": "All quiet. Eddies in the bag, whenever you want them."
+    },
+    {
+      "who": "june",
+      "text": "All quiet, V. Enjoy it. It never lasts."
+    },
+    {
+      "who": "june",
+      "text": "Counted the eddies twice: E$# in from the rackets.",
+      "say": "Counted the eddies twice. All in from the rackets."
+    },
+    {
+      "who": "june",
+      "text": "Counted the eddies twice: E$# in from the rackets. E$# in the bag. Want it?",
+      "say": "Counted the eddies twice. All in from the rackets, and in the bag. Want it?",
+      "parts": [
+        "Counted the eddies twice: E$",
+        " in from the rackets.",
+        " in the bag. Want it?"
+      ]
+    },
+    {
+      "who": "june",
+      "text": "Got a gig on the line. Want me on it?",
+      "parts": [
+        "Got a gig on the line. ",
+        "Want me on it?"
+      ]
+    },
+    {
+      "who": "june",
+      "text": "Got a gig on the line. Nobody's free to run it right now, though.",
+      "parts": [
+        "Got a gig on the line. ",
+        "Nobody's free to run it right now, though."
+      ]
+    },
+    {
+      "who": "june",
+      "text": "Gig went sideways. I got out, but I'm no use to you till a ripper's patched me up."
+    },
+    {
+      "who": "june",
+      "text": "Gig's done, nice and clean. E$# is in with the takings.",
+      "say": "Gig's done, nice and clean. The eddies are in with the takings."
+    },
+    {
+      "who": "june",
+      "text": "Gig's done. Nobody's singing to the badges."
+    },
+    {
+      "who": "june",
+      "text": "We gotta talk. I keep bleeding for this and I'm not seeing the eddies. Fix that, or find some other gonk to watch your six."
+    },
+    {
+      "who": "june",
+      "text": "New chrome, you said. I asked a ripper. No such chrome. Next time tell me it's none of my biz. That I can respect."
+    },
+    {
+      "who": "june",
+      "text": "Told them you're out of town on biz. Nobody asked twice. Sleep.",
+      "parts": [
+        "Told them you're out of town on biz.",
+        " Nobody asked twice. Sleep."
+      ]
+    },
+    {
+      "who": "june",
+      "text": "Told them you're out of town on biz. I picked up the takings, E$#. Nobody asked twice. Sleep.",
+      "say": "Told them you're out of town on biz. I picked up the takings. Nobody asked twice. Sleep.",
+      "parts": [
+        "Told them you're out of town on biz.",
+        " I picked up the takings, E$",
+        " Nobody asked twice. Sleep."
+      ]
+    },
+    {
+      "who": "june",
+      "text": "Found a ripper who doesn't ask names and has something for the static. Won't fix it. Buys you a few clean days."
+    },
+    {
+      "who": "june",
+      "text": "I'm on your six for a while. You don't have to talk. You just don't get to flatline alone."
+    },
+    {
+      "who": "june",
+      "text": "Before you delta for Embers: say you don't come back. Who sits in your chair? They're all gonna ask me."
+    },
+    {
+      "who": "june",
+      "text": "You're glitching, V. You can't run this, and I'm done covering for it."
+    },
+    {
+      "who": "june",
+      "text": "You're glitching, V. You can't run this, and I'm done covering for it. The {racket} answers to me until somebody shows me different.",
+      "say": "You're glitching, V. You can't run this, and I'm done covering for it. One of your rackets answers to me until somebody shows me different.",
+      "parts": [
+        "You're glitching, V. You can't run this, and I'm done covering for it.",
+        " answers to me until somebody shows me different."
+      ]
+    },
+    {
+      "who": "kenji",
+      "text": "Badges hit the {racket}. I deltaed with what I could carry; they still klepped E$#.",
+      "say": "Badges hit one of your rackets. I deltaed with what I could carry. They still klepped the rest."
+    },
+    {
+      "who": "lookout",
+      "text": "{gang} all over the {racket}, and they came to stay. Get here today, or it's on whoever's holding the door.",
+      "say": "They're all over one of your rackets, and they came to stay. Get here today, or it's on whoever's holding the door."
+    },
+    {
+      "who": "lookout",
+      "text": "A {gang} crew just rolled up at the {racket}. They'll trash the place if nobody flatlines them today.",
+      "say": "A whole crew just rolled up at one of your rackets. They'll trash the place if nobody flatlines them today.",
+      "parts": [
+        "A ",
+        "crew just rolled up",
+        " at the ",
+        "They'll trash the place if nobody flatlines them today."
+      ]
+    },
+    {
+      "who": "lookout",
+      "text": "Couple of {gang} gonks kicking off at the {racket}. They'll trash the place if nobody flatlines them today.",
+      "say": "Couple of gonks kicking off at one of your rackets. They'll trash the place if nobody flatlines them today.",
+      "parts": [
+        "Couple of ",
+        "gonks kicking off",
+        " at the ",
+        "They'll trash the place if nobody flatlines them today."
+      ]
+    },
+    {
+      "who": "lookout",
+      "text": "NCPD just tossed the {racket}. They klepped E$# and called it evidence.",
+      "say": "The badges just tossed one of your rackets. They klepped the eddies and called it evidence."
+    },
+    {
+      "who": "kenji",
+      "text": "Left you a bag at the drop. MaxDocs and Bounce Backs, the good ones, no scav trash. Come back and bitch about the brand."
+    },
+    {
+      "who": "lookout",
+      "text": "Left you a bag at the drop. MaxDocs and Bounce Backs, the good ones, no scav trash. Come back and bitch about the brand."
+    },
+    {
+      "who": "lookout",
+      "text": "Car full of {gang} asking the way to the {racket}. Drive-by, tonight. Windows down, irons out.",
+      "say": "Car full of gangers asking the way to your racket. Drive-by, tonight. Windows down, irons out."
+    },
+    {
+      "who": "lookout",
+      "text": "Some gonk's inside the {racket} with a bag of charges. {gang}, by the ink. Get here before it all goes boom.",
+      "say": "Some gonk's inside your racket with a bag of charges. Ganger, by the ink. Get here before it all goes boom."
+    },
+    {
+      "who": "lookout",
+      "text": "The {gang} know where we count our scratch. They're hitting the {racket} for the takings, all E$#.",
+      "say": "They know where we count our scratch. They're hitting the place for the takings, all of it."
+    },
+    {
+      "who": "lookout",
+      "text": "Word on the street travels fast. The gangs remember something you did out there, and it colors how they see you. What I've heard is on the Story page.",
+      "parts": [
+        "Word on the street travels fast. The gangs remember ",
+        "something you did",
+        " out there, and it colors how they see you. What I've heard is on the Story page."
+      ]
+    },
+    {
+      "who": "lookout",
+      "text": "Word on the street travels fast. The gangs remember things you did out there, and it colors how they see you. What I've heard is on the Story page.",
+      "parts": [
+        "Word on the street travels fast. The gangs remember ",
+        "things you did",
+        " out there, and it colors how they see you. What I've heard is on the Story page."
+      ]
+    },
+    {
+      "who": "lookout",
+      "text": "{crew} has the keys. Whatever you're walking into, choom, we'll keep the lights on. The rest is on the Story page.",
+      "say": "Somebody you trust has the keys. Whatever you're walking into, choom, we'll keep the lights on. The rest is on the Story page.",
+      "parts": [
+        " has the keys. ",
+        "Whatever you're walking into, choom, we'll keep the lights on. The rest is on the Story page."
+      ]
+    },
+    {
+      "who": "lookout",
+      "text": "Nobody has the keys but you. Whatever you're walking into, choom, we'll keep the lights on. The rest is on the Story page.",
+      "parts": [
+        "Nobody has the keys but you. ",
+        "Whatever you're walking into, choom, we'll keep the lights on. The rest is on the Story page."
+      ]
+    },
+    {
+      "who": "regina",
+      "text": "V, my inbox is wall-to-wall flatlines from Watson, and your name's on half of them. Slow down, or I find another merc."
+    },
+    {
+      "who": "regina",
+      "text": "I warned you. I'm not handing gigs to a merc who's burning my district down. Fix it, then we talk."
+    },
+    {
+      "who": "regina",
+      "text": "Watson's sleeping again, more or less. All right, V. You're back on my list. Don't go gonk on me."
+    },
+    {
+      "who": "regina",
+      "text": "Half of Watson answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
+      "parts": [
+        "Half of ",
+        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
+      ]
+    },
+    {
+      "who": "wakako",
+      "text": "You are becoming bad for biz. My friends among the Claws ask about you, and I am running out of polite answers."
+    },
+    {
+      "who": "wakako",
+      "text": "I have run out of polite answers. No gigs and no eddies, until you have mended this."
+    },
+    {
+      "who": "wakako",
+      "text": "Patience is a virtue, and an apology is another. You may come to me for gigs again."
+    },
+    {
+      "who": "wakako",
+      "text": "Half of Westbrook answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
+      "parts": [
+        "Half of ",
+        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
+      ]
+    },
+    {
+      "who": "padre",
+      "text": "I bury people from every side, mijo. A quarrel I can bless. A Heywood that falls apart, I cannot. Think about it."
+    },
+    {
+      "who": "padre",
+      "text": "Heywood needs peace more than it needs you, mijo. I will pray for you, but there will be no gigs. Not like this."
+    },
+    {
+      "who": "padre",
+      "text": "The barrio is quiet, and they tell me I have you to thank. My door is open, mijo."
+    },
+    {
+      "who": "padre",
+      "text": "Half of Heywood answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
+      "parts": [
+        "Half of ",
+        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
+      ]
+    },
+    {
+      "who": "capitan",
+      "text": "Hey, V. Santo Domingo's a working district. Hard to clock in with you flatlining the scenery. Chill, yeah?"
+    },
+    {
+      "who": "capitan",
+      "text": "That's it, V. My people can't get to work, so no gigs for you either. Make it right and hit my holo."
+    },
+    {
+      "who": "capitan",
+      "text": "Factories are running, nobody's shooting. See? Easy. Swing by, I got gigs, I got eddies."
+    },
+    {
+      "who": "capitan",
+      "text": "Half of Santo Domingo answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
+      "parts": [
+        "Half of ",
+        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
+      ]
+    },
+    {
+      "who": "hands",
+      "text": "Pacifica runs on a balance most people never see. You are leaning on it. I would like you to stop."
+    },
+    {
+      "who": "hands",
+      "text": "I deal in certainty, and you have stopped providing it. There will be no more gigs. The remedy is in your hands, not mine."
+    },
+    {
+      "who": "hands",
+      "text": "The balance is restored, and I do not hold grudges. They are bad for biz. We may resume."
+    },
+    {
+      "who": "hands",
+      "text": "Half of Pacifica and Dogtown answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
+      "parts": [
+        "Half of ",
+        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
+      ]
+    },
+    {
+      "who": "dino",
+      "text": "Love the energy, V, but my corpo clients downtown don't. Turn it down before some suit asks me to pick a side."
+    },
+    {
+      "who": "dino",
+      "text": "They asked. I picked. No gigs downtown for you till the corpos quit blowing up my holo."
+    },
+    {
+      "who": "dino",
+      "text": "Holo stopped ringing. You did that? Preem. Then we're good, choom. Let's make some noise, the paid kind."
+    },
+    {
+      "who": "dino",
+      "text": "Half of City Center answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
+      "parts": [
+        "Half of ",
+        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
+      ]
+    },
+    {
+      "who": "dakota",
+      "text": "City wars drift out here with the dust, V. My people breathe it too. Mind which way you kick it."
+    },
+    {
+      "who": "dakota",
+      "text": "I look after clans out here. Right now you're a danger to them. No gigs until that has changed."
+    },
+    {
+      "who": "dakota",
+      "text": "The wind has turned, and so have you. The Badlands have work for you again."
+    },
+    {
+      "who": "dakota",
+      "text": "Half of the Badlands answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
+      "parts": [
+        "Half of ",
+        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
+      ]
+    },
+    {
+      "who": "padre",
+      "text": "The {gang} want you flatlined, mijo, and I have the ear of someone they listen to. Shall I speak for you?",
+      "say": "There are people who want you flatlined, mijo, and I have the ear of someone they listen to. Shall I speak for you?"
+    },
+    {
+      "who": "padre",
+      "text": "One hand holds # districts now, mijo, and it is yours. The others are frightened, and frightened men shoot. Give something back.",
+      "say": "One hand holds too many districts now, mijo, and it is yours. The others are frightened, and frightened men shoot. Give something back."
+    },
+    {
+      "who": "panam",
+      "text": "Hey. The family drives out empty half the time. Need something out of the city, no questions, no badges? We know the roads. Say the word."
+    },
+    {
+      "who": "judy",
+      "text": "Saw what your den runs. V, those BDs are pure scop. If people blow eddies on them anyway, let me at least make them preem. And safe."
+    },
+    {
+      "who": "river",
+      "text": "I'm not gonna like what you do for a living. But I still hear things from the precinct. Rather you weren't home when the badges knock."
+    },
+    {
+      "who": "kerry",
+      "text": "So my accountant says the label isn't losing enough eddies to look legit. And I thought: who do I know with way too many of them?"
+    },
+    {
+      "who": "johnny",
+      "text": "So that's the plan? Dying, and you go into biz. Corpo to the bone, V. At least klep from somebody who deserves it."
+    },
+    {
+      "who": "johnny",
+      "text": "Look at you. A chair, a crew, chooms who stand up when you walk in. I nuked a tower to get rid of one of those."
+    },
+    {
+      "who": "johnny",
+      "text": "One gang less. Don't pop the champagne. This city grows them back like mold."
+    },
+    {
+      "who": "johnny",
+      "text": "You told one of them. Good. Took me fifty years and a flatline to learn that one."
+    },
+    {
+      "who": "johnny",
+      "text": "Smooth. Lied right to their face. Did it to everybody I ever loved. Ask me how that went."
+    },
+    {
+      "who": "johnny",
+      "text": "Mutiny! Finally something I know about. Free advice: whichever gonk talks first is the one who's scared."
+    },
+    {
+      "who": "johnny",
+      "text": "Picking who gets your stuff. Never did that. Kerry got the band and Rogue got the bill. Do better, samurai."
+    },
+    {
+      "who": "johnny",
+      "text": "They klepped a place off you. Take it back or let it go, but quit lying awake over it. There's two of us in here."
+    },
+    {
+      "who": "johnny",
+      "text": "Sold out by your own chooms. Welcome to the club, we've got jackets."
+    },
+    {
+      "who": "johnny",
+      "text": "Here we are. End of the road, and you built a kingdom on the way. For a gonk with a bullet in the head? Kinda preem. Don't quote me."
     }
   ]
 }

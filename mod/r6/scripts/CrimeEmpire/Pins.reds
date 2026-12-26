@@ -63,10 +63,15 @@ public abstract class CEPins {
         return sys.IsHeld(id) ? "Take it back" : "Racket under attack";
     }
 
-    // Beside the fast-travel point, not on it, so both can be pointed at.
-    public static func Aside(sys: ref<CrimeEmpireSystem>, id: String, pos: Vector4) -> Vector4 {
-        let shared = Equals(id, "job") || Equals(id, "errand") || Equals(id, "stronghold") || sys.IsTurfWar(id) || (Equals(id, "trouble") && CETrouble.Kind(sys) == 3);
-        return shared ? pos + new Vector4(0.0, 10.0, 0.0, 0.0) : pos;
+    // Beside the spot, not on it: it is a fast-travel point, or a racket behind a
+    // shop's icon, and both should be there to point at.
+    public static func Aside(pos: Vector4) -> Vector4 { return pos + new Vector4(0.0, 10.0, 0.0, 0.0); }
+
+    // Drawn after its neighbours, so over them.
+    public static func ToTop(root: wref<inkWidget>) -> Void {
+        if !IsDefined(root) { return; }
+        let layer = root.GetParentWidget() as inkCompoundWidget;
+        if IsDefined(layer) && layer.GetNumChildren() > 1 { layer.ReorderChild(root, layer.GetNumChildren() - 1); }
     }
 
     // A dark diamond with a red edge behind a light picture.
@@ -120,6 +125,7 @@ public abstract class CEPins {
 protected func UpdateIcon() -> Void {
     wrappedMethod();
     CEPins.Paint(this.iconWidget, this.m_mappin);
+    if CEPins.IsOurs(this.m_mappin) { CEPins.ToTop(this.GetRootWidget()); }
 }
 
 @wrapMethod(BaseWorldMapMappinController)

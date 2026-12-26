@@ -664,6 +664,8 @@ public class CERelicFeature extends CEFeature {
 
     // ---- Johnny ---------------------------------------------------------------------------------------------
 
+    public static func JohnnyName() -> String { return "Johnny, in your head"; }
+
     public static func JohnnyLines() -> array<String> {
         return [
             "So that's the plan? Dying, and you go into biz. Corpo to the bone, V. At least klep from somebody who deserves it.",
@@ -706,7 +708,7 @@ public class CERelicFeature extends CEFeature {
         if m.kind == CERelicFeature.Johnny() {
             let lines = CERelicFeature.JohnnyLines();
             if m.a < 0 || m.a >= ArraySize(lines) { return false; }
-            m.sender = "Johnny, in your head";
+            m.sender = CERelicFeature.JohnnyName();
             m.text = lines[m.a];
             return true;
         }
@@ -735,6 +737,7 @@ public class CERelicFeature extends CEFeature {
             if m.answered == 0 && CERelic.Knows(sys, c.id) { return false; }
             m.text = CERelic.Notice(c.id, m.b);
             this.Answers(sys, m, ["Tell them the truth", "Change the subject", "Lie: it's the new chrome"], [0, 0, 0]);
+            m.hint = "The truth: they know, and it brings you closer. Change the subject: they let it go for now. Lie: they let it go too, until they find out.";
             return true;
         }
         if m.kind == CERelicFeature.Caught() {
@@ -748,17 +751,20 @@ public class CERelicFeature extends CEFeature {
         if m.kind == CERelicFeature.Meds() {
             m.text = "Found a ripper who doesn't ask names and has something for the static. Won't fix it. Buys you a few clean days.";
             this.Answers(sys, m, ["Send it over", "I'm fine"], [m.b, 0]);
+            m.hint = "Send it: no bad days for " + CEFormat.Days(CERelicConfig.MedsDays()) + ". I'm fine, or no answer: they take it a little hard.";
             return true;
         }
         if m.kind == CERelicFeature.Escort() {
             m.text = "I'm on your six for a while. You don't have to talk. You just don't get to flatline alone.";
             this.Answers(sys, m, ["Get in", "I'm fine"], [0, 0]);
+            m.hint = "Get in: they come along and fight beside you. I'm fine: they stay where they are.";
             return true;
         }
         if m.kind == CERelicFeature.Heir() {
             if m.answered == 0 && sys.GetFact("succ_how") > 0 { return false; }
             m.text = "Before you delta for Embers: say you don't come back. Who sits in your chair? They're all gonna ask me.";
             this.Answers(sys, m, ["You do", "Nobody. Stop asking", "I'm coming back"], [0, 0, 0]);
+            m.hint = "You do: " + c.name + " runs it after you; the others are a little jealous. Nobody: all of them mind. Coming back: they believe you for " + CEFormat.Days(CERelicConfig.PromiseDays()) + ".";
             return true;
         }
         if m.kind == CERelicFeature.Dispute() {
@@ -767,6 +773,7 @@ public class CERelicFeature extends CEFeature {
             m.text = "You're glitching, V. You can't run this, and I'm done covering for it." + (IsDefined(b) ? " The " + b.name + " answers to me until somebody shows me different." : "");
             this.Answers(sys, m, ["Tell them the truth", "Buy them out", "Face them down"], [0, this.BuyOut(sys, c.id), 0]);
             if m.answered == 0 { m.days = CERelicConfig.DisputeDays(); }
+            m.hint = "The truth: they learn about the Relic and back down. Buy them out: they drop it for money. Face them down: free, but it may not work; your rank helps.";
             return true;
         }
         return false;

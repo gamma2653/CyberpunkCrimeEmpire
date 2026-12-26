@@ -105,6 +105,22 @@ local actions = {
     removeTerminal = removeTerminal,
 }
 
+-- The lieutenants' pictures on V's phone. The sheet is archive/pc/mod/CrimeEmpire.archive;
+-- Calls.reds falls back to the game's "unknown" picture when a record is missing.
+local function addPortraits()
+    for _, id in ipairs({ "brick", "kenji", "static", "june" }) do
+        local name = "PhoneAvatars.CrimeEmpire_" .. id
+        TweakDB:CloneRecord(name, "PhoneAvatars.Avatar_Unknown")
+        TweakDB:SetFlat(name .. ".atlasResourcePath", "crimeempire\\portraits.inkatlas")
+        TweakDB:SetFlat(name .. ".atlasPartName", id)
+    end
+end
+
+registerForEvent("onTweak", function()
+    local ok, err = pcall(addPortraits)
+    if not ok then reportError("adding portraits", err) end
+end)
+
 registerForEvent("onInit", function()
     pcall(function() math.randomseed(os.time()) end)
     local ok, err = pcall(Terminals.load)

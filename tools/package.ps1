@@ -3,7 +3,7 @@
     Zip the contents of mod\ into dist\CrimeEmpire-<version>.zip.
 
 .DESCRIPTION
-    The zip root holds bin\ and r6\ (laid out like the game folder), so it can be
+    The zip root holds archive\, bin\ and r6\ (laid out like the game folder), so it can be
     installed with MO2 or extracted into the game folder. The version is the one in
     release.json unless another is given.
 

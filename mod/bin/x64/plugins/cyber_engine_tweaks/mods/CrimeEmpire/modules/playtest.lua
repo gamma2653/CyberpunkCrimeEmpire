@@ -24,7 +24,8 @@ local SETUPS = {
         },
         crew = { brick = 60, kenji = 50 },
         pressure = { tyger = 74, valentinos = 40 },
-        facts = { grudge_tyger = 40, fx_col_padre = 1 },
+        -- No gang war before day 31: gangs at war make no demands, and this slice is about one.
+        facts = { grudge_tyger = 40, fx_col_padre = 1, war_cool = 24 + 7 + 1 },
     },
     kingpin = {
         about = "twelve rackets, a full crew, a headquarters and clean money, one good week from the top rank",
@@ -64,7 +65,7 @@ local DEFAULTS = {
     takeoversEnabled = true, hostileTurf = true, heldFightBack = true, rivalBosses = true, alliances = true,
     gangWars = true, storyEnabled = true, storyAnytime = false, storyTies = true, autoSpots = true,
     guardsOnStreet = true, gangGuards = true, driveIn = true, crewInPerson = true, notices = true,
-    phonePopups = true, spokenTexts = true, phoneAnywhere = true, policeLookAway = true, shopDiscounts = true,
+    phonePopups = true, phoneCalls = true, spokenTexts = true, phoneAnywhere = true, policeLookAway = true, shopDiscounts = true,
     crewErrands = true, friendsOfV = true, lifepathStart = true, ignoreStreetCred = false,
 }
 

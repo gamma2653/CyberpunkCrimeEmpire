@@ -9,6 +9,11 @@ module CrimeEmpire
 public abstract class CEArrivalConfig {
     public static func Seats() -> Int32 { return 4; }
     public static func MostCars() -> Int32 { return 3; }
+    // The road is found from where V is, so they wait for V to be here, and not
+    // still driving up. V may also stop short of it: then they come regardless.
+    public static func AskRange() -> Float { return 80.0; }
+    public static func AskSeconds() -> Float { return 30.0; }
+    public static func ThereRange() -> Float { return 45.0; }     // V this near the racket: they make for V, else for the racket
     public static func CarGap() -> Float { return 2.5; }          // seconds between two of them
     public static func FromLeast() -> Float { return 110.0; }     // along the road from V
     public static func FromMost() -> Float { return 230.0; }
@@ -20,6 +25,7 @@ public abstract class CEArrivalConfig {
     public static func StillSeconds() -> Float { return 4.0; }    // held up this long: they get out there
     public static func FarStillSeconds() -> Float { return 12.0; }  // further off they wait it out longer
     public static func HeldSeconds() -> Float { return 8.0; }     // or no nearer for this long
+    public static func FarHeldSeconds() -> Float { return 15.0; }  // the same, further off: the road may lead away first
     public static func DriveSeconds() -> Float { return 45.0; }
     public static func WalkRange() -> Float { return 95.0; }      // further than this is no arrival
     public static func CloseRange() -> Float { return 55.0; }     // held up nearer than this they get out sooner
@@ -75,6 +81,17 @@ public abstract class CEArrivalConfig {
             i += 1;
         }
         return sizes;
+    }
+
+    // Whether they are sent for now.
+    public static func Asks(vAway: Float, waited: Float) -> Bool {
+        return vAway <= CEArrivalConfig.AskRange() || waited >= CEArrivalConfig.AskSeconds();
+    }
+
+    // How long a car counts as standing still, one that gets no nearer included.
+    public static func Stood(near: Float, still: Float, held: Float) -> Float {
+        let most = near <= CEArrivalConfig.CloseRange() ? CEArrivalConfig.HeldSeconds() : CEArrivalConfig.FarHeldSeconds();
+        return held >= most ? MaxF(still, CEArrivalConfig.FarStillSeconds()) : still;
     }
 
     // Whether a car on its way should let them out: 0 drive on, 1 here, 2 it never got near.
