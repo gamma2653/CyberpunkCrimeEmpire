@@ -1076,8 +1076,9 @@
     },
     {
       "who": "brick",
-      "text": "Got a gig on the line. Nobody's free to run it right now, though.",
+      "text": "Hey, boss. Got a gig on the line. Nobody's free to run it right now, though.",
       "parts": [
+        "Hey, boss. ",
         "Got a gig on the line. ",
         "Nobody's free to run it right now, though."
       ]
@@ -1103,11 +1104,11 @@
     },
     {
       "who": "brick",
-      "text": "You're glitching, V. You can't run this, and I'm done covering for it. The {racket} answers to me until somebody shows me different.",
-      "say": "You're glitching, V. You can't run this, and I'm done covering for it. One of your rackets answers to me until somebody shows me different.",
+      "text": "You're glitching, V. You're not capable of running this op, and I'm done covering for it. The {racket} answers to me until someone shows me they can.",
+      "say": "You're glitching, V. You're not capable of running this op, and I'm done covering for it. One of your rackets answers to me until someone shows me they can.",
       "parts": [
-        "You're glitching, V. You can't run this, and I'm done covering for it.",
-        " answers to me until somebody shows me different."
+        "You're glitching, V. You're not capable of running this op, and I'm done covering for it. The ",
+        " answers to me until someone shows me they can."
       ]
     },
     {

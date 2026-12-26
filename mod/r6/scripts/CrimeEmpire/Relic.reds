@@ -774,7 +774,11 @@ public class CERelicFeature extends CEFeature {
         if m.kind == CERelicFeature.Dispute() {
             if m.answered == 0 && !Equals(CERelic.Disputing(sys), c.id) { return false; }
             let b = sys.FindBusiness(CERelic.DisputedRacket(sys));
-            m.text = "You're glitching, V. You can't run this, and I'm done covering for it." + (IsDefined(b) ? " The " + b.name + " answers to me until somebody shows me different." : "");
+            if Equals(c.id, "brick") && IsDefined(b) {
+                m.text = "You're glitching, V. You're not capable of running this op, and I'm done covering for it. The " + b.name + " answers to me until someone shows me they can.";
+            } else {
+                m.text = "You're glitching, V. You can't run this, and I'm done covering for it." + (IsDefined(b) ? " The " + b.name + " answers to me until somebody shows me different." : "");
+            }
             this.Answers(sys, m, ["Tell them the truth", "Buy them out", "Face them down"], [0, this.BuyOut(sys, c.id), 0]);
             if m.answered == 0 { m.days = CERelicConfig.DisputeDays(); }
             m.hint = "The truth: they learn about the Relic and back down. Buy them out: they drop it for money. Face them down: free, but it may not work; your rank helps.";

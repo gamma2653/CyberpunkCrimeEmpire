@@ -590,8 +590,9 @@ public class CEPhoneFeature extends CEFeature {
         if !IsDefined(c) { return false; }
         m.sender = "crew:" + c.id;
         m.days = CEPhoneConfig.JobDays();
-        m.text = "Got a gig on the line. " + job.title + (job.payout > 0 ? ", E$" + CEFormat.Eddies(job.payout) : ", and the heat drops") + ".";
-        m.spoken = "Got a gig on the line. " + (m.answered != 0 || IsDefined(free) ? "Want me on it?" : "Nobody's free to run it right now, though.");
+        let hey = (Equals(c.id, "brick") && m.answered == 0 && !IsDefined(free)) ? "Hey, boss. " : "";
+        m.text = hey + "Got a gig on the line. " + job.title + (job.payout > 0 ? ", E$" + CEFormat.Eddies(job.payout) : ", and the heat drops") + ".";
+        m.spoken = hey + "Got a gig on the line. " + (m.answered != 0 || IsDefined(free) ? "Want me on it?" : "Nobody's free to run it right now, though.");
         if m.answered == 0 { m.text += IsDefined(free) ? " I'd call it " + IntToString(sys.SuccessChance(job, c)) + "%. Want me on it?" : " Nobody's free to run it right now, though."; }
         m.Reply("Do it", 0);
         m.Reply("I'll do it myself", 0);
