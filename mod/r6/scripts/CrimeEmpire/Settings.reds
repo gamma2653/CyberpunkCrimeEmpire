@@ -218,8 +218,8 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.category", "Messages")
     @runtimeProperty("ModSettings.category.order", "3")
     @runtimeProperty("ModSettings.displayName", "Read texts aloud")
-    @runtimeProperty("ModSettings.description", "What people text V is also played as subtitles, and spoken, when nobody else is talking. Who is heard is set under Voices. Off: texts arrive silently, and only calls are heard.")
-    public let spokenTexts: Bool = true;
+    @runtimeProperty("ModSettings.description", "What people text V is also played as subtitles, and spoken, when nobody else is talking. Who is heard is set under Voices. Off: texts arrive silently, and only calls are heard. 'Say that again' beside the replies reads one aloud either way.")
+    public let spokenTexts: Bool = false;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Voices")

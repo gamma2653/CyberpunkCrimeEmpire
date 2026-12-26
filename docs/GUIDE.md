@@ -563,7 +563,9 @@ Without the framework, contacts and calls work the same, and texts are under **M
 
 ### What people say
 
-A text from a person is read aloud: spoken, and shown as subtitles, with the sender's name, split into short lines that stay as long as they take to read. It waits until V is out of a fight and nobody else is talking, and stops while a menu is open. The replies then appear after the last line. After two minutes without a quiet moment it becomes a notice instead. NCPD messages are always notices, and so is everything when cinematic subtitles are off in the game's own settings. With **Read texts aloud** off, texts arrive silently, as a notice, and only calls are heard; the full text is always under Messages. **Say that again** beside the replies reads a text aloud whatever the setting.
+Texts arrive silently, as a notice; the full text is always under Messages. **Say that again** beside the replies reads one aloud.
+
+With **Read texts aloud** on in the settings (it is off by default), every text from a person is read aloud: spoken, and shown as subtitles, with the sender's name, split into short lines that stay as long as they take to read. It waits until V is out of a fight and nobody else is talking, and stops while a menu is open. The replies then appear after the last line. After two minutes without a quiet moment it becomes a notice instead. NCPD messages are always notices, and so is everything when cinematic subtitles are off in the game's own settings.
 
 **Voices.** With [Audioware](https://www.nexusmods.com/cyberpunk2077/mods/12001) installed, everybody who texts or calls V has a voice: the lieutenants, the gangs' bosses, the fixers, V's friends, Johnny and the lookout. The subtitles always stay, and last as long as the recording. Names, places and amounts that change are only in the subtitles: the voice says "one of your rackets" where the subtitles name it. NCPD and Endersité have no voice.
 

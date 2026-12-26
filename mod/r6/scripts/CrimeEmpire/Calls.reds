@@ -260,6 +260,9 @@ public class CECallsFeature extends CEFeature {
     private let m_hud: wref<NewHudPhoneGameController>;
     private let m_threads: array<ref<IScriptable>>;   // the framework holds these weakly, so they are kept here
     private let m_testStep: Int32;
+    private let m_game: CName;               // for testing: the game's contact who rings
+    private let m_gameLeft: Float;
+    private let m_gameFact: Int32;
     private let m_testSlot: Int32;
 
     public static func Test() -> Int32 { return 1700; }   // a = index in People()
@@ -329,7 +332,8 @@ public class CECallsFeature extends CEFeature {
     public func OnBeat(sys: ref<CrimeEmpireSystem>) -> Void {
         this.m_beating = false;
         this.Step(sys);
-        if IsDefined(this.m_call) || ArraySize(this.m_waiting) > 0 { this.Beat(sys); }
+        if IsNameValid(this.m_game) { this.RunGameCall(sys); }
+        if IsDefined(this.m_call) || ArraySize(this.m_waiting) > 0 || IsNameValid(this.m_game) { this.Beat(sys); }
     }
 
     public func WorldTick(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {
@@ -649,6 +653,7 @@ public class CECallsFeature extends CEFeature {
         ArrayPush(rows, CERow.Make("Calls", note, 0)
             .Button("Brick calls", "test_ring", sys.IsHired("brick"))
             .Button("V calls Brick", "test_dial", sys.IsHired("brick"))
+            .Button("A game's call", "test_game", !IsNameValid(this.m_game))
             .Button("End the call", "test_end", this.IsOnCall()));
         return rows;
     }
@@ -666,6 +671,7 @@ public class CECallsFeature extends CEFeature {
             this.Dial(sys, "brick");
             return "";
         }
+        if Equals(command, "test_game") { return this.GameCall(sys) ? "" : "Nobody to call, or the line is taken"; }
         if Equals(command, "test_end") {
             this.CallOff(sys);
             return "";
@@ -679,7 +685,8 @@ public class CECallsFeature extends CEFeature {
             CETest.Of("calls.matters.rules", "phone crew"),
             CETest.Of("calls.moment.rules", "phone"),
             CETest.Of("calls.answer.rules", "phone crew"),
-            CETest.Of("calls.ring.world", "phone crew")
+            CETest.Of("calls.ring.world", "phone crew"),
+            CETest.Of("calls.real.world", "phone crew")
         ];
     }
 
@@ -784,8 +791,127 @@ public class CECallsFeature extends CEFeature {
     }
 
     // V picks up, V lets it ring, V calls.
+    // One of the game's own contacts rings V, the way a quest does it. Nobody speaks.
+    private func GameCall(sys: ref<CrimeEmpireSystem>) -> Bool {
+        let game = sys.GetGameInstance();
+        let line = CECalls.Line(game);
+        if IsNameValid(this.m_game) || (CECalls.IsLive(line) && !CECalls.IsOurs(line.contactName)) { return false; }
+        let journal = GameInstance.GetJournalManager(game);
+        let context: JournalRequestContext;
+        context.stateFilter.active = true;
+        let entries: array<wref<JournalEntry>>;
+        journal.GetContacts(context, entries);
+        // Somebody with a first and last name, if V knows any.
+        let full = false;
+        for entry in entries {
+            let contact = entry as JournalContact;
+            if IsDefined(contact) && !full {
+                let named = contact.GetLocalizedName(journal);
+                full = StrContains(named, " ");
+                if full || (StrLen(named) > 0 && !IsNameValid(this.m_game)) { this.m_game = StringToName(contact.GetId()); }
+            }
+        }
+        if !IsNameValid(this.m_game) { return false; }
+        this.m_gameFact = GameInstance.GetQuestsSystem(game).GetFactStr(this.GameFact(sys));
+        this.m_gameLeft = 10.0;
+        this.SignalGame(sys, questPhoneCallPhase.IncomingCall);
+        this.Beat(sys);
+        return true;
+    }
+
+    private func GameFact(sys: ref<CrimeEmpireSystem>) -> String { return CECalls.Phone(sys.GetGameInstance()).GetPhoneCallFactName(this.m_game, n"player"); }
+
+    private func SignalGame(sys: ref<CrimeEmpireSystem>, phase: questPhoneCallPhase) -> Void {
+        let request = new questTriggerCallRequest();
+        request.caller = this.m_game;
+        request.addressee = n"Player";
+        request.callPhase = phase;
+        request.callMode = questPhoneCallMode.Audio;
+        request.isRejectable = true;
+        request.showAvatar = true;
+        request.visuals = questPhoneCallVisuals.Default;
+        CECalls.Phone(sys.GetGameInstance()).QueueRequest(request);
+    }
+
+    private func RunGameCall(sys: ref<CrimeEmpireSystem>) -> Void {
+        let game = sys.GetGameInstance();
+        let quests = GameInstance.GetQuestsSystem(game);
+        let line = CECalls.Line(game);
+        let state = quests.GetFactStr(this.GameFact(sys));
+        this.m_gameLeft -= CECallsConfig.Beat();
+        if this.m_gameLeft > 0.0 && state != EnumInt(questPhoneTalkingState.Rejected) {
+            if state == EnumInt(questPhoneTalkingState.Talking) && Equals(line.callPhase, questPhoneCallPhase.IncomingCall) && Equals(line.contactName, this.m_game) {
+                this.m_gameLeft = 5.0;
+                this.SignalGame(sys, questPhoneCallPhase.StartCall);
+            }
+            return;
+        }
+        if this.m_gameLeft > -1.0 && CECalls.IsLive(line) && Equals(line.contactName, this.m_game) {
+            this.StopRinging(sys);
+            this.SignalGame(sys, questPhoneCallPhase.EndCall);
+            return;
+        }
+        quests.SetFactStr(this.GameFact(sys), this.m_gameFact);
+        this.m_game = n"";
+    }
+
+    // A call of the game's while Brick's rings, then while V talks to Brick.
+    @if(ModuleExists("Codeware"))
+    private func RealTest(t: ref<CrimeEmpireTest>, player: ref<PlayerPuppet>) -> Bool {
+        let sys = t.Empire();
+        let game = player.GetGame();
+        let line = CECalls.Line(game);
+        let ours = CECalls.IsLive(line) && Equals(line.contactName, n"crimeempire_brick");
+        if t.Phase() == 0 {
+            if !IsDefined(this.m_hud) && t.Time() < 60.0 { return true; }
+            sys.TestBlank();
+            sys.GetSettings().phoneCalls = true;
+            sys.GetSettings().phonePopups = true;
+            sys.SetFact("crew_brick", 1);
+            sys.SetFact("loyal_brick", 61);
+            this.TestRing(sys);
+            t.Enter(1);
+            return true;
+        }
+        let what = t.Phase() < 4 ? "while ours rings" : "while V talks to Brick";
+        if t.Phase() == 1 || t.Phase() == 4 {
+            if !ours && t.Time() < 60.0 { return true; }
+            if t.Time() < 1.0 { return true; }
+            if t.Phase() == 4 && !this.m_talking && t.Time() < 60.0 {
+                let pick = new PickupPhoneRequest();
+                pick.CallInformation = line;
+                CECalls.Phone(game).QueueRequest(pick);
+                return true;
+            }
+            t.Expect(ours && (t.Phase() == 1 || this.m_talking) && this.GameCall(sys), "real call: one comes " + what);
+            t.Enter(t.Phase() + 1);
+            return true;
+        }
+        if t.Phase() == 2 || t.Phase() == 5 {
+            if t.Time() < 3.0 { return true; }
+            let m = CEPhone.Read(sys, this.m_testSlot);
+            t.Expect(CECalls.IsLive(line) && IsNameValid(this.m_game) && Equals(line.contactName, this.m_game) && Equals(CECalls.NameOnLine(), ""), "real call: it has the line, under its own name (" + NameToString(line.contactName) + "), " + what);
+            t.Expect(!this.IsOnCall() && !IsDefined(this.m_showing) && IsDefined(m) && m.unread, "real call: ours made way and is kept as a text, " + what);
+            t.Expect(IsDefined(this.m_hud) && this.m_hud.CrimeEmpireCanPickUp(), "real call: V can pick it up, " + what + (Equals(line.callPhase, questPhoneCallPhase.StartCall) ? ", but somebody has (a key pressed in the game?)" : ""));
+            t.ShotNow("calls-real-" + IntToString(t.Phase()));
+            t.Enter(t.Phase() + 1);
+            return true;
+        }
+        if IsNameValid(this.m_game) && t.Time() < 30.0 { return true; }
+        if t.Time() < 2.0 { return true; }
+        t.Expect(!CECalls.IsLive(line) && CECalls.Phone(game).IsPhoneAvailable(), "real call: the line is free afterwards, " + what);
+        if t.Phase() == 3 {
+            this.TestRing(sys);
+            t.Enter(4);
+            return true;
+        }
+        t.Next();
+        return true;
+    }
+
     @if(ModuleExists("Codeware"))
     public func AutoTest(t: ref<CrimeEmpireTest>, name: String, player: ref<PlayerPuppet>) -> Bool {
+        if Equals(name, "calls.real.world") { return this.RealTest(t, player); }
         if !Equals(name, "calls.ring.world") { return false; }
         let sys = t.Empire();
         let game = player.GetGame();
@@ -846,7 +972,7 @@ public class CECallsFeature extends CEFeature {
         }
         if t.Phase() == 5 {
             if this.IsOnCall() && t.Time() < 30.0 { return true; }
-            t.Expect(!this.IsOnCall() && !ours && IsDefined(m) && m.unread, "calls: a missed call is kept as a text");
+            t.Expect(!this.IsOnCall() && !ours && IsDefined(m) && m.unread, "calls: a missed call is kept as a text" + (IsDefined(m) && !m.unread ? ", but somebody picked it up (a key pressed in the game?)" : ""));
             t.ShotNow("calls-missed");
             t.Enter(6);
             return true;
@@ -924,6 +1050,10 @@ protected cb func OnInitialize() -> Bool {
     }
     return result;
 }
+
+// For the tests: whether the box to pick up a call is on screen.
+@addMethod(NewHudPhoneGameController)
+public func CrimeEmpireCanPickUp() -> Bool { return IsDefined(this.incomingCallElement.widget); }
 
 // A real call right after ours: the screen is cleared first, or it would keep our name.
 @wrapMethod(NewHudPhoneGameController)
