@@ -33,6 +33,7 @@ MICROPHONE = 'highpass=f=80,afftdn=nr=12:nf=-45,loudnorm=I=-18:TP=-2:LRA=11,'
 MINE = 'o'  # the voice generated from somebody's own (voice/own), never part of this mod
 MINE_OUT = ROOT / 'voice/own/mod/r6/audioware/CrimeEmpireOwnVoice'
 OWN = 'r'   # the voice of the lines somebody recorded (tools/record.py); any of them may be missing
+OWN_OUT = ROOT / 'mod/r6/audioware/CrimeEmpireTakes'   # private: not in git, and package.ps1 leaves it out
 
 
 def number(who, text):
@@ -54,7 +55,7 @@ def recordings():
 
 def own(line):
     name = sound(line, OWN)
-    return name, OUT / line['who'] / OWN / f'{name}.ogg'
+    return name, OWN_OUT / line['who'] / f'{name}.ogg'
 
 
 def mine():
@@ -73,6 +74,11 @@ def write_manifest():
     (OUT / 'manifest.yml').write_text(manifest(), encoding='utf-8', newline='\n')
 
 
+def write_takes():
+    OWN_OUT.mkdir(parents=True, exist_ok=True)
+    (OWN_OUT / 'manifest.yml').write_text(listing([own(line) for line in DATA['lines']], OWN_OUT), encoding='utf-8', newline='\n')
+
+
 def write_mine():
     used = [r[2:] for r in mine()]
     for path in MINE_OUT.rglob('*.ogg'):
@@ -82,7 +88,7 @@ def write_mine():
 
 
 def manifest():
-    return listing([r[2:] for r in recordings()] + [own(line) for line in DATA['lines']], OUT)
+    return listing([r[2:] for r in recordings()], OUT)
 
 
 def listing(sounds, folder):
@@ -112,7 +118,6 @@ def check():
         files.add(path)
         if not path.exists():
             bad.append(f"not recorded: {line['who']} {voice}: {line['text']}")
-    files.update(own(line)[1] for line in DATA['lines'])
     bad += [f'belongs to no line: {p.relative_to(ROOT).as_posix()}' for p in sorted(OUT.rglob('*.ogg')) if p not in files]
     listed = OUT / 'manifest.yml'
     if not listed.exists() or listed.read_text(encoding='utf-8') != manifest():

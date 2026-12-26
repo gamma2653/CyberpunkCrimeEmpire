@@ -6,5 +6,6 @@ terminals.json
 test-results/
 voice/takes/
 mod/r6/audioware/CrimeEmpire/*/r/
+mod/r6/audioware/CrimeEmpireTakes/
 voice/own/
 __pycache__/

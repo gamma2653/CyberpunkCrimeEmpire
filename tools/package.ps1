@@ -43,6 +43,8 @@ try {
     foreach ($f in Get-ChildItem -LiteralPath $source -Recurse -File -Force) {
         if ($exclude | Where-Object { $f.Name -like $_ }) { continue }
         $rel = $f.FullName.Substring($srcFull.Length).Replace('\', '/')
+        # Somebody's own voice (tools/record.py) is private.
+        if ($rel -like 'r6/audioware/CrimeEmpireTakes/*' -or $rel -like 'r6/audioware/CrimeEmpire/*/r/*') { continue }
         [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
             $archive, $f.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal)
         $entries++

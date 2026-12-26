@@ -224,6 +224,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Voices")
     @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Your own recordings")
+    @runtimeProperty("ModSettings.description", "Lines you recorded yourself (tools/record.py in the mod's repository) are played for everybody who isn't silenced, and the voice chosen below for the rest. Makes no difference without recordings.")
+    public let voiceTakes: Bool = false;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
     @runtimeProperty("ModSettings.displayName", "Voice: Brick")
     @runtimeProperty("ModSettings.description", "Which voice Brick speaks with. Needs Audioware. Heard in calls, and in texts with 'Read texts aloud'. A changing name or amount is only in the subtitles. Recorded: your own takes (tools/record.py in the mod's repository), and A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or A without it.")
     @runtimeProperty("ModSettings.displayValues.A", "A: gravelly")

@@ -1,17 +1,28 @@
 """A page for recording the lines yourself, one after another.
 
-    python tools/record.py [--who brick] [--port 8777]
+    python tools/record.py [--who brick,kenji] [--port 8777]
 
 It opens in the browser and runs on this computer only. Every take is kept as it was recorded in
-voice/takes (not in git), and goes into the mod trimmed, levelled and with the phone effect. In the
-game, choose "Recorded" for the voice. Needs ffmpeg.
+voice/takes of the main checkout, also when this runs in a worktree, and goes into the mod trimmed,
+levelled and with the phone effect. Neither is in git. In the game, turn on "Your own recordings".
+Needs ffmpeg.
 """
-import argparse, http.server, json, pathlib, subprocess, sys, threading, urllib.parse, webbrowser
+import argparse, concurrent.futures, http.server, json, pathlib, subprocess, sys, threading, urllib.parse, webbrowser
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import voices
 
-TAKES = voices.ROOT / 'voice/takes'
+
+def main_checkout():
+    """A worktree is thrown away one day; what somebody recorded must not be."""
+    try:
+        git = subprocess.run(['git', '-C', str(voices.ROOT), 'rev-parse', '--path-format=absolute', '--git-common-dir'], check=True, capture_output=True, text=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return voices.ROOT
+    return pathlib.Path(git).parent if git.endswith('.git') else voices.ROOT
+
+
+TAKES = main_checkout() / 'voice/takes'
 PAGE = pathlib.Path(__file__).with_name('record.html')
 SOURCE = voices.ROOT / 'voice/lines.json'
 LINES = {}
@@ -44,10 +55,21 @@ def files(name):
 
 
 def listing(who):
-    people = {k: {'name': c['name'], 'voice': c['voices']['a']} for k, c in voices.DATA['characters'].items() if who in (None, k)}
+    people = {k: {'name': c['name'], 'voice': c['voices']['a']} for k, c in voices.DATA['characters'].items() if not who or k in who}
+    order = list(people)
     return {'people': people, 'lines': [
-        {'id': name, 'who': line['who'], 'text': line['text'], 'say': line.get('say', ''), 'done': files(name)['take'].exists()}
-        for name, line in LINES.items() if line['who'] in people]}
+        {'id': name, 'who': line['who'], 'text': line['text'], 'say': line.get('say', ''), 'done': files(name)['raw'].exists()}
+        for name, line in sorted(LINES.items(), key=lambda x: order.index(x[1]['who']) if x[1]['who'] in people else -1) if line['who'] in people]}
+
+
+def into_mod():
+    """Takes made before, perhaps from another checkout: the mod gets those it lacks."""
+    refresh()
+    todo = [p for p in map(files, LINES) if p['raw'].exists() and not (p['take'].exists() and p['take'].stat().st_mtime >= p['raw'].stat().st_mtime)]
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda p: voices.convert(p['raw'], p['take'], voices.MICROPHONE + voices.PHONE), todo))
+    voices.write_takes()
+    return sum(files(name)['raw'].exists() for name in LINES)
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -118,7 +140,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 paths['raw'].replace(paths['raw'].with_suffix('.before.wav'))
             fresh.replace(paths['raw'])
             made.replace(paths['take'])
-            voices.write_manifest()
+            voices.write_takes()
         self.answer(200, json.dumps({'seconds': seconds}).encode())
 
 
@@ -130,11 +152,15 @@ def serve(port, who=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--who', choices=list(voices.DATA['characters']))
+    parser.add_argument('--who', help='some of: ' + ', '.join(voices.DATA['characters']))
     parser.add_argument('--port', type=int, default=8777)
     parser.add_argument('--no-browser', action='store_true')
     args = parser.parse_args()
-    server = serve(args.port, args.who)
+    who = args.who.split(',') if args.who else None
+    if set(who or []) - set(voices.DATA['characters']):
+        parser.error('--who: some of ' + ', '.join(voices.DATA['characters']))
+    server = serve(args.port, who)
+    print(f'{into_mod()} of {len(LINES)} lines have a take, in {TAKES}', flush=True)
     address = f'http://127.0.0.1:{args.port}/'
     print(f'{address}   (Ctrl+C to stop)', flush=True)
     if not args.no_browser:

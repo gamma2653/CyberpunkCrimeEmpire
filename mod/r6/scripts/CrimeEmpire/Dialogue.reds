@@ -436,6 +436,17 @@ public class CEDialogueFeature extends CEFeature {
                 for line in lines { if !StrContains(line, "{enemy}") && CEVoices.Length(game, CEVoices.Name(who, "a", line)) < 0.5 { ok = false; t.Say("INFO  voices: missing: " + line); } }
             }
             t.Expect(ok, "voices: " + who + " has recordings");
+            // Only on a computer where somebody recorded this line.
+            if CEVoices.Length(game, CEVoices.Name(who, "r", CEVoices.Sample(who))) > 0.0 {
+                let own = new CEMessage();
+                own.sender = CEVoices.SenderOf(who);
+                own.text = CEVoices.Sample(who);
+                sys.GetSettings().voiceTakes = true;
+                let said = CEDialogue.Lines(sys, own);
+                sys.GetSettings().voiceTakes = false;
+                let usual = CEDialogue.Lines(sys, own);
+                t.Expect(ArraySize(said) > 0 && Equals(said[0].sound, CEVoices.Name(who, "r", own.text)) && !Equals(usual[0].sound, said[0].sound), "voices: " + who + "'s own take is played when that is on");
+            }
         }
         sys.SetFact("lvl_kabuki_bd", 1);
         sys.DebugAttack("kabuki_bd", 1);
@@ -466,6 +477,7 @@ public class CEDialogueFeature extends CEFeature {
             sys.TestBlank();
             sys.GetSettings().phonePopups = true;
             sys.GetSettings().spokenTexts = true;
+            sys.GetSettings().voiceTakes = false;
             sys.GetSettings().voiceBrick = CEVoice.A;
             sys.GetSettings().voiceTyger = CEVoice.A;
             sys.SetFact("crew_brick", 1);

@@ -146,7 +146,8 @@ public abstract class CEVoices {
         if m.kind == CEPhoneFeature.Attack() && !sys.GetSettings().voiceAttacks { return; }
         let voice = CEVoices.Chosen(sys, who);
         if StrLen(voice) == 0 { return; }
-        let sound = CEVoices.Find(sys, m, who, voice);
+        let sound = sys.GetSettings().voiceTakes ? CEVoices.Find(sys, m, who, "r") : n"";
+        if !IsNameValid(sound) { sound = CEVoices.Find(sys, m, who, voice); }
         if !IsNameValid(sound) && (Equals(voice, "r") || Equals(voice, "o")) { sound = CEVoices.Find(sys, m, who, "a"); }
         if !IsNameValid(sound) { return; }
         CEVoices.Share(lines, CEVoices.Length(sys.GetGameInstance(), sound));
