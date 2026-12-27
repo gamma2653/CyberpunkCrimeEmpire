@@ -27,6 +27,7 @@ TAKES = main_checkout() / 'voice/takes'
 EDITS = TAKES / 'edits.json'
 PAGE = pathlib.Path(__file__).with_name('record.html')
 SOURCE = voices.ROOT / 'voice/lines.json'
+ROMAJI = voices.ROOT / 'voice/romaji.json'   # how each word sounds with a Japanese accent, for whoever has 'romaji' in lines.json
 LINES = {}
 read = None
 LIMIT = 50_000_000
@@ -77,9 +78,9 @@ def edit(name, want):
 
 def listing(who):
     wanted = edits()
-    people = {k: {'name': c['name'], 'voice': c['voices']['a']} for k, c in voices.DATA['characters'].items() if not who or k in who}
+    people = {k: {'name': c['name'], 'voice': c['voices']['a'], 'romaji': c.get('romaji', False)} for k, c in voices.DATA['characters'].items() if not who or k in who}
     order = list(people)
-    return {'people': people, 'lines': [
+    return {'people': people, 'romaji': json.loads(ROMAJI.read_text(encoding='utf-8')), 'lines': [
         {'id': name, 'who': line['who'], 'text': line['text'], 'say': line.get('say', ''), 'done': files(name)['raw'].exists(), 'want': wanted.get(name, {}).get('want', '')}
         for name, line in sorted(LINES.items(), key=lambda x: order.index(x[1]['who']) if x[1]['who'] in people else -1) if line['who'] in people]}
 
