@@ -141,7 +141,4 @@ Too brutal? Too soft? **Settings > Mods > Crime Empire** turns nearly all of it 
 | [**Under the hood**](docs/DEVELOPMENT.md) | Building, testing, adding a feature, and **SiteKit**, the page builder behind Endersité. |
 | [**Status and roadmap**](docs/STATUS.md) | What has run in game, what hasn't, and what's next. |
 
-> [!NOTE]
-> This is a prototype. It has its own automated tests that play in the real game, but nobody has played it from first racket to last. [Status](docs/STATUS.md) says what is confirmed and what is not. Pictures come from those test runs.
-
 <p align="center"><sub>No names. No logs. Eddies only.<br>An unofficial fan mod, not affiliated with CD PROJEKT RED.</sub></p>
