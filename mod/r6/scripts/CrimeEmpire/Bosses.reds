@@ -60,7 +60,7 @@ public abstract class CEBossConfig {
 
     // Invented characters, not the game's. The story's lieutenants work for them.
     public static func Boss(gang: String) -> String {
-        if Equals(gang, "tyger") { return "Akemi Kurosu"; }                  // perfect manners, and every courtesy a threat
+        if Equals(gang, "tyger") { return "Akemi Kurosu"; }                  // perfect manners, and every courtesy a threat; one boss of several (docs/STREETSLANG.md)
         if Equals(gang, "valentinos") { return "Don Evaristo Quiroga"; }     // family, saints and long memories
         if Equals(gang, "sixth") { return "Colonel Harlan Pruitt"; }         // talks like a parade ground
         if Equals(gang, "animals") { return "Ursula \"Anvil\" Krall"; }      // short words, gym talk
