@@ -188,6 +188,8 @@ Each gang has a boss, who remembers what V did to them. All six are invented for
 | Voodoo Boys | Anselme Dorvil | quiet, and always already knows |
 | Barghest | Major Ilse Rademaker | a contract for everything |
 
+**Akemi Kurosu** is one of several Tyger Claw bosses, and the one who speaks for them to outsiders like V. She holds the clubs, casinos and parlours, not the soldiers, and she is not family to Wakako Okada, whose nine sons rank high in the gang. The two are scrupulously polite to each other, and neither trusts the other. Who she is, for writing or voicing her: [Akemi Kurosu](STREETSLANG.md#akemi-kurosu).
+
 They speak through the phone, and every text from a gang is signed by its boss. The Turf page has a row for each: the grudge, the last thing they remember, and how long a truce has left.
 
 **The grudge** runs from 0 to 100 and fades by 1 a day:

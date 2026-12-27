@@ -27,6 +27,18 @@ Everybody who texts V is from Night City and sounds like it. Use this for every 
 | The fixers and V's friends | as in the game | gigs, eddies, holo; Padre says mijo |
 | Johnny | rude, against corpos | corpo, gonk, klep, choom, samurai |
 
+## Akemi Kurosu
+
+For whoever writes or voices her. She is invented for this mod. The gang around her is the game's, as the [Cyberpunk Wiki](https://cyberpunk.fandom.com/wiki/Tyger_Claws) tells it: many factions that fight each other and close ranks against outsiders, and no overall leader named in 2077.
+
+- **Where she stands.** One boss among several. The others leave it to her to talk to outsiders. Her power is money: clubs, casinos, pachinko parlours. Others have more soldiers.
+- **Where she comes from.** In her early fifties. She was young when the Claws fought over who would lead them, in 2042, and saw the loud ones die first. She rose by running the houses where the gang's guests drink, play and talk.
+- **Wakako Okada.** Not family. Wakako is a fixer whose nine sons rank high in the gang; Akemi earned her seat without a name behind it, and could lose it. They are scrupulously polite to each other, and neither trusts the other. It is one reason she would like V for a friend.
+- **How the two differ.** Wakako brokers deals and can afford to be blunt. Akemi receives guests and collects debts, and never says the threat out loud.
+- **What the manners cover.** Much of the gang's money comes from people being sold. She knows, and speaks of guests, tea and the garden instead.
+- **After *Pisces*.** If V killed the bosses at Clouds, they were colleagues of hers: the empty chairs at her table. Nothing else she says may depend on it, as V may not have been there.
+- **How to say it.** Warm, slow and precise, the calm on purpose. The threat is in what she is polite about. Never angry, never loud.
+
 ## Words
 
 **R** the official *Cyberpunk RED* list ([Roll20](https://roll20.net/compendium/cpunk/Rules:Selected%20Streetslang?expansion=0)). **F** fan glossaries ([Lingopie](https://lingopie.com/blog/cyberpunk-slang/), [The Chicago Sprawl](https://sites.google.com/site/thechicagosprawl/geography-of-the-sprawl/streetslang)). **W** the [Cyberpunk Wiki](https://cyberpunk.fandom.com/wiki/Streetslang). **O** the mod owner's list, not found in any of those. **G** heard in *Cyberpunk 2077* itself or an ordinary word of the language, not found in a glossary; approved by the mod owner.
