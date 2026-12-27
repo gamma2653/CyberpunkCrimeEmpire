@@ -61,6 +61,7 @@ public class CEFixer extends IScriptable {
     public let gangs: array<String>;         // on their streets
     public let gigs: array<String>;          // how the game's reward names start
     public let warn: String;
+    public let peer: String;             // once V runs half of their area
     public let shut: String;
     public let back: String;
 
@@ -76,10 +77,11 @@ public class CEFixer extends IScriptable {
     public func In(district: String) -> ref<CEFixer> { ArrayPush(this.districts, district); return this; }
     public func With(gang: String) -> ref<CEFixer> { ArrayPush(this.gangs, gang); return this; }
     public func Pays(prefix: String) -> ref<CEFixer> { ArrayPush(this.gigs, prefix); return this; }
-    public func Says(warn: String, shut: String, back: String) -> ref<CEFixer> {
+    public func Says(warn: String, shut: String, back: String, peer: String) -> ref<CEFixer> {
         this.warn = warn;
         this.shut = shut;
         this.back = back;
+        this.peer = peer;
         return this;
     }
 }
@@ -95,31 +97,38 @@ public abstract class CEFixers {
         ArrayPush(list, CEFixer.Make("regina", "Regina Jones", "Regina", "regina_jones", "Watson").In("Watson").With("tyger").Pays("sts_wat_")
             .Says("V, my inbox is wall-to-wall flatlines from Watson, and your name's on half of them. Slow down, or I find another merc.",
                 "I warned you. I'm not handing gigs to a merc who's burning my district down. Fix it, then we talk.",
-                "Watson's sleeping again, more or less. All right, V. You're back on my list. Don't go gonk on me."));
+                "Watson's sleeping again, more or less. All right, V. You're back on my list. Don't go gonk on me.",
+                "Half of Watson answers to you now. I used to file you under 'merc'. I'm moving you to 'colleague'. It pays better."));
         ArrayPush(list, CEFixer.Make("wakako", "Wakako Okada", "Wakako", "wakako_okada", "Westbrook").In("Westbrook").With("tyger").Pays("sts_wbr_")
             .Says("You are becoming bad for biz. My friends among the Claws ask about you, and I am running out of polite answers.",
                 "I have run out of polite answers. No gigs and no eddies, until you have mended this.",
-                "Patience is a virtue, and an apology is another. You may come to me for gigs again."));
+                "Patience is a virtue, and an apology is another. You may come to me for gigs again.",
+                "Half of Westbrook answers to you now. I have buried husbands who managed less. You will be paid as a colleague."));
         ArrayPush(list, CEFixer.Make("padre", "Padre", "Padre", "sebastian_padre_perez", "Heywood").In("Heywood").With("valentinos").Pays("sts_hey_")
             .Says("I bury people from every side, mijo. A quarrel I can bless. A Heywood that falls apart, I cannot. Think about it.",
                 "Heywood needs peace more than it needs you, mijo. I will pray for you, but there will be no gigs. Not like this.",
-                "The barrio is quiet, and they tell me I have you to thank. My door is open, mijo."));
+                "The barrio is quiet, and they tell me I have you to thank. My door is open, mijo.",
+                "Half of Heywood answers to you now, mijo. The barrio does not kneel to mercs, so you are something else. My gigs will pay accordingly."));
         ArrayPush(list, CEFixer.Make("capitan", "El Capitan", "Capitan", "muamar_el_capitan_reyes", "Santo Domingo").In("Santo Domingo").With("sixth").Pays("sts_std_")
             .Says("Hey, V. Santo Domingo's a working district. Hard to clock in with you flatlining the scenery. Chill, yeah?",
                 "That's it, V. My people can't get to work, so no gigs for you either. Make it right and hit my holo.",
-                "Factories are running, nobody's shooting. See? Easy. Swing by, I got gigs, I got eddies."));
+                "Factories are running, nobody's shooting. See? Easy. Swing by, I got gigs, I got eddies.",
+                "Half of Santo Domingo clocks in for you now. That makes you management, V. Management rate on my gigs from here on."));
         ArrayPush(list, CEFixer.Make("hands", "Mr. Hands", "Hands", "mr_hands", "Pacifica and Dogtown").In("Pacifica").In("Dogtown").With("voodoo").With("animals").With("barghest").Pays("sts_pac_").Pays("sts_ep1_")
             .Says("Pacifica runs on a balance most people never see. You are leaning on it. I would like you to stop.",
                 "I deal in certainty, and you have stopped providing it. There will be no more gigs. The remedy is in your hands, not mine.",
-                "The balance is restored, and I do not hold grudges. They are bad for biz. We may resume."));
+                "The balance is restored, and I do not hold grudges. They are bad for biz. We may resume.",
+                "Half of Pacifica and Dogtown answers to you now. I do not hire my peers, V. I retain them. The rate reflects it."));
         ArrayPush(list, CEFixer.Make("dino", "Dino Dinovic", "Dino", "dino_dinovic", "City Center").In("City Center").Pays("sts_cct_")
             .Says("Love the energy, V, but my corpo clients downtown don't. Turn it down before some suit asks me to pick a side.",
                 "They asked. I picked. No gigs downtown for you till the corpos quit blowing up my holo.",
-                "Holo stopped ringing. You did that? Preem. Then we're good, choom. Let's make some noise, the paid kind."));
+                "Holo stopped ringing. You did that? Preem. Then we're good, choom. Let's make some noise, the paid kind.",
+                "Half of City Center answers to you now. You're a headliner, V. Headliners get the bigger cut."));
         ArrayPush(list, CEFixer.Make("dakota", "Dakota Smith", "Dakota", "dakota_smith", "the Badlands").In("Badlands").Pays("sts_bls_")
             .Says("City wars drift out here with the dust, V. My people breathe it too. Mind which way you kick it.",
                 "I look after clans out here. Right now you're a danger to them. No gigs until that has changed.",
-                "The wind has turned, and so have you. The Badlands have work for you again."));
+                "The wind has turned, and so have you. The Badlands have work for you again.",
+                "Half the Badlands rides on your word now. Out here that makes you family or a problem. I'm paying you like family."));
         return list;
     }
 
@@ -612,7 +621,7 @@ public class CEFixersFeature extends CEFeature {
         if m.kind == CEFixersFeature.Shut() { m.text = f.shut; return true; }
         if m.kind == CEFixersFeature.Open() { m.text = f.back; return true; }
         if m.kind == CEFixersFeature.Colleague() {
-            m.text = "Half of " + f.area + " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.";
+            m.text = f.peer;
             return true;
         }
         return false;
@@ -795,7 +804,7 @@ public class CEFixersFeature extends CEFeature {
         let covered: array<String>;
         let bad = "";
         for f in table {
-            if StrLen(f.warn) > 160 || StrLen(f.shut) > 160 || StrLen(f.back) > 160 || StrLen(f.contact) == 0 || ArraySize(f.gigs) == 0 { bad += " " + f.id; }
+            if StrLen(f.warn) > 160 || StrLen(f.shut) > 160 || StrLen(f.back) > 160 || StrLen(f.peer) == 0 || StrLen(f.peer) > 160 || StrLen(f.contact) == 0 || ArraySize(f.gigs) == 0 { bad += " " + f.id; }
             if !StrContains(f.name, f.call) { bad += " " + f.id; }
             for g in f.gangs { if !IsDefined(sys.FindGang(g)) { bad += " " + g; } }
             for d in f.districts { ArrayPush(covered, d); }

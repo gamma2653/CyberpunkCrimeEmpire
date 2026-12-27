@@ -520,9 +520,9 @@ public class CEPhoneFeature extends CEFeature {
         if !IsDefined(b) || !sys.IsOwned(b.id) { return false; }
         m.sender = "gang:" + b.gang;
         if sys.IsUnderSiege(b.id) {
-            m.text = "Look out the window of the " + b.name + ". That's us at the door.";
+            m.text = CEBossConfig.AtTheDoor(b.gang, b.name);
         } else if sys.IsThreatened(b.id) {
-            m.text = "The " + b.name + " is on our turf. Pay your dues in eddies, or we come and take it in " + CEFormat.Days(sys.ThreatDays(b.id)) + ".";
+            m.text = CEBossConfig.Dues(b.gang, b.name, CEFormat.Days(sys.ThreatDays(b.id)));
         } else {
             return false;
         }
@@ -611,9 +611,9 @@ public class CEPhoneFeature extends CEFeature {
         if !IsDefined(c) { return false; }
         m.sender = "crew:" + c.id;
         if m.b < 0 {
-            m.text = "Gig went sideways. I got out, but I'm no use to you till a ripper's patched me up.";
+            m.text = CECrewRules.HurtLine(c.id);
         } else if m.b > 0 {
-            m.text = "Gig's done, nice and clean. E$" + CEFormat.Eddies(m.b) + " is in with the takings.";
+            m.text = CECrewRules.PaidLine(c.id, CEFormat.Eddies(m.b));
         } else {
             m.text = "Gig's done. Nobody's singing to the badges.";
         }
@@ -624,7 +624,7 @@ public class CEPhoneFeature extends CEFeature {
         let b = this.RacketAt(sys, m.a);
         if !IsDefined(b) || !sys.IsHeld(b.id) { return false; }
         m.sender = "gang:" + b.gang;
-        m.text = "We like what you did with the " + b.name + ". We're keeping it. Come see us, if you've got the eddies or the iron.";
+        m.text = CEBossConfig.Kept(b.gang, b.name);
         m.Reply("Buy it back (E$" + CEFormat.Eddies(sys.BuyBackCost(b)) + ")", 0);
         m.Reply("I'm coming for it", 0);
         m.hint = "Buy it back: it is yours again right away. Coming for it: a fight to take it back goes on your map.";

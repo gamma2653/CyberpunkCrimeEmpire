@@ -669,7 +669,7 @@ public class CERelicFeature extends CEFeature {
     public static func JohnnyLines() -> array<String> {
         return [
             "So that's the plan? Dying, and you go into biz. Corpo to the bone, V. At least klep from somebody who deserves it.",
-            "Look at you. A chair, a crew, chooms who stand up when you walk in. I nuked a tower to get rid of one of those.",
+            "Look at you. A chair, a crew, chooms who stand up when you walk in. I nuked a tower to get rid of a guy with a chair like that.",
             "One gang less. Don't pop the champagne. This city grows them back like mold.",
             "You told one of them. Good. Took me fifty years and a flatline to learn that one.",
             "Smooth. Lied right to their face. Did it to everybody I ever loved. Ask me how that went.",
@@ -716,7 +716,7 @@ public class CERelicFeature extends CEFeature {
             let gangs = sys.GetGangs();
             if m.a < 0 || m.a >= ArraySize(gangs) || sys.IsBroken(gangs[m.a].id) { return false; }
             m.sender = "gang:" + gangs[m.a].id;
-            m.text = "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?";
+            m.text = CEBossConfig.Rumour(gangs[m.a].id);
             return true;
         }
         if m.kind == CERelicFeature.Report() {

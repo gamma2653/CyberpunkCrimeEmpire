@@ -107,7 +107,7 @@ public abstract class CETies {
             .All("mq025_07_player_wins").HelpsJob(10));
         // Heroes
         ArrayPush(list, CETie.Of("ofrenda", "You stood at Jackie Welles's ofrenda.", "valentinos", 20,
-            "They tell me you stood at the ofrenda for Jackie Welles. Who honors our dead, la familia leaves in peace a while.")
+            "They tell me you stood at the ofrenda for Jackie Welles. La familia does not shoot at a man who honors our dead. Not this month.")
             .All("sq018_done").All("sq018_ofrenda_ceremony").Calms(20));
         // Bring Me the Head of Gustavo Orta
         ArrayPush(list, CETie.Of("orta_dead", "You killed Gustavo Orta.", "valentinos", -20,
@@ -118,7 +118,7 @@ public abstract class CETies {
             .Moves("sixth", -5).All(orta).All("objective:" + orta + "/sts_hey_rey_01/persuade").None("rey_01_gustavo_orta_dead").Calms(10));
         // Stadium Love
         ArrayPush(list, CETie.Of("stadium_win", "You won 6th Street's shooting contest.", "sixth", 15,
-            "Heard about your score at the party. That's discipline, merc. My people will cover your six on the next gig.")
+            "Heard about your score at the party. That's marksmanship, merc. My people will cover your six on the next gig.")
             .All("mq008_v_wins").None("mq008_representative_defeated").HelpsJob(10));
         ArrayPush(list, CETie.Of("stadium_fight", "You killed the host of 6th Street's party.", "sixth", -20,
             "We invited you in, and you flatlined the host. Reparations are in order. Dismissed.")
@@ -128,8 +128,8 @@ public abstract class CETies {
             "Some gonk walked a virus into my Arroyo post. Your description matches. Consider yourself on report.")
             .All("quests/street_stories/santo_domingo/arroyo/sts_std_arr_11"));
         // Phantom Liberty: Firestarter, Run This Town
-        ArrayPush(list, CETie.Of("hansen", "Kurt Hansen died the night you came to the stadium.", "barghest", -20,
-            "Colonel Hansen flatlined the night you came to the stadium. Both facts are in your file.")
+        ArrayPush(list, CETie.Of("hansen", "Kurt Hansen died the night you came to the Black Sapphire.", "barghest", -20,
+            "Colonel Hansen flatlined the night you came to the Black Sapphire. Both facts are in your file.")
             .All("q304_kurt_dead"));
         ArrayPush(list, CETie.Of("succession", "You helped settle who runs Barghest after Hansen.", "barghest", 30,
             "The question of command is settled, and you had a hand in it. There are eddies owed for that. Shall I release them?")
@@ -301,7 +301,7 @@ public class CETiesFeature extends CEFeature {
     public func Write(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
         if m.kind == CETiesFeature.Summary() {
             m.sender = "lookout";
-            m.text = "Word on the street travels fast. The gangs remember " + (m.a == 1 ? "something you did" : "things you did") + " out there, and it colors how they see you. What I've heard is on the Story page.";
+            m.text = "Word travels, choom. The gangs heard about " + (m.a == 1 ? "something you did" : "things you did") + " out there, and they're not forgetting it. I wrote down what I caught. It's on the Story page.";
             return true;
         }
         let table = this.Table();

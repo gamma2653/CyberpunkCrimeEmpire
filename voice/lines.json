@@ -260,7 +260,7 @@
     },
     {
       "who": "tyger",
-      "text": "You chose the losing guest at my table. Even a moneylender would pity you the bill."
+      "text": "You backed the losing guest at my table. They have left. Their bill has not, and it has your name on it."
     },
     {
       "who": "tyger",
@@ -313,27 +313,27 @@
     },
     {
       "who": "tyger",
-      "text": "Look out the window of the {racket}. That's us at the door.",
-      "say": "Look out the window of your racket. That's us at the door."
+      "text": "Do look out the window of the {racket}. My people are admiring your door.",
+      "say": "Do look out the window of your racket. My people are admiring your door."
     },
     {
       "who": "tyger",
-      "text": "The {racket} is on our turf. Pay your dues in eddies, or we come and take it in # day.",
-      "say": "That racket of yours is on our turf. Pay your dues in eddies, or we come and take it."
+      "text": "The {racket} stands on my street, and the rent is overdue. Pay in eddies, or in # day I send someone for the keys.",
+      "say": "Your racket stands on my street, and the rent is overdue. Pay in eddies, or I send someone for the keys."
     },
     {
       "who": "tyger",
-      "text": "We like what you did with the {racket}. We're keeping it. Come see us, if you've got the eddies or the iron.",
-      "say": "We like what you did with the place. We're keeping it. Come see us, if you've got the eddies or the iron."
+      "text": "The {racket} is charming. We have decided to stay. Do visit, with eddies or with iron. I enjoy both.",
+      "say": "Your racket is charming. We have decided to stay. Do visit, with eddies or with iron. I enjoy both."
     },
     {
       "who": "tyger",
-      "text": "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?"
+      "text": "I am told you speak to guests nobody else can see, and that you fall like a cut flower. I am a patient woman, V. I am told you cannot afford to be."
     },
     {
       "who": "tyger",
-      "text": "We've got {crew}. E$# in # day, or we part them out: chrome to the scavs, meat to the landfill.",
-      "say": "We've got one of yours. Pay up in time, or we part them out. Chrome to the scavs, meat to the landfill."
+      "text": "{crew} is my guest. E$# in # day, or I return them to you in several small, well-wrapped boxes.",
+      "say": "One of yours is my guest. Pay in time, or I return them to you in several small, well-wrapped boxes."
     },
     {
       "who": "valentinos",
@@ -398,7 +398,7 @@
     },
     {
       "who": "valentinos",
-      "text": "They took my house, not my name. Bury us properly, with music. It is all I ask."
+      "text": "You took my house, not my name. Bury us properly, with music. It is all I ask."
     },
     {
       "who": "valentinos",
@@ -418,27 +418,27 @@
     },
     {
       "who": "valentinos",
-      "text": "Look out the window of the {racket}. That's us at the door.",
-      "say": "Look out the window of your racket. That's us at the door."
+      "text": "Go to the window of the {racket}, amigo. La familia came to visit, and nobody brought flowers.",
+      "say": "Go to the window of your racket, amigo. La familia came to visit, and nobody brought flowers."
     },
     {
       "who": "valentinos",
-      "text": "The {racket} is on our turf. Pay your dues in eddies, or we come and take it in # day.",
-      "say": "That racket of yours is on our turf. Pay your dues in eddies, or we come and take it."
+      "text": "The {racket} stands in our barrio, amigo, and the barrio tithes. Eddies in the plate, or in # day my sons come for the keys.",
+      "say": "Your racket stands in our barrio, amigo, and the barrio tithes. Eddies in the plate, or my sons come for the keys."
     },
     {
       "who": "valentinos",
-      "text": "We like what you did with the {racket}. We're keeping it. Come see us, if you've got the eddies or the iron.",
-      "say": "We like what you did with the place. We're keeping it. Come see us, if you've got the eddies or the iron."
+      "text": "The {racket} looks good on us. Mi madre already picked new curtains. Bring eddies or bring iron, but bring something.",
+      "say": "Your racket looks good on us. Mi madre already picked new curtains. Bring eddies or bring iron, but bring something."
     },
     {
       "who": "valentinos",
-      "text": "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?"
+      "text": "They say you talk to the dead, amigo, and fall down like a man with the saints in him. La familia can wait. We are good at funerals."
     },
     {
       "who": "valentinos",
-      "text": "We've got {crew}. E$# in # day, or we part them out: chrome to the scavs, meat to the landfill.",
-      "say": "We've got one of yours. Pay up in time, or we part them out. Chrome to the scavs, meat to the landfill."
+      "text": "{crew} is eating at my table tonight. E$# in # day, or it is their last supper. We will light a candle.",
+      "say": "One of yours is eating at my table tonight. Pay in time, or it is their last supper. We will light a candle."
     },
     {
       "who": "sixth",
@@ -522,27 +522,27 @@
     },
     {
       "who": "sixth",
-      "text": "Look out the window of the {racket}. That's us at the door.",
-      "say": "Look out the window of your racket. That's us at the door."
+      "text": "Be advised: the {racket} is surrounded. Look out the window and count rifles.",
+      "say": "Be advised: your racket is surrounded. Look out the window and count rifles."
     },
     {
       "who": "sixth",
-      "text": "The {racket} is on our turf. Pay your dues in eddies, or we come and take it in # day.",
-      "say": "That racket of yours is on our turf. Pay your dues in eddies, or we come and take it."
+      "text": "The {racket} is in my area of operations. That carries a levy. Pay in eddies, or we take the position in # day.",
+      "say": "Your racket is in my area of operations. That carries a levy. Pay in eddies, or we take the position."
     },
     {
       "who": "sixth",
-      "text": "We like what you did with the {racket}. We're keeping it. Come see us, if you've got the eddies or the iron.",
-      "say": "We like what you did with the place. We're keeping it. Come see us, if you've got the eddies or the iron."
+      "text": "The {racket} is under new command. Good bones, sloppy perimeter. Buy it back or try to retake it. Your call, merc.",
+      "say": "Your racket is under new command. Good bones, sloppy perimeter. Buy it back or try to retake it. Your call, merc."
     },
     {
       "who": "sixth",
-      "text": "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?"
+      "text": "Intel says you talk to thin air and drop mid-stride like a conscript in the sun. We'll hold position, V. Time is on our side, not yours."
     },
     {
       "who": "sixth",
-      "text": "We've got {crew}. E$# in # day, or we part them out: chrome to the scavs, meat to the landfill.",
-      "say": "We've got one of yours. Pay up in time, or we part them out. Chrome to the scavs, meat to the landfill."
+      "text": "We're holding {crew} as a prisoner of war. E$# in # day buys a release. After that, we stop feeding prisoners.",
+      "say": "We're holding one of yours as a prisoner of war. Pay in time, and that buys a release. After that, we stop feeding prisoners."
     },
     {
       "who": "animals",
@@ -627,27 +627,27 @@
     },
     {
       "who": "animals",
-      "text": "Look out the window of the {racket}. That's us at the door.",
-      "say": "Look out the window of your racket. That's us at the door."
+      "text": "Look outside the {racket}. Big meat at the door. Knock knock.",
+      "say": "Look outside your racket. Big meat at the door. Knock knock."
     },
     {
       "who": "animals",
-      "text": "The {racket} is on our turf. Pay your dues in eddies, or we come and take it in # day.",
-      "say": "That racket of yours is on our turf. Pay your dues in eddies, or we come and take it."
+      "text": "The {racket}. Our turf. Pay eddies. You got # day. Then we take it.",
+      "say": "Your racket. Our turf. Pay eddies. You got a few days. Then we take it."
     },
     {
       "who": "animals",
-      "text": "We like what you did with the {racket}. We're keeping it. Come see us, if you've got the eddies or the iron.",
-      "say": "We like what you did with the place. We're keeping it. Come see us, if you've got the eddies or the iron."
+      "text": "We like the {racket}. Ours now. Want it back? Bring eddies. Or bring muscle. Muscle's more fun.",
+      "say": "We like your racket. Ours now. Want it back? Bring eddies. Or bring muscle. Muscle's more fun."
     },
     {
       "who": "animals",
-      "text": "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?"
+      "text": "Heard you talk to nobody. Heard you drop mid-rep, no warning. We wait. Weak meat goes down by itself."
     },
     {
       "who": "animals",
-      "text": "We've got {crew}. E$# in # day, or we part them out: chrome to the scavs, meat to the landfill.",
-      "say": "We've got one of yours. Pay up in time, or we part them out. Chrome to the scavs, meat to the landfill."
+      "text": "Got {crew}. E$# in # day. Or we use them for the heavy bag.",
+      "say": "Got one of yours. Pay in time. Or we use them for the heavy bag."
     },
     {
       "who": "voodoo",
@@ -732,27 +732,27 @@
     },
     {
       "who": "voodoo",
-      "text": "Look out the window of the {racket}. That's us at the door.",
-      "say": "Look out the window of your racket. That's us at the door."
+      "text": "Do not trust the cameras at the {racket}. I am showing you yesterday. We are at the door.",
+      "say": "Do not trust the cameras at your racket. I am showing you yesterday. We are at the door."
     },
     {
       "who": "voodoo",
-      "text": "The {racket} is on our turf. Pay your dues in eddies, or we come and take it in # day.",
-      "say": "That racket of yours is on our turf. Pay your dues in eddies, or we come and take it."
+      "text": "The {racket} sits on our subnet, ranyon, and nothing there is free. Send eddies, or in # day we take it. I have already seen which you choose.",
+      "say": "Your racket sits on our subnet, ranyon, and nothing there is free. Send eddies, or we take it. I have already seen which you choose."
     },
     {
       "who": "voodoo",
-      "text": "We like what you did with the {racket}. We're keeping it. Come see us, if you've got the eddies or the iron.",
-      "say": "We like what you did with the place. We're keeping it. Come see us, if you've got the eddies or the iron."
+      "text": "The {racket} is ours now. I changed the door codes while you were reading this. Bring eddies or iron, ranyon. I will hear you coming.",
+      "say": "Your racket is ours now. I changed the door codes while you were reading this. Bring eddies or iron, ranyon. I will hear you coming."
     },
     {
       "who": "voodoo",
-      "text": "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?"
+      "text": "I hear two voices on your line, ranyon, and only one of them is yours. I see you fall where nothing has touched you. We can wait. Can you?"
     },
     {
       "who": "voodoo",
-      "text": "We've got {crew}. E$# in # day, or we part them out: chrome to the scavs, meat to the landfill.",
-      "say": "We've got one of yours. Pay up in time, or we part them out. Chrome to the scavs, meat to the landfill."
+      "text": "{crew} is with us. E$# in # day, or I wipe what is in their head and send you what is left.",
+      "say": "One of yours is with us. Pay in time, or I wipe what is in their head and send you what is left."
     },
     {
       "who": "barghest",
@@ -837,27 +837,27 @@
     },
     {
       "who": "barghest",
-      "text": "Look out the window of the {racket}. That's us at the door.",
-      "say": "Look out the window of your racket. That's us at the door."
+      "text": "Notice of repossession: the {racket}. My unit is at the door to serve it.",
+      "say": "Notice of repossession: your racket. My unit is at the door to serve it."
     },
     {
       "who": "barghest",
-      "text": "The {racket} is on our turf. Pay your dues in eddies, or we come and take it in # day.",
-      "say": "That racket of yours is on our turf. Pay your dues in eddies, or we come and take it."
+      "text": "The {racket} operates inside our jurisdiction. A fee applies. Pay in eddies, or the asset is seized in # day.",
+      "say": "Your racket operates inside our jurisdiction. A fee applies. Pay in eddies, or the asset is seized."
     },
     {
       "who": "barghest",
-      "text": "We like what you did with the {racket}. We're keeping it. Come see us, if you've got the eddies or the iron.",
-      "say": "We like what you did with the place. We're keeping it. Come see us, if you've got the eddies or the iron."
+      "text": "The {racket} has been seized and is turning a profit under our management. Buy-back is available at market rate. Market rate is whatever I say.",
+      "say": "Your racket has been seized and is turning a profit under our management. Buy-back is available at market rate. Market rate is whatever I say."
     },
     {
       "who": "barghest",
-      "text": "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?"
+      "text": "Our file says you converse with no one and lose consciousness without cause. That is a depreciating asset, V. We can afford to wait."
     },
     {
       "who": "barghest",
-      "text": "We've got {crew}. E$# in # day, or we part them out: chrome to the scavs, meat to the landfill.",
-      "say": "We've got one of yours. Pay up in time, or we part them out. Chrome to the scavs, meat to the landfill."
+      "text": "{crew} is in our custody. Release fee: E$# within # day. After that, the asset is liquidated for parts.",
+      "say": "One of yours is in our custody. Pay the release fee in time. After that, the asset is liquidated for parts."
     },
     {
       "who": "tyger",
@@ -897,7 +897,7 @@
     },
     {
       "who": "valentinos",
-      "text": "They tell me you stood at the ofrenda for Jackie Welles. Who honors our dead, la familia leaves in peace a while."
+      "text": "They tell me you stood at the ofrenda for Jackie Welles. La familia does not shoot at a man who honors our dead. Not this month."
     },
     {
       "who": "valentinos",
@@ -909,7 +909,7 @@
     },
     {
       "who": "sixth",
-      "text": "Heard about your score at the party. That's discipline, merc. My people will cover your six on the next gig."
+      "text": "Heard about your score at the party. That's marksmanship, merc. My people will cover your six on the next gig."
     },
     {
       "who": "sixth",
@@ -921,7 +921,7 @@
     },
     {
       "who": "barghest",
-      "text": "Colonel Hansen flatlined the night you came to the stadium. Both facts are in your file."
+      "text": "Colonel Hansen flatlined the night you came to the Black Sapphire. Both facts are in your file."
     },
     {
       "who": "barghest",
@@ -1151,7 +1151,7 @@
     },
     {
       "who": "kenji",
-      "text": "I'm with you, choom. Point, and I'll go."
+      "text": "Choom, I'm three steps behind you. Hang up and point."
     },
     {
       "who": "kenji",
@@ -1199,12 +1199,12 @@
     },
     {
       "who": "kenji",
-      "text": "Gig went sideways. I got out, but I'm no use to you till a ripper's patched me up."
+      "text": "Gig went sideways, and so did the car. I walked away, but I'm no use to you till a ripper's patched me up."
     },
     {
       "who": "kenji",
-      "text": "Gig's done, nice and clean. E$# is in with the takings.",
-      "say": "Gig's done, nice and clean. The eddies are in with the takings."
+      "text": "Gig's done. Nobody even got my plates. E$# is in with the takings.",
+      "say": "Gig's done. Nobody even got my plates. The eddies are in with the takings."
     },
     {
       "who": "kenji",
@@ -1212,7 +1212,7 @@
     },
     {
       "who": "kenji",
-      "text": "We gotta talk. I keep bleeding for this and I'm not seeing the eddies. Fix that, or find some other gonk to watch your six."
+      "text": "We gotta talk. I keep wrecking cars for this and I'm not seeing the eddies. Fix that, or find some other gonk to drive you."
     },
     {
       "who": "kenji",
@@ -1299,7 +1299,7 @@
     },
     {
       "who": "static",
-      "text": "I'm with you, choom. Point, and I'll go."
+      "text": "You're calling me. I'm right behind you. Turn around."
     },
     {
       "who": "static",
@@ -1347,12 +1347,12 @@
     },
     {
       "who": "static",
-      "text": "Gig went sideways. I got out, but I'm no use to you till a ripper's patched me up."
+      "text": "Gig went sideways. Their ICE bit back. I jacked out, but I'm no use to you till a ripper's looked at me."
     },
     {
       "who": "static",
-      "text": "Gig's done, nice and clean. E$# is in with the takings.",
-      "say": "Gig's done, nice and clean. The eddies are in with the takings."
+      "text": "Gig's done. The logs say I was never there. E$# is in with the takings.",
+      "say": "Gig's done. The logs say I was never there. The eddies are in with the takings."
     },
     {
       "who": "static",
@@ -1360,7 +1360,7 @@
     },
     {
       "who": "static",
-      "text": "We gotta talk. I keep bleeding for this and I'm not seeing the eddies. Fix that, or find some other gonk to watch your six."
+      "text": "We gotta talk. I keep frying my nerves for this, and the eddies aren't in any account I can find. Fix that, or find another runner."
     },
     {
       "who": "static",
@@ -1447,7 +1447,7 @@
     },
     {
       "who": "june",
-      "text": "I'm with you, choom. Point, and I'll go."
+      "text": "I can hear you without the holo, V. Point, and I'll go."
     },
     {
       "who": "june",
@@ -1495,12 +1495,12 @@
     },
     {
       "who": "june",
-      "text": "Gig went sideways. I got out, but I'm no use to you till a ripper's patched me up."
+      "text": "Gig went sideways. Somebody knew my face. I talked my way out, mostly, but I'm no use to you till a ripper's patched me up."
     },
     {
       "who": "june",
-      "text": "Gig's done, nice and clean. E$# is in with the takings.",
-      "say": "Gig's done, nice and clean. The eddies are in with the takings."
+      "text": "Gig's done, and the client thinks it was their idea. E$# is in with the takings.",
+      "say": "Gig's done, and the client thinks it was their idea. The eddies are in with the takings."
     },
     {
       "who": "june",
@@ -1508,7 +1508,7 @@
     },
     {
       "who": "june",
-      "text": "We gotta talk. I keep bleeding for this and I'm not seeing the eddies. Fix that, or find some other gonk to watch your six."
+      "text": "We have to talk. I keep vouching for you, and my cut doesn't cover the lies. Fix that, or find someone else to smile at your clients."
     },
     {
       "who": "june",
@@ -1619,20 +1619,20 @@
     },
     {
       "who": "lookout",
-      "text": "Word on the street travels fast. The gangs remember something you did out there, and it colors how they see you. What I've heard is on the Story page.",
+      "text": "Word travels, choom. The gangs heard about something you did out there, and they're not forgetting it. I wrote down what I caught. It's on the Story page.",
       "parts": [
-        "Word on the street travels fast. The gangs remember ",
+        "Word travels, choom. The gangs heard about ",
         "something you did",
-        " out there, and it colors how they see you. What I've heard is on the Story page."
+        " out there, and they're not forgetting it. I wrote down what I caught. It's on the Story page."
       ]
     },
     {
       "who": "lookout",
-      "text": "Word on the street travels fast. The gangs remember things you did out there, and it colors how they see you. What I've heard is on the Story page.",
+      "text": "Word travels, choom. The gangs heard about things you did out there, and they're not forgetting it. I wrote down what I caught. It's on the Story page.",
       "parts": [
-        "Word on the street travels fast. The gangs remember ",
+        "Word travels, choom. The gangs heard about ",
         "things you did",
-        " out there, and it colors how they see you. What I've heard is on the Story page."
+        " out there, and they're not forgetting it. I wrote down what I caught. It's on the Story page."
       ]
     },
     {
@@ -1666,11 +1666,7 @@
     },
     {
       "who": "regina",
-      "text": "Half of Watson answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
-      "parts": [
-        "Half of ",
-        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
-      ]
+      "text": "Half of Watson answers to you now. I used to file you under 'merc'. I'm moving you to 'colleague'. It pays better."
     },
     {
       "who": "wakako",
@@ -1686,11 +1682,7 @@
     },
     {
       "who": "wakako",
-      "text": "Half of Westbrook answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
-      "parts": [
-        "Half of ",
-        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
-      ]
+      "text": "Half of Westbrook answers to you now. I have buried husbands who managed less. You will be paid as a colleague."
     },
     {
       "who": "padre",
@@ -1706,11 +1698,7 @@
     },
     {
       "who": "padre",
-      "text": "Half of Heywood answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
-      "parts": [
-        "Half of ",
-        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
-      ]
+      "text": "Half of Heywood answers to you now, mijo. The barrio does not kneel to mercs, so you are something else. My gigs will pay accordingly."
     },
     {
       "who": "capitan",
@@ -1726,11 +1714,7 @@
     },
     {
       "who": "capitan",
-      "text": "Half of Santo Domingo answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
-      "parts": [
-        "Half of ",
-        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
-      ]
+      "text": "Half of Santo Domingo clocks in for you now. That makes you management, V. Management rate on my gigs from here on."
     },
     {
       "who": "hands",
@@ -1746,11 +1730,7 @@
     },
     {
       "who": "hands",
-      "text": "Half of Pacifica and Dogtown answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
-      "parts": [
-        "Half of ",
-        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
-      ]
+      "text": "Half of Pacifica and Dogtown answers to you now. I do not hire my peers, V. I retain them. The rate reflects it."
     },
     {
       "who": "dino",
@@ -1766,11 +1746,7 @@
     },
     {
       "who": "dino",
-      "text": "Half of City Center answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
-      "parts": [
-        "Half of ",
-        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
-      ]
+      "text": "Half of City Center answers to you now. You're a headliner, V. Headliners get the bigger cut."
     },
     {
       "who": "dakota",
@@ -1786,11 +1762,7 @@
     },
     {
       "who": "dakota",
-      "text": "Half of the Badlands answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate.",
-      "parts": [
-        "Half of ",
-        " answers to you now. That makes you more than a merc, V. My gigs pay you a colleague's rate."
-      ]
+      "text": "Half the Badlands rides on your word now. Out here that makes you family or a problem. I'm paying you like family."
     },
     {
       "who": "padre",
@@ -1824,7 +1796,7 @@
     },
     {
       "who": "johnny",
-      "text": "Look at you. A chair, a crew, chooms who stand up when you walk in. I nuked a tower to get rid of one of those."
+      "text": "Look at you. A chair, a crew, chooms who stand up when you walk in. I nuked a tower to get rid of a guy with a chair like that."
     },
     {
       "who": "johnny",
