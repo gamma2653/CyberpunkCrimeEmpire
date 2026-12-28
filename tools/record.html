@@ -92,16 +92,26 @@ async function mics(from){
   const mine=from.getAudioTracks()[0].getSettings().deviceId,all=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
   $('mic').replaceChildren(...all.map(d=>new Option(d.label||'Microphone',d.deviceId,false,d.deviceId===mine)))}
 function wav(blocks,rate){
-  // Without the first and last moment, where the key is heard.
-  const cut=Math.round(rate*.12),n=blocks.reduce((a,b)=>a+b.length,0),all=new Float32Array(n);let o=0;for(const b of blocks){all.set(b,o);o+=b.length}
-  const body=all.subarray(cut,Math.max(cut,n-cut)),v=new DataView(new ArrayBuffer(44+body.length*2)),s=(p,t)=>[...t].forEach((c,i)=>v.setUint8(p+i,c.charCodeAt()));
+  // Only what was said. A key or a mouse button is a short sound by itself at either end: those go,
+  // however long after the press they arrive (a voice changer delays everything).
+  const n=blocks.reduce((a,b)=>a+b.length,0),all=new Float32Array(n);let o=0;for(const b of blocks){all.set(b,o);o+=b.length}
+  const f=Math.round(rate*.02),frames=Math.floor(n/f),loud=new Float32Array(frames),runs=[];let top=0;
+  for(let i=0;i<frames;i++){let q=0;for(let j=i*f;j<(i+1)*f;j++)q+=all[j]*all[j];loud[i]=Math.sqrt(q/f);top=Math.max(top,loud[i])}
+  for(let i=0;i<frames;i++)if(loud[i]>Math.max(top*.02,.001)){const last=runs[runs.length-1];if(last&&i-last[1]<=10)last[1]=i+1;else runs.push([i,i+1])}
+  // Short, and by itself: under 140 ms, or under 300 ms and much quieter than the voice.
+  const click=r=>r[1]-r[0]<7||(r[1]-r[0]<15&&Math.max(...loud.subarray(r[0],r[1]))<top*.25);
+  while(runs.length>1&&click(runs[0]))runs.shift();
+  while(runs.length>1&&click(runs.at(-1)))runs.pop();
+  const body=runs.length?all.subarray(Math.max(0,(runs[0][0]-5)*f),Math.min(n,(runs.at(-1)[1]+12)*f)):all,v=new DataView(new ArrayBuffer(44+body.length*2)),s=(p,t)=>[...t].forEach((c,i)=>v.setUint8(p+i,c.charCodeAt()));
   s(0,'RIFF');v.setUint32(4,36+body.length*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,body.length*2,true);
   body.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return v.buffer}
 async function record(){
   if(saving||starting||editing())return;player.pause();
   if(!parts){starting=true;try{await open();await ctx.resume()}catch(e){return say('No microphone: '+e.message+'. Allow it for this page, then press Space again.')}finally{starting=false}
     peak=0;parts=[];document.body.className='rec';$('record').firstChild.data='Stop';return say('Recording. Space when you are done.')}
-  const got=parts;parts=null;saving=true;document.body.className='';$('record').firstChild.data='Record';say('Saving…');
+  // The last word may still be on its way from the microphone.
+  saving=true;document.body.className='';$('record').firstChild.data='Record';say('Saving…');await new Promise(r=>setTimeout(r,700));
+  const got=parts;parts=null;
   try{const r=await fetch('/take/'+line().id,{method:'POST',body:wav(got,ctx.sampleRate)});
     if(r.status===422)say('Nothing was heard, so nothing was saved. Is it the right microphone?');
     else if(r.status===410)await reworded();
