@@ -77,7 +77,7 @@ public abstract class CEAllyConfig {
                 "You have been a considerate neighbour. I would like to call you a friend, and friends share their tea, their turf and their enemies.",
                 "You are leaving, and you said so to my face. Few in this city have such manners. I shall miss our arrangement.",
                 "My envelope was empty this morning. Giri is not a subscription one forgets to renew. Let us not pretend any longer.",
-                "You sat at my table with a mantis blade under the cloth. I will return it to you, point first."
+                "I called you a friend, and you answered with a blade at my own table. You will have it back, or rather, in your back."
             ];
         }
         if Equals(gang, "valentinos") {
