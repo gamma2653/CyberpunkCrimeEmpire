@@ -90,7 +90,7 @@ def into_mod():
     refresh()
     todo = [p for p in map(files, LINES) if p['raw'].exists() and not (p['take'].exists() and p['take'].stat().st_mtime >= p['raw'].stat().st_mtime)]
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        list(pool.map(lambda p: voices.convert(p['raw'], p['take'], voices.MICROPHONE + voices.PHONE), todo))
+        list(pool.map(lambda p: voices.convert(p['raw'], p['take'], voices.TAKE), todo))
     voices.write_takes()
     return sum(files(name)['raw'].exists() for name in LINES)
 
@@ -156,7 +156,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             fresh.write_bytes(body)
             made = paths['take'].with_suffix('.new.ogg')
             try:
-                voices.convert(fresh, made, voices.MICROPHONE + voices.PHONE)
+                voices.convert(fresh, made, voices.TAKE)
                 seconds = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(made)],
                                                check=True, capture_output=True, text=True).stdout.strip() or 0)
             except (subprocess.CalledProcessError, ValueError):
