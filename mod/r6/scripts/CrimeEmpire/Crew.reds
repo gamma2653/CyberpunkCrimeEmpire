@@ -72,6 +72,43 @@ public abstract class CECrewRules {
         return sys.IsHired(id) && sys.GetFact("crewback_" + id) <= 0;
     }
 
+    // What the lieutenants say each in their own way. Brick's are the words a person recorded.
+    public static func HereLine(id: String) -> String {
+        switch id {
+            case "kenji": return "Choom, I'm three steps behind you. Hang up and point.";
+            case "static": return "You're calling me. I'm right behind you. Turn around.";
+            case "june": return "I can hear you without the holo, V. Point, and I'll go.";
+        }
+        return "I'm with you, choom. Point, and I'll go.";
+    }
+
+    public static func HurtLine(id: String) -> String {
+        switch id {
+            case "kenji": return "Gig went sideways, and so did the car. I walked away, but I'm no use to you till a ripper's patched me up.";
+            case "static": return "Gig went sideways. Their ICE bit back. I jacked out, but I'm no use to you till a ripper's looked at me.";
+            case "june": return "Gig went sideways. Somebody knew my face. I talked my way out, mostly, but I'm no use to you till a ripper's patched me up.";
+        }
+        return "Gig went sideways. I got out, but I'm no use to you till a ripper's patched me up.";
+    }
+
+    public static func PaidLine(id: String, eddies: String) -> String {
+        switch id {
+            case "kenji": return "Gig's done. Nobody even got my plates. E$" + eddies + " is in with the takings.";
+            case "static": return "Gig's done. The logs say I was never there. E$" + eddies + " is in with the takings.";
+            case "june": return "Gig's done, and the client thinks it was their idea. E$" + eddies + " is in with the takings.";
+        }
+        return "Gig's done, nice and clean. E$" + eddies + " is in with the takings.";
+    }
+
+    public static func UnhappyLine(id: String) -> String {
+        switch id {
+            case "kenji": return "We gotta talk. I keep wrecking cars for this and I'm not seeing the eddies. Fix that, or find some other gonk to drive you.";
+            case "static": return "We gotta talk. I keep frying my nerves for this, and the eddies aren't in any account I can find. Fix that, or find another runner.";
+            case "june": return "We have to talk. I keep vouching for you, and my cut doesn't cover the lies. Fix that, or find someone else to smile at your clients.";
+        }
+        return "We gotta talk. I keep bleeding for this and I'm not seeing the eddies. Fix that, or find some other gonk to watch your six.";
+    }
+
     // Who is with V; "" for nobody. Sent on a job or posted, they no longer are.
     public static func With(sys: ref<CrimeEmpireSystem>) -> String {
         let i = sys.GetFact("with") - 1;
@@ -300,7 +337,7 @@ public class CECrewFeature extends CEFeature {
         if !sys.IsHired(c.id) { return false; }
         m.sender = "crew:" + c.id;
         m.days = CECrewConfig.WarnWaits();
-        m.text = "We gotta talk. I keep bleeding for this and I'm not seeing the eddies. Fix that, or find some other gonk to watch your six.";
+        m.text = CECrewRules.UnhappyLine(c.id);
         let bonus = "Bonus (E$" + CEFormat.Eddies(sys.BonusCost(c)) + ")";
         if m.answered > 0 {
             m.Chosen(m.answered == 1 ? bonus : "Later");

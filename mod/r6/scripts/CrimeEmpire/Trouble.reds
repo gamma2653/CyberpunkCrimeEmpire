@@ -707,7 +707,7 @@ public class CETroubleFeature extends CEFeature {
             m.text = "Some gonk's inside the " + place + " with a bag of charges. " + gang + ", by the ink. Get here before it all goes boom.";
         } else if kind == 3 {
             let who = CETrouble.Who(sys);
-            m.text = "We've got " + who.name + ". E$" + CEFormat.Eddies(sys.GetFact("trouble_amt")) + " in " + CEFormat.Days(CETroubleConfig.KidnapDays()) + ", or we part them out: chrome to the scavs, meat to the landfill.";
+            m.text = CEBossConfig.Ransom(CETrouble.Gang(sys), who.name, CEFormat.Eddies(sys.GetFact("trouble_amt")), CEFormat.Days(CETroubleConfig.KidnapDays()));
         } else {
             m.text = "The " + gang + " know where we count our scratch. They're hitting the " + place + " for the takings, all E$" + CEFormat.Eddies(sys.GetTakings()) + ".";
         }

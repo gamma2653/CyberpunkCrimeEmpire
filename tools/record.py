@@ -1,6 +1,7 @@
 """A page for recording the lines yourself, one after another.
 
     python tools/record.py [--who brick,kenji] [--port 8777]
+    python tools/record.py --ship brick,tyger    their takes go in the mod for everybody, all of them anew
 
 It opens in the browser and runs on this computer only. Every take is kept as it was recorded in
 voice/takes of the main checkout, also when this runs in a worktree, and goes into the mod trimmed,
@@ -90,7 +91,7 @@ def into_mod():
     refresh()
     todo = [p for p in map(files, LINES) if p['raw'].exists() and not (p['take'].exists() and p['take'].stat().st_mtime >= p['raw'].stat().st_mtime)]
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        list(pool.map(lambda p: voices.convert(p['raw'], p['take'], voices.MICROPHONE + voices.PHONE), todo))
+        list(pool.map(lambda p: voices.convert(p['raw'], p['take'], voices.TAKE), todo))
     voices.write_takes()
     return sum(files(name)['raw'].exists() for name in LINES)
 
@@ -145,6 +146,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except (ValueError, KeyError, TypeError, AttributeError):
                 return self.answer(400)
             return self.answer(200, json.dumps({'want': edit(name, want)}).encode())
+        if what == 'clear':
+            # The recording is set aside, not thrown away: it is the one a new take would have replaced too.
+            paths = files(name)
+            with busy:
+                if paths['raw'].exists():
+                    paths['raw'].replace(paths['raw'].with_suffix('.before.wav'))
+                paths['take'].unlink(missing_ok=True)
+                voices.write_takes()
+            return self.answer(200, b'{}')
         if what != 'take':
             return self.answer(410)
         if body[:4] != b'RIFF':
@@ -156,7 +166,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             fresh.write_bytes(body)
             made = paths['take'].with_suffix('.new.ogg')
             try:
-                voices.convert(fresh, made, voices.MICROPHONE + voices.PHONE)
+                voices.convert(fresh, made, voices.TAKE)
                 seconds = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(made)],
                                                check=True, capture_output=True, text=True).stdout.strip() or 0)
             except (subprocess.CalledProcessError, ValueError):
@@ -173,6 +183,32 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.answer(200, json.dumps({'seconds': seconds}).encode())
 
 
+def ship(who):
+    """Somebody's lines are finished, or some were done again: all of theirs go into the mod anew,
+    made from the recordings as they are now, as the voice that comes with it for everybody."""
+    refresh()
+    people = voices.DATA['characters']
+    if any('recorded' not in people[w] for w in who):
+        for w in who:
+            people[w].setdefault('recorded', 'A person, recorded for this mod by its author.')
+        SOURCE.write_text(json.dumps(voices.DATA, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
+    mine = [(line, files(name)) for name, line in LINES.items() if line['who'] in who]
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda p: voices.convert(p['raw'], p['take'], voices.TAKE), [p for _, p in mine if p['raw'].exists()]))
+    voices.write_takes()
+    wanted = {path for _, _, _, path in voices.shipped()}
+    for w in who:
+        for old in (voices.OUT / w / voices.SHIPPED).glob('*.ogg'):
+            if old not in wanted:
+                old.unlink()   # its line was reworded
+    voices.ship(who)
+    voices.write_manifest()
+    for w in who:
+        lines = [(line, p) for line, p in mine if line['who'] == w]
+        print(f"{people[w]['name']}: {sum(p['raw'].exists() for _, p in lines)} of {len(lines)} lines are in the mod")
+    return voices.check()
+
+
 def serve(port, who=None):
     server = http.server.ThreadingHTTPServer(('127.0.0.1', port), Handler)
     server.who = who
@@ -184,7 +220,12 @@ if __name__ == '__main__':
     parser.add_argument('--who', help='some of: ' + ', '.join(voices.DATA['characters']))
     parser.add_argument('--port', type=int, default=8777)
     parser.add_argument('--no-browser', action='store_true')
+    parser.add_argument('--ship', metavar='WHO', help='put their takes in the mod for everybody, all of them anew, and stop: ask whoever recorded them first')
     args = parser.parse_args()
+    if args.ship:
+        if set(args.ship.split(',')) - set(voices.DATA['characters']):
+            parser.error('--ship: some of ' + ', '.join(voices.DATA['characters']))
+        sys.exit(ship(args.ship.split(',')))
     who = args.who.split(',') if args.who else None
     if set(who or []) - set(voices.DATA['characters']):
         parser.error('--who: some of ' + ', '.join(voices.DATA['characters']))

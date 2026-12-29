@@ -69,6 +69,67 @@ public abstract class CEBossConfig {
         return "";
     }
 
+    // What a gang texts about a racket, V or a hostage, each in its boss's own words. The last is for a gang without a boss.
+    public static func AtTheDoor(gang: String, racket: String) -> String {
+        switch gang {
+            case "tyger": return "Do look out the window of the " + racket + ". My people are admiring your door.";
+            case "valentinos": return "Go to the window of the " + racket + ", amigo. La familia came to visit, and nobody brought flowers.";
+            case "sixth": return "Be advised: the " + racket + " is surrounded. Look out the window and count rifles.";
+            case "animals": return "Look outside the " + racket + ". Big meat at the door. Knock knock.";
+            case "voodoo": return "Do not trust the cameras at the " + racket + ". I am showing you yesterday. We are at the door.";
+            case "barghest": return "Notice of repossession: the " + racket + ". My unit is at the door to serve it.";
+        }
+        return "Look out the window of the " + racket + ". That's us at the door.";
+    }
+
+    public static func Dues(gang: String, racket: String, days: String) -> String {
+        switch gang {
+            case "tyger": return "The " + racket + " stands on my street, and the rent is overdue. Pay in eddies, or in " + days + " I send someone for the keys.";
+            case "valentinos": return "The " + racket + " stands in our barrio, amigo, and the barrio tithes. Eddies in the plate, or in " + days + " my sons come for the keys.";
+            case "sixth": return "The " + racket + " is in my area of operations. That carries a levy. Pay in eddies, or we take the position in " + days + ".";
+            case "animals": return "The " + racket + ". Our turf. Pay eddies. You got " + days + ". Then we take it.";
+            case "voodoo": return "The " + racket + " sits on our subnet, ranyon, and nothing there is free. Send eddies, or in " + days + " we take it. I have already seen which you choose.";
+            case "barghest": return "The " + racket + " operates inside our jurisdiction. A fee applies. Pay in eddies, or the asset is seized in " + days + ".";
+        }
+        return "The " + racket + " is on our turf. Pay your dues in eddies, or we come and take it in " + days + ".";
+    }
+
+    public static func Kept(gang: String, racket: String) -> String {
+        switch gang {
+            case "tyger": return "The " + racket + " is charming. We have decided to stay. Do visit, with eddies or with iron. I enjoy both.";
+            case "valentinos": return "The " + racket + " looks good on us. Mi madre already picked new curtains. Bring eddies or bring iron, but bring something.";
+            case "sixth": return "The " + racket + " is under new command. Good bones, sloppy perimeter. Buy it back or try to retake it. Your call, merc.";
+            case "animals": return "We like the " + racket + ". Ours now. Want it back? Bring eddies. Or bring muscle. Muscle's more fun.";
+            case "voodoo": return "The " + racket + " is ours now. I changed the door codes while you were reading this. Bring eddies or iron, ranyon. I will hear you coming.";
+            case "barghest": return "The " + racket + " has been seized and is turning a profit under our management. Buy-back is available at market rate. Market rate is whatever I say.";
+        }
+        return "We like what you did with the " + racket + ". We're keeping it. Come see us, if you've got the eddies or the iron.";
+    }
+
+    public static func Rumour(gang: String) -> String {
+        switch gang {
+            case "tyger": return "I am told you speak to guests nobody else can see, and that you fall like a cut flower. I am a patient woman, V. I am told you cannot afford to be.";
+            case "valentinos": return "They say you talk to the dead, amigo, and fall down like a man with the saints in him. La familia can wait. We are good at funerals.";
+            case "sixth": return "Intel says you talk to thin air and drop mid-stride like a conscript in the sun. We'll hold position, V. Time is on our side, not yours.";
+            case "animals": return "Heard you talk to nobody. Heard you drop mid-rep, no warning. We wait. Weak meat goes down by itself.";
+            case "voodoo": return "I hear two voices on your line, ranyon, and only one of them is yours. I see you fall where nothing has touched you. We can wait. Can you?";
+            case "barghest": return "Our file says you converse with no one and lose consciousness without cause. That is a depreciating asset, V. We can afford to wait.";
+        }
+        return "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?";
+    }
+
+    public static func Ransom(gang: String, who: String, eddies: String, days: String) -> String {
+        switch gang {
+            case "tyger": return who + " is my guest. E$" + eddies + " in " + days + ", or I return them to you in several small, well-wrapped boxes.";
+            case "valentinos": return who + " is eating at my table tonight. E$" + eddies + " in " + days + ", or it is their last supper. We will light a candle.";
+            case "sixth": return "We're holding " + who + " as a prisoner of war. E$" + eddies + " in " + days + " buys a release. After that, we stop feeding prisoners.";
+            case "animals": return "Got " + who + ". E$" + eddies + " in " + days + ". Or we use them for the heavy bag.";
+            case "voodoo": return who + " is with us. E$" + eddies + " in " + days + ", or I wipe what is in their head and send you what is left.";
+            case "barghest": return who + " is in our custody. Release fee: E$" + eddies + " within " + days + ". After that, the asset is liquidated for parts.";
+        }
+        return "We've got " + who + ". E$" + eddies + " in " + days + ", or we part them out: chrome to the scavs, meat to the landfill.";
+    }
+
     // What a boss says, by what it is about (the numbers in CEBossFeature.LineFor).
     public static func Lines(gang: String) -> array<String> {
         if Equals(gang, "tyger") {
@@ -80,7 +141,7 @@ public abstract class CEBossConfig {
                 "A small discourtesy. I have put it on your ledger, with the others.",
                 "You gave me your word and then you spent it like loose eddies. I will not ask for it twice.",
                 "You stood beside us while the street was betting on our funeral. That is giri. I do not forget it.",
-                "You chose the losing guest at my table. Even a moneylender would pity you the bill.",
+                "You backed the losing guest at my table. They have left. Their bill has not, and it has your name on it.",
                 "This quarrel is bad for biz. Shall we be civil for ten days? There is a small fee, for the tea.",
                 "I have run out of polite words. Settle your ledger in eddies, or I will send people who take it in chrome.",
                 "The {enemy} have forgotten whose streets these are. I would be grateful for your iron, and I am generous when grateful.",
@@ -100,7 +161,7 @@ public abstract class CEBossConfig {
                 "Too many funerals, amigo. Ten days of peace, some eddies for the widows, and nobody touches what is yours.",
                 "Every candle in my church has your name on it. Put eddies in the plate, or I come to collect the rest.",
                 "The {enemy} came for la familia. Stand with us, hermano, and you will never eat alone in Heywood.",
-                "They took my house, not my name. Bury us properly, with music. It is all I ask."
+                "You took my house, not my name. Bury us properly, with music. It is all I ask."
             ];
         }
         if Equals(gang, "sixth") {

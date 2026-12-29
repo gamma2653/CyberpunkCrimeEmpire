@@ -245,14 +245,14 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.category", "Voices")
     @runtimeProperty("ModSettings.category.order", "4")
     @runtimeProperty("ModSettings.displayName", "Voice: Akemi Kurosu")
-    @runtimeProperty("ModSettings.description", "Which voice the boss of the Tyger Claws speaks with. Needs Audioware. Heard in texts with 'Read texts aloud'. A changing name or amount is only in the subtitles. The AI voices are generated. Your recordings: your own takes (tools/record.py in the mod's repository), and AI A for the rest. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or AI A without it.")
-    @runtimeProperty("ModSettings.displayValues.Recorded", "Your recordings")
+    @runtimeProperty("ModSettings.description", "Which voice the boss of the Tyger Claws speaks with. Needs Audioware. Heard in texts with 'Read texts aloud'. A changing name or amount is only in the subtitles. Voice A is a person, recorded for this mod. The AI voices are generated. Own voice: generated from a clip of yours, in a separate mod (tools/voices.py own), or AI A without it.")
+    @runtimeProperty("ModSettings.displayValues.Recorded", "Voice A")
     @runtimeProperty("ModSettings.displayValues.A", "AI A: velvety")
     @runtimeProperty("ModSettings.displayValues.B", "AI B: icy")
     @runtimeProperty("ModSettings.displayValues.C", "AI C: older, dry")
     @runtimeProperty("ModSettings.displayValues.Off", "Silent")
     @runtimeProperty("ModSettings.displayValues.Own", "Own voice")
-    public let voiceTyger: CEVoice = CEVoice.A;
+    public let voiceTyger: CEVoice = CEVoice.Recorded;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Voices")

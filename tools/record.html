@@ -28,7 +28,7 @@ select{background:#232a38;color:var(--text);border:1px solid #3a4459;border-radi
  <div id="meter" aria-hidden="true"><div id="bar"></div></div>
  <div class="row">
   <button id="record">Record<kbd>Space</kbd></button><button id="next">Next<kbd>Enter</kbd></button><button id="back">Back<kbd>←</kbd></button><button id="todo">Next without a take<kbd>N</kbd></button>
-  <button id="play">Hear my take<kbd>T</kbd></button><button id="example">Hear the example<kbd>E</kbd></button><button id="reword">Change the wording<kbd>W</kbd></button><button id="sounds" hidden>Pronunciation<kbd>R</kbd></button>
+  <button id="play">Hear my take<kbd>T</kbd></button><button id="clear">Clear my take<kbd>Del</kbd></button><button id="example">Hear the example<kbd>E</kbd></button><button id="reword">Change the wording<kbd>W</kbd></button><button id="sounds" hidden>Pronunciation<kbd>R</kbd></button>
  </div>
  <label>Microphone <select id="mic"></select></label>
 </main>
@@ -48,7 +48,7 @@ function words(l,p){
   $('text').replaceChildren(...out)}
 function draw(){
   const l=line(),p=data.people[l.who];$('who').textContent=p.name;$('voice').textContent=p.voice;words(l,p);$('say').textContent=l.want?'Your wording, not in the mod yet. Now: '+(l.say||l.text):l.say?'On screen: '+l.text:'';
-  $('play').disabled=!l.done;let last='';
+  $('play').disabled=$('clear').disabled=!l.done;let last='';
   const total=document.createElement('div'),bar=document.createElement('progress'),made=data.lines.filter(x=>x.done).length;total.id='total';total.textContent=`${made} of ${data.lines.length} recorded`;bar.max=data.lines.length;bar.value=made;bar.setAttribute('aria-label','Recorded');total.append(bar);
   // Everybody's name, and the lines of whoever's turn it is.
   $('list').replaceChildren(total,...data.lines.flatMap((x,i)=>{
@@ -92,16 +92,18 @@ async function mics(from){
   const mine=from.getAudioTracks()[0].getSettings().deviceId,all=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
   $('mic').replaceChildren(...all.map(d=>new Option(d.label||'Microphone',d.deviceId,false,d.deviceId===mine)))}
 function wav(blocks,rate){
-  // Without the first and last moment, where the key is heard.
+  // Without the first moment, where the key is heard. The end stays whole.
   const cut=Math.round(rate*.12),n=blocks.reduce((a,b)=>a+b.length,0),all=new Float32Array(n);let o=0;for(const b of blocks){all.set(b,o);o+=b.length}
-  const body=all.subarray(cut,Math.max(cut,n-cut)),v=new DataView(new ArrayBuffer(44+body.length*2)),s=(p,t)=>[...t].forEach((c,i)=>v.setUint8(p+i,c.charCodeAt()));
+  const body=all.subarray(Math.min(cut,n)),v=new DataView(new ArrayBuffer(44+body.length*2)),s=(p,t)=>[...t].forEach((c,i)=>v.setUint8(p+i,c.charCodeAt()));
   s(0,'RIFF');v.setUint32(4,36+body.length*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,body.length*2,true);
   body.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return v.buffer}
 async function record(){
   if(saving||starting||editing())return;player.pause();
   if(!parts){starting=true;try{await open();await ctx.resume()}catch(e){return say('No microphone: '+e.message+'. Allow it for this page, then press Space again.')}finally{starting=false}
     peak=0;parts=[];document.body.className='rec';$('record').firstChild.data='Stop';return say('Recording. Space when you are done.')}
-  const got=parts;parts=null;saving=true;document.body.className='';$('record').firstChild.data='Record';say('Saving…');
+  // The last word may still be on its way from the microphone.
+  saving=true;document.body.className='';$('record').firstChild.data='Record';say('Saving…');await new Promise(r=>setTimeout(r,500));
+  const got=parts;parts=null;
   try{const r=await fetch('/take/'+line().id,{method:'POST',body:wav(got,ctx.sampleRate)});
     if(r.status===422)say('Nothing was heard, so nothing was saved. Is it the right microphone?');
     else if(r.status===410)await reworded();
@@ -109,12 +111,18 @@ async function record(){
     else{line().done=true;draw();const s=(await r.json()).seconds.toFixed(1);
       say(peak>.99?`Saved (${s} s), but too loud in places: move back a little and press Space to redo it.`:peak<.05?`Saved (${s} s), but very quiet: come closer and press Space to redo it.`:`Saved (${s} s). Enter for the next one, Space to redo it.`);hear('take')}
   }catch(e){say('It could not be saved: is tools/record.py still running?')}finally{saving=false}}
-$('record').onclick=record;$('next').onclick=next;$('back').onclick=()=>go(at-1);$('todo').onclick=todo;$('play').onclick=()=>line().done&&hear('take');$('example').onclick=()=>hear('example');$('reword').onclick=reword;$('sounds').onclick=()=>{if($('sounds').hidden||editing())return;sounds=!sounds;localStorage.sounds=sounds?'on':'off';words(line(),data.people[line().who])};
+async function clear(){
+  const l=line();if(!l.done||parts||saving||starting||editing())return;player.pause();saving=true;
+  try{const r=await fetch('/clear/'+l.id,{method:'POST',body:'{}'});
+    if(r.status===410)await reworded();else if(!r.ok)say('It could not be cleared ('+r.status+').');
+    else{l.done=false;draw();say('Cleared: this line has no take now. Space to record it.')}
+  }catch(e){say('It could not be cleared: is tools/record.py still running?')}finally{saving=false}}
+$('record').onclick=record;$('clear').onclick=clear;$('next').onclick=next;$('back').onclick=()=>go(at-1);$('todo').onclick=todo;$('play').onclick=()=>line().done&&hear('take');$('example').onclick=()=>hear('example');$('reword').onclick=reword;$('sounds').onclick=()=>{if($('sounds').hidden||editing())return;sounds=!sounds;localStorage.sounds=sounds?'on':'off';words(line(),data.people[line().who])};
 $('mic').onchange=async()=>{if(parts||opening)return;localStorage.mic=$('mic').value;stream?.getTracks().forEach(t=>t.stop());node?.disconnect();stream=null;try{await open();await ctx.resume()}catch(e){say('That microphone does not open: '+e.message)}};
 navigator.mediaDevices.ondevicechange=()=>{if(stream&&!parts)mics(stream)};
 // The browser runs sound only after the first key or click, and names the microphones only once they are allowed.
 for(const what of ['keydown','pointerdown'])addEventListener(what,()=>ctx?.resume());
 onkeydown=e=>{if(e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
-  const f={' ':record,Enter:next,ArrowRight:next,ArrowLeft:()=>go(at-1),n:todo,t:$('play').onclick,e:$('example').onclick,w:reword,r:$('sounds').onclick}[e.key.length===1?e.key.toLowerCase():e.key];if(f){e.preventDefault();if(!e.repeat)f()}};
+  const f={' ':record,Enter:next,ArrowRight:next,ArrowLeft:()=>go(at-1),n:todo,t:$('play').onclick,Delete:clear,e:$('example').onclick,w:reword,r:$('sounds').onclick}[e.key.length===1?e.key.toLowerCase():e.key];if(f){e.preventDefault();if(!e.repeat)f()}};
 load().then(open).then(()=>say('Choose your microphone below. Space to record.')).catch(e=>say('No microphone yet: '+e.message+'. Allow it for this page, then press Space.'));
 </script></html>

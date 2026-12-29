@@ -197,7 +197,7 @@ public abstract class CECalls {
             if sys.IsUnderSiege(b.id) { return "Can't talk, boss. They're at the " + b.name + (Equals(id, "brick") ? " right now. Jackin' out." : " right now. Get over there."); }
         }
         if sys.GetLoyalty(id) < CECrewConfig.WarnUnder() { return "You want something? Funny. So do I. Eddies, mostly."; }
-        if Equals(CECrewRules.With(sys), id) { return "I'm with you, choom. Point, and I'll go."; }
+        if Equals(CECrewRules.With(sys), id) { return CECrewRules.HereLine(id); }
         if sys.GetHeat() >= sys.GetRaidThreshold() { return "Keep it short. Badges are all over us, and they've got ears."; }
         if sys.GetTakings() > 0 { return "All quiet. E$" + CEFormat.Eddies(sys.GetTakings()) + " in the bag, whenever you want it."; }
         if Equals(id, "brick") { return "All quiet, boss. Nobody's bleeding who shouldn't be."; }

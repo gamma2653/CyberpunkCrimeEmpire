@@ -31,6 +31,9 @@ TUNE = {('dakota', 'a'): ',rubberband=pitch=0.953:formant=preserved,bass=g=-6:f=
 
 # A take from a microphone: the room's hum and hiss go first, or they count as sound when it is trimmed.
 MICROPHONE = 'highpass=f=80,afftdn=nr=12:nf=-45,loudnorm=I=-18:TP=-2:LRA=11,'
+# A person's take keeps what trails off under the threshold: 0.1 s before the first sound, 0.35 s after the last.
+TAKE = (MICROPHONE + 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.1,areverse,'
+        'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.35,areverse,' + PHONE[len(TRIM):])
 MINE = 'o'  # the voice generated from somebody's own (voice/own), never part of this mod
 MINE_OUT = ROOT / 'voice/own/mod/r6/audioware/CrimeEmpireOwnVoice'
 SHIPPED = 'h'   # a person's voice that comes with the mod: 'recorded' in lines.json, copied from the takes by `ship`

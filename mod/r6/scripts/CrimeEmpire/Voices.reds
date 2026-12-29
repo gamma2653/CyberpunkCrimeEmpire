@@ -147,6 +147,8 @@ public abstract class CEVoices {
         let voice = CEVoices.Chosen(sys, who);
         if StrLen(voice) == 0 { return; }
         let sound = sys.GetSettings().voiceTakes ? CEVoices.Find(sys, m, who, "r") : n"";
+        // Somebody with only a switch speaks as the person who recorded them, where the mod has that.
+        if !IsNameValid(sound) && !Equals(who, "brick") && !Equals(who, "tyger") { sound = CEVoices.Find(sys, m, who, "h"); }
         if !IsNameValid(sound) { sound = CEVoices.Find(sys, m, who, voice); }
         if !IsNameValid(sound) && Equals(voice, "r") { sound = CEVoices.Find(sys, m, who, "h"); }
         if !IsNameValid(sound) && (Equals(voice, "r") || Equals(voice, "o")) { sound = CEVoices.Find(sys, m, who, "a"); }

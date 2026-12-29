@@ -491,6 +491,7 @@ public class CEDialogueFeature extends CEFeature {
         }
         // Brick's own voice is a person's, and comes with the mod.
         t.Expect(CEVoices.Length(game, CEVoices.Name("brick", "h", CEVoices.Sample("brick"))) > 0.5, "voices: Brick's recorded voice is there");
+        t.Expect(CEVoices.Length(game, CEVoices.Name("tyger", "h", CEVoices.Sample("tyger"))) > 0.5, "voices: and Akemi Kurosu's");
         let chosen = sys.GetSettings().voiceBrick;
         sys.GetSettings().voiceBrick = CEVoice.Recorded;
         let person = new CEMessage();
