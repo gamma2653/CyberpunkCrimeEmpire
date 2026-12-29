@@ -145,6 +145,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except (ValueError, KeyError, TypeError, AttributeError):
                 return self.answer(400)
             return self.answer(200, json.dumps({'want': edit(name, want)}).encode())
+        if what == 'clear':
+            # The recording is set aside, not thrown away: it is the one a new take would have replaced too.
+            paths = files(name)
+            with busy:
+                if paths['raw'].exists():
+                    paths['raw'].replace(paths['raw'].with_suffix('.before.wav'))
+                paths['take'].unlink(missing_ok=True)
+                voices.write_takes()
+            return self.answer(200, b'{}')
         if what != 'take':
             return self.answer(410)
         if body[:4] != b'RIFF':
