@@ -125,6 +125,8 @@ Versions and the changelog come from small files in `.changeset/`, in the format
 2. Once that is on `main`, `.github/workflows/release.yml` opens the pull request **Version Crime Empire**, or updates it. It uses up the files, raises the version in `release.json` and `config.lua` and writes `CHANGELOG.md`. Do not edit any of those by hand.
 3. Merging it runs CI, tags `v<version>` and makes a GitHub release with `CrimeEmpire-<version>.zip` attached and how to install it in the notes.
 
+**Development builds:** every push to `main` also replaces the pre-release **Development build** (tag `dev`) with `CrimeEmpire-dev-<commit>.zip` of what is on `main`, and lists the changes that wait for a version. It is marked as a pre-release, so *latest* stays the last version. Versions are what goes to Nexus; the development build stays on GitHub.
+
 Neither CI nor the release can compile redscript. Before merging the version pull request, run `tools/check-redscript.ps1` and the [automated test](#automated-test) on what is on `main`.
 
 GitHub starts no CI for a pull request that a workflow opened; the release runs it after the merge. The repository needs one setting: *Settings > Actions > General > Allow GitHub Actions to create and approve pull requests*.
