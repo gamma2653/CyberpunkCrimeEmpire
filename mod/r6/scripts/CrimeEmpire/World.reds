@@ -351,8 +351,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         for f in features { f.WorldTick(this, empire, player, dt); }
         if this.m_kind == 0 {
             // No new fight while V is down (the old one just ended on V's death).
-            // Nor while somebody else is played.
-            if player.IsDead() || ScriptedPuppet.IsDefeated(player) || player.IsReplacer() { return; }
+            // Nor while somebody else is played, or V is in a fight of CyberBane's that V took a side in.
+            if player.IsDead() || ScriptedPuppet.IsDefeated(player) || player.IsReplacer() || CEBane.Holds(empire) { return; }
             this.LookForFight(empire, player);
             if this.m_kind != 0 { this.TellBegan(empire); }
         } else {
@@ -2293,5 +2293,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     public func GetStatus() -> String { return ""; }
     public func Update(dt: Float) -> Void {}
     public func Abort() -> Void {}
+    public func Kind() -> Int32 { return 0; }
+    public func FightId() -> String { return ""; }
     public func TakeLog() -> array<String> { let none: array<String>; return none; }
 }

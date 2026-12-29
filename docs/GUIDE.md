@@ -28,6 +28,7 @@ Every rule, number and price in Crime Empire.
 - [Crew in person](#crew-in-person)
 - [Jobs in person](#jobs-in-person)
 - [The phone](#the-phone)
+- [With CyberBane](#with-cyberbane)
 - [In the world (terminals)](#in-the-world-terminals)
 - [In the CET overlay](#in-the-cet-overlay)
 - [Settings](#settings)
@@ -602,6 +603,18 @@ There is room for twelve texts. A new one pushes out the oldest that needs no an
 
 **Self-test:** the empty inbox; sending, reading back, order and the read mark; finding and withdrawing; who is waiting; an answer's cost, refusal and refund, and no second answer; a stale button; running out of days once; a full inbox; a matter that is over; sender names; a demand with nobody, one and two hired (paying, posting, striking); attack, raid and lost-racket texts; the prompt and its setting; takings and job texts with and without crew; doing a job and collecting by reply. It cannot check the on-screen notice. The phone puts nothing in the world, so it has no automated-test scenario; **Send a test message** and **Clear messages** are in the overlay's **Debug > Events** tab.
 
+## With CyberBane
+
+[CyberBane](https://www.nexusmods.com/cyberpunk2077/mods/35847) is another mod about the gangs: your name on the street, rivals who come back, a crew that fights beside you and wars for the streets. Crime Empire is the business: rackets, money and the people who run them. Installed together (CyberBane 2.9.0 or newer) they share what they know. Nothing here changes without CyberBane, and **Work with CyberBane** in the settings (The city and V) turns it off.
+
+- **One fight at a time.** While a gang attacks a racket, or you take one back, CyberBane sends none of that gang's crews at you. While you are in a street fight you took a side in over there (CyberBane 3.1.1 or newer), no attack on a racket begins.
+- **Deals count on the street.** Tribute, a demand paid, a racket bought back, blood money, a truce made, refused or broken, backing a gang's war, and an alliance signed, ended or betrayed move that gang's standing in CyberBane by about what they move here. So do your lieutenants' strikes and stash raids. What V does with a gun CyberBane sees for itself, so a defence or a retake is filed in its History without moving anything twice.
+- **Their grudge reaches your rackets.** How a gang stands to you in CyberBane changes how fast its pressure grows here: at vendetta 50% faster, hostile 25% faster, friendly 25% slower, allied 50% slower. The Turf page says so for each gang.
+- **Your district is yours.** Where you own every racket of a district, CyberBane's Streets page names your rackets as its holder and no gang's war there can take it. Lose one racket and the street is open again.
+- **Your lieutenants on the street.** The Crew page offers to send a hired lieutenant to your crew in CyberBane. They fight beside you there and keep their work here. If they fall or leave there, they are only out of that crew.
+
+The two keep their own scores apart from that: a gang can like your tribute and still hate what you did to its people.
+
 ## In the world (terminals)
 
 Pick where your operation is run from, for example the desk in V's apartment:
@@ -642,7 +655,7 @@ With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 - **Economy:** racket income, prices and crew wages, as percentages.
 - **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back, rival bosses, alliances and gang wars on or off; **Trouble (%)**, the chance of the smaller troubles (0 turns them off).
 - **Story and territory:** the story on or off, starting it before The Heist, **Story ties** (what V did in the game's own quests), rackets finding their own spots, **Attackers drive in**, guards on the street, **Gang guards** (each gang's posts on its own ground), **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
-- **The city and V:** **The empire and the fixers** (off, affects pay, blocks gigs, blocks gigs and story), **The Relic** (off, flavor only, full), **Something personal**, **Friends of V** and **Lifepath matters**.
+- **The city and V:** **The empire and the fixers** (off, affects pay, blocks gigs, blocks gigs and story), **The Relic** (off, flavor only, full), **Something personal**, **Friends of V** and **Lifepath matters**. **Work with CyberBane** shares deals, grudges, streets and people with that mod when it is installed ([With CyberBane](#with-cyberbane)).
 - **Messages:** on-screen notices on or off; **Phone messages on screen**, **Calls from lieutenants**, **Read texts aloud** and **Answer texts from anywhere**; the daily chance of a new offer; **Endersité text size** (the site fits itself to every computer's window; higher makes everything larger and shows less at once).
 - **Voices:** whether attack calls are heard, a switch for each person, and which voice Brick and Akemi Kurosu have. The subtitles stay either way.
 - **Testing:** ignore Street Cred requirements.

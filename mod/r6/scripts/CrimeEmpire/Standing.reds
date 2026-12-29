@@ -251,6 +251,7 @@ public abstract class CEAlliance {
         CEPhone.Drop(sys, CEBossFeature.Truce(), index);
         CEStanding.MoveEnemies(sys, gang, -CEAllyConfig.EnemiesMind());
         sys.Notify("You and the " + sys.FindGang(gang).name + " are allies now.");
+        sys.Emit("ally_signed", gang, 0);
     }
 
     // reason: the boss's line about it (CEAllyConfig.Line).
@@ -261,6 +262,7 @@ public abstract class CEAlliance {
         sys.SetFact("allywait_" + gang, sys.GetDay() + wait);
         CEPhone.Forget(sys, CEStandingFeature.News(), index);
         CEPhone.Send(sys, CEStandingFeature.News(), index, reason);
+        sys.Emit(reason == 3 ? "ally_betrayed" : "ally_left", gang, reason);
     }
 
     // V turned on an ally. Can be the middle of the day loop: only our own facts and the grudge.
