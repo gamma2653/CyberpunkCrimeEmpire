@@ -22,6 +22,8 @@ The automated tests check the rules and the simulation checks the economy. Neith
 3. **Save to a new slot**, named after the slice. After tuning, the same slice can be played again from there.
 4. Run `GetMod("CrimeEmpire").notes()` and copy the line it prints to a copy of the [note sheet](PLAYTEST-NOTES.md).
 
+**Beside CyberBane:** `playtest("cyberbane")` builds the kingpin empire for a game with [CyberBane](GUIDE.md#with-cyberbane) installed: Watson and Heywood locked down, the Valentinos friendly and the Animals angry. Things to try: the Turf page (each gang's standing on the street, and the districts that are yours there too), CyberBane's Streets and History pages after paying a gang tribute, the Crew page's **Send them**, and an attack on a racket while a gang's crew is after you.
+
 ## While playing
 
 - **Let the days pass.** The empire moves once per game day, so a slice played in real time would see hardly any of it. When nothing is left that you want to do, use the game's own **Skip time** for 24 hours, as a player would.
