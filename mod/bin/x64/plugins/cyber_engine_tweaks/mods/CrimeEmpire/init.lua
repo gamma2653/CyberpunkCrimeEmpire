@@ -197,5 +197,7 @@ end
 
 mod.playtest = function(name) Playtest.start(name) end
 mod.notes = function() Playtest.notes() end
+-- How things stand with CyberBane (Bane.reds), for when the two disagree.
+mod.bane = function() print("[CrimeEmpire] " .. tostring(Empire.system():RunCommand(18, "bane_report"))) end
 
 return mod

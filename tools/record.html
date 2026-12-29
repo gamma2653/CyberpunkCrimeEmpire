@@ -28,7 +28,7 @@ select{background:#232a38;color:var(--text);border:1px solid #3a4459;border-radi
  <div id="meter" aria-hidden="true"><div id="bar"></div></div>
  <div class="row">
   <button id="record">Record<kbd>Space</kbd></button><button id="next">Next<kbd>Enter</kbd></button><button id="back">Back<kbd>←</kbd></button><button id="todo">Next without a take<kbd>N</kbd></button>
-  <button id="play">Hear my take<kbd>T</kbd></button><button id="clear">Clear my take<kbd>Del</kbd></button><button id="example">Hear the example<kbd>E</kbd></button><button id="reword">Change the wording<kbd>W</kbd></button><button id="sounds" hidden>Pronunciation<kbd>R</kbd></button>
+  <button id="play">Hear my take<kbd>T</kbd></button><button id="save">Download my take<kbd>D</kbd></button><button id="clear">Clear my take<kbd>Del</kbd></button><button id="example">Hear the example<kbd>E</kbd></button><button id="reword">Change the wording<kbd>W</kbd></button><button id="sounds" hidden>Pronunciation<kbd>R</kbd></button>
  </div>
  <label>Microphone <select id="mic"></select></label>
 </main>
@@ -48,7 +48,7 @@ function words(l,p){
   $('text').replaceChildren(...out)}
 function draw(){
   const l=line(),p=data.people[l.who];$('who').textContent=p.name;$('voice').textContent=p.voice;words(l,p);$('say').textContent=l.want?'Your wording, not in the mod yet. Now: '+(l.say||l.text):l.say?'On screen: '+l.text:'';
-  $('play').disabled=$('clear').disabled=!l.done;let last='';
+  $('play').disabled=$('save').disabled=$('clear').disabled=!l.done;let last='';
   const total=document.createElement('div'),bar=document.createElement('progress'),made=data.lines.filter(x=>x.done).length;total.id='total';total.textContent=`${made} of ${data.lines.length} recorded`;bar.max=data.lines.length;bar.value=made;bar.setAttribute('aria-label','Recorded');total.append(bar);
   // Everybody's name, and the lines of whoever's turn it is.
   $('list').replaceChildren(total,...data.lines.flatMap((x,i)=>{
@@ -111,18 +111,26 @@ async function record(){
     else{line().done=true;draw();const s=(await r.json()).seconds.toFixed(1);
       say(peak>.99?`Saved (${s} s), but too loud in places: move back a little and press Space to redo it.`:peak<.05?`Saved (${s} s), but very quiet: come closer and press Space to redo it.`:`Saved (${s} s). Enter for the next one, Space to redo it.`);hear('take')}
   }catch(e){say('It could not be saved: is tools/record.py still running?')}finally{saving=false}}
+async function save(){
+  const l=line();if(!l.done||parts||starting||editing())return;
+  try{const r=await fetch('/take/'+l.id);
+    if(r.status===410)return reworded();if(!r.ok)return say('It could not be downloaded ('+r.status+').');
+    const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());
+    a.download=l.id+((r.headers.get('Content-Type')||'').includes('ogg')?'.ogg':'.wav');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    say('Downloaded as '+a.download+'.')
+  }catch(e){say('It could not be downloaded: is tools/record.py still running?')}}
 async function clear(){
   const l=line();if(!l.done||parts||saving||starting||editing())return;player.pause();saving=true;
   try{const r=await fetch('/clear/'+l.id,{method:'POST',body:'{}'});
     if(r.status===410)await reworded();else if(!r.ok)say('It could not be cleared ('+r.status+').');
     else{l.done=false;draw();say('Cleared: this line has no take now. Space to record it.')}
   }catch(e){say('It could not be cleared: is tools/record.py still running?')}finally{saving=false}}
-$('record').onclick=record;$('clear').onclick=clear;$('next').onclick=next;$('back').onclick=()=>go(at-1);$('todo').onclick=todo;$('play').onclick=()=>line().done&&hear('take');$('example').onclick=()=>hear('example');$('reword').onclick=reword;$('sounds').onclick=()=>{if($('sounds').hidden||editing())return;sounds=!sounds;localStorage.sounds=sounds?'on':'off';words(line(),data.people[line().who])};
+$('record').onclick=record;$('save').onclick=save;$('clear').onclick=clear;$('next').onclick=next;$('back').onclick=()=>go(at-1);$('todo').onclick=todo;$('play').onclick=()=>line().done&&hear('take');$('example').onclick=()=>hear('example');$('reword').onclick=reword;$('sounds').onclick=()=>{if($('sounds').hidden||editing())return;sounds=!sounds;localStorage.sounds=sounds?'on':'off';words(line(),data.people[line().who])};
 $('mic').onchange=async()=>{if(parts||opening)return;localStorage.mic=$('mic').value;stream?.getTracks().forEach(t=>t.stop());node?.disconnect();stream=null;try{await open();await ctx.resume()}catch(e){say('That microphone does not open: '+e.message)}};
 navigator.mediaDevices.ondevicechange=()=>{if(stream&&!parts)mics(stream)};
 // The browser runs sound only after the first key or click, and names the microphones only once they are allowed.
 for(const what of ['keydown','pointerdown'])addEventListener(what,()=>ctx?.resume());
 onkeydown=e=>{if(e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
-  const f={' ':record,Enter:next,ArrowRight:next,ArrowLeft:()=>go(at-1),n:todo,t:$('play').onclick,Delete:clear,e:$('example').onclick,w:reword,r:$('sounds').onclick}[e.key.length===1?e.key.toLowerCase():e.key];if(f){e.preventDefault();if(!e.repeat)f()}};
+  const f={' ':record,Enter:next,ArrowRight:next,ArrowLeft:()=>go(at-1),n:todo,t:$('play').onclick,d:save,Delete:clear,e:$('example').onclick,w:reword,r:$('sounds').onclick}[e.key.length===1?e.key.toLowerCase():e.key];if(f){e.preventDefault();if(!e.repeat)f()}};
 load().then(open).then(()=>say('Choose your microphone below. Space to record.')).catch(e=>say('No microphone yet: '+e.message+'. Allow it for this page, then press Space.'));
 </script></html>

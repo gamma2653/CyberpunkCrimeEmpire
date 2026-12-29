@@ -3,6 +3,7 @@
 [<< back to the front page](../README.md)
 
 - [Development](#development) and [adding a feature](#adding-a-feature)
+- [Other mods](#other-mods): what they may ask, and CyberBane
 - [Releases](#releases)
 - [Layout](#layout) of the repository
 - [Testing](#testing) in game and [the automated test](#automated-test)
@@ -31,7 +32,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 
 | Method | For |
 |---|---|
-| `Owner()` | its number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing and alliances, 7 gang ground, 8 story ties, 10 the site, 11 fixers, 12 the Relic, 13 errands, 14 friends of V, 15 the endgame, 16 what people say, 17 calls, 9 the self-test's double |
+| `Owner()` | its number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing and alliances, 7 gang ground, 8 story ties, 10 the site, 11 fixers, 12 the Relic, 13 errands, 14 friends of V, 15 the endgame, 16 what people say, 17 calls, 18 CyberBane, 9 the self-test's double |
 | `FactKeys(sys)` | every fact it uses, without the prefix. 0 must mean "nothing yet" |
 | `RunDay(sys, day)` | once per simulated day, near its end |
 | `Heard(sys, event, id, amount)` | the events below |
@@ -75,6 +76,9 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 | `job_failed` | crew | 0 |
 | `crew_gone` | crew | 0 let go, 1 walked unpaid, 2 sold V out (sent before their facts are wiped) |
 | `rescued` | crew | 0; out of a gang's hands |
+| `ally_signed` | gang | 0 |
+| `ally_left` | gang | 1 V ended it, 2 a share was missed |
+| `ally_betrayed` | gang | 3 |
 | `war_start` | gang A | index of gang B in `GetGangs()` |
 | `war_backed` | gang | 0 |
 | `war_end` | winner | 1 V backed the winner, -1 the loser, 0 neither |
@@ -117,6 +121,14 @@ Things to know:
 
 CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks Lua syntax with `luac5.1 -p`, runs luacheck (settings in `.luacheckrc`) and checks that `.reds` files are non-empty UTF-8. It cannot compile redscript, because that needs the game's copyrighted scripts; run `tools/check-redscript.ps1` before pushing.
 
+## Other mods
+
+**For other mods:** `Api.reds` is what another mod may ask of this one. While the module `CrimeEmpire.Api` exists, the functions of `CrimeEmpireAPI` exist with the same names and arguments, so a mod guards a call with `@if(ModuleExists("CrimeEmpire.Api"))` and compiles to nothing without Crime Empire. They only answer: `IsRunning`, `FightOn` and `FightGang` (a fight of ours is on around V, so send nobody else), `Standing`, `IsAlly`, `IsBroken`, `Control`, `RacketsOwned`, `IsHired`. Never remove or rename one; a later set gets its own marker module (`CrimeEmpire.Api2`).
+
+**CyberBane:** `Bane.reds` is the feature that works with [CyberBane](https://github.com/tfthushaar/CyberBane), through its extension API alone (`CyberbaneAPI`, its README's "For mod authors"). Every call sits in a function of `CEBane` that exists twice, with `@if(ModuleExists("Cyberbane.Api6"))` and without, so the rest of the feature is plain code. `BaneTexts.reds` holds the lines CyberBane shows (keys `CrimeEmpire-...`, with a dash, as it asks). What is shared is listed at the top of `Bane.reds` and in the guide. Each event the feature hears is also sent on as the signal `CrimeEmpire/<event>` (CyberBane's faction id, the event's amount) for whoever listens there. Nothing of CyberBane's is copied into this repository.
+
+To compile against it, clone CyberBane somewhere outside this repository and pass its scripts: `pwsh tools/check-redscript.ps1 -Extra <clone>\src\r6\scripts`. That is a fifth set beside the usual ones; all must pass.
+
 ## Releases
 
 Versions and the changelog come from small files in `.changeset/`, in the format of [Changesets](https://changesets.dev) but without Node or a `package.json`. The workflow and its tools are shared: [gamma2653/workflows](https://github.com/gamma2653/workflows#without-a-packagejson).
@@ -147,6 +159,9 @@ mod/r6/scripts/CrimeEmpire/
   Calls.reds           lieutenants as contacts: when they ring, the call itself, and V calling them
   PhoneApp.reds        their texts as threads in the phone's Messages, with Phone Extension Framework
   Voices.reds          the recordings of what people say, played by Audioware
+  Api.reds             what other mods may ask (CrimeEmpire.Api)
+  Bane.reds            working with CyberBane, through its API
+  BaneTexts.reds       the lines CyberBane shows for us
   Crew.reds            lieutenants in person: standing, coming along, turning on V
   Bosses.reds          rival bosses: grudges, truces, vendettas
   Standing.reds        how each gang stands with V, and alliances

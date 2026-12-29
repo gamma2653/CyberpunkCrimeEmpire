@@ -453,6 +453,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "The city and V")
     @runtimeProperty("ModSettings.category.order", "5")
+    @runtimeProperty("ModSettings.displayName", "Work with CyberBane")
+    @runtimeProperty("ModSettings.description", "Only with the mod CyberBane (2.9.0 or newer) installed. The two share what they know: deals with a gang here count there, a gang's grudge there brings it to your rackets sooner, a district where you own every racket is yours on its streets, your lieutenants can join your crew there, and neither starts a fight while the other has one going. Off: the two run side by side and know nothing of each other.")
+    public let baneLink: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "The city and V")
+    @runtimeProperty("ModSettings.category.order", "5")
     @runtimeProperty("ModSettings.displayName", "The Relic")
     @runtimeProperty("ModSettings.description", "Your lieutenants notice what the Relic does to V as the main story goes on. Flavor only: texts and brief episodes, nothing that costs or earns. Full: trust, bad days, covering, rumours and disputes.")
     @runtimeProperty("ModSettings.displayValues.Off", "Off")

@@ -56,7 +56,15 @@ SETUPS.late = setmetatable({
     more = { aware_brick = 60, aware_static = 60, aware_june = 40, aware_kenji = 20 },
 }, { __index = SETUPS.kingpin })
 
-P.names = { "pressure", "kingpin", "late" }
+-- The same empire for a game with CyberBane beside it: Watson and Heywood are locked down (every
+-- racket V's, so the streets are V's there too), the Valentinos like V enough to be asked for a
+-- truce or tribute, and the Animals are angry.
+SETUPS.cyberbane = setmetatable({
+    about = "the kingpin empire, for trying it beside CyberBane: two districts locked down, friendly Valentinos, angry Animals",
+    more = { standing_valentinos = 60, standing_animals = -50 },
+}, { __index = SETUPS.kingpin })
+
+P.names = { "pressure", "kingpin", "late", "cyberbane" }
 
 -- What a playtest assumes. The enum settings can't be compared here; the runbook names them.
 local DEFAULTS = {

@@ -561,6 +561,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPush(this.m_features, new CEEndgameFeature());
             ArrayPush(this.m_features, new CEDialogueFeature());
             ArrayPush(this.m_features, new CECallsFeature());
+            ArrayPush(this.m_features, new CEBaneFeature());
             this.SortFeatures();
         }
         return this.m_features;
