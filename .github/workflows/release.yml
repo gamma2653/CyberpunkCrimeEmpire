@@ -4,6 +4,9 @@ name: Release
 # are waiting. When there are none and the version on main has no release yet,
 # it is released with the mod's zip. See docs/DEVELOPMENT.md; the steps are in
 # gamma2653/workflows.
+#
+# Every push to main also replaces the pre-release "Development build" (tag
+# dev) with a zip of what is on main, for whoever wants to try it early.
 on:
   push:
     branches: [main]
@@ -70,3 +73,45 @@ jobs:
             echo "It needs redscript and Cyber Engine Tweaks; Codeware, Browser Extension and Mod Settings are recommended. [The full guide]($guide) has the links, updating and removing."
           } > notes.md
           gh release edit "$TAG" --notes-file notes.md
+
+  # What is on main now, as a pre-release. It never becomes "latest": that stays the last version.
+  dev:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pack the mod
+        shell: pwsh
+        run: ./tools/package.ps1 -Version "dev-$("$env:GITHUB_SHA".Substring(0, 7))"
+      - name: Replace the development build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          short="${GITHUB_SHA::7}"
+          version="$(jq -r .version release.json)"
+          {
+            echo "Built from [\`$short\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA), on top of version $version. It is replaced with every change, has not been played through, and may break a save: keep a backup. The [latest release]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest) is the one to play."
+            echo
+            echo "### Not in a release yet"
+            echo
+            found=0
+            for f in .changeset/*.md; do
+              [ "$(basename "$f")" = README.md ] && continue
+              found=1
+              # What comes after the second line of dashes is the text for players.
+              awk 'n >= 2 && NF { print } /^---[[:space:]]*$/ { n++ }' "$f"
+              echo
+            done
+            [ "$found" = 1 ] || echo "Nothing: this is version $version."
+            echo
+            echo "### Install"
+            echo
+            echo "Download \`CrimeEmpire-dev-$short.zip\` below, not the source code, and install it as any version: [the guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/INSTALL.md)."
+          } > notes.md
+          # The tag moves with main, so the release is made anew.
+          gh release delete dev --cleanup-tag --yes 2>/dev/null || true
+          gh release create dev dist/CrimeEmpire-dev-*.zip --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Development build ($short)" --notes-file notes.md
