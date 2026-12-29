@@ -1,0 +1,74 @@
+# Playtest beside CyberBane
+
+[<< back to Playtesting](PLAYTEST.md)
+
+A checklist for trying Crime Empire with [CyberBane](GUIDE.md#with-cyberbane) installed. Tick a box when you see what it says; where you see something else, write it on the line under **Seen instead**. Copy this file for each run.
+
+**Date:**
+**CyberBane version:**
+**Save slot:**
+
+## Setup
+
+- [ x ] MO2 profile with CyberBane switched on, NumLock on (the CET key needs it)
+- [ x ] Loaded a save from after The Heist with the city open
+- [ x ] Ran `GetMod("CrimeEmpire").playtest("cyberbane")` in the CET console
+- [ x ] The message on screen said the setup **is ready** (not "has problems")
+- [ x ] Saved to a **new** slot
+
+## 1. Your districts on the street
+
+- [ x ] Endersité, CITY > GANGS: "Watson is yours on the street too"
+- [ x ] Endersité, CITY > GANGS: "Heywood is yours on the street too"
+- [ ] CyberBane's Hub, Streets page: Watson is held by "Your rackets"
+- [ ] CyberBane's Hub, Streets page: Heywood is held by "Your rackets"
+
+Seen instead:
+
+## 2. A deal counts over there
+
+- [ ] Paid the Valentinos tribute in Endersité (CITY > GANGS)
+- [ ] CyberBane's History has a line about the tribute to the Valentinos
+- [ ] The Valentinos' standing in CyberBane's Gangs list went up
+
+Seen instead:
+
+## 3. A lieutenant in your street crew
+
+- [ ] Endersité, PEOPLE > CREW: each lieutenant has "... can run with your street crew" and a **Send them** button
+- [ ] Pressed **Send them** for Brick (if it is greyed out, write the reason it gives below)
+- [ ] Notice: "Brick runs with your street crew now."
+- [ ] Brick is listed in CyberBane's crew
+- [ ] PEOPLE > CREW now says "Brick runs with your street crew"
+
+Seen instead:
+
+## 4. Their grudge reaches your rackets
+
+- [ ] Shot Animals or Tyger Claws until CyberBane calls that gang hostile
+- [ ] Endersité, CITY > GANGS: "On the street the ... are hostile"
+- [ ] The line says their pressure grows faster
+
+Seen instead:
+
+## 5. One fight at a time
+
+- [ ] Started an attack on a racket (CET overlay, Crime Empire, Debug > Events)
+- [ ] Defended it; no crew of that gang came from CyberBane while it lasted
+- [ ] CyberBane's History has a line about holding a racket against that gang
+
+Seen instead:
+
+## 6. The off switch
+
+- [ ] Mod Settings, Crime Empire, The city and V: turned off **Work with CyberBane**
+- [ ] The CITY > GANGS lines from 1 and 4 are gone
+- [ ] The Crew lines from 3 are gone
+- [ ] Turned it back on; the lines are back
+
+Seen instead:
+
+## Anything else
+
+Errors on screen, anything odd in either mod, anything that felt wrong:
+

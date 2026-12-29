@@ -71,7 +71,7 @@ A page too long for the screen scrolls: mouse wheel, W and S, the arrows, or **P
 - **Books**, **Headquarters** and **City power**: launder takings, pay officials, build a headquarters and buy power over the city. See [Clean money](#clean-money).
 - **Ledger**: your rank, lifetime earnings and totals for jobs, raids, gang hits, bribes and tribute. Rank rises with lifetime earnings (Street hustler, Corner boss at E$25,000, Block boss at E$100,000, District kingpin at E$300,000, Kingpin of Night City at E$750,000); Block boss and Kingpin of Night City each add a job to the daily board.
 
-The rest of this text calls some pages by their older names, which the overlay and the terminals still use: Operations is Overview, Turf is Gangs and War, Upgrades is Fit-out and Network, Inbox is Texts and Offers, and Money is Books, Headquarters and City power.
+The rest of this text calls some pages by their older names, which the overlay and the terminals still use: Operations is Overview, Upgrades is Fit-out and Network, Inbox is Texts and Offers, and Money is Books, Headquarters and City power. The Gangs page (CITY > Gangs) is the Turf tab there, which also holds the War page.
 
 ## How angry they are
 
@@ -126,7 +126,7 @@ Besides demands and attacks, four smaller things can go wrong, one at a time. No
 - **Kidnapping.** Never the one who is with V. The lieutenant is away and off their guard post. Paid, they are back the next day (loyalty +5). **I'm coming** pins a fast-travel point at least 150 m from V's rackets: a random one of the gang's districts (Dogtown only if V has a racket there), a random point in it, and never the last hideout again while there is another, with six of them there (eight from strength 45). Win and the lieutenant is back at once (loyalty +15) and the gang's pressure drops by 10. Refused, or out of time: they come back after 5 more days with 40 less loyalty.
 - **Stash raid.** At the headquarters, or without one at V's best earner that has a spot. Five come, up to eight from a stronger gang. Win and nothing is lost (pressure -10). Otherwise the place's chance to hold is rolled; failed, they take 35% of the takings, half of that with a back-room vault there. Collecting or laundering the takings first leaves them little to take.
 
-At a racket V can simply turn up: it is on the map until V leaves it to somebody else, so nobody needs a computer to answer first. A rescue only starts with the reply. While V is fighting, the deadline waits. A racket without a spot cannot be defended in person, so the dice settle it at the deadline, and the text says so; with no place to hold a rescue, the lieutenant has a 25% chance to slip away. The open trouble and its time left are listed with the alerts and on the Turf page. If the racket is lost, the lieutenant leaves the crew or the gang is broken, the matter is simply over.
+At a racket V can simply turn up: it is on the map until V leaves it to somebody else, so nobody needs a computer to answer first. A rescue only starts with the reply. While V is fighting, the deadline waits. A racket without a spot cannot be defended in person, so the dice settle it at the deadline, and the text says so; with no place to hold a rescue, the lieutenant has a 25% chance to slip away. The open trouble and its time left are listed with the alerts and on the Gangs page. If the racket is lost, the lieutenant leaves the crew or the gang is broken, the matter is simply over.
 
 **On the street** it is a fight like the others: within 120 m (80 m for a rescue) they drive up (a drive-by, a stash raid) or are there already, with the racket's posted guards, hired guns and whoever is standing outside on V's side. All of them get the red outline.
 
@@ -156,7 +156,7 @@ Each gang holds certain neighbourhoods from the start, with more of its people s
 | Animals | | West Wind Estate | |
 | Barghest | Dogtown | | |
 
-The rest of the city is nobody's: Northside belongs to Maelstrom and City Center to the corporations, and neither is in this mod. A gang can run a racket on another's ground, as in Pacifica. The Turf page says whose ground V is on.
+The rest of the city is nobody's: Northside belongs to Maelstrom and City Center to the corporations, and neither is in this mod. A gang can run a racket on another's ground, as in Pacifica. The Gangs page says whose ground V is on.
 
 **Off the road.** The navmesh includes roads, so a place is only used when the ground between it and the fast-travel point, measured by rays every 0.4 m, does not step down a kerb (7 to 35 cm) without coming up again. The log says what it measured.
 
@@ -191,7 +191,7 @@ Each gang has a boss, who remembers what V did to them. All six are invented for
 
 **Akemi Kurosu** is one of several Tyger Claw bosses, and the one who speaks for them to outsiders like V. She holds the clubs, casinos and parlours, not the soldiers, and she is not family to Wakako Okada, whose nine sons rank high in the gang. The two are scrupulously polite to each other, and neither trusts the other. Who she is, for writing or voicing her: [Akemi Kurosu](STREETSLANG.md#akemi-kurosu).
 
-They speak through the phone, and every text from a gang is signed by its boss. The Turf page has a row for each: the grudge, the last thing they remember, and how long a truce has left.
+They speak through the phone, and every text from a gang is signed by its boss. The Gangs page has a row for each: the grudge, the last thing they remember, and how long a truce has left.
 
 **The grudge** runs from 0 to 100 and fades by 1 a day:
 
@@ -214,7 +214,7 @@ They speak through the phone, and every text from a gang is signed by its boss. 
 - *Taunts*, after they trash or take a racket, after V pays them, and after V beats them: at most one every two days from each boss.
 - *A truce*, when the grudge is under 30 and their pressure between 30 and 70, unless they are attacking, at war or already keeping one. At most once every ten days. **Agreed (E$x)** brings their pressure down to 30 at most, and for ten days they build no pressure, make no hits and make no demands. V breaks it by striking them (even if the strike fails), hitting their stash, or backing their enemy in a war. That costs the +25 on top of what the act itself does. It cannot be agreed while crew are already on the way to hit them.
 - *A vendetta*, once, when the grudge reaches 80: **Blood money (E$x)**, or **Come and get me** (their pressure +20). Not answering within three days counts as the second. It can come again only after the grudge has been under 50.
-- *A call for help* when a war starts, from each side whose grudge is under 80: **I'm with you (E$x)** is the same as backing them on the Turf page. When it ends, a winner V backed says thanks, and a winner V stood against makes a promise.
+- *A call for help* when a war starts, from each side whose grudge is under 80: **I'm with you (E$x)** is the same as backing them on the War page. When it ends, a winner V backed says thanks, and a winner V stood against makes a promise.
 - *A last message* when the gang is broken. After that nobody speaks for it.
 
 **Rival bosses** in the settings (Danger) turns all of it off: no texts from them, no change to any number, and grudges stay where they are.
@@ -225,7 +225,7 @@ They speak through the phone, and every text from a gang is signed by its boss. 
 
 ## Friends and allies
 
-Each gang has a **standing** with V, from -100 to 100, shown on its row on the Turf page. The grudge is the boss's own memory of harm: it only holds what V did wrong, and drives their threats and prices. Standing is the relation between V and the whole gang: it goes both ways, and decides who is an enemy, neutral, friendly or an ally.
+Each gang has a **standing** with V, from -100 to 100, shown on its row on the Gangs page. The grudge is the boss's own memory of harm: it only holds what V did wrong, and drives their threats and prices. Standing is the relation between V and the whole gang: it goes both ways, and decides who is an enemy, neutral, friendly or an ally.
 
 Standing moves by itself, and drifts back to 0 by 1 a day:
 
@@ -254,7 +254,7 @@ While it lasts:
 
 How it ends:
 
-- **End the alliance** on the Turf page: standing -20, and ten days before they sign again.
+- **End the alliance** on the Gangs page: standing -20, and ten days before they sign again.
 - A daily share V can't pay: standing -25, and the same ten days.
 - Betrayal: striking them (even if it fails), hitting their stash, backing their enemy in a war, or opening an assault on their stronghold. Standing falls to -60, the grudge rises by 30 on top of what the act itself does, their enemies think 5 less of V, and it is 30 days before they sign again. Arming both sides of a war does not count.
 
@@ -266,7 +266,7 @@ How it ends:
 
 ## Gang wars
 
-Now and then (10% a day, at least 5 days apart) two neighbouring gangs go to war for 4 days. Both put half the usual pressure on you and make no demands meanwhile. On the Turf page you can:
+Now and then (10% a day, at least 5 days apart) two neighbouring gangs go to war for 4 days. Both put half the usual pressure on you and make no demands meanwhile. On the War page you can:
 - **Back one** (E$8,000): they ease off, the other side leans on you. If they win you get E$15,000 and their pressure drops 40; if they lose, the winners' pressure rises 30.
 - **Arm both**: E$2,500 a day, with a 40% chance at the end that both find out.
 - Stay out of it.
@@ -609,7 +609,7 @@ There is room for twelve texts. A new one pushes out the oldest that needs no an
 
 - **One fight at a time.** While a gang attacks a racket, or you take one back, CyberBane sends none of that gang's crews at you. While you are in a street fight you took a side in over there (CyberBane 3.1.1 or newer), no attack on a racket begins.
 - **Deals count on the street.** Tribute, a demand paid, a racket bought back, blood money, a truce made, refused or broken, backing a gang's war, and an alliance signed, ended or betrayed move that gang's standing in CyberBane by about what they move here. So do your lieutenants' strikes and stash raids. What V does with a gun CyberBane sees for itself, so a defence or a retake is filed in its History without moving anything twice.
-- **Their grudge reaches your rackets.** How a gang stands to you in CyberBane changes how fast its pressure grows here: at vendetta 50% faster, hostile 25% faster, friendly 25% slower, allied 50% slower. The Turf page says so for each gang.
+- **Their grudge reaches your rackets.** How a gang stands to you in CyberBane changes how fast its pressure grows here: at vendetta 50% faster, hostile 25% faster, friendly 25% slower, allied 50% slower. The Gangs page says so for each gang.
 - **Your district is yours.** Where you own every racket of a district, CyberBane's Streets page names your rackets as its holder and no gang's war there can take it. Lose one racket and the street is open again.
 - **Your lieutenants on the street.** The Crew page offers to send a hired lieutenant to your crew in CyberBane. They fight beside you there and keep their work here. If they fall or leave there, they are only out of that crew.
 

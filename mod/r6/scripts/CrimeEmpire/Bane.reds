@@ -26,6 +26,10 @@ public abstract class CEBaneConfig {
     public static func Allied() -> Int32 { return 50; }
     public static func Loyalty() -> Int32 { return 70; }     // of a lieutenant who joins V's crew there
     public static func TurfTicks() -> Int32 { return 15; }   // world ticks between two looks at the streets
+    // CyberBane forgets its holders while a save loads, a little after our first look. So
+    // the first looks come close together and then thin out: ticks 1, 2, 3, 6 and 10 (a tick
+    // is about two seconds), and every TurfTicks from there.
+    public static func EarlyLook(tick: Int32) -> Bool { return tick >= 1 && tick <= 3 || tick == 6 || tick == 10; }
     public static func Signed() -> Int32 { return 20; }      // an alliance, in their standing
     public static func Betrayed() -> Int32 { return 40; }
     public static func Left() -> Int32 { return 10; }
@@ -158,6 +162,12 @@ public abstract class CEBane {
     @if(!ModuleExists("Cyberbane.Api6"))
     public static func Hold(game: GameInstance, district: CName) -> Bool { return false; }
 
+    // Who holds a district over there, as its Streets page has it.
+    @if(ModuleExists("Cyberbane.Api6"))
+    public static func Holder(game: GameInstance, district: CName) -> CName { return CyberbaneAPI.TurfHolder(game, district); }
+    @if(!ModuleExists("Cyberbane.Api6"))
+    public static func Holder(game: GameInstance, district: CName) -> CName { return n""; }
+
     @if(ModuleExists("Cyberbane.Api6"))
     public static func LetGo(game: GameInstance, district: CName) -> Void { CyberbaneAPI.ClearDistrictHolder(game, district); }
     @if(!ModuleExists("Cyberbane.Api6"))
@@ -200,6 +210,7 @@ public class CEBaneFeature extends CEFeature {
     private let m_claimed: CName;       // the gang whose crews CyberBane holds back for our fight
     private let m_held: array<CName>;   // districts we named V's rackets the holder of, this session
     private let m_ticks: Int32;
+    private let m_refused: Bool;        // said once in the log, not every look
 
     public func Owner() -> Int32 { return 18; }
 
@@ -276,11 +287,11 @@ public class CEBaneFeature extends CEFeature {
             this.m_started = true;
             this.m_ticks = 0;
             CEBane.Start(game);
+            sys.Debug("bane: working with CyberBane");
         }
-        if this.m_ticks % CEBaneConfig.TurfTicks() == 0 {
-            this.Streets(sys, game);
-            this.Roll(sys, game);
-        }
+        let often = this.m_ticks % CEBaneConfig.TurfTicks() == 0;
+        if often || CEBaneConfig.EarlyLook(this.m_ticks) { this.Streets(sys, game); }
+        if often { this.Roll(sys, game); }
         this.m_ticks += 1;
     }
 
@@ -300,11 +311,23 @@ public class CEBaneFeature extends CEFeature {
             let district = CEBane.District(name);
             if IsNameValid(district) {
                 let had = ArrayContains(this.m_held, district);
+                // Asked of CyberBane each time, not remembered: it forgets every holder when a
+                // save is loaded, and this feature lives on through the load.
+                let ours = Equals(CEBane.Holder(game, district), CEBane.Us());
                 if sys.GetControl(name) == 3 {
-                    if !had && CEBane.Hold(game, district) { ArrayPush(this.m_held, district); }
+                    if !ours {
+                        if CEBane.Hold(game, district) {
+                            if !had { ArrayPush(this.m_held, district); }
+                            sys.Debug("bane: " + name + " is held by V's rackets over there");
+                        } else if !this.m_refused {
+                            this.m_refused = true;
+                            sys.Debug("bane: CyberBane would not name V's rackets the holder of " + name);
+                        }
+                    }
                 } else if had {
                     CEBane.LetGo(game, district);
                     ArrayRemove(this.m_held, district);
+                    sys.Debug("bane: " + name + " is open over there again");
                 }
             }
         }
@@ -396,7 +419,23 @@ public class CEBaneFeature extends CEFeature {
         return rows;
     }
 
+    // Testing: how things stand between the two, after one more look at the streets.
+    private func Report(sys: ref<CrimeEmpireSystem>) -> String {
+        let game = sys.GetGameInstance();
+        let out = "there " + (CEBane.IsThere() ? "yes" : "no") + ", link " + (sys.GetSettings().baneLink ? "on" : "off")
+            + ", started " + (this.m_started ? "yes" : "no") + ", ticks " + IntToString(this.m_ticks);
+        if CEBane.IsOn(sys) && this.m_started { this.Streets(sys, game); }
+        let districts = sys.GetDistricts();
+        for name in districts {
+            let district = CEBane.District(name);
+            out += " | " + name + ": control " + IntToString(sys.GetControl(name)) + ", as " + NameToString(district)
+                + ", ours " + (ArrayContains(this.m_held, district) ? "yes" : "no") + ", holder " + NameToString(CEBane.Holder(game, district));
+        }
+        return out;
+    }
+
     public func Command(sys: ref<CrimeEmpireSystem>, command: String) -> String {
+        if Equals(command, "bane_report") { return this.Report(sys); }
         if !StrBeginsWith(command, "bane_join:") { return "Unknown command"; }
         if !CEBane.IsOn(sys) { return "CyberBane is not running"; }
         let id = StrAfterFirst(command, ":");
