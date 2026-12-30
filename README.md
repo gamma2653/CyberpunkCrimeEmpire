@@ -49,9 +49,9 @@ flowchart LR
 |:-:|--:|---|
 | 0 | E$0 | Street hustler |
 | 1 | E$25,000 | Corner boss |
-| 2 | E$100,000 | Block boss |
-| 3 | E$300,000 | District kingpin |
-| 4 | E$750,000 | **Kingpin of Night City** |
+| 2 | E$1,000,000 | Block boss |
+| 3 | E$60,000,000 | District kingpin |
+| 4 | E$1,000,000,000 | **Kingpin of Night City** |
 
 You start on foot, doing it all yourself. You end up running the city by text message. Walking in personally always pays better.
 

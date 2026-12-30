@@ -197,7 +197,7 @@ public abstract class CETrouble {
         }
         if kind == 4 {
             let room = sys.FindBusiness(CETrouble.CountRoom(sys));
-            return IsDefined(room) && sys.GetTakings() >= CETroubleConfig.StashMin() && CETrouble.CanCome(sys, room.gang) ? room.id : "";
+            return IsDefined(room) && sys.GetTakings() >= sys.Grow(CETroubleConfig.StashMin()) && CETrouble.CanCome(sys, room.gang) ? room.id : "";
         }
         let owned = sys.OwnedAll();
         if kind == 2 && ArraySize(owned) < CETroubleConfig.SabotageRackets() { return ""; }
@@ -255,7 +255,7 @@ public abstract class CETrouble {
             if !IsDefined(who) { return; }
             days = CETroubleConfig.KidnapDays();
             sys.SetFact("trouble_who", CETrouble.CrewIndex(sys, who.id) + 1);
-            sys.SetFact("trouble_amt", CETroubleConfig.RansomBase() + CETroubleConfig.RansomWages() * sys.WageOf(who));
+            sys.SetFact("trouble_amt", sys.Grow(CETroubleConfig.RansomBase()) + CETroubleConfig.RansomWages() * sys.WageOf(who));
             CETrouble.FindHideout(sys, gang);
             sys.SetFact("crewpost_" + who.id, 0);
             // Past the deadline: only the end of this sets them free.
@@ -550,7 +550,7 @@ public abstract class CETrouble {
             let takings = sys.GetTakings();
             let stolen = sys.Percent(takings, CETroubleConfig.StashShare());
             if sys.HasUpgrade(id, 5) { stolen /= 2; }
-            sys.SetFact("takings", takings - stolen);
+            sys.SetTakings(takings - stolen);
             sys.Notify("The " + gang + " cleaned out the count room at the " + place + ": E$" + CEFormat.Eddies(stolen) + " gone.");
         }
     }
@@ -913,9 +913,9 @@ public class CETroubleFeature extends CEFeature {
         sys.SetFact("crewback_brick", 5);
         sys.Check(!low && ripe && !this.Can(sys, 3), "trouble: a kidnapping takes rank and a lieutenant who is around");
 
-        sys.SetFact("takings", CETroubleConfig.StashMin() - 1);
+        sys.SetTakings(CETroubleConfig.StashMin() - 1);
         low = this.Can(sys, 4);
-        sys.SetFact("takings", CETroubleConfig.StashMin());
+        sys.SetTakings(CETroubleConfig.StashMin());
         sys.Check(!low && this.Can(sys, 4) && Equals(CETrouble.CountRoom(sys), "kabuki_bd"), "trouble: a stash raid takes a full count room, at a racket with a spot");
         sys.SetFact("base_id", sys.BusinessIndex("heywood_chop") + 1);
         sys.SetFact("base_lvl", 1);
@@ -1136,8 +1136,8 @@ public class CETroubleFeature extends CEFeature {
 
     private func TestStash(sys: ref<CrimeEmpireSystem>) -> Void {
         this.Setup(sys, 1);
-        sys.SetFact("takings", 40000);
-        sys.SetFact("clean", 5000);
+        sys.SetTakings(40000);
+        sys.SetClean(5000);
         let why = CETrouble.Stage(sys, 4, "");
         let m = this.Open(sys);
         sys.Check(Equals(why, "") && Equals(CETrouble.Racket(sys), "kabuki_bd") && IsDefined(m) && Equals(m.sender, "lookout") && ArraySize(m.replies) == 2 && CETrouble.Count(sys) == CETroubleConfig.StashSize(), "trouble: a raid on the stash, with two replies");
@@ -1156,7 +1156,7 @@ public class CETroubleFeature extends CEFeature {
         CETrouble.Stage(sys, 4, "");
         CETrouble.Dice(sys);
         sys.Check(stolen > 0 && sys.GetTakings() == 40000 - stolen, "trouble: failed, they take their share");
-        sys.SetFact("takings", 40000);
+        sys.SetTakings(40000);
         sys.SetFact("upg_kabuki_bd", CEConfig.Bit(5));
         CETrouble.Stage(sys, 4, "");
         CETrouble.Dice(sys);
@@ -1191,7 +1191,7 @@ public class CETroubleFeature extends CEFeature {
         if t.Phase() == 0 {
             sys.TestOwn(racket);
             sys.SetPressure(gang, 50);
-            sys.SetFact("takings", 50000);
+            sys.SetTakings(50000);
             sys.SetFact("upg_" + racket, CEConfig.Bit(0));
             if kind == 1 || kind == 3 {
                 CECrewRules.Release(sys);

@@ -103,7 +103,7 @@ public class CEPowerFeature extends CEFeature {
     private func Cost(sys: ref<CrimeEmpireSystem>, p: ref<CEUpgrade>) -> Int32 { return sys.Price(p.price); }
 
     // Scaled like the officials' pay.
-    private func Daily(sys: ref<CrimeEmpireSystem>, p: ref<CEUpgrade>) -> Int32 { return sys.Percent(p.upkeep, sys.GetSettings().wagePercent); }
+    private func Daily(sys: ref<CrimeEmpireSystem>, p: ref<CEUpgrade>) -> Int32 { return sys.Waged(sys.Grow(p.upkeep)); }
 
     // Why V cannot buy it now; "" when V can.
     private func Missing(sys: ref<CrimeEmpireSystem>, p: ref<CEUpgrade>) -> String {
@@ -406,19 +406,19 @@ public class CEPowerFeature extends CEFeature {
         let buy = "buy:" + IntToString(precinct);
         sys.Check(!CEPower.Has(sys, 1) && !CEPower.Has(sys, 2) && !CEPower.Has(sys, 3), "power: an empty save holds none");
         this.Hold(sys, "Santo Domingo", 2);
-        sys.SetFact("clean", 1000000);
+        sys.SetClean(1000000);
         sys.SetFact("stat_earned", thresholds[3] - 1);
         sys.Check(!Equals(this.Command(sys, buy), "") && sys.GetClean() == 1000000, "power: not for sale below District kingpin");
         sys.SetFact("stat_earned", thresholds[3]);
         this.Hold(sys, "Santo Domingo", 1);
         sys.Check(!Equals(this.Command(sys, buy), "") && sys.GetClean() == 1000000, "power: not for sale without a controlled district");
         this.Hold(sys, "Santo Domingo", 2);
-        sys.SetFact("clean", CEPowerConfig.PrecinctPrice() - 1);
+        sys.SetClean(CEPowerConfig.PrecinctPrice() - 1);
         let cash = sys.GetMoney();
         sys.Check(!Equals(this.Command(sys, buy), "") && !CEPower.Has(sys, precinct) && sys.GetMoney() == cash, "power: V's own eddies don't buy it");
         sys.Check(!CEPower.BlindIn(sys, mine), "power: NCPD sees everything without it");
 
-        sys.SetFact("clean", CEPowerConfig.PrecinctPrice() + CEPowerConfig.PrecinctDaily());
+        sys.SetClean(CEPowerConfig.PrecinctPrice() + CEPowerConfig.PrecinctDaily());
         sys.Check(Equals(this.Command(sys, buy), "") && CEPower.Has(sys, precinct) && sys.GetClean() == CEPowerConfig.PrecinctDaily(), "power: bought, and the price came out of clean money");
         sys.Check(!Equals(this.Command(sys, buy), ""), "power: cannot buy it twice");
     }
@@ -441,7 +441,7 @@ public class CEPowerFeature extends CEFeature {
         let precinct = CEPowerConfig.Precinct();
         this.StageKingpin(sys);
         sys.SetFact("power_own", CEConfig.Bit(precinct));
-        sys.SetFact("clean", CEPowerConfig.PrecinctDaily());
+        sys.SetClean(CEPowerConfig.PrecinctDaily());
         this.RunDay(sys, 1);
         sys.Check(sys.GetClean() == 0 && CEPower.Has(sys, precinct), "power: the daily cost is taken");
         this.RunDay(sys, 2);
@@ -455,7 +455,7 @@ public class CEPowerFeature extends CEFeature {
         let shops = CEPowerConfig.Shops();
         this.StageKingpin(sys);
         sys.Check(CEPower.DiscountIn(sys, mine) == 0, "power: no discount without it");
-        sys.SetFact("clean", CEPowerConfig.ShopPrice());
+        sys.SetClean(CEPowerConfig.ShopPrice());
         sys.Check(Equals(this.Command(sys, "buy:" + IntToString(shops)), "") && CEPower.DiscountIn(sys, mine) == CEPowerConfig.ShopDiscount() && CEPower.DiscountIn(sys, other) == 0, "power: 15% off in a controlled district only");
         this.Hold(sys, "Santo Domingo", 3);
         sys.Check(CEPower.DiscountIn(sys, mine) == CEPowerConfig.ShopDiscountLocked(), "power: 25% off in a locked down one");
@@ -470,13 +470,13 @@ public class CEPowerFeature extends CEFeature {
         // Nobody is spawned here: the system is quiet during the self-test.
         if CEPower.HasWorld() {
             sys.Check(!Equals(this.Command(sys, "call"), ""), "power: no crew to call without it");
-            sys.SetFact("clean", CEPowerConfig.CrewPrice());
+            sys.SetClean(CEPowerConfig.CrewPrice());
             sys.Check(Equals(this.Command(sys, "buy:" + IntToString(CEPowerConfig.Crew())), "") && Equals(this.Command(sys, "call"), ""), "power: the crew comes when called");
             sys.Check(!Equals(this.Command(sys, "call"), ""), "power: once a day");
             sys.AddFact("eday", 1);
             sys.Check(Equals(this.Command(sys, "call"), ""), "power: and again the next day");
         } else {
-            sys.SetFact("clean", CEPowerConfig.CrewPrice());
+            sys.SetClean(CEPowerConfig.CrewPrice());
             sys.Check(!Equals(this.Command(sys, "buy:" + IntToString(CEPowerConfig.Crew())), ""), "power: no crew for sale without Codeware");
         }
     }

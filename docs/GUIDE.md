@@ -69,9 +69,35 @@ A page too long for the screen scrolls: mouse wheel, W and S, the arrows, or **P
   - hot Militech cargo needs moving (eddies to the takings, heat +15)
 - **Story**: the current chapter, its goal and the fixer's message. See [The story](#the-story).
 - **Books**, **Headquarters** and **City power**: launder takings, pay officials, build a headquarters and buy power over the city. See [Clean money](#clean-money).
-- **Ledger**: your rank, lifetime earnings and totals for jobs, raids, gang hits, bribes and tribute. Rank rises with lifetime earnings (Street hustler, Corner boss at E$25,000, Block boss at E$100,000, District kingpin at E$300,000, Kingpin of Night City at E$750,000); Block boss and Kingpin of Night City each add a job to the daily board.
+- **Ledger**: your rank, lifetime earnings and totals for jobs, raids, gang hits, bribes and tribute. Rank rises with lifetime earnings (Street hustler, Corner boss at E$25,000, Block boss at E$1,000,000, District kingpin at E$60,000,000, Kingpin of Night City at E$1,000,000,000); Block boss and Kingpin of Night City each add a job to the daily board.
 
 The rest of this text calls some pages by their older names, which the overlay and the terminals still use: Operations is Overview, Upgrades is Fit-out and Network, Inbox is Texts and Offers, and Money is Books, Headquarters and City power. The Gangs page (CITY > Gangs) is the Turf tab there, which also holds the War page.
+
+## Money
+
+The outfit's money and V's money are two things.
+
+- **The bankroll** is the outfit's. Collected takings, job pay and clean money drawn from the launderer all go there, and everything the outfit buys is paid from it: rackets, expansions, hires, bribes, tribute. Wages and upkeep come out of it by the day.
+- **V's pocket** is the eddies V carries in the game. When the bankroll runs short of a price, V's pocket pays the rest, and the site says how much of it was V's own. Wages and upkeep never touch the pocket.
+- **Prices are the size of the thing bought.** The first racket, a braindance den in Kabuki, costs E$45,000 and takes in about E$6,000 a day. The fight arena in Dogtown costs E$72,000,000 and takes in about E$7,000,000. A racket pays for itself in 8 to 10 days, an expansion in 6 to 14.
+- **What the outfit pays grows with what it takes in.** Wages, hires, bribes, job pay, the headquarters and city power all cost more as the rackets get bigger. A gang's demands, tribute and truces grow with what V holds on that gang's ground. The amounts written elsewhere in this guide are the ones for an outfit that is just starting, divided by about eight; the site always shows what something costs now.
+- The outfit's money has no ceiling. Takings are collected E$2,000,000,000 at a time, and V's pocket stops where the game stops it.
+
+## Your cut
+
+V takes a share of everything that comes in: collected takings and job pay. The rest goes to the bankroll. Set it on Endersité under **EMPIRE > Books**, or on the **Money** page of the CET window and the terminals:
+
+| Cut | Share | A lieutenant notices |
+|---|--:|---|
+| Lean | 5% | never |
+| Fair | 10% | never |
+| Heavy | 20% | sometimes |
+| Greedy | 35% | often |
+
+- **What reaches the pocket is less than what V takes.** An outfit's eddie is worth less on the street than V's own, and less the bigger the outfit: a share of millions comes out as tens of thousands. The site shows both numbers before you choose.
+- **One job, one cut.** Each job on the board has a button for its own cut. Leave it alone and the job uses the usual one.
+- **Noticing.** Nobody's loyalty moves just because the cut is high. The lieutenant who ran the job, or one posted at a racket you collected from, may notice a Heavy or Greedy cut. June looks hardest, then Static, then Kenji; Brick least. Big money is looked at harder.
+- **When one notices**, they text. Pay them their end out of your pocket (loyalty up), say they are seeing things (they may believe it; June rarely does, Brick usually), or tell them it is the boss's cut (loyalty down). Not answering in three days counts as the last. Each time someone catches you, they look harder the next time.
 
 ## How angry they are
 

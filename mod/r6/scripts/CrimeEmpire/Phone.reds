@@ -1054,7 +1054,7 @@ public class CEPhoneFeature extends CEFeature {
         sys.SetFact("crew_kenji", 1);
         sys.SetFact("crew_june", 1);
         sys.SetFact("lvl_kabuki_bd", 3);
-        sys.SetFact("takings", 5000);
+        sys.SetTakings(5000);
         sys.RunDays(1);
         pay = this.NewestOf(sys, CEPhoneFeature.Payday());
         sys.Check(IsDefined(pay) && Equals(pay.sender, "crew:june") && ArraySize(pay.replies) == 1, "phone: with three, Juniper offers to bring it over");

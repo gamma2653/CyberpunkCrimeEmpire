@@ -130,6 +130,11 @@ function E.view()
         gangs = {},
         crew = {},
         money = s:GetMoney(),
+        bank = s:GetBank(),
+        bankText = s:BankText(),
+        takingsText = s:TakingsText(),
+        cleanText = s:CleanText(),
+        pocket = s:GetPocket(),
         cred = s:GetStreetCred(),
         heat = s:GetHeat(),
         takings = s:GetTakings(),
@@ -156,6 +161,8 @@ function E.view()
     for _, page in ipairs({ "ops", "crew", "turf", "jobs", "fixers", "inbox", "money", "testing" }) do
         v.rows[page] = E.rows(page)
     end
+    -- What the site shows on Books (V's cut) is on the Money page here.
+    for _, row in ipairs(E.rows("books")) do table.insert(v.rows.money, row) end
     if s:HasMyJob() then
         v.job = string.format("Your job: %s, %d day(s) left (on your map)", s:GetMyJob().title, s:MyJobDaysLeft())
     end

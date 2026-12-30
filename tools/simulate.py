@@ -22,6 +22,10 @@ from types import SimpleNamespace as NS
 SRC = Path(__file__).resolve().parent.parent / "mod/r6/scripts/CrimeEmpire"
 RETAKE = 3          # days before a greedy V has won a lost racket back
 START_CRED = 10     # Street Cred on day 0; --cred-per-day adds to it
+# What V makes outside the empire in an hour of ordinary play, an estimate: gigs pay about the same all game,
+# and what loot sells for steps up with its tier. The levels are CD Projekt's (tier 2 weapons drop from level 9,
+# tier 3 from 17, tier 4 from 25, tier 5 from 33); the eddies are a guess from what players report, no more.
+GIGS, LOOT, LOOT_STEP, TIER_LEVELS = 3000, 4000, 1.6, (9, 17, 25, 33)
 USED = {            # every constant the model may touch; anything else is an error
     "CEConfig": """MaxLevel UpgradeCostFactor HeatMax HeatDecayPerDay HeatCollectBump RaidThreshold RaidBase RaidMaxChance RaidHeatDrop
         RaidSeizeShare BribeBase BribePerHeat BribeHeatDrop PressureMax PressurePerLevel PressureDecay GangHitThreshold GangHitBase
@@ -32,6 +36,7 @@ USED = {            # every constant the model may touch; anything else is an er
         DemandBase DemandPerPressure DemandPaidDrop DefenseBase DefensePerLevel WeakDays WeakDefense WeakThresholdDrop HeldPressurePerDay
         HeldAttackBonus HoldDropOnDefend HoldDropInPerson RetakePressureDrop FreezeHeat SecurityMask FailedJobHeat""",
     "CECrewConfig": "CheckIn CheckInCap WarnUnder",
+    "CEScale": "First FirstCost Steepness EarnFirst Earning PocketWorth",
     "CEBossConfig": """GrudgeMax DailyFall BeatenInPerson BeatenByGuards StashByV StashByCrew Retaken RefusedTruce DemandPaid TruceMade
         BloodMoneyPaid DemandCostDivisor AttackDivisor ThresholdDivisor FuriousGrudge TruceDays TruceMaxGrudge TruceMinPressure
         TruceMaxPressure TruceGap TruceChance TruceCost TrucePerPressure TrucePressure VendettaReset VendettaPressure BloodMoney
@@ -43,7 +48,7 @@ USED = {            # every constant the model may touch; anything else is an er
 }
 # Numbers written inside a formula, not in a config function: --check wants these lines unchanged.
 INLINE = ["income += base * 15 / 100;", "income += base / 10;", "income += base / 5;", "income += base / 20;",
-          "income += base * 5 * this.BaseLevel() / 100;", "heat *= 0.6;", "this.Price(u.price + b.cost / 10)", "(steps == 0 ? 1 : 2 * steps)",
+          "income += base * 5 * this.BaseLevel() / 100;", "heat *= 0.6;", "this.PriceAt(b, u.price + b.cost / 10)", "FloorF(rest + 0.5) * unit", "(steps == 0 ? 1 : 2 * steps)",
           "CEConfig.WashCut() - 5 * this.WashFronts()", "decay += 3.0;", "chance *= 0.7;", "chance *= 0.6;", "share /= 2.0;", "cost * 7 / 10",
           "attack * 2 / 5", "attack * 7 / 10", "drop * 2 / 5", "drop * 7 / 10", "defense += 15 * this.BaseLevel();", "t += 5;",
           "j.payout = 3000 + scale * 1000;", "j.payout = 4000 + scale * 1200;", "j.payout = 5000 + scale * 1400;", "j.payout += j.payout / 4;",
@@ -90,6 +95,9 @@ def load():
     m = re.search(r"func RankThresholds\(\)[^\n]*\n\s*return \[([\d, ]+)\];", text)
     if not m:
         bad.append("table RankThresholds does not parse")
+    g = re.search(r"func Ranks\(\)[^\n]*\n\s*return \[([\d., ]+)\];", text)
+    if not g:
+        bad.append("table CEScale.Ranks does not parse")
     # MakeJob, by kind: pay, step, heat, risk, days
     jobs = [tuple(int(x or 0) for x in row) for row in
             re.findall(r"j\.payout = (\d+)(?: \+ scale \* (\d+))?;\s*j\.heat = (-?\d+);\s*j\.risk = (\d+);\s*j\.days = (\d+);", text)]
@@ -100,12 +108,15 @@ def load():
                 gangs=rows("Gangs", "CEGang", "id name strength".split(), 6), racket_up=rows("RacketUpgrades", "CEUpgrade", upgrade, 10),
                 empire_up=rows("EmpireUpgrades", "CEUpgrade", upgrade, 8), officials=rows("Officials", "CEUpgrade", upgrade, 3),
                 crew=rows("Crew", "CECrew", "id name role perk hire wage cred skill".split(), 4),
-                income=by_level("IncomeMult"), heat=by_level("HeatMult"), ranks=[int(x) for x in m[1].split(",")] if m else [0] * 5)
+                income=by_level("IncomeMult"), heat=by_level("HeatMult"), ranks=[int(x) for x in m[1].split(",")] if m else [0] * 5,
+                rank_grow=[float(x) for x in g[1].split(",")] if g else [1.0] * 5)
     return num, tables, bad
 
 
 NUM, T, PROBLEMS = load()
-C, B, P, X = (NUM[k] for k in ("CEConfig", "CEBossConfig", "CEPowerConfig", "CETroubleConfig"))
+C, B, P, X, S = (NUM[k] for k in ("CEConfig", "CEBossConfig", "CEPowerConfig", "CETroubleConfig", "CEScale"))
+
+FLAT = False        # --flat: the tables' own numbers, as the self-test plays them
 R, G, CREW = ({r.id: r for r in t} for t in (T.rackets, T.gangs, T.crew))
 RANKS = ["Street hustler", "Corner boss", "Block boss", "District kingpin", "Kingpin of Night City"]
 CLEAN = {"Desk sergeant": (T.officials[0].price, T.officials[0].upkeep), "HQ step 1": (C.BaseCost, 0),   # in the order V buys them
@@ -115,9 +126,36 @@ CLEAN = {"Desk sergeant": (T.officials[0].price, T.officials[0].upkeep), "HQ ste
 POWERS = ("Neighbourhood discount", "Crew on call", "Friends at the precinct")
 
 
+# ---- what the tables' numbers grow into (CEScale) ----------------------------------------------------------------
+def nice(x):                                                                 # CEScale.Round
+    unit = 1
+    while x >= 100: x, unit = x / 10, unit * 10
+    return int(x + 0.5) * unit
+def grow(base, k): return base if FLAT else nice(base * k)                   # CEScale.Grow
+def grow_of(r): return 1 if FLAT else S.First * (R[r].cost / S.FirstCost) ** S.Steepness                # CEScale.Of
+def earn_of(r): return 1 if FLAT else S.EarnFirst * (R[r].cost / S.FirstCost) ** S.Earning              # CEScale.Earns
+def scale(s, gang=""):                                                       # EmpireScale, TurfScale
+    mine = [r for r in s.own if not gang or R[r].gang == gang]
+    if FLAT: return 1
+    if mine: return sum(R[r].income * earn_of(r) for r in mine) / sum(R[r].income for r in mine)
+    return scale(s) if gang else S.EarnFirst
+def price_of(r): return grow(R[r].cost, grow_of(r))                          # PriceOf
+def fit_price(r, u): return grow(u.price + R[r].cost // 10, grow_of(r))      # RacketUpgradePrice
+def wage(s, c): return grow(CREW[c].wage, scale(s))                          # WageOf
+def rank_at(i): return T.ranks[i] if FLAT else nice(T.ranks[i] * T.rank_grow[i])                        # RankAt
+def clean(s, name): return tuple(grow(x, scale(s)) for x in CLEAN[name])     # what clean money buys, and its daily cost
+def level(s): return min(s.args.level + s.args.level_per_day * s.day, 60)
+def outside(s):                                                              # a day of V's own income: gigs and loot
+    return int(s.args.hours * (GIGS + LOOT * LOOT_STEP ** sum(level(s) >= x for x in TIER_LEVELS))) + s.args.outside
+def bank(s, amount):                                                         # BankWithCut, WalkOut
+    taken = amount * s.args.cut // 100
+    s.money += amount - taken
+    s.pocket += taken if FLAT else min(taken, int(taken * S.PocketWorth / scale(s)))
+
+
 # ---- the rules -------------------------------------------------------------------------------------------------
 def new_empire(args):
-    s = NS(day=0, money=T.rackets[0].cost, takings=0, heat=0.0, earned=0, clean=0, wash=0, wash_end=0, own={}, hq=set(), power=set(), base="",
+    s = NS(day=0, money=price_of(T.rackets[0].id), pocket=0, pockets=[0], scales=[scale(NS(own={}))], takings=0, heat=0.0, earned=0, clean=0, wash=0, wash_end=0, own={}, hq=set(), power=set(), base="",
            press=dict.fromkeys(G, 0), grudge=dict.fromkeys(G, 0), truce=dict.fromkeys(G, 0), offer=dict.fromkeys(G, -99), vend=dict.fromkeys(G, 0),
            crew={}, trouble=None, quiet=0, cut=("", 0), when={}, losses=[], income=[], wages=[], count=[], loyalty=[], laundering=False, args=args)
     s.steady = args.strategy == "steady"
@@ -131,13 +169,14 @@ def control(s, d):                                                          # Ge
     n = sum(R[r].district == d for r in owned(s))
     return 0 if n == 0 else 3 if n == 3 else 2 if n == 2 else 1
 def base_level(s): return sum(f"HQ step {n}" in s.power for n in (1, 2, 3)) if s.base and not held(s, s.base) else 0
-def rank(s): return max(i for i, t in enumerate(T.ranks) if s.earned >= t)
+def rank(s): return max(i for i in range(len(T.ranks)) if s.earned >= rank_at(i))
 def loyal(s, c): return c in s.crew and s.crew[c].loyalty >= C.LoyaltyLoyal
-def income_for(r, level): return int(R[r].income * T.income[level])          # IncomeFor
-def upgrade_cost(r, level): return int(R[r].cost * C.UpgradeCostFactor * level)     # UpgradeCost
+def income_for(r, level): return grow(int(R[r].income * T.income[level]), earn_of(r))                   # IncomeFor
+def upgrade_cost(r, level): return grow(int(R[r].cost * C.UpgradeCostFactor * level), grow_of(r))      # UpgradeCost
 def fronts(s): return sum(6 in s.own[r].up for r in owned(s))
 def wash_cut(n): return max(C.WashCut - 5 * n, C.WashCutMin)                 # WashCut
-def wash_cap(n): return C.WashCap + C.WashCapPerFront * n                    # WashCap
+def wash_cap(n): return C.WashCap + C.WashCapPerFront * n                    # WashCap, in the table's numbers
+def cap(s): return grow(wash_cap(fronts(s)), scale(s))
 def in_truce(s, g): return s.truce[g] > s.day
 def attacking(s, g): return any((s.own[r].threat or s.own[r].siege) and R[r].gang == g for r in owned(s))       # GangIsAttacking
 def close(s, r, days, why):                                                  # CloseFor
@@ -171,18 +210,18 @@ def threshold(s, r):                                                         # T
 def anger(s, r):                                                             # AngerAt
     p = s.press[R[r].gang]
     return 3 if p >= threshold(s, r) else 2 if p >= C.CrewThreshold else 1 if p >= C.GangHitThreshold else 0
-def demand_cost(pressure, grudge, chest=False):                              # GetDemandCost, dearer with a grudge
-    cost = C.DemandBase + C.DemandPerPressure * pressure
+def demand_cost(pressure, grudge, chest=False, k=1):                         # GetDemandCost, dearer with a grudge
+    cost = grow(C.DemandBase + C.DemandPerPressure * pressure, k)
     cost = cost * 7 // 10 if chest else cost
     return cost + cost * (grudge // B.DemandCostDivisor) // 100
 
-def make_job(day, slot, fleet):                                              # Hash, MakeJob
+def make_job(day, slot, fleet, k=1):                                         # Hash, MakeJob
     h = (day * 7919 + slot * 6271 + 13) % 100003
     pay, step, heat, risk, days = T.jobs[h % 4]
-    pay += h // 31 % 6 * step
+    pay = grow(pay + h // 31 % 6 * step, k)
     return NS(kind=h % 4, gang=T.gangs[h // 7 % 6].id if h % 4 == 0 else "", pay=pay + (pay // 4 if fleet and h % 4 in (1, 3) else 0), heat=heat, risk=risk, days=days)
 def board(s):
-    jobs = [make_job(s.day, n, 4 in s.hq) for n in range(C.BaseJobsPerDay + (rank(s) >= 2) + (rank(s) >= 4))]
+    jobs = [make_job(s.day, n, 4 in s.hq, scale(s)) for n in range(C.BaseJobsPerDay + (rank(s) >= 2) + (rank(s) >= 4))]
     return sorted((j for j in jobs if not (j.gang and in_truce(s, j.gang))), key=lambda j: -j.pay)
 def skill(s, c): return max(CREW[c].skill + C.LoyalSkill * (loyal(s, c) - (s.crew[c].loyalty < C.LoyaltyRestless)), 0)          # SkillOf
 def feel(s, c, delta): s.crew[c].loyalty = min(max(s.crew[c].loyalty + delta, 0), 100)
@@ -206,7 +245,7 @@ def settle(s, r, won, person):                                               # S
         lose(s, "hit", stolen)
     else:
         if r == s.base: s.power.discard(f"HQ step {base_level(s)}")
-        lose(s, "takeover", sum(u.price + R[r].cost // 10 for u in T.racket_up if u.bit in o.up and 1 << u.bit & C.SecurityMask))
+        lose(s, "takeover", sum(fit_price(r, u) for u in T.racket_up if u.bit in o.up and 1 << u.bit & C.SecurityMask))
         o.held, o.closed, o.weak, o.up = s.day, 0, 0, {b for b in o.up if not 1 << b & C.SecurityMask}
 
 def run_gangs(s, rng):                                                       # RunGangs, RunTakeovers
@@ -261,7 +300,7 @@ def run_trouble(s, rng):                                                     # C
                 2: [r for r in mine if is_open(s, r) and s.own[r].up and ok(R[r].gang)] if len(mine) >= X.SabotageRackets else [],
                 3: [c for c in s.crew if not s.crew[c].back] if rank(s) >= X.KidnapRank and any(ok(R[r].gang) for r in mine) else [], 4: []}
         room = s.base if s.base in mine else max(mine, key=lambda r: day_income(s, r), default="")
-        if room and s.takings >= X.StashMin and ok(R[room].gang): ripe[4] = [room]
+        if room and s.takings >= grow(X.StashMin, scale(s)) and ok(R[room].gang): ripe[4] = [room]
         kinds = [k for k in ripe if ripe[k]]
         if s.day >= s.quiet and len(mine) >= X.MinRackets and kinds and rng.random() * 10000 < X.BaseChance * s.args.trouble:
             k = rng.choice(kinds)
@@ -280,7 +319,7 @@ def run_trouble(s, rng):                                                     # C
         if t.kind == 3: s.crew[t.at].back = 0; feel(s, t.at, X.RescueLoyalty)
         return
     if t.kind == 3:
-        ransom = X.RansomBase + X.RansomWages * CREW[t.at].wage
+        ransom = grow(X.RansomBase, scale(s)) + X.RansomWages * wage(s, t.at)
         if s.steady and s.money >= ransom: s.money -= ransom; lose(s, "trouble", ransom); away(s, t.at, 1); feel(s, t.at, X.PaidLoyalty)
         else: away(s, t.at, X.RefusedDays); s.crew[t.at].sour = True; lose(s, "trouble", 0)
         return
@@ -299,16 +338,16 @@ def run_trouble(s, rng):                                                     # C
         security = [u for u in T.racket_up if u.bit in o.up and 1 << u.bit & C.SecurityMask]
         s.cut = (t.at, s.day + X.SabotageCutDays)
         lose(s, "trouble", X.SabotageCutDays * day_income(s, t.at) * X.SabotageCut // 100)
-        if security: u = rng.choice(security); o.up.discard(u.bit); lose(s, "trouble", u.price + R[t.at].cost // 10)
+        if security: u = rng.choice(security); o.up.discard(u.bit); lose(s, "trouble", fit_price(t.at, u))
         else: close(s, t.at, X.SabotageCloseDays, "trouble")
 
 def run_crew(s, rng):                                                        # wages, RunRestless
     total = 0
     for c in list(s.crew):
-        me, wage = s.crew[c], CREW[c].wage
-        if s.takings + s.money >= wage:
-            total += wage
-            s.money -= max(wage - s.takings, 0); s.takings = max(s.takings - wage, 0)
+        me, pay = s.crew[c], wage(s, c)
+        if s.takings + s.money >= pay:
+            total += pay
+            s.money -= max(pay - s.takings, 0); s.takings = max(s.takings - pay, 0)
             if me.loyalty < (C.LoyaltyLoyal if base_level(s) >= 2 else C.LoyaltyPaidCap): feel(s, c, 1)
         else:
             feel(s, c, -C.LoyaltyUnpaid)
@@ -329,7 +368,7 @@ def run_jobs(s, rng):                                                        # c
         job, me.back, me.job = me.job, 0, None
         if not job: continue
         if rng.random() * 100 < min(max(100 - job.risk + skill(s, c), 10), 95):
-            s.takings += job.pay; s.earned += job.pay; feel(s, c, C.LoyaltyWin)
+            bank(s, job.pay); s.earned += job.pay; feel(s, c, C.LoyaltyWin)
             s.heat = min(max(s.heat + job.heat, 0), C.HeatMax)
             if job.gang: press(s, job.gang, -C.StashHitPressureDrop); move(s, job.gang, B.StashByCrew)
         else:
@@ -340,12 +379,12 @@ def run_bosses(s, rng):                                                      # C
     for g in G:
         if s.grudge[g] < B.VendettaReset: s.vend[g] = 0
         elif s.grudge[g] >= B.FuriousGrudge and not s.vend[g] and not in_truce(s, g):
-            s.vend[g], cost = 1, B.BloodMoney + B.BloodMoneyPerGrudge * s.grudge[g]
+            s.vend[g], cost = 1, grow(B.BloodMoney + B.BloodMoneyPerGrudge * s.grudge[g], scale(s, g))
             if s.steady and s.money >= cost: s.money -= cost; lose(s, "paid", cost); move(s, g, -B.BloodMoneyPaid)
             else: press(s, g, B.VendettaPressure)
         ready = s.day - s.offer[g] >= B.TruceGap and not attacking(s, g) and not in_truce(s, g) and s.grudge[g] < B.TruceMaxGrudge
         if ready and B.TruceMinPressure <= s.press[g] <= B.TruceMaxPressure and rng.random() < B.TruceChance:
-            s.offer[g], cost = s.day, B.TruceCost + B.TrucePerPressure * s.press[g]
+            s.offer[g], cost = s.day, grow(B.TruceCost + B.TrucePerPressure * s.press[g], scale(s, g))
             if s.steady and s.money >= cost:
                 s.money -= cost; lose(s, "paid", cost); move(s, g, -B.TruceMade)
                 s.truce[g], s.press[g] = s.day + B.TruceDays + 1, min(s.press[g], B.TrucePressure)
@@ -363,18 +402,20 @@ def run_day(s, rng):                                                         # R
     s.takings += paid; s.earned += paid
     s.income.append(paid); s.count.append(len(owned(s)))
     run_crew(s, rng)
-    upkeep = sum(u.upkeep for r in owned(s) for u in T.racket_up if u.bit in s.own[r].up)
+    upkeep = sum(grow(u.upkeep, earn_of(r)) for r in owned(s) for u in T.racket_up if u.bit in s.own[r].up and u.upkeep)
     s.money -= max(upkeep - s.takings, 0); s.takings = max(s.takings - upkeep, 0)
-    s.money += s.args.outside
+    s.pocket += outside(s)                                                   # V's own, and what V puts into the outfit
+    s.money += outside(s) * s.args.invest // 100; s.pocket -= outside(s) * s.args.invest // 100
     if s.wash and s.day >= s.wash_end: s.clean += s.wash; s.wash = 0; s.when.setdefault("First clean eddie", s.day)       # RunMoney
     for name in [n for n in CLEAN if n in s.power and CLEAN[n][1]]:          # officials and city powers, paid daily
-        if s.clean >= CLEAN[name][1]: s.clean -= CLEAN[name][1]
+        if s.clean >= clean(s, name)[1]: s.clean -= clean(s, name)[1]
         else: s.power.discard(name); s.heat += 0 if name in POWERS else C.OfficialUnpaidHeat
     decay = C.HeatDecayPerDay + 3 * ("Desk sergeant" in s.power) + (5 in s.hq) + (C.NetrunnerHeatDecay + loyal(s, "static") if "static" in s.crew else 0)
     s.heat = min(max(s.heat - decay, 0), C.HeatMax)
     run_gangs(s, rng); run_raid(s, rng); run_jobs(s, rng); run_bosses(s, rng); run_trouble(s, rng)
     s.heat = int(s.heat + 0.5)                                               # a fact holds whole numbers
     s.loyalty.append(statistics.mean(c.loyalty for c in s.crew.values()) if s.crew else None)
+    s.pockets.append(s.pocket); s.scales.append(scale(s))
 
 
 # ---- what V does -----------------------------------------------------------------------------------------------
@@ -396,7 +437,7 @@ def options(s):
     f = fixer(s)
     for r in T.rackets:
         if r.id not in s.own:
-            if cred >= r.cred: add(r.cost, r.income * f, r.name, lambda r=r: s.own.update({r.id: NS(level=1, up=set(), closed=0, held=0, weak=0, threat=0, siege=0, force=0, why="hit")}))
+            if cred >= r.cred: add(price_of(r.id), income_for(r.id, 1) * f, r.name, lambda r=r: s.own.update({r.id: NS(level=1, up=set(), closed=0, held=0, weak=0, threat=0, siege=0, force=0, why="hit")}))
             continue
         o = s.own[r.id]
         if o.held: continue
@@ -404,19 +445,20 @@ def options(s):
             add(upgrade_cost(r.id, o.level), (income_for(r.id, o.level + 1) - income_for(r.id, o.level)) * f, f"{r.name} level {o.level + 1}", lambda o=o: setattr(o, "level", o.level + 1))
         base = income_for(r.id, o.level) * f
         for u in T.racket_up:
-            if u.bit not in o.up: add(u.price + r.cost // 10, {7: base * 0.15, 8: base * 0.10}.get(u.bit, 0), f"{r.name}: {u.name}", lambda o=o, u=u: o.up.add(u.bit))
+            if u.bit not in o.up: add(fit_price(r.id, u), {7: base * 0.15, 8: base * 0.10}.get(u.bit, 0), f"{r.name}: {u.name}", lambda o=o, u=u: o.up.add(u.bit))
     for u in T.empire_up:
-        if u.bit not in s.hq: add(u.price, 0, u.name, lambda u=u: s.hq.add(u.bit))
-    wages = sum(CREW[c].wage for c in s.crew)
+        if u.bit not in s.hq: add(grow(u.price, scale(s)), 0, u.name, lambda u=u: s.hq.add(u.bit))
+    wages = sum(wage(s, c) for c in s.crew)
     for c in T.crew:
-        if c.id not in s.crew and cred >= c.cred and (wages + c.wage) * 5 < day:
-            add(c.hire, WORTH[c.id] / (1 + len(s.crew)) - c.wage, c.name, lambda c=c: s.crew.update({c.id: NS(loyalty=C.LoyaltyStart, back=0, job=None, sour=False)}))
+        if c.id not in s.crew and cred >= c.cred and (wages + wage(s, c.id)) * 5 < day:
+            add(grow(c.hire, scale(s)), WORTH[c.id] * scale(s) / (1 + len(s.crew)) - wage(s, c.id), c.name, lambda c=c: s.crew.update({c.id: NS(loyalty=C.LoyaltyStart, back=0, job=None, sour=False)}))
     return sorted(out, key=lambda x: x[:3])
 
 def spend_clean(s):
-    daily = sum(CLEAN[n][1] for n in s.power)
-    flow = min(s.income[-1], wash_cap(fronts(s))) * (100 - wash_cut(fronts(s))) / 100 / C.WashDays      # what comes out a day
-    for name, (price, upkeep) in CLEAN.items():
+    daily = sum(clean(s, n)[1] for n in s.power)
+    flow = min(s.income[-1], cap(s)) * (100 - wash_cut(fronts(s))) / 100 / C.WashDays                   # what comes out a day
+    for name in CLEAN:
+        price, upkeep = clean(s, name)
         if name in s.power: continue
         best = max(T.rackets, key=lambda r: (r.id in owned(s) and control(s, r.district) >= 2, r.income)).id
         ready = control(s, R[best].district) >= P.Control if best in s.own else False
@@ -431,39 +473,40 @@ def spend_clean(s):
 def act(s, rng):
     if s.args.jobs:                                                          # FinishMyJob: the best-paid ones, always won
         for job in board(s)[:s.args.jobs]:
-            s.money += job.pay + job.pay // 2; s.earned += job.pay + job.pay // 2
+            bank(s, job.pay + job.pay // 2); s.earned += job.pay + job.pay // 2
             s.heat = min(max(s.heat + job.heat, 0), C.HeatMax)
             if job.gang: press(s, job.gang, -C.StashHitPressureDrop); move(s, job.gang, B.StashByV)
     c, jobs = free(s), board(s)[s.args.jobs:]
     if c and jobs: away(s, c, jobs[0].days, jobs[0])                         # the job offered by text
-    if any(control(s, r.district) >= 2 for r in T.rackets) and s.income[-1] * 0.75 / C.WashDays * 20 >= C.BaseCost: s.laundering = True
-    if s.laundering and not s.wash and s.takings >= C.WashMin and s.clean < 2 * max(p for p, _ in CLEAN.values()):         # Wash
-        amount = min(s.takings, wash_cap(fronts(s)))
+    if any(control(s, r.district) >= 2 for r in T.rackets) and s.income[-1] * 0.75 / C.WashDays * 20 >= grow(C.BaseCost, scale(s)): s.laundering = True
+    if s.laundering and not s.wash and s.takings >= grow(C.WashMin, scale(s)) and s.clean < 2 * max(clean(s, n)[0] for n in CLEAN):      # Wash
+        amount = min(s.takings, cap(s))
         s.takings -= amount
         s.wash, s.wash_end = amount - amount * wash_cut(fronts(s)) // 100, s.day + C.WashDays
-    if s.takings: s.money += s.takings; s.takings = 0; s.heat = min(s.heat + C.HeatCollectBump, C.HeatMax)                 # Collect
+    if s.takings: bank(s, s.takings); s.takings = 0; s.heat = min(s.heat + C.HeatCollectBump, C.HeatMax)                   # Collect
     spend_clean(s)
     saving = False
     for r in [r for r in s.own if s.own[r].threat or s.own[r].siege and s.own[r].force == 3]:
-        cost, g = demand_cost(s.press[R[r].gang], s.grudge[R[r].gang], 6 in s.hq), R[r].gang
+        cost, g = demand_cost(s.press[R[r].gang], s.grudge[R[r].gang], 6 in s.hq, scale(s, R[r].gang)), R[r].gang
         if s.steady and not held(s, r):
             if s.money >= cost: s.money -= cost; lose(s, "paid", cost); s.own[r].threat = s.own[r].siege = 0; press(s, g, -C.DemandPaidDrop); move(s, g, -B.DemandPaid)
             else: saving = True
     for r in [r for r in s.own if held(s, r)]:
-        cost = R[r].cost * (2 + s.own[r].level) // 2                         # BuyBackCost
+        cost = price_of(r) * (2 + s.own[r].level) // 2                       # BuyBackCost
         if s.steady and s.money >= cost: s.money -= cost; lose(s, "buyback", cost); s.own[r].held = 0; press(s, R[r].gang, -20)
         elif not s.steady and s.day - s.own[r].held >= RETAKE:               # GiveBack
             s.own[r].held = 0; close(s, r, 1, "takeover"); press(s, R[r].gang, -C.RetakePressureDrop); move(s, R[r].gang, B.Retaken)
         elif s.steady: saving = True
     for c in s.crew:
-        if s.steady and s.crew[c].loyalty < NUM["CECrewConfig"].WarnUnder and s.money >= CREW[c].wage * C.BonusWages: s.money -= CREW[c].wage * C.BonusWages; feel(s, c, C.LoyaltyBonus)
+        if s.steady and s.crew[c].loyalty < NUM["CECrewConfig"].WarnUnder and s.money >= wage(s, c) * C.BonusWages: s.money -= wage(s, c) * C.BonusWages; feel(s, c, C.LoyaltyBonus)
     if s.steady and s.heat >= C.FreezeHeat:                                  # GetBribeCost: only when it is under a tenth of a day
-        cost = C.BribeBase + C.BribePerHeat * round(s.heat)
+        cost = grow(C.BribeBase + C.BribePerHeat * round(s.heat), scale(s))
         if s.own and s.money >= cost and s.income and cost * 10 < s.income[-1]: s.money -= cost; s.heat -= C.BribeHeatDrop; lose(s, "bribe", cost)
     while not saving:
+        # The best that V can pay for now, unless something clearly better is a week's income away.
         shop = options(s)
-        pick = next((x for x in shop if x[1] <= s.money and x[0] <= 1.25 * shop[0][0]), None)
-        if not pick: break
+        pick = next((x for x in shop if x[1] <= s.money), None)
+        if not pick or any(x[0] * 1.25 < pick[0] and x[1] - s.money <= 7 * s.income[-1] for x in shop if x[1] > s.money): break
         s.money -= pick[1]; pick[3](); s.when.setdefault(pick[2], s.day)
     if len(s.own) == 21 and all(o.level == C.MaxLevel for o in s.own.values()): s.when.setdefault("Full set", s.day)
     if "Full set" in s.when and len(s.power) == len(CLEAN) and len(s.crew) == 4 and not options(s): s.when.setdefault("Everything", s.day)
@@ -510,18 +553,23 @@ def report(args):
     runs, out = [play(args, args.seed * 100003 + n) for n in range(args.runs)], []
     add, n = out.append, len(runs)
     add(f"# Crime Empire, simulated: {args.strategy}\n\n{n} runs of {args.days} days, seed {args.seed}. Street Cred {START_CRED} + {args.cred_per_day:g} a day; {args.jobs} jobs a day "
-        f"and {args.fights}% of fights in person; trouble {args.trouble}%; V starts with E${T.rackets[0].cost:,} and no other income. Median (10th-90th percentile).\n")
+        f"and {args.fights}% of fights in person; trouble {args.trouble}%; V starts with E${price_of(T.rackets[0].id):,} and takes {args.cut}% of what comes in. "
+        + (f"Outside the empire V plays {args.hours:g} hour(s) a day from level {args.level} (+{args.level_per_day:g} a day), which is E${outside(NS(args=args, day=0)):,} on day 0 and "
+           f"E${outside(NS(args=args, day=100)):,} on day 100, and puts {args.invest}% of it into the outfit. " if args.hours or args.outside else "V earns nothing outside the empire. ")
+        + "Median (10th-90th percentile).\n")
     add("## Ranks and milestones\n\n" + table(["", "Day"], [(x, when(runs, x)) for x in RANKS[1:] + ["Full set", "Everything"]]))
     add("## Purchases, by day\n\n" + table(["Racket", "Bought", "Level 2", "Level 3"], [(r.name, *(when(runs, r.name + x) for x in ("", " level 2", " level 3"))) for r in T.rackets]))
     add(table(["Crew and empire upgrades", "Bought"], [(x.name, when(runs, x.name)) for x in T.crew + T.empire_up]))
-    marks = [d for d in (10, 20, 30, 45, 60, 80, 100, 130, 160, 200) if d <= args.days]
-    add("## Income per day\n\n" + table(["Day", "Rackets", "Income (E$)", "Wages (E$)"], [(d, *(spread([getattr(s, k)[d] for s in runs], n) for k in ("count", "income", "wages"))) for d in marks]))
+    marks = [d for d in (10, 20, 30, 45, 60, 80, 100, 130, 160, 200, 250, 300) if d <= args.days]
+    add("## Income per day\n\n" + table(["Day", "Rackets", "Income (E$)", "Wages (E$)", "The outfit's scale", "V's pocket so far (E$)"],
+                                         [(d, *(spread([getattr(s, k)[d] for s in runs], n) for k in ("count", "income", "wages", "scales", "pockets"))) for d in marks]))
     add("## Payback in days\n\nPrice over the income it adds, with no bonus. Upgrades at level 2.\n")
     stock = [next(u for u in T.racket_up if u.bit == b) for b in (7, 8)]
-    pay = [[r.cost / r.income, *(upgrade_cost(r.id, k) / (income_for(r.id, k + 1) - income_for(r.id, k)) for k in (1, 2)),
-            *((u.price + r.cost // 10) / (income_for(r.id, 2) * share) for u, share in zip(stock, (0.15, 0.10)))] for r in T.rackets]
-    add(table(["Racket", "Buy", "Level 2", "Level 3", "Better stock", "Neon"], [(r.name, *(f"{x:.1f}" for x in p)) for r, p in zip(T.rackets, pay)]
-              + [("**Range**", *(f"{min(c):.1f}-{max(c):.1f}" for c in zip(*pay)))]))
+    pay = [[price_of(r.id) / income_for(r.id, 1), *(upgrade_cost(r.id, k) / (income_for(r.id, k + 1) - income_for(r.id, k)) for k in (1, 2)),
+            *(fit_price(r.id, u) / (income_for(r.id, 2) * share) for u, share in zip(stock, (0.15, 0.10)))] for r in T.rackets]
+    add(table(["Racket", "Price (E$)", "A day at level 1 (E$)", "Buy", "Level 2", "Level 3", "Better stock", "Neon"],
+              [(r.name, f"{price_of(r.id):,}", f"{income_for(r.id, 1):,}", *(f"{x:.1f}" for x in p)) for r, p in zip(T.rackets, pay)]
+              + [("**Range**", "", "", *(f"{min(c):.1f}-{max(c):.1f}" for c in zip(*pay)))]))
     add("## Costs by stage\n\nShare of racket income. Trouble includes closed days, cut income and lost security; raids, hits and takeovers include closed or lost days.\n")
     rows = []
     for name, days in stages(runs):
@@ -538,9 +586,10 @@ def report(args):
     add("## Loyalty\n\nCrew average in the runs, then one lieutenant on a job whenever free.\n")
     add(table(["", "Day 10", "Day 30", "Day 60", "Day 90"], [("Crew in the runs", *(spread(v, len(v)) if v else "nobody hired" for v in ([s.loyalty[d] for s in runs if s.loyalty[d]] for d in (10, 30, 60, 90)))),
         ("No bonuses", *loyalty_paths(args, False)), ("A bonus at each warning", *loyalty_paths(args, True))]))
+    add("In the tables' numbers, which grow with the outfit:\n")
     add(table(["Lieutenant", "Wage", "Bonus", "E$ per loyalty point", "Days of wage for 10 loyalty"], [(c.name, c.wage, c.wage * C.BonusWages, f"{c.wage * C.BonusWages / C.LoyaltyBonus:.0f}", f"{10 * C.BonusWages / C.LoyaltyBonus:.1f}") for c in T.crew]))
     add(f"A check-in in person: +{NUM['CECrewConfig'].CheckIn} a day, free, to {NUM['CECrewConfig'].CheckInCap}.\n")
-    add("## Laundering\n\nDays of full batches for each price, by laundering fronts, and when it was bought.\n")
+    add("## Laundering\n\nDays of full batches for each price, by laundering fronts, and when it was bought. Prices and batches in the tables' numbers: both grow with the outfit.\n")
     flows = [wash_cap(k) * (100 - wash_cut(k)) / 100 / C.WashDays for k in (0, 1, 3)]
     add(table(["", "Price", "A day", *(f"{k} fronts (E${f:,.0f} a day)" for k, f in zip((0, 1, 3), flows)), "Bought, day", "Days after the first clean eddie", "Daily cost, share of income then"],
               [(name, f"{p:,}", f"{u:,}", *(f"{p / f:.1f}" for f in flows), when(runs, name), spread([s.when[name] - s.when["First clean eddie"] for s in runs if name in s.when], n),
@@ -558,7 +607,7 @@ def report(args):
             cells.append(f"{100 * lost / inc:.1f}% (E${lost / max(len(days), 1):,.0f} a day)")
         rows.append((f"{percent}%", *cells))
     add(table(["Setting", "1-2 rackets", "3-7", "8-14", "15-21"], rows))
-    add("## Price of a demand (E$)\n\n" + table(["Pressure", "Grudge 0", "Grudge 50", "Grudge 100"], [(p, *(f"{demand_cost(p, g):,}" for g in (0, 50, 100))) for p in (65, 75, 100)]))
+    add("## Price of a demand (the tables' numbers)\n\n" + table(["Pressure", "Grudge 0", "Grudge 50", "Grudge 100"], [(p, *(f"{demand_cost(p, g):,}" for g in (0, 50, 100))) for p in (65, 75, 100)]))
     return "\n".join(out)
 
 
@@ -570,14 +619,22 @@ def main():
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--days", type=int, default=300)
     ap.add_argument("--cred-per-day", type=float, default=1.0, help="the mod grants no Street Cred; this is an assumption")
-    ap.add_argument("--outside", type=int, default=0, help="eddies a day V earns elsewhere")
+    ap.add_argument("--outside", type=int, default=0, help="more eddies a day V earns elsewhere, the same every day")
+    ap.add_argument("--hours", type=float, default=1.0, help="hours of ordinary play (gigs, loot) per day of the empire; 0: V lives off the empire")
+    ap.add_argument("--level", type=int, default=10, help="V's level on day 0")
+    ap.add_argument("--level-per-day", type=float, default=0.5)
+    ap.add_argument("--invest", type=int, default=50, help="percent of that outside income V puts into the outfit")
     ap.add_argument("--jobs", type=int, default=0, help="jobs a day V does in person")
     ap.add_argument("--fights", type=int, default=0, help="percent of attacks and troubles V fights and wins in person")
     ap.add_argument("--hands-on", action="store_true", help="the same as --jobs 1 --fights 50")
     ap.add_argument("--trouble", type=int, default=100, help="the Trouble setting, percent")
+    ap.add_argument("--cut", type=int, default=10, help="percent of what comes in that V takes (5, 10, 20 or 35 in the game)")
+    ap.add_argument("--flat", action="store_true", help="the tables' own numbers, without what they grow into")
     ap.add_argument("--out", type=Path, help="write the report here instead of printing it")
     args = ap.parse_args()
     if args.hands_on: args.jobs, args.fights = 1, 50
+    global FLAT
+    FLAT = args.flat
     if args.days < 90: ap.error("--days: at least 90, the report looks that far")
     if args.check:
         for cls in USED: print("\n".join(f"{cls}.{n} = {v}" for n, v in vars(NUM[cls]).items()))

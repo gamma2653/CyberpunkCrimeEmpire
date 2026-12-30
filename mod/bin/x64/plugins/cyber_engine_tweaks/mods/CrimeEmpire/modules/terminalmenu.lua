@@ -45,7 +45,7 @@ local function buildMain(v)
         table.insert(cbs, cb or function() end)
     end
 
-    add(string.format("Collect takings (E$%s)", fmt(v.takings)), v.takings <= 0, function()
+    add(string.format("Collect takings (E$%s)", v.takingsText), v.takings <= 0, function()
         result(Empire.collect()); TM.render(true)
     end)
     add(string.format("Pay off NCPD, heat -%d (E$%s)", v.bribeHeatDrop, fmt(v.bribeCost)), v.heat <= 0, function()
@@ -88,7 +88,7 @@ local function buildRackets(v)
     end
     add("Back", false, function() TM.page = "main"; TM.render(false) end)
 
-    local title = string.format("Rackets   Street Cred %d   E$%s", v.cred, fmt(v.money))
+    local title = string.format("Rackets   Street Cred %d   Bankroll E$%s", v.cred, v.bankText)
     return Menu.createHub(title, choices), cbs
 end
 
