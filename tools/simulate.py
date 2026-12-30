@@ -37,6 +37,7 @@ USED = {            # every constant the model may touch; anything else is an er
         HeldAttackBonus HoldDropOnDefend HoldDropInPerson RetakePressureDrop FreezeHeat SecurityMask FailedJobHeat""",
     "CECrewConfig": "CheckIn CheckInCap WarnUnder",
     "CEScale": "First FirstCost Steepness EarnFirst Earning PocketWorth",
+    "CECutConfig": "PayEvery",
     "CEBossConfig": """GrudgeMax DailyFall BeatenInPerson BeatenByGuards StashByV StashByCrew Retaken RefusedTruce DemandPaid TruceMade
         BloodMoneyPaid DemandCostDivisor AttackDivisor ThresholdDivisor FuriousGrudge TruceDays TruceMaxGrudge TruceMinPressure
         TruceMaxPressure TruceGap TruceChance TruceCost TrucePerPressure TrucePressure VendettaReset VendettaPressure BloodMoney
@@ -147,15 +148,17 @@ def clean(s, name): return tuple(grow(x, scale(s)) for x in CLEAN[name])     # w
 def level(s): return min(s.args.level + s.args.level_per_day * s.day, 60)
 def outside(s):                                                              # a day of V's own income: gigs and loot
     return int(s.args.hours * (GIGS + LOOT * LOOT_STEP ** sum(level(s) >= x for x in TIER_LEVELS))) + s.args.outside
-def bank(s, amount):                                                         # BankWithCut, WalkOut
+def bank(s, amount):                                                         # BankWithCut, WalkOut: the outfit's part, and V's on the ledger
     taken = amount * s.args.cut // 100
     s.money += amount - taken
-    s.pocket += taken if FLAT else min(taken, int(taken * S.PocketWorth / scale(s)))
+    s.due += taken if FLAT else min(taken, int(taken * S.PocketWorth / scale(s)))
+def pay_out(s):                                                              # CECutFeature.RunDay, PayOut
+    if s.day % NUM["CECutConfig"].PayEvery == 0: s.pocket += s.due; s.due = 0
 
 
 # ---- the rules -------------------------------------------------------------------------------------------------
 def new_empire(args):
-    s = NS(day=0, money=price_of(T.rackets[0].id), pocket=0, pockets=[0], scales=[scale(NS(own={}))], takings=0, heat=0.0, earned=0, clean=0, wash=0, wash_end=0, own={}, hq=set(), power=set(), base="",
+    s = NS(day=0, money=price_of(T.rackets[0].id), pocket=0, due=0, pockets=[0], scales=[scale(NS(own={}))], takings=0, heat=0.0, earned=0, clean=0, wash=0, wash_end=0, own={}, hq=set(), power=set(), base="",
            press=dict.fromkeys(G, 0), grudge=dict.fromkeys(G, 0), truce=dict.fromkeys(G, 0), offer=dict.fromkeys(G, -99), vend=dict.fromkeys(G, 0),
            crew={}, trouble=None, quiet=0, cut=("", 0), when={}, losses=[], income=[], wages=[], count=[], loyalty=[], laundering=False, args=args)
     s.steady = args.strategy == "steady"
@@ -413,6 +416,7 @@ def run_day(s, rng):                                                         # R
     decay = C.HeatDecayPerDay + 3 * ("Desk sergeant" in s.power) + (5 in s.hq) + (C.NetrunnerHeatDecay + loyal(s, "static") if "static" in s.crew else 0)
     s.heat = min(max(s.heat - decay, 0), C.HeatMax)
     run_gangs(s, rng); run_raid(s, rng); run_jobs(s, rng); run_bosses(s, rng); run_trouble(s, rng)
+    pay_out(s)
     s.heat = int(s.heat + 0.5)                                               # a fact holds whole numbers
     s.loyalty.append(statistics.mean(c.loyalty for c in s.crew.values()) if s.crew else None)
     s.pockets.append(s.pocket); s.scales.append(scale(s))
@@ -553,7 +557,7 @@ def report(args):
     runs, out = [play(args, args.seed * 100003 + n) for n in range(args.runs)], []
     add, n = out.append, len(runs)
     add(f"# Crime Empire, simulated: {args.strategy}\n\n{n} runs of {args.days} days, seed {args.seed}. Street Cred {START_CRED} + {args.cred_per_day:g} a day; {args.jobs} jobs a day "
-        f"and {args.fights}% of fights in person; trouble {args.trouble}%; V starts with E${price_of(T.rackets[0].id):,} and takes {args.cut}% of what comes in. "
+        f"and {args.fights}% of fights in person; trouble {args.trouble}%; V starts with E${price_of(T.rackets[0].id):,} and takes {args.cut}% of what comes in, paid out every {NUM['CECutConfig'].PayEvery} days. "
         + (f"Outside the empire V plays {args.hours:g} hour(s) a day from level {args.level} (+{args.level_per_day:g} a day), which is E${outside(NS(args=args, day=0)):,} on day 0 and "
            f"E${outside(NS(args=args, day=100)):,} on day 100, and puts {args.invest}% of it into the outfit. " if args.hours or args.outside else "V earns nothing outside the empire. ")
         + "Median (10th-90th percentile).\n")

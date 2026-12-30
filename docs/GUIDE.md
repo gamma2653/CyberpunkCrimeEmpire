@@ -85,19 +85,23 @@ The outfit's money and V's money are two things.
 
 ## Your cut
 
-V takes a share of everything that comes in: collected takings and job pay. The rest goes to the bankroll. Set it on Endersité under **EMPIRE > Books**, or on the **Money** page of the CET window and the terminals:
+Everything that comes in, collected takings and job pay, is split on the way. What you set is the outfit's part: it stays in the bankroll. V's cut is what is left. Set it on Endersité under **EMPIRE > Books**, or on the **Money** page of the CET window and the terminals:
 
-| Cut | Share | A lieutenant notices |
-|---|--:|---|
-| Lean | 5% | never |
-| Fair | 10% | never |
-| Heavy | 20% | sometimes |
-| Greedy | 35% | often |
+| The outfit keeps | Your cut | | A lieutenant notices |
+|--:|--:|---|---|
+| 95% | 5% | Lean | never |
+| 90% | 10% | Fair | never |
+| 80% | 20% | Heavy | sometimes |
+| 65% | 35% | Greedy | often |
+
+- **Who is paid from what.** The bankroll pays the crew, the upkeep and everything the outfit buys. No lieutenant takes a share of a job: each is paid a daily wage out of the bankroll, whatever the job paid. No fixer takes a part of a job on the board. A job V does in person is split the same way as one the crew does. Books shows the split of every E$100 and what wages and upkeep cost a day.
+- **V's cut has its own calendar.** It is set aside on the ledger as the money comes in, and every 7 days of the empire what has gathered there reaches V's pocket by itself. Books shows what is waiting and how many days are left. Nothing the outfit buys or loses touches it while it waits.
+- **Why anyone minds.** A bigger cut for V is less for the outfit and the crew. What the outfit did not get, the crew takes for prep: the cars, the gear and the palms the outfit paid for to make the job happen. As long as nobody adds it up, nobody asks.
 
 - **What reaches the pocket is less than what V takes.** An outfit's eddie is worth less on the street than V's own, and less the bigger the outfit: a share of millions comes out as tens of thousands. The site shows both numbers before you choose.
 - **One job, one cut.** Each job on the board has -5 and +5 buttons that move your cut for that job alone, up to 25 points either way. Leave them alone and the job uses the usual one. The more you take, the likelier it is noticed.
-- **Noticing.** Nobody's loyalty moves just because the cut is high. The lieutenant who ran the job, or one posted at a racket you collected from, may notice a Heavy or Greedy cut. June looks hardest, then Static, then Kenji; Brick least. Big money is looked at harder.
-- **When one notices**, they text. Pay them their end out of your pocket (loyalty up), say they are seeing things (they may believe it; June rarely does, Brick usually), or tell them it is the boss's cut (loyalty down). Not answering in three days counts as the last. Each time someone catches you, they look harder the next time.
+- **Noticing.** Nobody's loyalty moves just because the cut is high. The lieutenant who ran the job, or one posted at a racket you collected from, may add up what prep really cost and notice a Heavy or Greedy cut. June looks hardest, then Static, then Kenji; Brick least. Big money is looked at harder.
+- **When one notices**, they text. Pay them their end out of your pocket (loyalty up), say prep ran over (they may believe it; June rarely does, Brick usually; an excuse they see through costs more than owning up), or tell them it is the boss's cut (loyalty down). Not answering in three days counts as the last. Each time someone catches you, they look harder the next time.
 
 ## How angry they are
 

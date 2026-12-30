@@ -631,15 +631,29 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return true;
     }
 
-    // Money comes in and V takes `cut` percent of it on the way. Returns what reached V's pocket.
+    // Money comes in and is split on the way: the outfit's part to the bankroll, V's `cut`
+    // percent set aside on the ledger. Returns what was set aside.
     public func BankWithCut(amount: Int32, cut: Int32) -> Int32 {
         if amount <= 0 { return 0; }
         let taken = this.Percent(amount, Clamp(cut, 0, 100));
         let pocket = this.WalkOut(taken);
         this.GiveMoney(amount - taken);
-        this.GivePocket(pocket);
+        this.AddBig("due", pocket);         // on the ledger, until it is paid out (Cut.reds)
         this.AddFact("stat_cut", pocket);
         return pocket;
+    }
+
+    // V's cut of everything that came in since it was last paid out.
+    public func GetDue() -> Int32 { return CrimeEmpireSystem.Small(this.GetBig("due")); }
+    public func DueText() -> String { return CEFormat.Big(this.GetBig("due")); }
+
+    // The day of V's cut (Cut.reds): what waits on the ledger reaches the pocket.
+    public func PayOut() -> Void {
+        let due = this.GetDue();
+        if due <= 0 { return; }
+        this.GivePocket(due);
+        this.AddBig("due", -due);
+        this.Notify("Your cut is paid out: E$" + CEFormat.Eddies(due) + " to your pocket");
     }
 
     // What an eddie taken out of the outfit is worth in V's pocket: less, the bigger the outfit.
@@ -2770,6 +2784,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let day = this.GetDay();
         this.SetFact("jobtaken_" + IntToString(slot), day + 1);
         this.SetFact("my_job", day * 10 + slot + 1);
+        this.SetFact("mycut", CECut.ForJob(this, slot) + 1);       // the cut this job had on the board goes with it
         this.SetFact("my_end", day + CEConfig.MyJobDays());
         this.SetFact("my_drop", dropAt);
         this.SetFact("myax", RoundF(start.X * 10.0));
@@ -2786,7 +2801,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if !IsDefined(job) { return; }
         this.SetFact("my_job", 0);
         let pay = this.MyJobPay(job);
-        let pocket = this.BankWithCut(pay, CECut.Percent(CECut.Dial(this)));
+        let pocket = this.BankWithCut(pay, CECut.OfMine(this));
+        this.SetFact("mycut", 0);
         this.AddBig("stat_earned", pay);
         this.AddFact("stat_jobsok", 1);
         this.AddHeat(clean ? job.heat : CEConfig.DeadWitnessHeat());
@@ -4487,10 +4503,10 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private func TestCollecting() -> Void {
         let lvl2 = 3000;
         this.SetTakings(lvl2);
-        let m1 = this.GetMoney();
+        let m1 = this.GetMoney() + this.GetDue();
         let heatBefore = this.GetHeat();
         this.Check(Equals(this.Collect(), "") && this.GetTakings() == 0, "collect empties the takings");
-        this.Check(this.GetMoney() == m1 + lvl2, "collected eddies reach V");
+        this.Check(this.GetMoney() + this.GetDue() == m1 + lvl2, "collected eddies reach the outfit and V's ledger");
         this.Check(this.GetHeat() == heatBefore + CEConfig.HeatCollectBump(), "collecting adds heat");
         this.Check(!Equals(this.Collect(), ""), "nothing left to collect");
         this.Check(Equals(this.Bribe(), "") && this.GetHeat() == 0, "bribe cools heat");
@@ -5103,9 +5119,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(this.HasMyJob() && this.IsJobTaken(0) && mine.kind == 0, "V takes a job off the board");
         this.Check(Vector4.Distance(this.GetFightLocation("job"), spotA) < 0.2 && Vector4.Distance(this.GetMyJobDrop(), spotB) < 0.2, "its places are remembered");
         this.SetPressure(mine.gang, 50);
-        let m9 = this.GetMoney();
+        let m9 = this.GetMoney() + this.GetDue();
         this.FinishMyJob(true);
-        this.Check(this.GetMoney() == m9 + mine.payout + mine.payout / 2, "doing it in person pays half again, in hand");
+        this.Check(this.GetMoney() + this.GetDue() == m9 + mine.payout + mine.payout / 2, "doing it in person pays half again");
         this.Check(this.GetPressure(mine.gang) == 50 - CEConfig.StashHitPressureDrop() && !this.HasMyJob(), "and still sets the gang back");
     }
 
