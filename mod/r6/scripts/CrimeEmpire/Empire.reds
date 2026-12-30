@@ -3303,7 +3303,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                     if !IsDefined(job) {
                         this.Notify(c.name + " is back");
                     } else if this.Roll(Cast<Float>(chance) / 100.0) {
-                        let pocket = this.BankWithCut(job.payout, CECut.Percent(cut));
+                        let pocket = this.BankWithCut(job.payout, cut);
                         earned = CEScale.Sum(earned, job.payout);
                         heat = ClampF(heat + Cast<Float>(job.heat), 0.0, Cast<Float>(CEConfig.HeatMax()));
                         if StrLen(job.gang) > 0 {
@@ -3646,7 +3646,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.AddBig("takings", -takings);       // two billion at a time, if there is more
         this.SetFact("heat", Min(this.GetHeat() + CEConfig.HeatCollectBump(), CEConfig.HeatMax()));
         this.Notify("Collected E$" + CEFormat.Eddies(takings) + " for the bankroll" + CECut.Kept(pocket));
-        if pocket > 0 { CECut.SeenAtRackets(this, cut, takings, pocket); }
+        if pocket > 0 { CECut.SeenAtRackets(this, CECut.Percent(cut), takings, pocket); }
         return "";
     }
 

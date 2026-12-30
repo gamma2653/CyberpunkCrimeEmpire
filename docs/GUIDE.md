@@ -95,7 +95,7 @@ V takes a share of everything that comes in: collected takings and job pay. The 
 | Greedy | 35% | often |
 
 - **What reaches the pocket is less than what V takes.** An outfit's eddie is worth less on the street than V's own, and less the bigger the outfit: a share of millions comes out as tens of thousands. The site shows both numbers before you choose.
-- **One job, one cut.** Each job on the board has a button for its own cut. Leave it alone and the job uses the usual one.
+- **One job, one cut.** Each job on the board has -5 and +5 buttons that move your cut for that job alone, up to 25 points either way. Leave them alone and the job uses the usual one. The more you take, the likelier it is noticed.
 - **Noticing.** Nobody's loyalty moves just because the cut is high. The lieutenant who ran the job, or one posted at a racket you collected from, may notice a Heavy or Greedy cut. June looks hardest, then Static, then Kenji; Brick least. Big money is looked at harder.
 - **When one notices**, they text. Pay them their end out of your pocket (loyalty up), say they are seeing things (they may believe it; June rarely does, Brick usually), or tell them it is the boss's cut (loyalty down). Not answering in three days counts as the last. Each time someone catches you, they look harder the next time.
 

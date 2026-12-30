@@ -40,13 +40,19 @@ public abstract class CECutConfig {
     }
 
     // Percent chance that the one who ran the job counts it.
-    public static func Notice(step: Int32) -> Int32 {
-        switch step {
-            case 2: return 25;
-            case 3: return 55;
-        }
-        return 0;
+    public static func Notice(step: Int32) -> Int32 { return CECutConfig.NoticeAt(CECutConfig.Percent(step)); }
+
+    // The same for any percent, since one job can be cut a little more or less than the rest:
+    // nothing up to Fair, 25 at Heavy, 55 at Greedy, and on up from there.
+    public static func NoticeAt(percent: Int32) -> Int32 {
+        if percent <= 10 { return 0; }
+        if percent <= 20 { return (percent - 10) * 25 / 10; }
+        return Min(25 + (percent - 20) * 2, 95);
     }
+
+    // One job's cut moves by this much a press, and this far from the usual one either way.
+    public static func JobStep() -> Int32 { return 5; }
+    public static func JobReach() -> Int32 { return 25; }
 
     // How closely each of them counts, in percent of that chance.
     public static func Eye(id: String) -> Int32 {
@@ -78,27 +84,37 @@ public abstract class CECut {
 
     public static func Percent(step: Int32) -> Int32 { return CECutConfig.Percent(step); }
 
-    // jobcut_<slot> is the day * 10 + the step + 1: tomorrow's board knows nothing of it.
-    public static func HasOwn(sys: ref<CrimeEmpireSystem>, slot: Int32) -> Bool {
+    // How far one job's cut is from the usual one, in percent of the pay: -25 to 25.
+    // jobcut_<slot> is the day * 100 + the presses + 6: tomorrow's board knows nothing of it.
+    public static func JobShift(sys: ref<CrimeEmpireSystem>, slot: Int32) -> Int32 {
         let code = sys.GetFact("jobcut_" + IntToString(slot)) - 1;
-        return code >= 0 && code / 10 == sys.GetDay();
+        if code < 0 || code / 100 != sys.GetDay() { return 0; }
+        return Clamp(code % 100 - 5, -5, 5) * CECutConfig.JobStep();
     }
 
-    // The step a job on today's board is cut at.
+    public static func HasOwn(sys: ref<CrimeEmpireSystem>, slot: Int32) -> Bool { return CECut.JobShift(sys, slot) != 0; }
+
+    // The percent a job on today's board is cut at.
     public static func ForJob(sys: ref<CrimeEmpireSystem>, slot: Int32) -> Int32 {
-        if !CECut.HasOwn(sys, slot) { return CECut.Dial(sys); }
-        return Min((sys.GetFact("jobcut_" + IntToString(slot)) - 1) % 10, CECutConfig.Steps() - 1);
+        return Clamp(CECut.Percent(CECut.Dial(sys)) + CECut.JobShift(sys, slot), 0, 100);
     }
 
-    // -1: as everything else.
-    public static func SetJob(sys: ref<CrimeEmpireSystem>, slot: Int32, step: Int32) -> Void {
-        sys.SetFact("jobcut_" + IntToString(slot), step < 0 ? 0 : sys.GetDay() * 10 + step + 1);
+    // 0: as everything else.
+    public static func SetJob(sys: ref<CrimeEmpireSystem>, slot: Int32, shift: Int32) -> Void {
+        let presses = Clamp(shift, -CECutConfig.JobReach(), CECutConfig.JobReach()) / CECutConfig.JobStep();
+        sys.SetFact("jobcut_" + IntToString(slot), presses == 0 ? 0 : sys.GetDay() * 100 + presses + 6);
     }
 
-    // The step of the job somebody is out on.
+    // The percent of the job somebody is out on.
     public static func OfJob(sys: ref<CrimeEmpireSystem>, crewId: String) -> Int32 {
         let set = sys.GetFact("crewcut_" + crewId);
-        return set > 0 ? Min(set - 1, CECutConfig.Steps() - 1) : CECut.Dial(sys);
+        return set > 0 ? Min(set - 1, 100) : CECut.Percent(CECut.Dial(sys));
+    }
+
+    public static func CanShift(sys: ref<CrimeEmpireSystem>, slot: Int32, up: Bool) -> Bool {
+        let shift = CECut.JobShift(sys, slot) + (up ? CECutConfig.JobStep() : -CECutConfig.JobStep());
+        let percent = CECut.Percent(CECut.Dial(sys)) + shift;
+        return shift >= -CECutConfig.JobReach() && shift <= CECutConfig.JobReach() && percent >= 0 && percent <= 100;
     }
 
     public static func Kept(pocket: Int32) -> String {
@@ -113,8 +129,8 @@ public abstract class CECut {
     public static func Caught(sys: ref<CrimeEmpireSystem>, crewId: String) -> Int32 { return sys.GetFact("cutseen_" + crewId); }
 
     // Percent chance that this lieutenant notices, on a job of theirs.
-    public static func Chance(sys: ref<CrimeEmpireSystem>, crewId: String, step: Int32, big: Bool) -> Int32 {
-        let base = CECutConfig.Notice(step);
+    public static func Chance(sys: ref<CrimeEmpireSystem>, crewId: String, percent: Int32, big: Bool) -> Int32 {
+        let base = CECutConfig.NoticeAt(percent);
         if base <= 0 { return 0; }
         return Clamp(base * CECutConfig.Eye(crewId) / 100 + CECutConfig.PerCatch() * CECut.Caught(sys, crewId) + (big ? CECutConfig.BigJob() : 0), 0, 95);
     }
@@ -127,18 +143,18 @@ public abstract class CECut {
     }
 
     // A job of theirs came in, and V took `pocket` of it.
-    public static func Seen(sys: ref<CrimeEmpireSystem>, crewId: String, step: Int32, payout: Int32, pocket: Int32, slot: Int32) -> Void {
+    public static func Seen(sys: ref<CrimeEmpireSystem>, crewId: String, percent: Int32, payout: Int32, pocket: Int32, slot: Int32) -> Void {
         let who = CECrewRules.IndexOf(sys, crewId);
         if who < 0 || !sys.IsHired(crewId) || CECut.IsAsking(sys, who) { return; }
-        let chance = CECut.Chance(sys, crewId, step, payout >= sys.Grow(CECutConfig.BigPay()));
+        let chance = CECut.Chance(sys, crewId, percent, payout >= sys.Grow(CECutConfig.BigPay()));
         if chance > 0 && sys.Happens(Cast<Float>(chance) / 100.0) {
             CEPhone.Send(sys, CECutFeature.Job(), who, pocket);
         }
     }
 
     // V collected. Whoever is posted at an open racket saw that door's share of it; one of them at most says so.
-    public static func SeenAtRackets(sys: ref<CrimeEmpireSystem>, step: Int32, takings: Int32, pocket: Int32) -> Void {
-        if CECutConfig.Notice(step) <= 0 { return; }
+    public static func SeenAtRackets(sys: ref<CrimeEmpireSystem>, percent: Int32, takings: Int32, pocket: Int32) -> Void {
+        if CECutConfig.NoticeAt(percent) <= 0 { return; }
         let perDay = sys.GetPerDay();
         let crew = sys.GetCrew();
         let who = 0;
@@ -146,7 +162,7 @@ public abstract class CECut {
             let c = crew[who];
             let b = sys.FindBusiness(sys.GetCrewPost(c.id));
             if IsDefined(b) && sys.IsHired(c.id) && sys.IsOwned(b.id) && sys.ClosedDays(b.id) == 0 && !CECut.IsAsking(sys, who) {
-                let chance = CECut.Chance(sys, c.id, step, false) * CECutConfig.AtRacket() / 100;
+                let chance = CECut.Chance(sys, c.id, percent, false) * CECutConfig.AtRacket() / 100;
                 if chance > 0 && sys.Happens(Cast<Float>(chance) / 100.0) {
                     let share = perDay > 0 ? Cast<Int32>(Cast<Float>(pocket) * Cast<Float>(sys.DayIncome(b)) / Cast<Float>(perDay)) : pocket;
                     CEPhone.Send(sys, CECutFeature.Racket(), who, Clamp(share, 1, pocket));
@@ -287,12 +303,13 @@ public class CECutFeature extends CEFeature {
             sys.Notify("Your cut is " + CECutConfig.Name(step) + " from here on: " + IntToString(CECutConfig.Percent(step)) + "%");
             return "";
         }
-        if StrBeginsWith(command, "job:") {
-            // One press each: as everything else, then Lean, Fair, Heavy, Greedy, and round again.
-            let slot = StringToInt(StrAfterFirst(command, "job:"));
+        if StrBeginsWith(command, "jobup:") || StrBeginsWith(command, "jobdown:") {
+            // One job's cut, five points a press, no further than 25 from the usual one.
+            let up = StrBeginsWith(command, "jobup:");
+            let slot = StringToInt(StrAfterFirst(command, ":"));
             if slot < 0 || slot >= sys.JobsPerDay() || sys.IsJobTaken(slot) { return "That job is gone"; }
-            let next = CECut.HasOwn(sys, slot) ? CECut.ForJob(sys, slot) + 1 : 0;
-            CECut.SetJob(sys, slot, next >= CECutConfig.Steps() ? -1 : next);
+            if !CECut.CanShift(sys, slot, up) { return up ? "That is as much as you can take from one job" : "That is as little as you can take from one job"; }
+            CECut.SetJob(sys, slot, CECut.JobShift(sys, slot) + (up ? CECutConfig.JobStep() : -CECutConfig.JobStep()));
             return "";
         }
         return "Unknown command";
@@ -368,31 +385,44 @@ public class CECutFeature extends CEFeature {
             slot = this.PaidJob(sys);
         }
         let job = sys.MakeJob(sys.GetDay(), slot);
-        let command = "job:" + IntToString(slot);
-        sys.Check(!CECut.HasOwn(sys, slot) && CECut.ForJob(sys, slot) == CECutConfig.Fair(), "cut: a job is cut as everything else");
-        this.Command(sys, command);
-        sys.Check(CECut.HasOwn(sys, slot) && CECut.ForJob(sys, slot) == 0, "cut: unless V gives it a cut of its own");
-        this.Command(sys, command);
-        this.Command(sys, command);
-        this.Command(sys, command);
-        sys.Check(CECut.ForJob(sys, slot) == 3, "cut: any of them");
-        this.Command(sys, command);
-        sys.Check(!CECut.HasOwn(sys, slot), "cut: and round again to none");
-        CECut.SetJob(sys, slot, 3);
+        let up = "jobup:" + IntToString(slot);
+        let down = "jobdown:" + IntToString(slot);
+        sys.Check(!CECut.HasOwn(sys, slot) && CECut.ForJob(sys, slot) == 10, "cut: a job is cut as everything else");
+        this.Command(sys, down);
+        sys.Check(CECut.HasOwn(sys, slot) && CECut.ForJob(sys, slot) == 5, "cut: unless V takes a little less of it");
+        this.Command(sys, down);
+        sys.Check(CECut.ForJob(sys, slot) == 0 && !Equals(this.Command(sys, down), "") && CECut.ForJob(sys, slot) == 0, "cut: down to nothing, and no lower");
+        let presses = 0;
+        while presses < 7 {
+            this.Command(sys, up);
+            presses += 1;
+        }
+        sys.Check(CECut.ForJob(sys, slot) == 35 && CECut.JobShift(sys, slot) == 25 && !Equals(this.Command(sys, up), "") && CECut.ForJob(sys, slot) == 35, "cut: or more, 25 points past the usual at most");
+        presses = 0;
+        while presses < 5 {
+            this.Command(sys, down);
+            presses += 1;
+        }
+        sys.Check(!CECut.HasOwn(sys, slot) && sys.GetFact("jobcut_" + IntToString(slot)) == 0, "cut: and back to the usual");
+        CECut.SetJob(sys, slot, 25);
         sys.SetFact("cut", 1);
-        sys.Check(Equals(sys.TakeJob(slot), "") && CECut.OfJob(sys, "brick") == 3 && !Equals(this.Command(sys, command), ""), "cut: it goes with whoever takes the job");
+        sys.Check(CECut.ForJob(sys, slot) == 30, "cut: it moves with the usual one");
+        sys.SetFact("cut", 2);
+        sys.Check(Equals(sys.TakeJob(slot), "") && CECut.OfJob(sys, "brick") == 35 && !Equals(this.Command(sys, up), ""), "cut: it goes with whoever takes the job");
+        sys.SetFact("cut", 1);
         let pocket = sys.GetPocket();
         sys.TestForce(2);
         sys.RunDays(job.days);
         sys.TestForce(0);
         let m = CEPhone.Find(sys, CECutFeature.Job(), 0);
-        let took = sys.Percent(job.payout, CECutConfig.Percent(3));
+        let took = sys.Percent(job.payout, 35);
         sys.Check(sys.GetPocket() == pocket + took && sys.GetFact("crewcut_brick") == 0, "cut: V takes that share when it comes in (" + IntToString(sys.GetPocket() - pocket) + " of " + IntToString(job.payout) + ")");
         sys.Check(IsDefined(m) && m.b == took && Equals(m.sender, "crew:brick") && ArraySize(m.replies) == 3, "cut: and the one who did the job may have counted");
-        sys.Check(CECut.Chance(sys, "brick", 1, true) == 0 && CECut.Chance(sys, "brick", 0, true) == 0 && CECut.Chance(sys, "june", 3, false) > CECut.Chance(sys, "brick", 3, false) && CECut.Chance(sys, "brick", 3, true) > CECut.Chance(sys, "brick", 3, false),
+        sys.Check(CECut.Chance(sys, "brick", 10, true) == 0 && CECut.Chance(sys, "brick", 5, true) == 0 && CECut.Chance(sys, "june", 35, false) > CECut.Chance(sys, "brick", 35, false) && CECut.Chance(sys, "brick", 35, true) > CECut.Chance(sys, "brick", 35, false),
             "cut: never a fair one; the fixer counts closer than the muscle, and a big job is counted sooner");
+        sys.Check(CECutConfig.NoticeAt(20) == 25 && CECutConfig.NoticeAt(35) == 55 && CECutConfig.NoticeAt(15) == 12 && CECutConfig.NoticeAt(45) > 55 && CECutConfig.NoticeAt(100) == 95, "cut: and the more of it V takes, the likelier");
         let tomorrow = sys.GetDay();
-        sys.SetFact("jobcut_0", (tomorrow - 1) * 10 + 4);
+        sys.SetFact("jobcut_0", (tomorrow - 1) * 100 + 10);
         sys.Check(!CECut.HasOwn(sys, 0), "cut: yesterday's choice says nothing about today's board");
     }
 
@@ -447,7 +477,7 @@ public class CECutFeature extends CEFeature {
         sys.Check(sys.GetLoyalty("june") == start - CECutConfig.ToldOff() && CECut.Caught(sys, "june") == 1, "cut: V can tell them that is how it is");
         slot = CEPhone.SendSilently(sys, CECutFeature.Job(), 3, 10);
         CEPhone.Answer(sys, slot, 2);
-        sys.Check(sys.GetLoyalty("june") == start - 2 * CECutConfig.ToldOff() - CECutConfig.PerMemory() && CECut.Chance(sys, "june", 2, false) == CECutConfig.Notice(2) * CECutConfig.Eye("june") / 100 + 2 * CECutConfig.PerCatch(),
+        sys.Check(sys.GetLoyalty("june") == start - 2 * CECutConfig.ToldOff() - CECutConfig.PerMemory() && CECut.Chance(sys, "june", 20, false) == CECutConfig.Notice(2) * CECutConfig.Eye("june") / 100 + 2 * CECutConfig.PerCatch(),
             "cut: the second time costs more, and they watch closer after each");
         sys.Emit("crew_gone", "june", 0);
         sys.Check(CECut.Caught(sys, "june") == 0, "cut: what they remember leaves with them");

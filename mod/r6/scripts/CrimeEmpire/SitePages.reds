@@ -618,18 +618,19 @@ public abstract class CESite {
             page.Add(SiteBlock.Row(tone)
                 .Text(job.title, 34, tone, 0.0)
                 .Text(taken ? "Taken" : (job.payout > 0 ? "E$" + CEFormat.Eddies(job.payout) : "No pay"), 34, tone, 300.0));
-            let detail = SiteBlock.Bare().Text(CEFormat.Days(job.days) + " for crew, heat " + (job.heat < 0 ? "" : "+") + IntToString(job.heat) + (StrLen(job.gang) > 0 ? ", gang pressure -30" : "") + ".", 28, 4, 0.0);
+            let detail = SiteBlock.Bare().Text(CEFormat.Days(job.days) + " for crew, heat " + (job.heat < 0 ? "" : "+") + IntToString(job.heat) + (StrLen(job.gang) > 0 ? ", gang pressure -30" : "") + "."
+                + (!taken && job.payout > 0 ? " You take " + IntToString(CECut.ForJob(sys, job.slot)) + "%" + (CECut.HasOwn(sys, job.slot) ? " of this one." : ", as usual.") : ""), 28, 4, 0.0);
             if !taken {
                 if job.payout > 0 {
-                    let cut = CECut.ForJob(sys, job.slot);
-                    detail.Button("Your cut: " + CECutConfig.Name(cut) + " " + IntToString(CECutConfig.Percent(cut)) + "%" + (CECut.HasOwn(sys, job.slot) ? "" : " (as usual)"), "f:19:job:" + IntToString(job.slot), true, false);
+                    detail.Button("-5", "f:19:jobdown:" + IntToString(job.slot), CECut.CanShift(sys, job.slot, false), false);
+                    detail.Button("+5", "f:19:jobup:" + IntToString(job.slot), CECut.CanShift(sys, job.slot, true), false);
                 }
-                if IsDefined(crew) { detail.Button("Send " + crew.name + "  " + IntToString(sys.SuccessChance(job, crew)) + "%", "job:" + IntToString(job.slot), true, false); }
+                if IsDefined(crew) { detail.Button("Send " + crew.name + " (" + IntToString(sys.SuccessChance(job, crew)) + "% to pull it off)", "job:" + IntToString(job.slot), true, false); }
                 detail.Button(job.payout > 0 ? CESite.Price("Do it yourself", sys.MyJobPay(job)) : "Do it yourself", "myjob:" + IntToString(job.slot), !IsDefined(mine), false);
             }
             page.Add(detail);
         }
-        page.Note("A botched job adds heat and lays the crew member up for " + CEFormat.Days(sys.InjuryDays()) + ". A job pays into the bankroll, less your cut: press it to give one job a cut of its own.", 4);
+        page.Note("A botched job adds heat and lays the crew member up for " + CEFormat.Days(sys.InjuryDays()) + ". A job pays into the bankroll, less your cut: -5 and +5 change it for that one job, up to 25 either way.", 4);
     }
 
     private static func Districts(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
