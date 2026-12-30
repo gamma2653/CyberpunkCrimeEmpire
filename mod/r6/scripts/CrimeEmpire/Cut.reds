@@ -263,7 +263,9 @@ public class CECutFeature extends CEFeature {
 
     public func Rows(sys: ref<CrimeEmpireSystem>, page: String) -> array<ref<CERow>> {
         let rows: array<ref<CERow>>;
-        if !Equals(page, "money") { return rows; }
+        // On the site the dial is on Books, beside the bankroll; the overlay and the terminals
+        // show the "books" rows on their Money page (empire.lua).
+        if !Equals(page, "books") { return rows; }
         let dial = CECut.Dial(sys);
         let row = CERow.Make("Your cut: " + CECutConfig.Name(dial) + ", " + IntToString(CECutConfig.Percent(dial)) + "% of what comes in",
             "Every E$" + CEFormat.Eddies(CECut.Rate(sys)) + " you take out of the outfit is E$1 in your pocket. Lean and Fair bother nobody. A lieutenant who ran the job or stands at the door may count a heavier hand.", dial >= 2 ? 2 : 0);
@@ -342,7 +344,9 @@ public class CECutFeature extends CEFeature {
         sys.SetTakings(1000);
         sys.Collect();
         sys.Check(sys.GetBank() == bank + 900 + 650 && sys.GetPocket() == pocket + 100 + 350 && sys.GetStat("cut") == 450, "cut: and a greedy hand takes more");
-        let rows = this.Rows(sys, "money");
+        let rows = this.Rows(sys, "books");
+        let elsewhere = this.Rows(sys, "money");
+        sys.Check(ArraySize(elsewhere) == 0, "cut: the dial is on Books and nowhere else");
         let none = this.Rows(sys, "crew");
         sys.Check(ArraySize(rows) == 1 && ArraySize(rows[0].buttons) == CECutConfig.Steps() && !rows[0].enabled[3] && rows[0].enabled[0] && ArraySize(none) == 0, "cut: it is on the Money page");
     }

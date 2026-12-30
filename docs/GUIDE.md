@@ -85,7 +85,7 @@ The outfit's money and V's money are two things.
 
 ## Your cut
 
-V takes a share of everything that comes in: collected takings and job pay. The rest goes to the bankroll. Set it on Endersité under **EMPIRE > City power**, or on the **Money** page of the CET window and the terminals:
+V takes a share of everything that comes in: collected takings and job pay. The rest goes to the bankroll. Set it on Endersité under **EMPIRE > Books**, or on the **Money** page of the CET window and the terminals:
 
 | Cut | Share | A lieutenant notices |
 |---|--:|---|
