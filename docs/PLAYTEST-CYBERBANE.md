@@ -45,17 +45,17 @@ Seen instead:
 
 ## 4. Their grudge reaches your rackets
 
-- [ ] Ran `GetMod("CrimeEmpire").anger("animals")` in the CET console until it says posture 3 (or shot them until CyberBane calls that gang hostile)
-- [ ] Endersité, CITY > GANGS: "On the street the ... are hostile"
-- [ ] The line says their pressure grows faster
+- [ x ] Ran `GetMod("CrimeEmpire").anger("animals")` in the CET console until it says posture 3 (or shot them until CyberBane calls that gang hostile)
+- [ x ] Endersité, CITY > GANGS: "On the street the ... are hostile"
+- [ x ] The line says their pressure grows faster
 
 Seen instead:
 
 ## 5. One fight at a time
 
-- [ ] Started an attack on a racket (CET overlay, Crime Empire, Debug > Events)
-- [ ] Defended it; no crew of that gang came from CyberBane while it lasted
-- [ ] CyberBane's History has a line about holding a racket against that gang
+- [ x ] Started an attack on a racket (CET overlay, Crime Empire, Debug > Events)
+- [ x ] Defended it; no crew of that gang came from CyberBane while it lasted
+- [ x ] CyberBane's History has a line about holding a racket against that gang
 
 Seen instead:
 
