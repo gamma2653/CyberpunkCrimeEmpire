@@ -277,7 +277,8 @@ local function debugPeople(v)
     if not hired then say("Nobody hired.", QUIET) end
     ImGui.Separator()
     local button = line()
-    if button(v.war and "End the gang war today" or "Start a gang war") then action = { kind = "war" } end
+    if button(v.war and "End the gang wars today" or "Start a gang war") then action = { kind = "war" } end
+    if v.war and button("Start another gang war") then action = { kind = "anotherWar" } end
     if button("Advance the story") then action = { kind = "story" } end
     if button("Open a stronghold in this district") then action = { kind = "stronghold" } end
     return action

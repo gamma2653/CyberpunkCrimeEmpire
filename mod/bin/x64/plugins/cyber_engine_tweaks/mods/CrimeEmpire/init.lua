@@ -92,6 +92,7 @@ local actions = {
     restore = Empire.restore,
     abortFight = Empire.abortFight,
     war = Empire.war,
+    anotherWar = Empire.anotherWar,
     story = Empire.story,
     stronghold = Empire.stronghold,
     wash = Empire.wash,

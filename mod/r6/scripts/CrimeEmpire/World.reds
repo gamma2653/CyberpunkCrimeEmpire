@@ -640,8 +640,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     private func StartSkirmish(empire: ref<CrimeEmpireSystem>, center: Vector4) -> Void {
         empire.MarkSkirmish();
-        this.m_gang = empire.GetWarA();
-        this.m_rivalGang = empire.GetWarB();
+        let war = empire.WarAt(this.m_racket);
+        this.m_gang = empire.GetWarA(war);
+        this.m_rivalGang = empire.GetWarB(war);
         let each = CEWorldConfig.SkirmishSize();
         let n = 0;
         while n < each {
@@ -799,13 +800,14 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private func RunSkirmish(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {
         let center = empire.GetFightLocation(this.m_racket);
         let away = Vector4.Distance(player.GetWorldPosition(), center) > CEWorldConfig.WearLeaveRange();
-        if !empire.IsAtWar(this.m_gang) || !empire.IsAtWar(this.m_rivalGang) || away || player.IsDead() {
+        let war = empire.WarBetween(this.m_gang, this.m_rivalGang);
+        if war < 0 || !Equals(empire.GetWarA(war), this.m_gang) || away || player.IsDead() {
             this.End(true);
             return;
         }
         this.m_elapsed += dt;
         this.m_waveTimer += dt;
-        let side = empire.GetWarSide();
+        let side = empire.GetWarSide(war);
         this.WireSide(player, this.m_enemies, this.m_rivals, side == 1 ? 1 : (side == 2 ? -1 : 0));
         this.WireSide(player, this.m_rivals, this.m_enemies, side == 2 ? 1 : (side == 1 ? -1 : 0));
         if this.m_waveTimer > 8.0 {
@@ -816,7 +818,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         let lostA = this.CountFallen(this.m_enemies);
         let lostB = this.CountFallen(this.m_rivals);
-        if lostA != lostB { empire.AddWarScore(lostB - lostA); }
+        if lostA != lostB { empire.AddWarScore(war, lostB - lostA); }
 
         let leftA = this.Standing(this.m_enemies);
         let leftB = this.Standing(this.m_rivals);
@@ -829,7 +831,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         this.Say(empire.FindGang(this.m_gang).name + " " + IntToString(leftA) + " - " + IntToString(leftB) + " " + empire.FindGang(this.m_rivalGang).name);
         if (leftA == 0 || leftB == 0) && this.m_elapsed > 8.0 || this.m_elapsed > CEWorldConfig.SkirmishSeconds() {
-            this.Log("street fight over at " + this.m_racket + ", " + IntToString(leftA) + " to " + IntToString(leftB) + ", war score " + IntToString(empire.GetWarScore()));
+            this.Log("street fight over at " + this.m_racket + ", " + IntToString(leftA) + " to " + IntToString(leftB) + ", war score " + IntToString(empire.GetWarScore(war)));
             if leftA != leftB {
                 empire.Notify("The " + empire.FindGang(leftA > leftB ? this.m_gang : this.m_rivalGang).name + " won the street by the " + empire.PlaceName(this.m_racket) + ".");
             }

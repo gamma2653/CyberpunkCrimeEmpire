@@ -7,13 +7,17 @@
     in the destination except the preserved files (meta.ini and the mod's runtime
     data), then copies mod\ in. Touches nothing outside the destination folder.
 
+    -Source and -Destination deploy another folder as another MO2 mod: the Shifting Wars add-on.
+
 .EXAMPLE
     pwsh tools/deploy.ps1 -DryRun
     pwsh tools/deploy.ps1
+    pwsh tools/deploy.ps1 -Source addons/ShiftingWars/mod -Destination 'E:\Modlists\PROJECT2077\mods\Shifting Wars (dev)'
 #>
 [CmdletBinding()]
 param(
     [string]$Destination = 'E:\Modlists\PROJECT2077\mods\Crime Empire (dev)',
+    [string]$Source = 'mod',
     [switch]$DryRun
 )
 
@@ -28,7 +32,7 @@ $Preserve = @(
 )
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$source = Join-Path $repoRoot 'mod'
+$source = Join-Path $repoRoot $Source
 
 $running = @(Get-Process -Name 'Cyberpunk2077', 'ModOrganizer' -ErrorAction SilentlyContinue)
 if ($running.Count -gt 0) {

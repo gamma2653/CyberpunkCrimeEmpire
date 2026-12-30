@@ -13,11 +13,16 @@
 //                       move CyberBane's standing too. What V does with a gun it
 //                       sees for itself, so that is not told twice.
 //   their grudge        a gang's posture there changes how fast its pressure grows here
+//   wars                with the Shifting Wars add-on beside it, two gangs at war here are
+//                       rivals over there for as long as it lasts. Its own rivalries stay.
 //   streets             a district V has locked down here is held by V's rackets there
 //   people              a lieutenant can run with V's crew there, and keeps the job here
 //   word                the big things are filed in its History, and sent as signals
 
 module CrimeEmpire
+
+@if(ModuleExists("ShiftingWars"))
+import ShiftingWars.*
 
 public abstract class CEBaneConfig {
     public static func Vendetta() -> Int32 { return 150; }   // percent of the pressure a gang would gain
@@ -155,6 +160,20 @@ public abstract class CEBane {
     @if(!ModuleExists("Cyberbane.Api6"))
     public static func Start(game: GameInstance) -> Void {}
 
+    // Shifting Wars, an add-on of ours for CyberBane: two gangs are rivals over there while
+    // they are at war here. True when that changed something.
+    @if(ModuleExists("ShiftingWars"))
+    public static func Feud(a: CName, b: CName, on: Bool) -> Bool {
+        return on ? ShiftingWarsAPI.Declare(a, b) : ShiftingWarsAPI.End(a, b);
+    }
+    @if(!ModuleExists("ShiftingWars"))
+    public static func Feud(a: CName, b: CName, on: Bool) -> Bool { return false; }
+
+    @if(ModuleExists("ShiftingWars"))
+    public static func CanFeud() -> Bool { return ShiftingWarsAPI.IsReady(); }
+    @if(!ModuleExists("ShiftingWars"))
+    public static func CanFeud() -> Bool { return false; }
+
     @if(ModuleExists("Cyberbane.Api6"))
     public static func Hold(game: GameInstance, district: CName) -> Bool {
         return CyberbaneAPI.SetDistrictHolder(game, district, CEBane.Us(), n"CrimeEmpire-Holder");
@@ -211,6 +230,7 @@ public class CEBaneFeature extends CEFeature {
     private let m_held: array<CName>;   // districts we named V's rackets the holder of, this session
     private let m_ticks: Int32;
     private let m_refused: Bool;        // said once in the log, not every look
+    private let m_feudsEnded: Bool;     // with the link off, the wars we declared were taken back
 
     public func Owner() -> Int32 { return 18; }
 
@@ -250,6 +270,8 @@ public class CEBaneFeature extends CEFeature {
             case "retaken": key = n"CrimeEmpire-Retaken"; return 0;
             case "defended": if amount > 0 { key = n"CrimeEmpire-Defended"; } return 0;
             case "broken": key = n"CrimeEmpire-Broken"; return 0;
+            case "war_start": key = n"CrimeEmpire-WarBegan"; return 0;
+            case "war_end": key = n"CrimeEmpire-WarWon"; return 0;
         }
         return 0;
     }
@@ -281,6 +303,11 @@ public class CEBaneFeature extends CEFeature {
         if !CEBane.IsOn(sys) {
             // Switched off in the middle of a session: what we asked of it is given back.
             if this.m_started { this.GiveBack(game); }
+            // The wars declared over there outlive a load, and this feature does not.
+            if !this.m_feudsEnded {
+                this.m_feudsEnded = true;
+                this.Feuds(sys, false);
+            }
             return;
         }
         if !this.m_started {
@@ -290,7 +317,10 @@ public class CEBaneFeature extends CEFeature {
             sys.Debug("bane: working with CyberBane");
         }
         let often = this.m_ticks % CEBaneConfig.TurfTicks() == 0;
-        if often || CEBaneConfig.EarlyLook(this.m_ticks) { this.Streets(sys, game); }
+        if often || CEBaneConfig.EarlyLook(this.m_ticks) {
+            this.Streets(sys, game);
+            this.Feuds(sys, true);
+        }
         if often { this.Roll(sys, game); }
         this.m_ticks += 1;
     }
@@ -301,6 +331,22 @@ public class CEBaneFeature extends CEFeature {
         for district in this.m_held { CEBane.LetGo(game, district); }
         ArrayClear(this.m_held);
         this.m_started = false;
+    }
+
+    // Gangs at war here are rivals over there while it lasts, and no longer: asked for every
+    // pair of neighbours at each look, so it follows whatever save is loaded. Their own
+    // rivalries are not ours to end, and the add-on keeps them.
+    private func Feuds(sys: ref<CrimeEmpireSystem>, on: Bool) -> Void {
+        if !CEBane.CanFeud() { return; }
+        for pair in CETerritory.Borders() {
+            let a = StrBeforeFirst(pair, ":");
+            let b = StrAfterFirst(pair, ":");
+            let want = on && sys.WarBetween(a, b) >= 0;
+            if CEBane.Feud(CEBane.Faction(a), CEBane.Faction(b), want) {
+                sys.Debug("bane: " + a + " and " + b + (want ? " are at war over there too" : " are no longer at war over there"));
+            }
+        }
+        if on { this.m_feudsEnded = false; }
     }
 
     // A district where every racket is V's is held by V's rackets over there too, and nobody
@@ -423,7 +469,8 @@ public class CEBaneFeature extends CEFeature {
     private func Report(sys: ref<CrimeEmpireSystem>) -> String {
         let game = sys.GetGameInstance();
         let out = "there " + (CEBane.IsThere() ? "yes" : "no") + ", link " + (sys.GetSettings().baneLink ? "on" : "off")
-            + ", started " + (this.m_started ? "yes" : "no") + ", ticks " + IntToString(this.m_ticks);
+            + ", started " + (this.m_started ? "yes" : "no") + ", ticks " + IntToString(this.m_ticks)
+            + ", shifting wars " + (CEBane.CanFeud() ? "yes" : "no") + ", wars here " + IntToString(ArraySize(sys.GetWars()));
         if CEBane.IsOn(sys) && this.m_started { this.Streets(sys, game); }
         let districts = sys.GetDistricts();
         for name in districts {

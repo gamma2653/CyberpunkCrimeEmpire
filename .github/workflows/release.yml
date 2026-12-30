@@ -48,11 +48,15 @@ jobs:
       - uses: actions/checkout@v7
       - name: Pack the mod
         shell: pwsh
-        run: ./tools/package.ps1
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          ./tools/package.ps1
+          ./tools/package.ps1 -Source addons/ShiftingWars/mod -Name ShiftingWars -Version $env:VERSION
       - uses: gamma2653/workflows/publish@v1
         with:
           tag: ${{ needs.version.outputs.tag }}
-          files: dist/CrimeEmpire-*.zip
+          files: dist/*.zip
       # The notes are the changelog's; a new player also needs to know what to do with the zip.
       - name: Add how to install it to the notes
         env:
@@ -91,7 +95,9 @@ jobs:
         shell: pwsh
         env:
           VERSION: ${{ steps.dev.outputs.version }}
-        run: ./tools/package.ps1 -Version $env:VERSION
+        run: |
+          ./tools/package.ps1 -Version $env:VERSION
+          ./tools/package.ps1 -Source addons/ShiftingWars/mod -Name ShiftingWars -Version $env:VERSION
       - name: Say how to install it
         if: steps.dev.outputs.build == 'true'
         env:
@@ -108,5 +114,5 @@ jobs:
         if: steps.dev.outputs.build == 'true'
         with:
           tag: ${{ steps.dev.outputs.tag }}
-          files: dist/CrimeEmpire-*.zip
+          files: dist/*.zip
           notes: dev-notes.md
