@@ -382,7 +382,7 @@ public abstract class CEScale {
     public static func EarnFirst() -> Float { return 8.5; }     // takings grow further than prices: a racket pays for itself in 8 to 10 days
     public static func Earning() -> Float { return 1.85; }      // and what the outfit pays by the day grows with its takings      // takings grow faster than prices: a dearer racket pays for itself sooner
     public static func PocketWorth() -> Float { return 2.5; }   // V's cut: each eddie taken is worth this over the outfit's scale in V's pocket
-    public static func Cap() -> Int32 { return 2000000000; }    // the most a number here can hold
+    public static func Cap() -> Int32 { return 2000000000; }    // the most one fact is given to hold; the bankroll and lifetime earnings go past it (GetBig)
 
     // Each rank's threshold is multiplied by its own number: 0, E$25,000, E$1,000,000, E$60,000,000, E$1,000,000,000.
     public static func Ranks() -> array<Float> {
@@ -441,6 +441,16 @@ public abstract class CEFormat {
             i += 1;
         }
         return negative ? "-" + out : out;
+    }
+
+    // The same for a number too big for an Int32: 12345678901 -> "12,345,678,901"
+    public static func Big(n: Int64) -> String {
+        let unit = Cast<Int64>(1000000000);
+        if n < unit { return CEFormat.Eddies(Cast<Int32>(n)); }
+        let high = n / unit;
+        let low = Cast<Int32>(n - high * unit);
+        let rest = CEFormat.Eddies(low + 1000000000);       // "1,ddd,ddd,ddd": the 1 keeps the zeroes
+        return CEFormat.Eddies(Cast<Int32>(high)) + StrMid(rest, 1, StrLen(rest) - 1);
     }
 
     public static func Days(n: Int32) -> String {
@@ -531,6 +541,30 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact(key, CEScale.Sum(this.GetFact(key), delta));
     }
 
+    // A number with no ceiling worth the name: a fact holds 2,147,483,647 at most, so the big
+    // counters (the bankroll, lifetime earnings) are kept in two, "<key>" below a billion and
+    // "<key>_hi" in billions. A fact written before this, or by SetFact, reads the same.
+    public func GetBig(key: String) -> Int64 {
+        return Cast<Int64>(this.GetFact(key)) + Cast<Int64>(this.GetFact(key + "_hi")) * Cast<Int64>(1000000000);
+    }
+
+    public func SetBig(key: String, value: Int64) -> Void {
+        let unit = Cast<Int64>(1000000000);
+        if value < Cast<Int64>(0) { value = Cast<Int64>(0); }
+        let high = value / unit;
+        this.SetFact(key + "_hi", Cast<Int32>(high));
+        this.SetFact(key, Cast<Int32>(value - high * unit));
+    }
+
+    public func AddBig(key: String, delta: Int32) -> Void {
+        this.SetBig(key, this.GetBig(key) + Cast<Int64>(delta));
+    }
+
+    // For the code that compares it with a price: none of those comes near Cap().
+    public static func Small(value: Int64) -> Int32 {
+        return value >= Cast<Int64>(CEScale.Cap()) ? CEScale.Cap() : Cast<Int32>(value);
+    }
+
     private func GameDay() -> Int32 {
         let ts = GameInstance.GetTimeSystem(this.GetGameInstance()).GetGameTimeStamp();
         return FloorF(ts / CEConfig.SecondsPerDay());
@@ -560,14 +594,18 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return GameInstance.GetTransactionSystem(this.GetGameInstance()).RemoveItem(this.Player(), MarketSystem.Money(), amount);
     }
 
-    public func GetBank() -> Int32 { return this.GetFact("bank"); }
+    public func GetBankBig() -> Int64 { return this.GetBig("bank"); }
+    public func GetBank() -> Int32 { return CrimeEmpireSystem.Small(this.GetBankBig()); }
+    public func GetEarnedBig() -> Int64 { return this.GetBig("stat_earned"); }
+    public func BankText() -> String { return CEFormat.Big(this.GetBankBig()); }
+    public func EarnedText() -> String { return CEFormat.Big(this.GetEarnedBig()); }
 
     // What V can put on the table: the bankroll and V's own pocket.
     public func GetMoney() -> Int32 { return CEScale.Sum(this.GetBank(), this.GetPocket()); }
 
     // Into the bankroll.
     public func GiveMoney(amount: Int32) -> Bool {
-        if amount > 0 { this.SetFact("bank", CEScale.Sum(this.GetBank(), amount)); }
+        if amount > 0 { this.AddBig("bank", amount); }
         return true;
     }
 
@@ -576,11 +614,11 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if amount <= 0 { return true; }
         let bank = this.GetBank();
         if bank >= amount {
-            this.SetFact("bank", bank - amount);
+            this.AddBig("bank", -amount);
             return true;
         }
         if !this.TakePocket(amount - bank) { return false; }
-        this.SetFact("bank", 0);
+        this.SetBig("bank", Cast<Int64>(0));
         this.Notify("E$" + CEFormat.Eddies(amount - bank) + " of it out of your own pocket");
         return true;
     }
@@ -589,7 +627,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func TakeBank(amount: Int32) -> Bool {
         if amount <= 0 { return true; }
         if this.GetBank() < amount { return false; }
-        this.AddFact("bank", -amount);
+        this.AddBig("bank", -amount);
         return true;
     }
 
@@ -926,7 +964,10 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func GetMaxLevel() -> Int32 { return CEConfig.MaxLevel(); }
     public func GetLog() -> array<String> { return this.m_log; }
     public func GetLastMessage() -> String { return this.m_lastMessage; }
-    public func GetStat(name: String) -> Int32 { return this.GetFact("stat_" + name); }
+    public func GetStat(name: String) -> Int32 {
+        if Equals(name, "earned") { return CrimeEmpireSystem.Small(this.GetEarnedBig()); }
+        return this.GetFact("stat_" + name);
+    }
 
     // Days a business stays closed after a gang hit; 0 when open.
     public func ClosedDays(id: String) -> Int32 {
@@ -2732,7 +2773,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("my_job", 0);
         let pay = this.MyJobPay(job);
         let pocket = this.BankWithCut(pay, CECut.Percent(CECut.Dial(this)));
-        this.AddFact("stat_earned", pay);
+        this.AddBig("stat_earned", pay);
         this.AddFact("stat_jobsok", 1);
         this.AddHeat(clean ? job.heat : CEConfig.DeadWitnessHeat());
         if StrLen(job.gang) > 0 {
@@ -3049,7 +3090,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.Notify("The street remembers your donation");
         } else {
             this.SetFact("takings", this.GetTakings() + o.amount);
-            this.AddFact("stat_earned", o.amount);
+            this.AddBig("stat_earned", o.amount);
             this.SetFact("heat", Min(this.GetHeat() + Cast<Int32>(15.0 * this.HeatScale()), CEConfig.HeatMax()));
             this.Notify("The cargo moved: E$" + CEFormat.Eddies(o.amount) + " to the takings");
         }
@@ -3291,7 +3332,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
         this.SetFact("takings", takings);
         this.SetFact("heat", RoundF(heat));
-        this.AddFact("stat_earned", earned);
+        this.AddBig("stat_earned", earned);
 
         if earned > 0 {
             this.Emit("payday", "", earned);
@@ -3797,7 +3838,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // Every fact the mod uses, without the prefix.
     public func AllFactKeys() -> array<String> {
-        let keys: array<String> = ["eday", "lastday", "takings", "bank", "flat", "stat_cut", "heat", "raids", "rank", "jobbonus",
+        let keys: array<String> = ["eday", "lastday", "takings", "bank", "bank_hi", "stat_earned_hi", "flat", "stat_cut", "heat", "raids", "rank", "jobbonus",
             "stat_earned", "stat_jobsok", "stat_jobsbad", "stat_hits", "stat_tribute", "stat_bribes",
             "hq", "stat_defended", "stat_lost", "stat_retaken", "stat_strikes",
             "stat_warswon", "stat_broken", "war_skirm", "war_cool", "war_last", "war_rest",

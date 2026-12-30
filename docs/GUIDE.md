@@ -81,7 +81,7 @@ The outfit's money and V's money are two things.
 - **V's pocket** is the eddies V carries in the game. When the bankroll runs short of a price, V's pocket pays the rest, and the site says how much of it was V's own. Wages and upkeep never touch the pocket.
 - **Prices are the size of the thing bought.** The first racket, a braindance den in Kabuki, costs E$45,000 and takes in about E$6,000 a day. The fight arena in Dogtown costs E$72,000,000 and takes in about E$7,000,000. A racket pays for itself in 8 to 10 days, an expansion in 6 to 14.
 - **What the outfit pays grows with what it takes in.** Wages, hires, bribes, job pay, the headquarters and city power all cost more as the rackets get bigger. A gang's demands, tribute and truces grow with what V holds on that gang's ground. The amounts written elsewhere in this guide are the ones for an outfit that is just starting, divided by about eight; the site always shows what something costs now.
-- Counters stop at E$2,000,000,000.
+- The bankroll and lifetime earnings have no ceiling. Uncollected takings, clean money and V's pocket stop at E$2,000,000,000.
 
 ## Your cut
 

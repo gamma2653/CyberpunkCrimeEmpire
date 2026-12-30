@@ -172,7 +172,7 @@ function P.notes()
         if g.pressure > 0 then table.insert(pressure, g.id .. " " .. g.pressure) end
     end
     local line = string.format("%s | day %d | %s | rackets %d, held %d | E$%s a day | bankroll E$%s | pocket E$%s | takings E$%s | clean E$%s | heat %d | crew: %s | pressure: %s",
-        v.version, v.day, v.rank, owned, held, Empire.fmt(v.perDay), Empire.fmt(v.bank), Empire.fmt(v.pocket), Empire.fmt(v.takings),
+        v.version, v.day, v.rank, owned, held, Empire.fmt(v.perDay), v.bankText, Empire.fmt(v.pocket), Empire.fmt(v.takings),
         Empire.fmt(v.clean), v.heat, #crew > 0 and table.concat(crew, ", ") or "none",
         #pressure > 0 and table.concat(pressure, ", ") or "none")
     say("%s", line)

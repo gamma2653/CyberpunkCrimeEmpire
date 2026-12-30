@@ -467,9 +467,14 @@ public class CECutFeature extends CEFeature {
         sys.Check(!sys.TakeBank(51) && sys.GetBank() == 50 && sys.TakeBank(50) && sys.GetBank() == 0 && sys.GetPocket() == pocket, "bankroll: wages and upkeep never do");
         sys.SetFact("bank", CEScale.Cap() - 5);
         sys.GiveMoney(100);
-        sys.AddFact("stat_earned", CEScale.Cap());
-        sys.AddFact("stat_earned", CEScale.Cap());
-        sys.Check(sys.GetBank() == CEScale.Cap() && sys.GetStat("earned") == CEScale.Cap(), "bankroll: no number runs over");
+        sys.AddBig("stat_earned", CEScale.Cap());
+        sys.AddBig("stat_earned", CEScale.Cap());
+        sys.AddBig("stat_earned", 7);
+        sys.Check(sys.GetBank() == CEScale.Cap() && sys.GetStat("earned") == CEScale.Cap() && sys.GetRank() == 4, "bankroll: no number runs over where a price is compared");
+        sys.Check(Equals(sys.BankText(), "2,000,000,095") && Equals(sys.EarnedText(), "4,000,000,007"), "bankroll: and the count goes on past two billion (" + sys.BankText() + ", " + sys.EarnedText() + ")");
+        sys.Check(sys.TakeBank(2000000000) && sys.GetBank() == 95 && sys.GetFact("bank_hi") == 0, "bankroll: and comes back down");
+        sys.SetBig("stat_earned", Cast<Int64>(0));
+        sys.Check(Equals(CEFormat.Big(Cast<Int64>(1000000000)), "1,000,000,000") && Equals(CEFormat.Big(Cast<Int64>(999)), "999"), "bankroll: a billion is written with its zeroes");
         sys.SetFact("bank", 0);
         sys.SetFact("clean", 700);
         sys.Check(Equals(sys.WithdrawClean(), "") && sys.GetBank() == 700 && sys.GetPocket() == pocket, "bankroll: clean money drawn goes to the outfit, not to V");

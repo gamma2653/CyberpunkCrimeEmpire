@@ -30,7 +30,7 @@ Prices were E$12,000 for a racket and E$750,000 for the top rank, less than a ca
 - **Outside income matters early and not late.** It brings Block boss forward 13 days and Kingpin 18.
 - **A Greedy cut costs 51 days** to Kingpin and puts E$8,000,000 more in V's pocket by day 300.
 - Costs as a share of takings, steady: wages 6.9% with 1 or 2 rackets and 0.5% with 15 or more; paid to gangs 10.3% down to 0.6%; trouble 1.4% at most.
-- With every racket at level 3 the outfit takes in E$154,000,000 a day, so lifetime earnings reach the E$2,000,000,000 limit about a week after Kingpin.
+- With every racket at level 3 the outfit takes in E$154,000,000 a day. The bankroll and lifetime earnings are kept in two facts each and count past the E$2,147,483,647 one fact holds; takings left uncollected for two weeks stop at E$2,000,000,000.
 
 The self-test plays the tables' own numbers (`flat`), so the targets below are still what it checks. `python tools/simulate.py --flat --hours 0 --cut 0` gives the old economy back.
 

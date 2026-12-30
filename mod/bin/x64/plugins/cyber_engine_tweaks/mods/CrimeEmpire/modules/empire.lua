@@ -131,6 +131,7 @@ function E.view()
         crew = {},
         money = s:GetMoney(),
         bank = s:GetBank(),
+        bankText = s:BankText(),
         pocket = s:GetPocket(),
         cred = s:GetStreetCred(),
         heat = s:GetHeat(),

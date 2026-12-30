@@ -143,7 +143,7 @@ end
 
 local function money(v)
     local action = nil
-    say(string.format("Bankroll E$%s", fmt(v.bank)))
+    say(string.format("Bankroll E$%s", v.bankText))
     say("The outfit's street money. Buys rackets, gear, crew and bribes.", QUIET)
     say(string.format("Pocket E$%s", fmt(v.pocket)))
     say("Your own eddies. They cover what the bankroll can't; your cut is the only way back.", QUIET)
@@ -186,7 +186,7 @@ local function debugTime(v)
     for _, days in ipairs({ 1, 3, 7, 14 }) do
         if button(string.format("+%d day%s", days, days > 1 and "s" or "")) then action = { kind = "advance", id = days } end
     end
-    say(string.format("Bankroll E$%s", fmt(v.bank)))
+    say(string.format("Bankroll E$%s", v.bankText))
     button = line()
     for _, n in ipairs({ 50000, 1000000, 100000000 }) do
         if button("+E$" .. fmt(n) .. "##street") then action = { kind = "giveMoney", id = n } end
@@ -355,7 +355,7 @@ function UI.draw(v, status)
         if v == nil then
             ImGui.Text("Load a save to run your empire.")
         else
-            say(string.format("Bankroll E$%s    Pocket E$%s    Clean E$%s    Heat %d    Street Cred %d    %s", fmt(v.bank), fmt(v.pocket), fmt(v.clean), v.heat, v.cred, v.rank))
+            say(string.format("Bankroll E$%s    Pocket E$%s    Clean E$%s    Heat %d    Street Cred %d    %s", v.bankText, fmt(v.pocket), fmt(v.clean), v.heat, v.cred, v.rank))
             if status then say(status, WARN) end
             local waiting = v.offers > 0 and string.format("Messages (%d)", v.offers) or "Messages"
             action = tabs("crimeempire.main", {

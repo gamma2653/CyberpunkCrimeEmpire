@@ -108,7 +108,7 @@ public abstract class CESite {
             .Text("ICE: up  |  NetWatch: blind  |  hops: " + IntToString(5 + h % 5) + "  |  session " + IntToString(1000 + h % 9000) + "-" + IntToString(1000 + (h / 7) % 9000), 24, 6, 900.0));
         let title = SiteBlock.Bare()
             .Text("ENDERSITÉ", 72, 5, 520.0)
-            .Text("Bankroll E$" + CEFormat.Eddies(sys.GetBank()) + "    Pocket E$" + CEFormat.Eddies(sys.GetPocket()) + "    Clean E$" + CEFormat.Eddies(sys.GetClean()) + "    Heat " + IntToString(sys.GetHeat()) + "    Street Cred " + IntToString(sys.GetStreetCred()) + "    " + sys.GetRankName(), 32, 0, 0.0);
+            .Text("Bankroll E$" + sys.BankText() + "    Pocket E$" + CEFormat.Eddies(sys.GetPocket()) + "    Clean E$" + CEFormat.Eddies(sys.GetClean()) + "    Heat " + IntToString(sys.GetHeat()) + "    Street Cred " + IntToString(sys.GetStreetCred()) + "    " + sys.GetRankName(), 32, 0, 0.0);
         page.Add(title);
 
         let labels: array<String>;
@@ -315,7 +315,7 @@ public abstract class CESite {
         } else {
             page.Add(SiteBlock.Row(6).Text("Night City has no higher rank.", 32, 6, 0.0));
         }
-        CESite.Pair(page, "Earned, all time", "E$" + CEFormat.Eddies(earned), "Days in business", IntToString(sys.GetDay()));
+        CESite.Pair(page, "Earned, all time", "E$" + sys.EarnedText(), "Days in business", IntToString(sys.GetDay()));
         CESite.Pair(page, "Jobs pulled off", IntToString(sys.GetStat("jobsok")), "Jobs botched", IntToString(sys.GetStat("jobsbad")));
         CESite.Pair(page, "NCPD raids", IntToString(sys.GetRaids()), "Gang hits", IntToString(sys.GetStat("hits")));
         CESite.Pair(page, "Paid to NCPD", "E$" + CEFormat.Eddies(sys.GetStat("bribes")), "Paid to gangs", "E$" + CEFormat.Eddies(sys.GetStat("tribute")));
@@ -506,7 +506,7 @@ public abstract class CESite {
     private static func Books(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
         let clean = sys.GetClean();
         page.Head("THE OUTFIT'S MONEY, AND YOURS", "");
-        page.Add(SiteBlock.Row(0).Text("Bankroll  E$" + CEFormat.Eddies(sys.GetBank()), 34, 0, 560.0).Text("The outfit's street money: what the rackets and the jobs bring in. It pays for rackets, gear, crew, bribes and everything else on the street.", 28, 4, 0.0));
+        page.Add(SiteBlock.Row(0).Text("Bankroll  E$" + sys.BankText(), 34, 0, 560.0).Text("The outfit's street money: what the rackets and the jobs bring in. It pays for rackets, gear, crew, bribes and everything else on the street.", 28, 4, 0.0));
         page.Add(SiteBlock.Row(0).Text("Pocket  E$" + CEFormat.Eddies(sys.GetPocket()), 34, 0, 560.0).Text("Your own eddies. They cover what the bankroll can't; the only way back out is your cut.", 28, 4, 0.0));
         page.Add(SiteBlock.Row(clean > 0 ? 1 : 0).Text("Clean  E$" + CEFormat.Eddies(clean), 34, clean > 0 ? 1 : 0, 560.0).Text("Takings you put through the books. Officials, a headquarters and city power take nothing else.", 28, 4, 0.0).Button("Draw it all into the bankroll", "drawclean", clean > 0, false));
         page.Note("Your takings go one way or the other: collect them for the bankroll, or launder them. What is in the bankroll or your pocket can't be laundered.", 4);
