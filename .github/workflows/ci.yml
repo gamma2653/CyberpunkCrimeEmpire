@@ -50,5 +50,12 @@ jobs:
             if ! iconv -f UTF-8 -t UTF-8 "$f" > /dev/null 2>&1; then
               echo "::error file=$f::not valid UTF-8"; status=1
             fi
-          done < <(find mod -name '*.reds' -print0)
+          done < <(find mod addons -name '*.reds' -print0)
           exit $status
+
+      # What compiles and is then wrong in the game: an array counted or searched straight
+      # off the call that made it.
+      - name: Redscript that goes wrong at runtime
+        run: |
+          python3 tools/lint-redscript.py --self-test
+          python3 tools/lint-redscript.py
