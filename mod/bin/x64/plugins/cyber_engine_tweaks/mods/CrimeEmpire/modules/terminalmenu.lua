@@ -45,7 +45,7 @@ local function buildMain(v)
         table.insert(cbs, cb or function() end)
     end
 
-    add(string.format("Collect takings (E$%s)", fmt(v.takings)), v.takings <= 0, function()
+    add(string.format("Collect takings (E$%s)", v.takingsText), v.takings <= 0, function()
         result(Empire.collect()); TM.render(true)
     end)
     add(string.format("Pay off NCPD, heat -%d (E$%s)", v.bribeHeatDrop, fmt(v.bribeCost)), v.heat <= 0, function()

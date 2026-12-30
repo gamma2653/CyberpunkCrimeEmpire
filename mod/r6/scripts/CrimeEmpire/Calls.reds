@@ -812,7 +812,7 @@ public class CECallsFeature extends CEFeature {
         let m = CECalls.Answer(sys, "brick");
         sys.Check(m.slot == -1 && StrLen(m.text) > 0 && Equals(m.sender, "crew:brick"), "calls: V calls, and hears how things stand");
         let calm = m.text;
-        sys.SetFact("takings", 1234);
+        sys.SetTakings(1234);
         m = CECalls.Answer(sys, "brick");
         sys.Check(!Equals(m.text, calm) && StrContains(m.text, CEFormat.Eddies(1234)), "calls: and what is in the bag");
         let slot = CEPhone.SendSilently(sys, CECrewFeature.Unhappy(), 0, 0);

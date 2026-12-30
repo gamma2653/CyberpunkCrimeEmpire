@@ -201,7 +201,7 @@ public class CESiteFeature extends CEFeature {
         this.Wipe(sys);
         if state == 0 { return; }
         sys.SetFact("lvl_kabuki_bd", 1);
-        sys.SetFact("takings", 1200);
+        sys.SetTakings(1200);
         if state == 1 {
             sys.SetFact("standing_tyger", 60);   // would sign an alliance
             return;
@@ -235,8 +235,8 @@ public class CESiteFeature extends CEFeature {
         }
         for c in crew { sys.SetFact("crew_" + c.id, 1); }
         for g in gangs { sys.SetFact("press_" + g.id, state == 2 ? 49 : 100); }
-        sys.SetFact("takings", 98765432);
-        sys.SetFact("clean", 98765432);
+        sys.SetTakings(98765432);
+        sys.SetClean(98765432);
         sys.SetFact("heat", 100);
         sys.SetFact("stat_earned", 987654321);
         sys.SetFact("rank", 5);

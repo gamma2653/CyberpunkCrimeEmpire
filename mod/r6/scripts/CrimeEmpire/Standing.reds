@@ -410,9 +410,9 @@ public class CEStandingFeature extends CEFeature {
         let share = CEAlliance.Share(sys);
         let takings = sys.GetTakings();
         if takings >= share {
-            sys.SetFact("takings", takings - share);
+            sys.SetTakings(takings - share);
         } else if sys.TakeBank(share - Max(takings, 0)) {
-            sys.SetFact("takings", 0);
+            sys.SetTakings(0);
         } else {
             CEAlliance.End(sys, gang, CEAllyConfig.EndWait(), 2);
             CEStanding.Move(sys, gang, -CEAllyConfig.MissedDrop());
@@ -858,11 +858,11 @@ public class CEStandingFeature extends CEFeature {
         sys.SetFact("ally_tyger", 1);
         let share = CEAlliance.Share(sys);
         sys.Check(share == Max(sys.GetPerDay() * 8 / 100, 500), "ally: the share is 8% of a day, at least E$500");
-        sys.SetFact("takings", share + 1000);
+        sys.SetTakings(share + 1000);
         let money = sys.GetMoney();
         this.RunDay(sys, 1);
         sys.Check(sys.GetTakings() == 1000 && sys.GetMoney() == money, "ally: it comes out of the takings");
-        sys.SetFact("takings", 100);
+        sys.SetTakings(100);
         this.RunDay(sys, 2);
         sys.Check(sys.GetTakings() == 0 && sys.GetMoney() == money - (share - 100) && CEStanding.IsAlly(sys, "tyger"), "ally: then out of V's own eddies");
         sys.TakeMoney(sys.GetMoney());

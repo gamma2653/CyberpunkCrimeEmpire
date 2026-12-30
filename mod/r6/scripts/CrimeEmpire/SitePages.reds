@@ -108,7 +108,7 @@ public abstract class CESite {
             .Text("ICE: up  |  NetWatch: blind  |  hops: " + IntToString(5 + h % 5) + "  |  session " + IntToString(1000 + h % 9000) + "-" + IntToString(1000 + (h / 7) % 9000), 24, 6, 900.0));
         let title = SiteBlock.Bare()
             .Text("ENDERSITÉ", 72, 5, 520.0)
-            .Text("Bankroll E$" + sys.BankText() + "    Pocket E$" + CEFormat.Eddies(sys.GetPocket()) + "    Clean E$" + CEFormat.Eddies(sys.GetClean()) + "    Heat " + IntToString(sys.GetHeat()) + "    Street Cred " + IntToString(sys.GetStreetCred()) + "    " + sys.GetRankName(), 32, 0, 0.0);
+            .Text("Bankroll E$" + sys.BankText() + "    Pocket E$" + CEFormat.Eddies(sys.GetPocket()) + "    Clean E$" + sys.CleanText() + "    Heat " + IntToString(sys.GetHeat()) + "    Street Cred " + IntToString(sys.GetStreetCred()) + "    " + sys.GetRankName(), 32, 0, 0.0);
         page.Add(title);
 
         let labels: array<String>;
@@ -318,7 +318,7 @@ public abstract class CESite {
         CESite.Pair(page, "Earned, all time", "E$" + sys.EarnedText(), "Days in business", IntToString(sys.GetDay()));
         CESite.Pair(page, "Jobs pulled off", IntToString(sys.GetStat("jobsok")), "Jobs botched", IntToString(sys.GetStat("jobsbad")));
         CESite.Pair(page, "NCPD raids", IntToString(sys.GetRaids()), "Gang hits", IntToString(sys.GetStat("hits")));
-        CESite.Pair(page, "Paid to NCPD", "E$" + CEFormat.Eddies(sys.GetStat("bribes")), "Paid to gangs", "E$" + CEFormat.Eddies(sys.GetStat("tribute")));
+        CESite.Pair(page, "Paid to NCPD", "E$" + sys.StatText("bribes"), "Paid to gangs", "E$" + sys.StatText("tribute"));
     }
 
     private static func Pair(page: ref<SiteLayout>, a: String, av: String, b: String, bv: String) -> Void {
@@ -508,14 +508,14 @@ public abstract class CESite {
         page.Head("THE OUTFIT'S MONEY, AND YOURS", "");
         page.Add(SiteBlock.Row(0).Text("Bankroll  E$" + sys.BankText(), 34, 0, 560.0).Text("The outfit's street money: what the rackets and the jobs bring in. It pays for rackets, gear, crew, bribes and everything else on the street.", 28, 4, 0.0));
         page.Add(SiteBlock.Row(0).Text("Pocket  E$" + CEFormat.Eddies(sys.GetPocket()), 34, 0, 560.0).Text("Your own eddies. They cover what the bankroll can't; the only way back out is your cut.", 28, 4, 0.0));
-        page.Add(SiteBlock.Row(clean > 0 ? 1 : 0).Text("Clean  E$" + CEFormat.Eddies(clean), 34, clean > 0 ? 1 : 0, 560.0).Text("Takings you put through the books. Officials, a headquarters and city power take nothing else.", 28, 4, 0.0).Button("Draw it all into the bankroll", "drawclean", clean > 0, false));
+        page.Add(SiteBlock.Row(clean > 0 ? 1 : 0).Text("Clean  E$" + sys.CleanText(), 34, clean > 0 ? 1 : 0, 560.0).Text("Takings you put through the books. Officials, a headquarters and city power take nothing else.", 28, 4, 0.0).Button("Draw it all into the bankroll", "drawclean", clean > 0, false));
         page.Note("Your takings go one way or the other: collect them for the bankroll, or launder them. What is in the bankroll or your pocket can't be laundered.", 4);
         page.Head("THE BOOKS", "Raids and gangs can't touch money in the books.");
         if sys.GetWashing() > 0 {
             page.Add(SiteBlock.Row(2).Text("Washing  E$" + CEFormat.Eddies(sys.GetWashing()) + ", clean in " + CEFormat.Days(sys.WashDaysLeft()) + ".", 34, 2, 0.0));
         } else {
             page.Add(SiteBlock.Row(0)
-                .Text("Takings  E$" + CEFormat.Eddies(sys.GetTakings()) + ". The launderer keeps " + IntToString(sys.WashCut()) + "%, up to E$" + CEFormat.Eddies(sys.WashCap()) + " at a time.", 34, 0, 0.0)
+                .Text("Takings  E$" + sys.TakingsText() + ". The launderer keeps " + IntToString(sys.WashCut()) + "%, up to E$" + CEFormat.Eddies(sys.WashCap()) + " at a time.", 34, 0, 0.0)
                 .Button("Launder the takings", "wash", sys.GetTakings() > 0, false));
         }
         page.Note("Each laundering front you fit takes 5% off what the launderer keeps and lets more through.", 4);
@@ -535,7 +535,7 @@ public abstract class CESite {
         let steps = sys.GetBaseSteps();
         let cost = sys.BaseCost();
         let clean = sys.GetClean();
-        page.Head("HEADQUARTERS", "Clean money only. You have E$" + CEFormat.Eddies(clean) + ". Launder takings under Books.");
+        page.Head("HEADQUARTERS", "Clean money only. You have E$" + sys.CleanText() + ". Launder takings under Books.");
         if StrLen(base) > 0 {
             let held = sys.IsHeld(base);
             let b = SiteBlock.Row(held ? 3 : 1).Text("The " + sys.FindBusiness(base).name + (held ? ". A gang is sitting in your chair." : ""), 34, held ? 3 : 1, 0.0);

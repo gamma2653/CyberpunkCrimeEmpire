@@ -132,6 +132,8 @@ function E.view()
         money = s:GetMoney(),
         bank = s:GetBank(),
         bankText = s:BankText(),
+        takingsText = s:TakingsText(),
+        cleanText = s:CleanText(),
         pocket = s:GetPocket(),
         cred = s:GetStreetCred(),
         heat = s:GetHeat(),

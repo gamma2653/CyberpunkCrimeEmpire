@@ -139,7 +139,7 @@ public class CETestFeature extends CEFeature {
 
     public func RunDay(sys: ref<CrimeEmpireSystem>, day: Int32) -> Void {
         sys.AddFact(CETestFeature.Key(), 1);
-        sys.AddFact("takings", CETestFeature.Extra());
+        sys.AddBig("takings", CETestFeature.Extra());
     }
 
     public func Heard(sys: ref<CrimeEmpireSystem>, event: String, id: String, amount: Int32) -> Void {

@@ -369,7 +369,7 @@ public class CERelicFeature extends CEFeature {
             return;
         }
         // They mind the shop: the takings come over, and nobody hears why V didn't.
-        if takings > 0 && sys.GiveMoney(takings) { sys.SetFact("takings", 0); } else { takings = 0; }
+        if takings > 0 && sys.GiveMoney(takings) { sys.SetTakings(0); } else { takings = 0; }
         CEPhone.Send(sys, CERelicFeature.Covered(), CECrewRules.IndexOf(sys, who.id), takings);
     }
 
@@ -1141,7 +1141,7 @@ public class CERelicFeature extends CEFeature {
         sys.Check(CERelic.Covers(sys, "june") && sys.GetTributeCost("tyger") == tribute - tribute * 10 / 100, "relic: with a headquarters it is, and they do V's haggling");
         let b = sys.FindBusiness("kabuki_bd");
         let income = sys.DayIncome(b);
-        sys.SetFact("takings", 700);
+        sys.SetTakings(700);
         let money = sys.GetMoney();
         sys.TestForce(2);
         this.BadDay(sys, 2);

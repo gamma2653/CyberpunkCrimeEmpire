@@ -181,7 +181,7 @@ public class CEEndgameFeature extends CEFeature {
 
     private func TestBuy(sys: ref<CrimeEmpireSystem>) -> Void {
         sys.SetFact("lvl_cc_databroker", 1);
-        sys.SetFact("clean", 1000000);
+        sys.SetClean(1000000);
         let rows = this.Rows(sys, "money");
         sys.Check(ArraySize(rows) == 0 && StrLen(this.Command(sys, "buy:cure")) > 0, "endgame: nothing to arrange before it gets serious");
         sys.SetFact("relic_stage", 3);
@@ -197,7 +197,7 @@ public class CEEndgameFeature extends CEFeature {
         for b in list { sys.SetFact("lvl_" + b.id, 3); }
         sys.SetFact("stat_earned", 100000000);
         sys.Check(sys.GetRank() < 4 || StrContains(CERelic.Report(sys), "Kingpin"), "endgame: at the top it does (rank " + IntToString(sys.GetRank()) + ")");
-        sys.SetFact("clean", 0);
+        sys.SetClean(0);
         sys.SetFact("end_cure", 0);
         sys.Check(StrLen(this.Command(sys, "buy:cure")) > 0, "endgame: street money won't do");
     }

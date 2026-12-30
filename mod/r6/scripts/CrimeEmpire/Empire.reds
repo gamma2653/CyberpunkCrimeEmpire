@@ -956,7 +956,22 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func GetDay() -> Int32 { return this.GetFact("eday"); }
     public func GetLevel(id: String) -> Int32 { return this.GetFact("lvl_" + id); }
     public func GetHeat() -> Int32 { return this.GetFact("heat"); }
-    public func GetTakings() -> Int32 { return this.GetFact("takings"); }
+    public func GetTakings() -> Int32 { return CrimeEmpireSystem.Small(this.GetBig("takings")); }
+    public func TakingsText() -> String { return CEFormat.Big(this.GetBig("takings")); }
+    public func CleanText() -> String { return CEFormat.Big(this.GetBig("clean")); }
+    public func StatText(name: String) -> String { return CEFormat.Big(this.GetBig("stat_" + name)); }
+
+    // The takings as the code sees them, changed to `value`: what is past two billion stays.
+    public func SetTakings(value: Int32) -> Void { this.AddBig("takings", value - this.GetTakings()); }
+    public func SetClean(value: Int32) -> Void { this.AddBig("clean", value - this.GetClean()); }
+
+    // Takings in the day's hand, and `more` on top: what the hand cannot hold goes straight in.
+    private func Bring(takings: Int32, more: Int32) -> Int32 {
+        let room = CEScale.Cap() - takings;
+        if more <= room { return takings + more; }
+        this.AddBig("takings", more - room);
+        return CEScale.Cap();
+    }
     public func GetRaids() -> Int32 { return this.GetFact("raids"); }
     public func GetHeatMax() -> Int32 { return CEConfig.HeatMax(); }
     public func GetRaidThreshold() -> Int32 { return CEConfig.RaidThreshold(); }
@@ -965,8 +980,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func GetLog() -> array<String> { return this.m_log; }
     public func GetLastMessage() -> String { return this.m_lastMessage; }
     public func GetStat(name: String) -> Int32 {
-        if Equals(name, "earned") { return CrimeEmpireSystem.Small(this.GetEarnedBig()); }
-        return this.GetFact("stat_" + name);
+        return CrimeEmpireSystem.Small(this.GetBig("stat_" + name));      // "_hi" is only ever written for the money ones
     }
 
     // Days a business stays closed after a gang hit; 0 when open.
@@ -2342,7 +2356,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // lost, the rest comes back clean after two days. Officials and the
     // headquarters are paid for in clean money only.
     public static func NeedClean() -> String { return "Not enough clean money. Launder takings first (Empire > Books on Endersité)"; }
-    public func GetClean() -> Int32 { return this.GetFact("clean"); }
+    public func GetClean() -> Int32 { return CrimeEmpireSystem.Small(this.GetBig("clean")); }
     public func GetWashing() -> Int32 { return this.GetFact("wash_amt"); }
     public func WashDaysLeft() -> Int32 { return Max(this.GetFact("wash_end") - this.GetDay(), 0); }
 
@@ -2364,7 +2378,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let amount = Min(this.GetTakings(), this.WashCap());
         if amount < this.WashMin() { return this.Fail("Not worth it for less than E$" + CEFormat.Eddies(this.WashMin())); }
         let back = amount - this.Percent(amount, this.WashCut());
-        this.SetFact("takings", this.GetTakings() - amount);
+        this.SetTakings(this.GetTakings() - amount);
         this.SetFact("wash_amt", back);
         this.SetFact("wash_end", this.GetDay() + CEConfig.WashDays());
         this.Notify("E$" + CEFormat.Eddies(amount) + " went into the books. E$" + CEFormat.Eddies(back) + " comes out clean in " + CEFormat.Days(CEConfig.WashDays()) + ".");
@@ -2375,14 +2389,14 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let clean = this.GetClean();
         if clean <= 0 { return this.Fail("Nothing clean to draw"); }
         if !this.GiveMoney(clean) { return this.Fail("Could not hand over the eddies"); }
-        this.SetFact("clean", 0);
+        this.SetClean(0);
         this.Notify("Drew E$" + CEFormat.Eddies(clean) + ", clean as rain");
         return "";
     }
 
     public func TakeClean(amount: Int32) -> Bool {
         if this.GetClean() < amount { return false; }
-        this.AddFact("clean", -amount);
+        this.AddBig("clean", -amount);
         return true;
     }
 
@@ -2416,8 +2430,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let washing = this.GetWashing();
         if washing > 0 && day >= this.GetFact("wash_end") {
             this.SetFact("wash_amt", 0);
-            this.AddFact("clean", washing);
-            this.AddFact("stat_washed", washing);
+            this.AddBig("clean", washing);
+            this.AddBig("stat_washed", washing);
             this.Notify("E$" + CEFormat.Eddies(washing) + " came out clean");
         }
         let heat = 0;
@@ -3058,7 +3072,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.SetFact("threat_" + b.id, 0);
             this.SetFact("siege_" + b.id, 0);
             this.SetPressure(b.gang, this.GetPressure(b.gang) - CEConfig.DemandPaidDrop());
-            this.AddFact("stat_tribute", o.cost);
+            this.AddBig("stat_tribute", o.cost);
             this.Emit("demand_paid", b.id, o.cost);
             this.Notify("Paid off the " + g.name + ". The " + b.name + " stays yours.");
         } else if o.kind == 0 {
@@ -3089,7 +3103,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.SetFact("heat", Max(this.GetHeat() - 5, 0));
             this.Notify("The street remembers your donation");
         } else {
-            this.SetFact("takings", this.GetTakings() + o.amount);
+            this.SetTakings(this.GetTakings() + o.amount);
             this.AddBig("stat_earned", o.amount);
             this.SetFact("heat", Min(this.GetHeat() + Cast<Int32>(15.0 * this.HeatScale()), CEConfig.HeatMax()));
             this.Notify("The cargo moved: E$" + CEFormat.Eddies(o.amount) + " to the takings");
@@ -3143,6 +3157,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let settings = this.GetSettings();
 
         let takings = this.GetTakings();
+        let had = takings;                      // what was read: the day's change is written, not the sum
         let heat = Cast<Float>(this.GetHeat());
         let earned = 0;
 
@@ -3168,7 +3183,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             if this.IsHired("june") {
                 income = CEScale.Whole(Cast<Float>(income) * (1.0 + CEConfig.FixerIncomeBonus() + (this.IsLoyal("june") ? 0.05 : 0.0)));
             }
-            takings = CEScale.Sum(takings, income);
+            takings = this.Bring(takings, income);
             earned = CEScale.Sum(earned, income);
 
             // Wages come out of the takings, then the bankroll; crew who go unpaid walk.
@@ -3220,13 +3235,14 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
             takings = this.RunGangs(day, takings);
             let arms = this.RunWar(day);
-            takings = CEScale.Sum(takings, arms);
+            takings = this.Bring(takings, arms);
             earned = CEScale.Sum(earned, arms);
             if settings.takeoversEnabled {
                 // A lost fight can cost takings, so hand them over and read them back.
-                this.SetFact("takings", takings);
+                this.AddBig("takings", takings - had);
                 this.RunTakeovers(day);
                 takings = this.GetTakings();
+                had = takings;
             }
 
             // NCPD raid. A raided racket is weak for a few days, and rivals notice.
@@ -3313,12 +3329,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
             // Each feature's day. Takings and heat are handed over and read back;
             // heat keeps its fraction unless a feature changed it.
-            this.SetFact("takings", takings);
+            this.AddBig("takings", takings - had);
             let handed = RoundF(heat);
             this.SetFact("heat", handed);
             let features = this.Features();
             for f in features { f.RunDay(this, day); }
             takings = this.GetTakings();
+            had = takings;
             if this.GetHeat() != handed { heat = Cast<Float>(this.GetHeat()); }
 
             // Inbox.
@@ -3330,7 +3347,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             d += 1;
         }
 
-        this.SetFact("takings", takings);
+        this.AddBig("takings", takings - had);
         this.SetFact("heat", RoundF(heat));
         this.AddBig("stat_earned", earned);
 
@@ -3502,7 +3519,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.Notify(inPerson ? "You and your crew broke the " + g.name + " at the " + b.name + "." : "Your guards held the " + b.name + " against the " + g.name + ".");
         } else if force < 3 {
             let takings = this.GetTakings();
-            this.SetFact("takings", takings - this.Trash(b, this.GetDay(), takings));
+            this.SetTakings(takings - this.Trash(b, this.GetDay(), takings));
             this.SetPressure(b.gang, this.GetPressure(b.gang) - CEConfig.GangHitPressureDrop());
         } else {
             this.LoseRacket(b);
@@ -3626,7 +3643,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if takings <= 0 { return this.Fail("Nothing to collect"); }
         let cut = CECut.Dial(this);
         let pocket = this.BankWithCut(takings, CECut.Percent(cut));
-        this.SetFact("takings", 0);
+        this.AddBig("takings", -takings);       // two billion at a time, if there is more
         this.SetFact("heat", Min(this.GetHeat() + CEConfig.HeatCollectBump(), CEConfig.HeatMax()));
         this.Notify("Collected E$" + CEFormat.Eddies(takings) + " for the bankroll" + CECut.Kept(pocket));
         if pocket > 0 { CECut.SeenAtRackets(this, cut, takings, pocket); }
@@ -3639,7 +3656,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let cost = this.GetBribeCost();
         if !this.TakeMoney(cost) { return this.Fail("Not enough eddies"); }
         this.SetFact("heat", Max(heat - CEConfig.BribeHeatDrop(), 0));
-        this.AddFact("stat_bribes", cost);
+        this.AddBig("stat_bribes", cost);
         this.Notify("Paid NCPD E$" + CEFormat.Eddies(cost) + " to look away");
         return "";
     }
@@ -3652,7 +3669,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let cost = this.GetTributeCost(gang);
         if !this.TakeMoney(cost) { return this.Fail("Not enough eddies"); }
         this.SetPressure(gang, pressure - CEConfig.TributeDrop());
-        this.AddFact("stat_tribute", cost);
+        this.AddBig("stat_tribute", cost);
         this.Emit("tribute", gang, cost);
         this.Notify("Paid the " + g.name + " E$" + CEFormat.Eddies(cost) + " to keep the peace");
         return "";
@@ -3759,7 +3776,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("held_" + id, 0);
         this.SetFact("retake_" + id, 0);
         this.SetPressure(b.gang, this.GetPressure(b.gang) - 20);
-        this.AddFact("stat_tribute", cost);
+        this.AddBig("stat_tribute", cost);
         this.Emit("bought_back", id, cost);
         this.Notify("The " + this.FindGang(b.gang).name + " sold the " + b.name + " back to you for E$" + CEFormat.Eddies(cost));
         return "";
@@ -3838,7 +3855,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // Every fact the mod uses, without the prefix.
     public func AllFactKeys() -> array<String> {
-        let keys: array<String> = ["eday", "lastday", "takings", "bank", "bank_hi", "stat_earned_hi", "flat", "stat_cut", "heat", "raids", "rank", "jobbonus",
+        let keys: array<String> = ["eday", "lastday", "takings", "bank", "bank_hi", "stat_earned_hi", "takings_hi", "clean_hi", "stat_washed_hi", "stat_tribute_hi", "stat_bribes_hi", "flat", "stat_cut", "heat", "raids", "rank", "jobbonus",
             "stat_earned", "stat_jobsok", "stat_jobsbad", "stat_hits", "stat_tribute", "stat_bribes",
             "hq", "stat_defended", "stat_lost", "stat_retaken", "stat_strikes",
             "stat_warswon", "stat_broken", "war_skirm", "war_cool", "war_last", "war_rest",
@@ -3906,8 +3923,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // Testing: change one number. id: a racket, gang or crew member, where it takes one.
     public func DebugSet(what: String, id: String, value: Int32) -> String {
         if Equals(what, "heat") { this.AddHeat(value); return ""; }
-        if Equals(what, "takings") { this.AddFact("takings", value); return ""; }
-        if Equals(what, "clean") { this.AddFact("clean", value); return ""; }
+        if Equals(what, "takings") { this.AddBig("takings", value); return ""; }
+        if Equals(what, "clean") { this.AddBig("clean", value); return ""; }
         if Equals(what, "washed") {
             if this.GetWashing() <= 0 { return this.Fail("Nothing is being laundered"); }
             this.SetFact("wash_end", this.GetDay());
@@ -4469,7 +4486,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     private func TestCollecting() -> Void {
         let lvl2 = 3000;
-        this.SetFact("takings", lvl2);
+        this.SetTakings(lvl2);
         let m1 = this.GetMoney();
         let heatBefore = this.GetHeat();
         this.Check(Equals(this.Collect(), "") && this.GetTakings() == 0, "collect empties the takings");
@@ -4486,7 +4503,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let push = 2 * CEConfig.PressurePerLevel();
         this.SetFact("lvl_kabuki_bd", 2);
         this.RunDays(1);
-        this.SetFact("takings", 0);
+        this.SetTakings(0);
         let brick = this.FindCrew("brick");
         this.Check(Equals(this.Hire("brick"), "") && this.IsHired("brick"), "hire Brick");
         this.Check(!Equals(this.Hire("brick"), ""), "cannot hire twice");
@@ -4532,7 +4549,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private func TestUnpaid() -> Void {
         this.SetFact("lvl_kabuki_bd", 2);
         this.Check(Equals(this.Hire("kenji"), ""), "hire Kenji");
-        this.SetFact("takings", 0);
+        this.SetTakings(0);
         let wallet = this.GetMoney();
         this.TakeMoney(wallet);
         this.SetFact("lvl_kabuki_bd", 0);
@@ -4687,7 +4704,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(few == 2 && some == 3 && this.AttackerCount("kabuki_bd") == 4, "2 hotheads, a crew of 3, 4 in force");
         this.Check(light < medium && medium < this.GetAttackOn("kabuki_bd"), "lighter attacks are easier on the guards");
         this.SetFact("press_tyger", 60);
-        this.SetFact("takings", 1000);
+        this.SetTakings(1000);
         this.StartSiege(kab, this.GetDay(), 1);
         this.SettleSiege(kab, false, false);
         this.Check(this.IsOwned("kabuki_bd") && this.ClosedDays("kabuki_bd") == CEConfig.GangHitCloseDays() && this.GetTakings() == 800 && this.GetPressure("tyger") == 40, "losing a light attack costs takings and two days, not the racket");
@@ -5043,7 +5060,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     private func TestWashing() -> Void {
         this.m_forceRoll = 1;
-        this.SetFact("takings", 50000);
+        this.SetTakings(50000);
         this.Check(Equals(this.Wash(), "") && this.GetTakings() == 50000 - CEConfig.WashCap() && this.GetWashing() == CEConfig.WashCap() * 3 / 4, "laundering takes its cut, up to the cap");
         this.Check(!Equals(this.Wash(), "") && this.GetClean() == 0, "one batch at a time");
         this.RunDays(CEConfig.WashDays());
@@ -5052,7 +5069,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     private func TestOfficials() -> Void {
         this.m_forceRoll = 1;
-        this.SetFact("clean", 12000);
+        this.SetClean(12000);
         this.Check(Equals(this.BuyOfficial(0), "") && this.HasOfficial(0) && this.GetClean() == 2000, "the sergeant takes clean money");
         this.Check(!Equals(this.BuyOfficial(1), "") && !this.HasOfficial(1), "the judge won't come cheap");
         this.SetFact("heat", 50);
@@ -5064,7 +5081,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     private func TestBase() -> Void {
         this.m_forceRoll = 1;
-        this.SetFact("clean", 3 * CEConfig.BaseCost());
+        this.SetClean(3 * CEConfig.BaseCost());
         this.SetFact("lvl_kabuki_bd", 1);
         this.Check(!Equals(this.FoundBase("kabuki_bd"), ""), "no headquarters without a district");
         this.SetFact("lvl_lc_clinic", 1);

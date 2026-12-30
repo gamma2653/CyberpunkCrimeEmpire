@@ -336,10 +336,10 @@ public class CECutFeature extends CEFeature {
         let bank = sys.GetBank();
         let pocket = sys.GetPocket();
         sys.Check(CECut.Dial(sys) == CECutConfig.Fair() && CECutConfig.Notice(CECutConfig.Fair()) == 0 && CECutConfig.Notice(0) == 0, "cut: it starts fair, and nobody minds fair or less");
-        sys.SetFact("takings", 1000);
+        sys.SetTakings(1000);
         sys.Check(Equals(sys.Collect(), "") && sys.GetBank() == bank + 900 && sys.GetPocket() == pocket + 100 && sys.GetTakings() == 0, "cut: a tenth of the takings is V's, the rest the bankroll's");
         sys.Check(Equals(this.Command(sys, "dial:3"), "") && CECut.Dial(sys) == 3 && !Equals(this.Command(sys, "dial:4"), ""), "cut: V sets it");
-        sys.SetFact("takings", 1000);
+        sys.SetTakings(1000);
         sys.Collect();
         sys.Check(sys.GetBank() == bank + 900 + 650 && sys.GetPocket() == pocket + 100 + 350 && sys.GetStat("cut") == 450, "cut: and a greedy hand takes more");
         let rows = this.Rows(sys, "money");
@@ -399,22 +399,22 @@ public class CECutFeature extends CEFeature {
         sys.SetFact("lvl_heywood_chop", 1);
         sys.Check(Equals(sys.PostGuard("june", "kabuki_bd"), ""), "cut: a lieutenant at a racket");
         sys.TestForce(2);
-        sys.SetFact("takings", 10000);
+        sys.SetTakings(10000);
         sys.Collect();
         sys.Check(!IsDefined(CEPhone.Find(sys, CECutFeature.Racket(), 3)), "cut: sees nothing wrong with a fair hand");
         sys.SetFact("cut", 4);
-        sys.SetFact("takings", 10000);
+        sys.SetTakings(10000);
         let pocket = sys.GetPocket();
         sys.Collect();
         let m = CEPhone.Find(sys, CECutFeature.Racket(), 3);
         let took = sys.GetPocket() - pocket;
         sys.Check(IsDefined(m) && m.b > 0 && m.b < took && Equals(m.sender, "crew:june"), "cut: but may notice a greedy one, as far as that door goes");
-        sys.SetFact("takings", 10000);
+        sys.SetTakings(10000);
         sys.Collect();
         sys.Check(!IsDefined(CEPhone.Find(sys, CECutFeature.Racket(), 0)), "cut: nobody who stands at no door sees the till");
         sys.TestForce(1);
         sys.PostGuard("brick", "heywood_chop");
-        sys.SetFact("takings", 10000);
+        sys.SetTakings(10000);
         sys.Collect();
         sys.TestForce(0);
         sys.Check(!IsDefined(CEPhone.Find(sys, CECutFeature.Racket(), 0)), "cut: and it is a chance, not a rule");
@@ -474,9 +474,25 @@ public class CECutFeature extends CEFeature {
         sys.Check(Equals(sys.BankText(), "2,000,000,095") && Equals(sys.EarnedText(), "4,000,000,007"), "bankroll: and the count goes on past two billion (" + sys.BankText() + ", " + sys.EarnedText() + ")");
         sys.Check(sys.TakeBank(2000000000) && sys.GetBank() == 95 && sys.GetFact("bank_hi") == 0, "bankroll: and comes back down");
         sys.SetBig("stat_earned", Cast<Int64>(0));
+        sys.SetTakings(CEScale.Cap() - 10);
+        sys.AddBig("takings", 500);
+        sys.SetTakings(sys.GetTakings() - 100);
+        sys.Check(sys.GetTakings() == CEScale.Cap() && Equals(sys.TakingsText(), "2,000,000,390"), "bankroll: takings past two billion keep what the code cannot see (" + sys.TakingsText() + ")");
+        let before = sys.GetBankBig();
+        sys.Check(Equals(sys.Collect(), "") && Equals(sys.TakingsText(), "390") && sys.GetBankBig() > before, "bankroll: and are collected two billion at a time (" + sys.TakingsText() + ")");
+        sys.SetTakings(0);
+        pocket = sys.GetPocket();               // the collecting put V's cut in it
+        sys.SetBig("bank", Cast<Int64>(95));
+        sys.AddBig("clean", CEScale.Cap());
+        sys.AddBig("clean", CEScale.Cap());
+        sys.AddBig("stat_tribute", CEScale.Cap());
+        sys.AddBig("stat_tribute", 5);
+        sys.Check(Equals(sys.CleanText(), "4,000,000,000") && sys.GetClean() == CEScale.Cap() && Equals(sys.StatText("tribute"), "2,000,000,005"), "bankroll: clean money and the ledger count on as well");
+        sys.SetBig("clean", Cast<Int64>(0));
+        sys.SetBig("stat_tribute", Cast<Int64>(0));
         sys.Check(Equals(CEFormat.Big(Cast<Int64>(1000000000)), "1,000,000,000") && Equals(CEFormat.Big(Cast<Int64>(999)), "999"), "bankroll: a billion is written with its zeroes");
         sys.SetFact("bank", 0);
-        sys.SetFact("clean", 700);
+        sys.SetClean(700);
         sys.Check(Equals(sys.WithdrawClean(), "") && sys.GetBank() == 700 && sys.GetPocket() == pocket, "bankroll: clean money drawn goes to the outfit, not to V");
     }
 
@@ -535,7 +551,7 @@ public class CECutFeature extends CEFeature {
         s.incomePercent = 100;
         s.wagePercent = 100;
         sys.Check(Equals(wrong, ""), "scale: at three times every setting, with everything owned, nothing runs over" + wrong);
-        sys.SetFact("takings", 0);
+        sys.SetTakings(0);
         sys.SetFact("stat_earned", 0);
         sys.RunDays(1);
         sys.Check(sys.GetTakings() > 1000000 && sys.GetStat("earned") >= sys.GetTakings() && sys.GetRank() >= 2, "scale: a day of the whole city is millions (" + IntToString(sys.GetTakings()) + ")");

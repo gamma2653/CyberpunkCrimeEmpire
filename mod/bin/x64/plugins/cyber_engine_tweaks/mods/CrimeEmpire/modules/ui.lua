@@ -106,7 +106,7 @@ local function home(v)
     for _, text in ipairs(v.alerts) do say(text, WARN) end
     if v.war then say(v.war, WARN) end
     if v.job then say(v.job, WARN) end
-    say(string.format("Income E$%s a day. Uncollected E$%s.", fmt(v.perDay), fmt(v.takings)))
+    say(string.format("Income E$%s a day. Uncollected E$%s.", fmt(v.perDay), v.takingsText))
     local button = line()
     if button("Collect for the bankroll", v.takings > 0) then action = { kind = "collect" } end
     if button(string.format("Launder (-%d%%)", v.washCut), v.takings > 0 and v.washing == 0) then action = { kind = "wash" } end
@@ -147,9 +147,9 @@ local function money(v)
     say("The outfit's street money. Buys rackets, gear, crew and bribes.", QUIET)
     say(string.format("Pocket E$%s", fmt(v.pocket)))
     say("Your own eddies. They cover what the bankroll can't; your cut is the only way back.", QUIET)
-    say(string.format("Clean E$%s%s", fmt(v.clean), v.washing > 0 and string.format(", and E$%s in %d day(s)", fmt(v.washing), v.washDays) or ""), GOOD)
+    say(string.format("Clean E$%s%s", v.cleanText, v.washing > 0 and string.format(", and E$%s in %d day(s)", fmt(v.washing), v.washDays) or ""), GOOD)
     say("Takings you laundered. Officials, a headquarters and city power take nothing else.", QUIET)
-    say(string.format("Takings E$%s", fmt(v.takings)))
+    say(string.format("Takings E$%s", v.takingsText))
     say("Collect them for the bankroll, or launder them. What is in the bankroll can't be laundered.", QUIET)
     local button = line()
     if button("Collect for the bankroll", v.takings > 0) then action = { kind = "collect" } end
@@ -191,12 +191,12 @@ local function debugTime(v)
     for _, n in ipairs({ 50000, 1000000, 100000000 }) do
         if button("+E$" .. fmt(n) .. "##street") then action = { kind = "giveMoney", id = n } end
     end
-    say(string.format("Takings E$%s", fmt(v.takings)))
+    say(string.format("Takings E$%s", v.takingsText))
     button = line()
     if button("+E$40,000##takings") then action = set("takings", nil, 40000) end
     if button("+E$10,000,000##takings") then action = set("takings", nil, 10000000) end
     if button("None##takings") then action = set("takings", nil, -v.takings) end
-    say(string.format("Clean money E$%s, in the books E$%s", fmt(v.clean), fmt(v.washing)))
+    say(string.format("Clean money E$%s, in the books E$%s", v.cleanText, fmt(v.washing)))
     button = line()
     if button("+E$100,000##clean") then action = set("clean", nil, 100000) end
     if button("+E$50,000,000##clean") then action = set("clean", nil, 50000000) end
@@ -355,7 +355,7 @@ function UI.draw(v, status)
         if v == nil then
             ImGui.Text("Load a save to run your empire.")
         else
-            say(string.format("Bankroll E$%s    Pocket E$%s    Clean E$%s    Heat %d    Street Cred %d    %s", v.bankText, fmt(v.pocket), fmt(v.clean), v.heat, v.cred, v.rank))
+            say(string.format("Bankroll E$%s    Pocket E$%s    Clean E$%s    Heat %d    Street Cred %d    %s", v.bankText, fmt(v.pocket), v.cleanText, v.heat, v.cred, v.rank))
             if status then say(status, WARN) end
             local waiting = v.offers > 0 and string.format("Messages (%d)", v.offers) or "Messages"
             action = tabs("crimeempire.main", {
