@@ -100,6 +100,13 @@ public abstract class CEBane {
     @if(!ModuleExists("Cyberbane.Api6"))
     public static func IsThere() -> Bool { return false; }
 
+    // CyberBane broke this one's nerve: they ran, or gave up. Its own flags on the person, not part
+    // of its add-on API; both are there in the version that has Api8.
+    @if(ModuleExists("Cyberbane.Api8"))
+    public static func Broke(npc: ref<ScriptedPuppet>) -> Bool { return IsDefined(npc) && (npc.cbMoraleBroken || npc.cbSurrendered); }
+    @if(!ModuleExists("Cyberbane.Api8"))
+    public static func Broke(npc: ref<ScriptedPuppet>) -> Bool { return false; }
+
     // V is in a fight V took a side in over there, or was a moment ago.
     @if(ModuleExists("Cyberbane.Api9"))
     public static func InTheirFight(game: GameInstance) -> Bool { return CyberbaneAPI.InSidedFight(game); }

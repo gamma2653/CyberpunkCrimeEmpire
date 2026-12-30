@@ -268,6 +268,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_tagged: array<EntityID>;  // people with a marker over their head
     private let m_tagPins: array<NewMappinID>;
     private let m_lastLeft: Int32;          // enemies left when last checked
+    private let m_ran: array<EntityID>;     // enemies whose nerve CyberBane broke: beaten, and let go
     private let m_sinceKill: Float;         // seconds since that changed
     private let m_nudge: Float;
     private let m_greeted: array<EntityID>; // of those, the ones told V is a friend
@@ -531,6 +532,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         ArrayClear(this.m_enemies);
         ArrayClear(this.m_guards);
         ArrayClear(this.m_wired);
+        ArrayClear(this.m_ran);
         ArrayClear(this.m_corpses);
         ArrayClear(this.m_cars);
         this.m_byCar = 0;
@@ -1013,7 +1015,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     }
 
     public func IsUp(id: EntityID, here: Vector4, range: Float) -> Bool {
-        if !EntityID.IsDefined(id) || !this.IsIn(id) { return false; }
+        if !EntityID.IsDefined(id) || !this.IsIn(id) || ArrayContains(this.m_ran, id) { return false; }
         let npc = this.Body(id) as ScriptedPuppet;
         return IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc) && Vector4.Distance(npc.GetWorldPosition(), here) < range;
     }
@@ -1072,6 +1074,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     // often; one that stays away from V all the same is replaced by the racket.
     private func ChaseLastFew(player: ref<PlayerPuppet>, left: Int32, dt: Float) -> Void {
         if left != this.m_lastLeft {
+            // For the log: when the count moves, who is counted and where they are.
+            if this.m_seen > 0 { this.Log("count " + IntToString(this.m_lastLeft) + " to " + IntToString(left) + ", " + IntToString(this.Riding()) + " in cars:" + this.Roll(player)); }
             this.m_lastLeft = left;
             this.m_sinceKill = 0.0;
             this.m_nudge = 0.0;
@@ -1101,6 +1105,23 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                 if this.IsUp(id, here, 1000.0) { CEWorldUtil.MakeHostile(this.Body(id) as ScriptedPuppet, player, true); }
             }
         }
+    }
+
+    // Every enemy of this fight: up, down, dead or gone, and how far from V.
+    private func Roll(player: ref<PlayerPuppet>) -> String {
+        let here = player.GetWorldPosition();
+        let text = "";
+        for id in this.m_enemies {
+            let npc = this.Body(id) as ScriptedPuppet;
+            let state = "up";
+            if ArrayContains(this.m_ran, id) { state = "ran"; }
+            else if !this.IsIn(id) { state = this.IsComing(id) ? "coming" : "gone"; }
+            else if !IsDefined(npc) { state = "no body"; }
+            else if npc.IsDead() { state = "dead"; }
+            else if ScriptedPuppet.IsDefeated(npc) { state = "down"; }
+            text += " " + state + (IsDefined(npc) ? " " + IntToString(RoundF(Vector4.Distance(npc.GetWorldPosition(), here))) + " m" : "") + ";";
+        }
+        return text;
     }
 
     // ---- read-only, for the automated test (AutoTest.reds) -----------------
@@ -1617,6 +1638,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         ArrayClear(this.m_rivals);
         ArrayClear(this.m_guards);
         ArrayClear(this.m_wired);
+        ArrayClear(this.m_ran);
         ArrayClear(this.m_corpses);
         ArrayClear(this.m_leftBehind);
         this.m_driving = false;
@@ -1733,14 +1755,34 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.m_doomed = waiting;
     }
 
-    private func EnemiesLeft() -> Int32 { return this.Standing(this.m_enemies) + this.Riding(); }
+    private func EnemiesLeft() -> Int32 {
+        this.NoteRunners();
+        return this.Standing(this.m_enemies) + this.Riding();
+    }
+
+    // With CyberBane, an enemy may lose their nerve and run or give up. That one is beaten: not
+    // counted, marked, chased or replaced. What becomes of them is CyberBane's business.
+    private func NoteRunners() -> Void {
+        for id in this.m_enemies {
+            if !ArrayContains(this.m_ran, id) && this.IsIn(id) {
+                let npc = this.Body(id) as ScriptedPuppet;
+                if IsDefined(npc) && !npc.IsDead() && CEBane.Broke(npc) {
+                    ArrayPush(this.m_ran, id);
+                    this.Log("an enemy broke (CyberBane); counted as beaten");
+                    let empire = this.Empire();
+                    let gang = empire.FindGang(this.m_gang);
+                    empire.Notify("One of the " + (IsDefined(gang) ? gang.name : "enemy") + " lost their nerve. Let them run.");
+                }
+            }
+        }
+    }
 
     // How many of a group are alive, or still on their way in.
     public func Standing(group: array<EntityID>) -> Int32 {
         let des = GameInstance.GetDynamicEntitySystem();
         let left = 0;
         for id in group {
-            if this.IsIn(id) || this.IsComing(id) {
+            if !ArrayContains(this.m_ran, id) && (this.IsIn(id) || this.IsComing(id)) {
                 let npc = this.Body(id) as ScriptedPuppet;
                 if !IsDefined(npc) || (!npc.IsDead() && !ScriptedPuppet.IsDefeated(npc)) { left += 1; }
             }
