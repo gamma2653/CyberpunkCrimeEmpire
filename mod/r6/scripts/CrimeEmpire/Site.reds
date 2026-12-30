@@ -215,9 +215,11 @@ public class CrimeEmpirePage extends SiteView {
             this.m_district = StrAfterFirst(action, "district:");
             this.ToTop();
         } else if StrBeginsWith(action, "back:") {
-            system.BackGang(StrAfterFirst(action, "back:"));
-        } else if Equals(action, "armboth") {
-            system.ArmBothSides();
+            // back:<war>:<gang>
+            let backed = StrAfterFirst(action, "back:");
+            system.BackGangIn(StringToInt(StrBeforeFirst(backed, ":")), StrAfterFirst(backed, ":"));
+        } else if StrBeginsWith(action, "armboth:") {
+            system.ArmBoth(StringToInt(StrAfterFirst(action, "armboth:")));
         } else if StrBeginsWith(action, "storm:") {
             system.StartStronghold(StrAfterFirst(action, "storm:"));
         } else if Equals(action, "unstorm") {

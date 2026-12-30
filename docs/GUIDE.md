@@ -266,12 +266,18 @@ How it ends:
 
 ## Gang wars
 
-Now and then (10% a day, at least 5 days apart) two neighbouring gangs go to war for 4 days. Both put half the usual pressure on you and make no demands meanwhile. On the War page you can:
+Now and then two neighbouring gangs go to war for 4 days. Up to three wars run side by side, and a gang fights in two at most. Gangs at war put half the usual pressure on you and make no demands meanwhile.
+
+- **Old enemies.** The Tyger Claws and the Valentinos, the Valentinos and 6th Street, the Animals and the Voodoo Boys, and the Voodoo Boys and Barghest have hated each other since before you. They are four times as likely to be the next war as two gangs with no history, and theirs lasts 6 days.
+- **Any neighbours.** Every other pair that shares a border can fall out too, and a gang that just lost a war (weak for 5 days) is likelier to be picked on.
+- **How often.** With no war on, 10% a day. Each war that is running makes the next less likely (5% with one, 3% with two), none starts within 2 days of another, and the two who just stopped leave each other alone for 5 days.
+
+Each war has its own score, and you choose in each one separately. On the War page you can, for every war:
 - **Back one** (E$8,000): they ease off, the other side leans on you. If they win you get E$15,000 and their pressure drops 40; if they lose, the winners' pressure rises 30.
 - **Arm both**: E$2,500 a day, with a 40% chance at the end that both find out.
 - Stay out of it.
 
-Each war day has one street fight, pinned on your map: five of each gang. Every one who falls moves the war score by one. The losers are weak (attack -20) for 5 days.
+Each day has one street fight, pinned on your map, in one of the wars: five of each gang. Every one who falls moves that war's score by one. The losers are weak (attack -20) for 5 days.
 
 ## The story
 
@@ -611,6 +617,7 @@ There is room for twelve texts. A new one pushes out the oldest that needs no an
 - **Deals count on the street.** Tribute, a demand paid, a racket bought back, blood money, a truce made, refused or broken, backing a gang's war, and an alliance signed, ended or betrayed move that gang's standing in CyberBane by about what they move here. So do your lieutenants' strikes and stash raids. What V does with a gun CyberBane sees for itself, so a defence or a retake is filed in its History without moving anything twice.
 - **Their grudge reaches your rackets.** How a gang stands to you in CyberBane changes how fast its pressure grows here: at vendetta 50% faster, hostile 25% faster, friendly 25% slower, allied 50% slower. The Gangs page says so for each gang.
 - **Your district is yours.** Where you own every racket of a district, CyberBane's Streets page names your rackets as its holder and no gang's war there can take it. Lose one racket and the street is open again.
+- **Wars, with the Shifting Wars add-on.** CyberBane's gangs hate each other by a fixed list. *Shifting Wars* is a small separate mod from this repository (`ShiftingWars-<version>.zip` beside each release): with it installed, two gangs at war here are rivals in CyberBane for as long as the war lasts, so its bounties, street clashes and "enemy of my enemy" standing follow your wars. CyberBane's own rivalries are never removed. It writes to CyberBane in a way its author does not support, so an update of CyberBane can break it; without it, a war here is only a line in CyberBane's History.
 - **Your lieutenants on the street.** The Crew page offers to send a hired lieutenant to your crew in CyberBane. They fight beside you there and keep their work here. If they fall or leave there, they are only out of that crew.
 
 The two keep their own scores apart from that: a gang can like your tribute and still hate what you did to its people.

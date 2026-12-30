@@ -38,10 +38,10 @@ public abstract class CESite {
 
     // Whether Site.reds has something to do for a button.
     public static func Knows(action: String) -> Bool {
-        let whole: array<String> = ["collect", "bribe", "wash", "drawclean", "buildbase", "dropjob", "armboth", "unstorm"];
+        let whole: array<String> = ["collect", "bribe", "wash", "drawclean", "buildbase", "dropjob", "unstorm"];
         if ArrayContains(whole, action) { return true; }
         let kinds: array<String> = ["tab", "sub", "go", "f", "buy", "up", "hire", "fire", "tribute", "accept", "decline", "official", "offdrop", "base", "bonus", "myjob", "job", "guard", "recall",
-            "strike", "buyback", "retake", "unretake", "mark", "autospot", "district", "back", "storm", "sel", "upg", "hq"];
+            "strike", "buyback", "retake", "unretake", "mark", "autospot", "district", "back", "armboth", "storm", "sel", "upg", "hq"];
         return StrContains(action, ":") && ArrayContains(kinds, StrBeforeFirst(action, ":")) && StrLen(StrAfterFirst(action, ":")) > 0;
     }
 
@@ -696,23 +696,26 @@ public abstract class CESite {
     }
 
     private static func War(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
-        page.Head("GANG WAR", "");
-        if sys.IsWarOn() {
-            let a = sys.FindGang(sys.GetWarA());
-            let b = sys.FindGang(sys.GetWarB());
-            let score = sys.GetWarScore();
+        let wars = sys.GetWars();
+        page.Head(ArraySize(wars) > 1 ? "GANG WARS" : "GANG WAR", "");
+        let site = StrLen(sys.GetWarSite()) > 0 ? sys.WarAt(sys.GetWarSite()) : -1;
+        for war in wars {
+            let a = sys.FindGang(sys.GetWarA(war));
+            let b = sys.FindGang(sys.GetWarB(war));
+            let score = sys.GetWarScore(war);
             page.Add(SiteBlock.Row(2)
-                .Text(a.name + " against " + b.name + ", " + CEFormat.Days(sys.GetWarDays()) + " left. " + (score == 0 ? "Dead even." : "The " + (score > 0 ? a.name : b.name) + " are ahead by " + IntToString(Abs(score)) + "."), 36, 2, 0.0));
-            let side = sys.GetWarSide();
+                .Text(a.name + " against " + b.name + (sys.AreRivals(a.id, b.id) ? ", old enemies, " : ", ") + CEFormat.Days(sys.GetWarDays(war)) + " left. " + (score == 0 ? "Dead even." : "The " + (score > 0 ? a.name : b.name) + " are ahead by " + IntToString(Abs(score)) + "."), 36, 2, 0.0));
+            let side = sys.GetWarSide(war);
             if side == 0 {
                 let labels: array<String> = [CESite.Price("Back the " + a.name, sys.GetWarBackCost()), CESite.Price("Back the " + b.name, sys.GetWarBackCost()), "Arm both  +E$" + CEFormat.Eddies(CETerritory.WarArmsPerDay()) + " a day"];
-                let actions: array<String> = ["back:" + a.id, "back:" + b.id, "armboth"];
+                let actions: array<String> = ["back:" + IntToString(war) + ":" + a.id, "back:" + IntToString(war) + ":" + b.id, "armboth:" + IntToString(war)];
                 let on: array<Bool> = [true, true, true];
                 page.Buttons(labels, actions, on, "");
             } else {
-                page.Note((side == 3 ? "You are arming both sides." : "You are with the " + (side == 1 ? a.name : b.name) + ".") + (StrLen(sys.GetWarSite()) > 0 ? " Today's street fight is on your map." : ""), 0);
+                page.Note((side == 3 ? "You are arming both sides." : "You are with the " + (side == 1 ? a.name : b.name) + ".") + (site == war ? " Today's street fight is on your map." : ""), 0);
             }
-        } else {
+        }
+        if ArraySize(wars) == 0 {
             page.Note("Quiet for now. When two gangs go at it, you can back one or arm both.", 4);
         }
         page.Head("STRONGHOLDS", "Lock a district down and its gang has nowhere left to go.");

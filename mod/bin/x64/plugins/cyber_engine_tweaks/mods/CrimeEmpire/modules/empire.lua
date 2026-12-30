@@ -56,6 +56,7 @@ function E.attack(id, force) return result(system():DebugAttack(id, force or 0))
 function E.lose(id) return result(system():DebugLose(id)) end
 function E.restore(id) return result(system():DebugRestore(id)) end
 function E.war() return result(system():DebugWar()) end
+function E.anotherWar() return result(system():DebugAnotherWar()) end
 function E.story() return result(system():DebugStory()) end
 function E.stronghold() return result(system():DebugStronghold()) end
 function E.reset() system():Reset(); return true end
@@ -158,9 +159,13 @@ function E.view()
     if s:HasMyJob() then
         v.job = string.format("Your job: %s, %d day(s) left (on your map)", s:GetMyJob().title, s:MyJobDaysLeft())
     end
-    if s:IsWarOn() then
-        v.war = string.format("Gang war: %s against %s, %d day(s) left (pick a side on the Turf page)",
-            s:FindGang(s:GetWarA()).name, s:FindGang(s:GetWarB()).name, s:GetWarDays())
+    local wars = {}
+    for _, war in ipairs(s:GetWars() or {}) do
+        table.insert(wars, string.format("%s against %s, %d day(s) left",
+            s:FindGang(s:GetWarA(war)).name, s:FindGang(s:GetWarB(war)).name, s:GetWarDays(war)))
+    end
+    if #wars > 0 then
+        v.war = (#wars > 1 and "Gang wars: " or "Gang war: ") .. table.concat(wars, "; ") .. " (pick a side on the Turf page)"
     end
     for _, g in ipairs(s:GetGangs() or {}) do
         table.insert(v.gangs, { id = g.id, name = g.name, pressure = s:GetPressure(g.id), broken = s:IsBroken(g.id) })

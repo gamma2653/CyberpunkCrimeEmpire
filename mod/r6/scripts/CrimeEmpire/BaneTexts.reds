@@ -40,5 +40,7 @@ public class CEBaneEnglish extends ModLocalizationPackage {
         this.Text("CrimeEmpire-Retaken", "You took a racket back from {0}");
         this.Text("CrimeEmpire-Defended", "You held a racket against {0}");
         this.Text("CrimeEmpire-Broken", "Your empire broke {0}");
+        this.Text("CrimeEmpire-WarBegan", "{0} went to war with a neighbour");
+        this.Text("CrimeEmpire-WarWon", "{0} won their war");
     }
 }

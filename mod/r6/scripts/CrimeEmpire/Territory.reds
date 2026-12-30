@@ -159,6 +159,17 @@ public abstract class CETerritory {
         return "NOT YOURS";
     }
 
+    // Old enemies, from before V's time. Each pair is in Borders too.
+    public static func Rivals() -> array<String> {
+        return ["tyger:valentinos", "valentinos:sixth", "animals:voodoo", "voodoo:barghest"];
+    }
+
+    public static func MaxWars() -> Int32 { return 3; }           // at once
+    public static func WarsPerGang() -> Int32 { return 2; }
+    public static func WarGap() -> Int32 { return 2; }            // days before the next can break out
+    public static func WarRivalWeight() -> Int32 { return 3; }    // more lots in the draw for old enemies
+    public static func WarRivalDays() -> Int32 { return 2; }      // and their wars last longer
+    public static func WarWeakWeight() -> Int32 { return 1; }     // a gang that just lost draws its neighbours
     public static func WarDays() -> Int32 { return 4; }
     public static func WarCooldown() -> Int32 { return 5; }
     public static func WarChance() -> Float { return 0.10; }

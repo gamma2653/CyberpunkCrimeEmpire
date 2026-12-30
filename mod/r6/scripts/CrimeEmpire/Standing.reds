@@ -376,7 +376,7 @@ public class CEStandingFeature extends CEFeature {
             CEStanding.Move(sys, id, CEStandingConfig.BloodMoney());
         } else if Equals(event, "war_backed") {
             if !sys.IsAtWar(id) { return; }
-            let enemy = Equals(sys.GetWarA(), id) ? sys.GetWarB() : sys.GetWarA();
+            let enemy = sys.BackedAgainst(id, amount);
             CEStanding.Move(sys, id, CEStandingConfig.Backed());
             if CEStanding.IsAlly(sys, enemy) { CEAlliance.Betray(sys, enemy); }
             else { CEStanding.Move(sys, enemy, -CEStandingConfig.BackedEnemy()); }

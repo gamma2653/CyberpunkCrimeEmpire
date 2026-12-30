@@ -324,7 +324,7 @@ public class CEBossFeature extends CEFeature {
             this.AskForHelp(sys, this.GangAt(sys, amount), id);
         } else if Equals(event, "war_backed") {
             if !sys.IsAtWar(id) { return; }
-            let enemy = Equals(sys.GetWarA(), id) ? sys.GetWarB() : sys.GetWarA();
+            let enemy = sys.BackedAgainst(id, amount);
             this.Move(sys, enemy, CEBossConfig.BackedEnemy(), 6);
             this.BreakTruce(sys, enemy);
         } else if Equals(event, "war_end") && amount != 0 {
@@ -522,7 +522,7 @@ public class CEBossFeature extends CEFeature {
         if m.kind == CEBossFeature.War() {
             let enemy = sys.FindGang(this.GangAt(sys, m.b));
             if !IsDefined(enemy) { return false; }
-            if m.answered == 0 && (!sys.IsAtWar(gang) || !sys.IsAtWar(enemy.id) || sys.GetWarSide() != 0) { return false; }
+            if m.answered == 0 && (sys.WarBetween(gang, enemy.id) < 0 || sys.GetWarSide(sys.WarBetween(gang, enemy.id)) != 0) { return false; }
             m.text = StrReplace(this.Line(gang, 10), "{enemy}", enemy.name);
             m.days = CETerritory.WarDays();
             m.Reply("I'm chippin' in (E$" + CEFormat.Eddies(sys.GetWarBackCost()) + ")", 0);   // BackGang takes it
@@ -535,7 +535,7 @@ public class CEBossFeature extends CEFeature {
 
     public func Answered(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>, choice: Int32) -> String {
         let gang = this.GangAt(sys, m.a);
-        if m.kind == CEBossFeature.War() { return choice == 0 ? sys.BackGang(gang) : ""; }
+        if m.kind == CEBossFeature.War() { return choice == 0 ? sys.BackGangAgainst(gang, this.GangAt(sys, m.b)) : ""; }
         if m.kind == CEBossFeature.Truce() {
             if choice == 1 {
                 this.Move(sys, gang, CEBossConfig.RefusedTruce(), 7);
@@ -963,8 +963,9 @@ public class CEBossFeature extends CEFeature {
         sys.TestBlank();
         sys.TestForce(1);
         sys.DebugWar();
-        let a = sys.GetWarA();
-        let b = sys.GetWarB();
+        let a = sys.GetWarA(0);
+        let b = sys.GetWarB(0);
+        sys.SetFact("war_cool", 9999);   // no second war while this one is counted
         let m = CEPhone.Find(sys, war, sys.GangIndex(a));
         let other = CEPhone.Find(sys, war, sys.GangIndex(b));
         sys.Check(IsDefined(m) && IsDefined(other) && !StrContains(m.text, "{") && StrContains(m.text, sys.FindGang(b).name), "bosses: both sides of a war ask V for help");
@@ -972,11 +973,12 @@ public class CEBossFeature extends CEFeature {
         sys.SetFact("truce_" + b, sys.GetDay() + 5);
         let money = sys.GetMoney();
         let why = CEPhone.Answer(sys, m.slot, 0);
-        sys.Check(Equals(why, "") && sys.GetWarSide() == 1 && sys.GetMoney() == money - sys.GetWarBackCost(), "bosses: 'I'm with you' backs them, paid once");
+        sys.Check(Equals(why, "") && sys.GetWarSide(0) == 1 && sys.GetMoney() == money - sys.GetWarBackCost(), "bosses: 'I'm with you' backs them, paid once");
         sys.Check(!IsDefined(CEPhone.Find(sys, war, sys.GangIndex(b))), "bosses: and the other side stops asking");
         sys.Check(!this.InTruce(sys, b) && this.GetGrudge(sys, b) == CEBossConfig.BackedEnemy() + CEBossConfig.BrokeTruce(), "bosses: and holds it against V, more so in a truce");
-        sys.AddWarScore(50);
+        sys.AddWarScore(0, 50);
         sys.SetFact("grudge_" + a, 60);
+        sys.SetFact("war_end", sys.GetDay() + CETerritory.WarDays() + 1);   // old enemies or not, it ends then
         sys.RunDays(CETerritory.WarDays());
         m = CEPhone.Find(sys, CEBossFeature.Taunt(), sys.GangIndex(a));
         sys.Check(!sys.IsWarOn() && this.GetGrudge(sys, a) == 60 - CEBossConfig.WonWithV() - CETerritory.WarDays() * CEBossConfig.DailyFall() && IsDefined(m) && m.b == 12, "bosses: the winner thanks V");

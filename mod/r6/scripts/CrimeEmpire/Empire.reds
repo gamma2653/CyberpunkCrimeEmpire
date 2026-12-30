@@ -1521,7 +1521,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 this.DropDemand(b.id);
             }
         }
-        if this.IsAtWar(gang) { this.StopWar(); }
+        for slot in this.WarsOf(gang) { this.StopWar(slot); }
         this.AddFact("stat_broken", 1);
         this.Emit("broken", gang, 0);
         this.Notify("The " + this.FindGang(gang).name + " are finished. They will never come for your rackets again.");
@@ -1529,84 +1529,186 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // ---- gang wars ---------------------------------------------------------
 
-    // One war at a time. war_score leans toward gang A when positive.
-    public func IsWarOn() -> Bool { return this.GetFact("war_a") > 0; }
-    public func GetWarA() -> String { return this.GangFrom("war_a"); }
-    public func GetWarB() -> String { return this.GangFrom("war_b"); }
-    public func GetWarScore() -> Int32 { return this.GetFact("war_score"); }
-    public func GetWarDays() -> Int32 { return Max(this.GetFact("war_end") - 1 - this.GetDay(), 0); }
+    // Several wars at once, each in a slot of its own; a gang is in two at most. A slot's
+    // score leans toward its gang A when positive. Slot 0 keeps the fact names from the days
+    // of one war at a time, so a save from then goes on.
+    private func WarKey(name: String, slot: Int32) -> String {
+        return slot == 0 ? "war_" + name : "war_" + name + "_" + IntToString(slot);
+    }
 
-    // Who V is with: 0 nobody, 1 gang A, 2 gang B, 3 arming both.
-    public func GetWarSide() -> Int32 { return this.GetFact("war_side"); }
+    public func IsWarSlot(slot: Int32) -> Bool {
+        return slot >= 0 && slot < CETerritory.MaxWars() && this.GetFact(this.WarKey("a", slot)) > 0;
+    }
 
-    public func IsAtWar(gang: String) -> Bool {
-        return this.IsWarOn() && (Equals(this.GetWarA(), gang) || Equals(this.GetWarB(), gang));
+    // The slots with a war in them.
+    public func GetWars() -> array<Int32> {
+        let slots: array<Int32>;
+        let slot = 0;
+        while slot < CETerritory.MaxWars() {
+            if this.IsWarSlot(slot) { ArrayPush(slots, slot); }
+            slot += 1;
+        }
+        return slots;
+    }
+
+    // An array is counted or searched through a local, never straight off the call that
+    // made it: redscript gets that wrong when it runs.
+    public func WarCount() -> Int32 {
+        let wars = this.GetWars();
+        return ArraySize(wars);
+    }
+
+    public func WarCountOf(gang: String) -> Int32 {
+        let wars = this.WarsOf(gang);
+        return ArraySize(wars);
+    }
+
+    public func IsWarOn() -> Bool { return this.WarCount() > 0; }
+    public func GetWarA(slot: Int32) -> String { return this.GangFrom(this.WarKey("a", slot)); }
+    public func GetWarB(slot: Int32) -> String { return this.GangFrom(this.WarKey("b", slot)); }
+    public func GetWarScore(slot: Int32) -> Int32 { return this.GetFact(this.WarKey("score", slot)); }
+    public func GetWarDays(slot: Int32) -> Int32 { return Max(this.GetFact(this.WarKey("end", slot)) - 1 - this.GetDay(), 0); }
+
+    // Who V is with in that war: 0 nobody, 1 gang A, 2 gang B, 3 arming both.
+    public func GetWarSide(slot: Int32) -> Int32 { return this.GetFact(this.WarKey("side", slot)); }
+
+    // V has a side, or sells to both, in some war.
+    public func HasWarSide() -> Bool {
+        for slot in this.GetWars() {
+            if this.GetWarSide(slot) != 0 { return true; }
+        }
+        return false;
+    }
+
+    // The wars a gang is in.
+    public func WarsOf(gang: String) -> array<Int32> {
+        let slots: array<Int32>;
+        for slot in this.GetWars() {
+            if Equals(this.GetWarA(slot), gang) || Equals(this.GetWarB(slot), gang) { ArrayPush(slots, slot); }
+        }
+        return slots;
+    }
+
+    public func IsAtWar(gang: String) -> Bool { return this.WarCountOf(gang) > 0; }
+
+    // The war between these two, -1 when there is none.
+    public func WarBetween(a: String, b: String) -> Int32 {
+        for slot in this.WarsOf(a) {
+            if Equals(this.GetWarA(slot), b) || Equals(this.GetWarB(slot), b) { return slot; }
+        }
+        return -1;
+    }
+
+    // Who a gang fights in that war.
+    public func WarEnemy(slot: Int32, gang: String) -> String {
+        return Equals(this.GetWarA(slot), gang) ? this.GetWarB(slot) : this.GetWarA(slot);
+    }
+
+    // The war of this gang's in which V has no side yet, -1 when there is none.
+    public func OpenWarOf(gang: String) -> Int32 {
+        for slot in this.WarsOf(gang) {
+            if this.GetWarSide(slot) == 0 { return slot; }
+        }
+        return -1;
+    }
+
+    // Old enemies: their wars come easily and run long.
+    public func AreRivals(a: String, b: String) -> Bool {
+        let rivals = CETerritory.Rivals();
+        return ArrayContains(rivals, a + ":" + b) || ArrayContains(rivals, b + ":" + a);
     }
 
     public func IsWeakGang(gang: String) -> Bool { return this.GetFact("gweak_" + gang) - 1 > this.GetDay(); }
 
-    // Starts a war between two neighbours, one of which must be mustInvolve when given.
+    // Starts a war between two neighbours, one of which must be mustInvolve when given. Old
+    // enemies are the likeliest, and a gang that just lost a war draws its neighbours.
     private func StartWar(mustInvolve: String) -> Bool {
-        if this.IsWarOn() { return false; }
+        let free = 0;
+        while free < CETerritory.MaxWars() && this.IsWarSlot(free) { free += 1; }
+        if free >= CETerritory.MaxWars() { return false; }
+        let borders = CETerritory.Borders();
+        let rested = this.GetDay() >= this.GetFact("war_rest") - 1;
         let pairs: array<String>;
-        for pair in CETerritory.Borders() {
-            let a = StrBeforeFirst(pair, ":");
-            let b = StrAfterFirst(pair, ":");
+        let index = 0;
+        while index < ArraySize(borders) {
+            let a = StrBeforeFirst(borders[index], ":");
+            let b = StrAfterFirst(borders[index], ":");
             let involved = StrLen(mustInvolve) == 0 || Equals(a, mustInvolve) || Equals(b, mustInvolve);
-            if involved && !this.IsBroken(a) && !this.IsBroken(b) { ArrayPush(pairs, pair); }
+            let room = this.WarCountOf(a) < CETerritory.WarsPerGang() && this.WarCountOf(b) < CETerritory.WarsPerGang();
+            // The two who just stopped do not start again the day after.
+            let fresh = rested || this.GetFact("war_last") != index + 1;
+            if involved && room && fresh && !this.IsBroken(a) && !this.IsBroken(b) && this.WarBetween(a, b) < 0 {
+                let weight = 1;
+                if this.AreRivals(a, b) { weight += CETerritory.WarRivalWeight(); }
+                if this.IsWeakGang(a) || this.IsWeakGang(b) { weight += CETerritory.WarWeakWeight(); }
+                while weight > 0 {
+                    ArrayPush(pairs, borders[index]);
+                    weight -= 1;
+                }
+            }
+            index += 1;
         }
         if ArraySize(pairs) == 0 { return false; }
         let chosen = pairs[RandRange(0, ArraySize(pairs))];
         let first = StrBeforeFirst(chosen, ":");
         let second = StrAfterFirst(chosen, ":");
-        this.SetFact("war_a", this.GangIndex(first) + 1);
-        this.SetFact("war_b", this.GangIndex(second) + 1);
-        this.SetFact("war_end", this.GetDay() + CETerritory.WarDays() + 1);
-        this.SetFact("war_score", 0);
-        this.SetFact("war_side", 0);
-        this.SetFact("war_skirm", 0);
+        let old = this.AreRivals(first, second);
+        this.SetFact(this.WarKey("a", free), this.GangIndex(first) + 1);
+        this.SetFact(this.WarKey("b", free), this.GangIndex(second) + 1);
+        this.SetFact(this.WarKey("end", free), this.GetDay() + CETerritory.WarDays() + (old ? CETerritory.WarRivalDays() : 0) + 1);
+        this.SetFact(this.WarKey("score", free), 0);
+        this.SetFact(this.WarKey("side", free), 0);
+        // The next one does not break out the same day.
+        this.SetFact("war_cool", Max(this.GetFact("war_cool"), this.GetDay() + CETerritory.WarGap() + 1));
         this.Emit("war_start", first, this.GangIndex(second));
-        this.Notify("WAR: the " + this.FindGang(first).name + " and the " + this.FindGang(second).name + " are at each other's throats. Pick a side on Endersité, or arm both.");
+        this.Notify("WAR: the " + this.FindGang(first).name + " and the " + this.FindGang(second).name + (old ? " are at it again." : " are at each other's throats.") + " Pick a side on Endersité, or arm both.");
         return true;
     }
 
-    private func StopWar() -> Void {
-        this.SetFact("war_a", 0);
-        this.SetFact("war_b", 0);
-        this.SetFact("war_end", 0);
-        this.SetFact("war_score", 0);
-        this.SetFact("war_side", 0);
-        this.SetFact("war_skirm", 0);
-        this.SetFact("war_cool", this.GetDay() + CETerritory.WarCooldown() + 1);
+    private func StopWar(slot: Int32) -> Void {
+        if !this.IsWarSlot(slot) { return; }
+        let borders = CETerritory.Borders();
+        let pair = ArrayFindFirst(borders, this.GetWarA(slot) + ":" + this.GetWarB(slot));
+        for name in ["a", "b", "end", "score", "side"] { this.SetFact(this.WarKey(name, slot), 0); }
+        this.SetFact("war_last", pair + 1);
+        this.SetFact("war_rest", this.GetDay() + CETerritory.WarCooldown() + 1);
+        if !this.IsWarOn() { this.SetFact("war_skirm", 0); }
     }
 
-    public func AddWarScore(delta: Int32) -> Void {
-        if this.IsWarOn() { this.AddFact("war_score", delta); }
+    private func StopWars() -> Void {
+        for slot in this.GetWars() { this.StopWar(slot); }
     }
 
-    // One day of war. Returns what V earned arming both sides.
+    public func AddWarScore(slot: Int32, delta: Int32) -> Void {
+        if this.IsWarSlot(slot) { this.AddFact(this.WarKey("score", slot), delta); }
+    }
+
+    // One day of every war, and maybe a new one. Returns what V earned arming both sides.
     private func RunWar(day: Int32) -> Int32 {
-        if !this.IsWarOn() {
-            if this.GetSettings().gangWars && day >= this.GetFact("war_cool") - 1 && this.Happens(CETerritory.WarChance()) {
-                this.StartWar("");
-            }
-            return 0;
+        let income = 0;
+        let wars = this.GetWars();
+        for slot in wars {
+            this.AddWarScore(slot, this.Roll(0.5) ? CETerritory.WarDrift() : -CETerritory.WarDrift());
+            if this.GetWarSide(slot) == 3 { income += CETerritory.WarArmsPerDay(); }
+            if this.GetFact(this.WarKey("end", slot)) - 1 <= day { this.ResolveWar(slot, day); }
         }
-        this.AddWarScore(this.Roll(0.5) ? CETerritory.WarDrift() : -CETerritory.WarDrift());
-        let income = this.GetWarSide() == 3 ? CETerritory.WarArmsPerDay() : 0;
-        if this.GetFact("war_end") - 1 <= day { this.ResolveWar(day); }
+        // The more of them there are, the less likely one more.
+        let chance = CETerritory.WarChance() / Cast<Float>(1 + ArraySize(wars));
+        if this.GetSettings().gangWars && day >= this.GetFact("war_cool") - 1 && this.Happens(chance) {
+            this.StartWar("");
+        }
         return income;
     }
 
-    private func ResolveWar(day: Int32) -> Void {
-        let score = this.GetWarScore();
+    private func ResolveWar(slot: Int32, day: Int32) -> Void {
+        let score = this.GetWarScore(slot);
         let aWins = score > 0 || (score == 0 && this.Roll(0.5));
-        let winner = aWins ? this.GetWarA() : this.GetWarB();
-        let loser = aWins ? this.GetWarB() : this.GetWarA();
-        let side = this.GetWarSide();
+        let winner = aWins ? this.GetWarA(slot) : this.GetWarB(slot);
+        let loser = aWins ? this.GetWarB(slot) : this.GetWarA(slot);
+        let side = this.GetWarSide(slot);
         let won = this.FindGang(winner).name;
         let lost = this.FindGang(loser).name;
-        this.StopWar();
+        this.StopWar(slot);
         this.SetPressure(loser, 0);
         this.SetFact("gweak_" + loser, day + CETerritory.WarWeakDays() + 1);
         let backed = 0;   // 1 V stood with the winner, -1 with the loser
@@ -1634,30 +1736,62 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     public func GetWarBackCost() -> Int32 { return this.Price(CETerritory.WarBackCost()); }
 
+    // Backs a gang in the war of theirs V has no side in yet.
     public func BackGang(gang: String) -> String {
         if !this.IsAtWar(gang) { return this.Fail("They are not at war"); }
-        if this.GetWarSide() != 0 { return this.Fail("You already picked your side"); }
+        let slot = this.OpenWarOf(gang);
+        if slot < 0 { return this.Fail("You already picked your side"); }
+        return this.BackGangIn(slot, gang);
+    }
+
+    public func BackGangAgainst(gang: String, enemy: String) -> String {
+        let slot = this.WarBetween(gang, enemy);
+        if slot < 0 { return this.Fail("They are not at war"); }
+        return this.BackGangIn(slot, gang);
+    }
+
+    public func BackGangIn(slot: Int32, gang: String) -> String {
+        if !this.IsWarSlot(slot) || !Equals(this.GetWarA(slot), gang) && !Equals(this.GetWarB(slot), gang) { return this.Fail("They are not at war"); }
+        if this.GetWarSide(slot) != 0 { return this.Fail("You already picked your side"); }
         if !this.TakeMoney(this.GetWarBackCost()) { return this.Fail("Not enough eddies"); }
-        let isA = Equals(this.GetWarA(), gang);
-        let enemy = isA ? this.GetWarB() : this.GetWarA();
-        this.SetFact("war_side", isA ? 1 : 2);
-        this.AddWarScore(isA ? CETerritory.WarBackScore() : -CETerritory.WarBackScore());
+        let isA = Equals(this.GetWarA(slot), gang);
+        let enemy = this.WarEnemy(slot, gang);
+        this.SetFact(this.WarKey("side", slot), isA ? 1 : 2);
+        this.AddWarScore(slot, isA ? CETerritory.WarBackScore() : -CETerritory.WarBackScore());
         this.SetPressure(gang, this.GetPressure(gang) - 20);
         this.SetPressure(enemy, this.GetPressure(enemy) + 15);
-        this.Emit("war_backed", gang, 0);
+        // The amount says against whom: a gang can be in two wars.
+        this.Emit("war_backed", gang, this.GangIndex(enemy) + 1);
         this.Notify("You are with the " + this.FindGang(gang).name + ". Their fights are on your map: every " + this.FindGang(enemy).name + " who drops helps.");
         return "";
     }
 
+    // Who a "war_backed" event says the gang was backed against: its amount is that gang's
+    // number, and without one it is whoever they fight.
+    public func BackedAgainst(gang: String, amount: Int32) -> String {
+        let list = this.GetGangs();
+        if amount > 0 && amount <= ArraySize(list) { return list[amount - 1].id; }
+        let wars = this.WarsOf(gang);
+        return ArraySize(wars) > 0 ? this.WarEnemy(wars[0], gang) : "";
+    }
+
+    // Sells to both sides of the first war V has no side in.
     public func ArmBothSides() -> String {
-        if !this.IsWarOn() { return this.Fail("Nobody is at war"); }
-        if this.GetWarSide() != 0 { return this.Fail("You already picked your side"); }
-        this.SetFact("war_side", 3);
+        for slot in this.GetWars() {
+            if this.GetWarSide(slot) == 0 { return this.ArmBoth(slot); }
+        }
+        return this.Fail(this.IsWarOn() ? "You already picked your side" : "Nobody is at war");
+    }
+
+    public func ArmBoth(slot: Int32) -> String {
+        if !this.IsWarSlot(slot) { return this.Fail("Nobody is at war"); }
+        if this.GetWarSide(slot) != 0 { return this.Fail("You already picked your side"); }
+        this.SetFact(this.WarKey("side", slot), 3);
         this.Notify("Both sides are buying from you: E$" + CEFormat.Eddies(CETerritory.WarArmsPerDay()) + " a day while it lasts. Pray they never compare notes.");
         return "";
     }
 
-    // Today's street fight: a racket spot on either gang's turf, "" when there is none.
+    // Today's street fight: a racket spot on the turf of a gang at war, "" when there is none.
     public func GetWarSite() -> String {
         if !this.IsWarOn() || this.GetFact("war_skirm") - 1 >= this.GetDay() { return ""; }
         let list: array<String>;
@@ -1667,6 +1801,16 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let n = ArraySize(list);
         if n == 0 { return ""; }
         return list[this.GetDay() % n];
+    }
+
+    // Which war a street fight at that racket belongs to: one of the wars of the gang whose
+    // turf it is, -1 when they have none.
+    public func WarAt(racket: String) -> Int32 {
+        let b = this.FindBusiness(racket);
+        if !IsDefined(b) { return -1; }
+        let wars = this.WarsOf(b.gang);
+        let n = ArraySize(wars);
+        return n == 0 ? -1 : wars[this.GetDay() % n];
     }
 
     // The day's street fight has been staged.
@@ -1784,7 +1928,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 return who + " is looking for one of your rackets that has a spot on the map" + tally + ".";
             case 3:
                 if !this.IsWarOn() { return "Wait for the next gang war, back a side and win it."; }
-                return this.GetWarSide() == 0 ? "Pick a side in the war (City, War)." : "See your side through the war. Their fights are on your map.";
+                return !this.HasWarSide() ? "Pick a side in a war (City, War)." : "See your side through the war. Their fights are on your map.";
             case 4: return "Get heat under " + IntToString(CEStory.CoolHeat()) + " (now " + IntToString(this.GetHeat()) + ") while running most of a district.";
         }
         if this.IsStrongholdOpen() { return "Storm the " + this.PlaceName("stronghold") + "."; }
@@ -1832,10 +1976,15 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // Testing: start a war now, or end the one under way today.
     public func DebugWar() -> String {
         if this.IsWarOn() {
-            this.ResolveWar(this.GetDay());
+            for slot in this.GetWars() { this.ResolveWar(slot, this.GetDay()); }
             return "";
         }
         return this.StartWar("") ? "" : this.Fail("No two gangs left to fight");
+    }
+
+    // Testing: one more war beside those there are.
+    public func DebugAnotherWar() -> String {
+        return this.StartWar("") ? "" : this.Fail("No room for another war");
     }
 
     // Testing: complete the current chapter, whatever its goal or rank.
@@ -3480,11 +3629,16 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let keys: array<String> = ["eday", "lastday", "takings", "heat", "raids", "rank", "jobbonus",
             "stat_earned", "stat_jobsok", "stat_jobsbad", "stat_hits", "stat_tribute", "stat_bribes",
             "hq", "stat_defended", "stat_lost", "stat_retaken", "stat_strikes",
-            "stat_warswon", "stat_broken", "war_a", "war_b", "war_end", "war_score", "war_side", "war_skirm", "war_cool",
+            "stat_warswon", "stat_broken", "war_skirm", "war_cool", "war_last", "war_rest",
             "story", "story_step", "story_g", "story_hits", "story_wait", "story_mark", "crackdown",
             "hold_g", "holdx", "holdy", "holdz",
             "clean", "wash_amt", "wash_end", "stat_washed", "officials", "base_id", "base_lvl",
             "my_job", "my_end", "my_drop", "myax", "myay", "myaz", "mybx", "myby", "mybz"];
+        let warSlot = 0;
+        while warSlot < CETerritory.MaxWars() {
+            for name in ["a", "b", "end", "score", "side"] { ArrayPush(keys, this.WarKey(name, warSlot)); }
+            warSlot += 1;
+        }
         for b in this.GetBusinesses() {
             for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "force_", "weak_", "worn_", "posx_", "posy_", "posz_", "posset_", "turf_", "turfx_", "turfy_", "turfz_"] {
                 ArrayPush(keys, prefix + b.id);
@@ -4485,28 +4639,69 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.m_forceRoll = 1;   // the drift goes against gang A
         this.SetFact("press_tyger", 50);
         this.Check(this.StartWar("tyger") && this.IsAtWar("tyger") && this.IsWarOn(), "a war breaks out");
-        this.Check(!this.StartWar(""), "one war at a time");
-        let ally = this.GetWarA();
-        let enemy = this.GetWarB();
+        let ally = this.GetWarA(0);
+        let enemy = this.GetWarB(0);
         let m6 = this.GetMoney();
-        this.Check(Equals(this.BackGang(ally), "") && this.GetWarScore() == CETerritory.WarBackScore() && this.GetMoney() == m6 - this.GetWarBackCost(), "back the " + ally);
+        this.Check(Equals(this.BackGang(ally), "") && this.GetWarScore(0) == CETerritory.WarBackScore() && this.GetMoney() == m6 - this.GetWarBackCost(), "back the " + ally);
         this.Check(!Equals(this.BackGang(enemy), "") && !Equals(this.ArmBothSides(), ""), "no switching sides");
         this.SetFact("posset_kabuki_bd", 1);
         this.Check(Equals(this.GetWarSite(), "kabuki_bd"), "today's street fight has a place");
+        this.Check(this.WarAt("kabuki_bd") == 0, "and a war it belongs to");
         this.MarkSkirmish();
         this.Check(Equals(this.GetWarSite(), ""), "one street fight a day");
+        this.TestManyWars(ally, enemy);
+    }
+
+    // Wars beside the first: each has its own score and side, and a gang is in two at most.
+    private func TestManyWars(ally: String, enemy: String) -> Void {
+        let started = 1;
+        while this.StartWar("") { started += 1; }
+        this.Check(started == CETerritory.MaxWars() && this.WarCount() == started, "wars go on side by side, " + IntToString(started) + " at most");
+        let crowded = false;
+        let twice = false;
+        for g in this.GetGangs() {
+            if this.WarCountOf(g.id) > CETerritory.WarsPerGang() { crowded = true; }
+        }
+        for slot in this.GetWars() {
+            if slot > 0 && this.WarBetween(this.GetWarA(slot), this.GetWarB(slot)) != slot { twice = true; }
+        }
+        this.Check(!crowded && !twice, "no gang is in more than " + IntToString(CETerritory.WarsPerGang()) + ", and no two fight twice");
+        this.Check(this.GetWarSide(1) == 0 && this.GetWarScore(1) == 0 && this.GetWarSide(0) == 1, "V's side in one war is no side in the next");
+        let other = this.GetWarB(1);
+        let money = this.GetMoney();
+        this.Check(Equals(this.BackGangIn(1, other), "") && this.GetWarSide(1) == 2 && this.GetWarScore(1) == -CETerritory.WarBackScore() && this.GetMoney() == money - this.GetWarBackCost(), "and V can pick one there too");
+        this.Check(Equals(this.BackedAgainst(other, this.GangIndex(this.GetWarA(1)) + 1), this.GetWarA(1)) && !Equals(this.BackGangIn(1, this.GetWarA(1)), ""), "against the gang it fights there, and only once");
+        this.Check(Equals(this.ArmBoth(2), "") && this.GetWarSide(2) == 3 && this.RunWar(1) == CETerritory.WarArmsPerDay(), "arming both sides of a third pays for that one");
+        this.StopWar(1);
+        this.Check(this.IsWarSlot(0) && !this.IsWarSlot(1) && this.IsWarSlot(2) && this.GetWarSide(0) == 1, "one ends and the others go on");
+        this.SetFact("gweak_" + enemy, 0);
+        this.StopWars();
+        this.Check(!this.IsWarOn() && !this.IsAtWar(ally), "until none is left");
+        // Old enemies find each other far more often than strangers do.
+        let old = 0;
+        let n = 0;
+        while n < 60 {
+            this.SetFact("war_rest", 0);
+            if this.StartWar("") && this.AreRivals(this.GetWarA(0), this.GetWarB(0)) { old += 1; }
+            this.StopWars();
+            n += 1;
+        }
+        this.SetFact("war_rest", 0);
+        this.SetFact("war_cool", 0);
+        this.Check(old > 36, "old enemies go to war most often (" + IntToString(old) + " of 60)");
     }
 
     private func TestWarWon() -> Void {
         this.m_forceRoll = 1;   // the drift goes against gang A
         this.StartWar("tyger");
-        let ally = this.GetWarA();
-        let enemy = this.GetWarB();
+        let ally = this.GetWarA(0);
+        let enemy = this.GetWarB(0);
         this.BackGang(ally);
-        this.AddWarScore(50);
+        this.AddWarScore(0, 50);
+        this.SetFact("war_cool", 9999);   // no second war while this one is counted
         let m7 = this.GetMoney();
         let warDay = 1;
-        while warDay <= CETerritory.WarDays() {
+        while warDay <= CETerritory.WarDays() + CETerritory.WarRivalDays() {
             this.RunWar(warDay);
             warDay += 1;
         }
@@ -4516,6 +4711,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     private func TestArms() -> Void {
         this.m_forceRoll = 1;   // the drift goes against gang A
+        this.SetFact("war_cool", 9999);
         this.Check(this.StartWar("tyger") && Equals(this.ArmBothSides(), "") && this.RunWar(1) == CETerritory.WarArmsPerDay(), "arming both sides pays daily");
     }
 
@@ -4558,7 +4754,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(this.IsAtWar("tyger"), "chapter 3 brings a war");
         this.SetFact("stat_warswon", 1);
         this.StoryTick();
-        this.StopWar();
+        this.StopWars();
         this.Check(this.GetChapter() == 4, "winning it finishes chapter 3");
     }
 

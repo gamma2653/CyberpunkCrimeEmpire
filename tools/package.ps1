@@ -1,27 +1,32 @@
 <#
 .SYNOPSIS
-    Zip the contents of mod\ into dist\CrimeEmpire-<version>.zip.
+    Zip the contents of mod\ into dist\CrimeEmpire-<version>.zip, or an add-on into its own.
 
 .DESCRIPTION
     The zip root holds archive\, bin\ and r6\ (laid out like the game folder), so it can be
     installed with MO2 or extracted into the game folder. The version is the one in
     release.json unless another is given.
 
+    -Source and -Name pack another folder under another name: the Shifting Wars add-on.
+
 .EXAMPLE
     pwsh tools/package.ps1
+    pwsh tools/package.ps1 -Source addons/ShiftingWars/mod -Name ShiftingWars
 #>
 [CmdletBinding()]
 param(
-    [string]$Version
+    [string]$Version,
+    [string]$Source = 'mod',
+    [string]$Name = 'CrimeEmpire'
 )
 
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if (-not $Version) { $Version = (Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'release.json') | ConvertFrom-Json).version }
-$source = Join-Path $repoRoot 'mod'
+$source = Join-Path $repoRoot $Source
 $dist = Join-Path $repoRoot 'dist'
-$zip = Join-Path $dist "CrimeEmpire-$Version.zip"
+$zip = Join-Path $dist "$Name-$Version.zip"
 
 if (-not (Test-Path -LiteralPath $source -PathType Container)) {
     Write-Host "Source not found: $source" -ForegroundColor Red
