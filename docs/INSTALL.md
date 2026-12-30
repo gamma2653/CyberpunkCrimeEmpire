@@ -20,7 +20,7 @@ Take the versions made for your version of the game. Start the game once with on
 
 Get **`CrimeEmpire-<version>.zip`** from the [latest release](https://github.com/gamma2653/CyberpunkCrimeEmpire/releases/latest), under *Assets*. Not "Source code": that is the workshop, not the mod.
 
-To try what is not in a version yet, there is the [development build](https://github.com/gamma2653/CyberpunkCrimeEmpire/releases/tag/dev): the newest state, replaced with every change and not played through. Back up your saves first.
+To try what is not in a version yet, there are the development builds: on the [releases page](https://github.com/gamma2653/CyberpunkCrimeEmpire/releases), the newest one marked *Pre-release*, such as `0.2.0-dev.3`. One is made with every change, and none is played through. Back up your saves first.
 
 ## Mod Organizer 2
 

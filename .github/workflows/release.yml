@@ -74,7 +74,8 @@ jobs:
           } > notes.md
           gh release edit "$TAG" --notes-file notes.md
 
-  # What is on main now, as a pre-release. It never becomes "latest": that stays the last version.
+  # What is on main now, as a numbered pre-release (v0.2.0-dev.3). It never becomes "latest": that
+  # stays the last version. The ten newest are kept.
   dev:
     needs: ci
     runs-on: ubuntu-latest
@@ -83,35 +84,29 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+      - id: dev
+        uses: gamma2653/workflows/dev-version@v1
       - name: Pack the mod
+        if: steps.dev.outputs.build == 'true'
         shell: pwsh
-        run: ./tools/package.ps1 -Version "dev-$("$env:GITHUB_SHA".Substring(0, 7))"
-      - name: Replace the development build
         env:
-          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.dev.outputs.version }}
+        run: ./tools/package.ps1 -Version $env:VERSION
+      - name: Say how to install it
+        if: steps.dev.outputs.build == 'true'
+        env:
+          VERSION: ${{ steps.dev.outputs.version }}
         run: |
-          short="${GITHUB_SHA::7}"
-          version="$(jq -r .version release.json)"
           {
-            echo "Built from [\`$short\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA), on top of version $version. It is replaced with every change, has not been played through, and may break a save: keep a backup. The [latest release]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest) is the one to play."
-            echo
-            echo "### Not in a release yet"
-            echo
-            found=0
-            for f in .changeset/*.md; do
-              [ "$(basename "$f")" = README.md ] && continue
-              found=1
-              # What comes after the second line of dashes is the text for players.
-              awk 'n >= 2 && NF { print } /^---[[:space:]]*$/ { n++ }' "$f"
-              echo
-            done
-            [ "$found" = 1 ] || echo "Nothing: this is version $version."
+            echo "It has not been played through and may break a save: keep a backup."
             echo
             echo "### Install"
             echo
-            echo "Download \`CrimeEmpire-dev-$short.zip\` below, not the source code, and install it as any version: [the guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/INSTALL.md)."
-          } > notes.md
-          # The tag moves with main, so the release is made anew.
-          gh release delete dev --cleanup-tag --yes 2>/dev/null || true
-          gh release create dev dist/CrimeEmpire-dev-*.zip --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "Development build ($short)" --notes-file notes.md
+            echo "Download \`CrimeEmpire-$VERSION.zip\` below, not the source code, and install it as any version: [the guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/INSTALL.md)."
+          } > dev-notes.md
+      - uses: gamma2653/workflows/dev@v1
+        if: steps.dev.outputs.build == 'true'
+        with:
+          tag: ${{ steps.dev.outputs.tag }}
+          files: dist/CrimeEmpire-*.zip
+          notes: dev-notes.md
