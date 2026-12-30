@@ -130,6 +130,8 @@ function E.view()
         gangs = {},
         crew = {},
         money = s:GetMoney(),
+        bank = s:GetBank(),
+        pocket = s:GetPocket(),
         cred = s:GetStreetCred(),
         heat = s:GetHeat(),
         takings = s:GetTakings(),

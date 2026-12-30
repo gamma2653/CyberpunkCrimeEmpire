@@ -425,7 +425,7 @@ public class CEBossFeature extends CEFeature {
                     sys.SetFact("bossvend_" + g.id, 0);
                 } else if grudge >= CEBossConfig.FuriousGrudge() && sys.GetFact("bossvend_" + g.id) == 0 && !this.InTruce(sys, g.id) {
                     sys.SetFact("bossvend_" + g.id, 1);
-                    CEPhone.Send(sys, CEBossFeature.Vendetta(), sys.GangIndex(g.id), sys.Price(CEBossConfig.BloodMoney() + CEBossConfig.BloodMoneyPerGrudge() * grudge));
+                    CEPhone.Send(sys, CEBossFeature.Vendetta(), sys.GangIndex(g.id), sys.PriceOn(g.id, CEBossConfig.BloodMoney() + CEBossConfig.BloodMoneyPerGrudge() * grudge));
                 }
                 if this.WantsTruce(sys, g.id, day) && sys.Happens(CEBossConfig.TruceChance()) { this.OfferTruce(sys, g.id); }
                 this.Move(sys, g.id, -CEBossConfig.DailyFall(), 0);
@@ -450,7 +450,7 @@ public class CEBossFeature extends CEFeature {
     // The price is set when the offer is made.
     private func OfferTruce(sys: ref<CrimeEmpireSystem>, gang: String) -> Int32 {
         CEPhone.Forget(sys, CEBossFeature.Truce(), sys.GangIndex(gang));
-        let cost = sys.Price(CEBossConfig.TruceCost() + CEBossConfig.TrucePerPressure() * sys.GetPressure(gang));
+        let cost = sys.PriceOn(gang, CEBossConfig.TruceCost() + CEBossConfig.TrucePerPressure() * sys.GetPressure(gang));
         let slot = CEPhone.Send(sys, CEBossFeature.Truce(), sys.GangIndex(gang), cost);
         if slot >= 0 { sys.SetFact("bossoffer_" + gang, sys.GetDay() + 1); }
         return slot;

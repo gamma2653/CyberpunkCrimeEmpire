@@ -103,7 +103,7 @@ public class CEPowerFeature extends CEFeature {
     private func Cost(sys: ref<CrimeEmpireSystem>, p: ref<CEUpgrade>) -> Int32 { return sys.Price(p.price); }
 
     // Scaled like the officials' pay.
-    private func Daily(sys: ref<CrimeEmpireSystem>, p: ref<CEUpgrade>) -> Int32 { return sys.Percent(p.upkeep, sys.GetSettings().wagePercent); }
+    private func Daily(sys: ref<CrimeEmpireSystem>, p: ref<CEUpgrade>) -> Int32 { return sys.Waged(sys.Grow(p.upkeep)); }
 
     // Why V cannot buy it now; "" when V can.
     private func Missing(sys: ref<CrimeEmpireSystem>, p: ref<CEUpgrade>) -> String {

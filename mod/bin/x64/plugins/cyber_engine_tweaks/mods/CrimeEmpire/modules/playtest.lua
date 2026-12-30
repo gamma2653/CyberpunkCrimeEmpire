@@ -128,13 +128,32 @@ local function factsOf(s, setup)
     return facts
 end
 
-local function setMoney(s, amount)
-    local have = s:GetMoney()
-    if have > amount then s:TakeMoney(have - amount) else s:GiveMoney(amount - have) end
+-- The setups are written in the tables' numbers (CEConfig). Once the rackets are V's, the
+-- money grows with the outfit as everything else does, and the earnings keep their place
+-- between the two ranks they sit between.
+local RANKS = { 0, 25000, 100000, 300000, 750000 }
+
+local function grownEarnings(s, earned)
+    for i = #RANKS, 1, -1 do
+        if earned >= RANKS[i] then
+            local low, high = s:RankAt(i - 1), s:RankAt(i)
+            if high < 0 or i == #RANKS then return low end
+            return math.floor(low + (earned - RANKS[i]) / (RANKS[i + 1] - RANKS[i]) * (high - low))
+        end
+    end
+    return 0
+end
+
+-- The money facts of a setup, at the size of its outfit. V's own pocket is left alone.
+local function moneyOf(s, setup)
+    return {
+        stat_earned = grownEarnings(s, setup.earned), takings = s:Grow(setup.takings), clean = s:Grow(setup.clean),
+        bank = s:Grow(setup.money),
+    }
 end
 
 function P.list()
-    say("Playtest setups (docs/PLAYTEST.md). Each WIPES this save's empire and changes V's eddies:")
+    say("Playtest setups (docs/PLAYTEST.md). Each WIPES this save's empire, bankroll included. V's own eddies stay:")
     for _, name in ipairs(P.names) do say('  playtest("%s"): %s', name, SETUPS[name].about) end
 end
 
@@ -152,8 +171,8 @@ function P.notes()
     for _, g in ipairs(v.gangs) do
         if g.pressure > 0 then table.insert(pressure, g.id .. " " .. g.pressure) end
     end
-    local line = string.format("%s | day %d | %s | rackets %d, held %d | E$%s a day | street E$%s | takings E$%s | clean E$%s | heat %d | crew: %s | pressure: %s",
-        v.version, v.day, v.rank, owned, held, Empire.fmt(v.perDay), Empire.fmt(v.money), Empire.fmt(v.takings),
+    local line = string.format("%s | day %d | %s | rackets %d, held %d | E$%s a day | bankroll E$%s | pocket E$%s | takings E$%s | clean E$%s | heat %d | crew: %s | pressure: %s",
+        v.version, v.day, v.rank, owned, held, Empire.fmt(v.perDay), Empire.fmt(v.bank), Empire.fmt(v.pocket), Empire.fmt(v.takings),
         Empire.fmt(v.clean), v.heat, #crew > 0 and table.concat(crew, ", ") or "none",
         #pressure > 0 and table.concat(pressure, ", ") or "none")
     say("%s", line)
@@ -177,15 +196,17 @@ function P.start(name)
 
     local facts = factsOf(s, setup)
     for key, value in pairs(facts) do s:SetFact(key, value) end
-    s:SetFact("rank", s:GetRank())   -- V has had this rank for a while: no fanfare
-    setMoney(s, setup.money)
+    for key, value in pairs(moneyOf(s, setup)) do
+        facts[key] = value
+        s:SetFact(key, value)
+    end
 
     -- Read it all back, then find each racket a spot (fights need one).
     local wrong = {}
     for key, value in pairs(facts) do
         if s:GetFact(key) ~= value then table.insert(wrong, key) end
     end
-    if s:GetMoney() ~= setup.money then table.insert(wrong, "eddies") end
+    s:SetFact("rank", s:GetRank())   -- V has had this rank for a while: no fanfare
     local spotless = {}
     for id in pairs(setup.rackets) do
         if not s:HasLocation(id) then s:UseAutoSpot(id) end

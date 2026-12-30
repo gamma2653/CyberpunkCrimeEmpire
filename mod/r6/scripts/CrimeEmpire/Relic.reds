@@ -1334,7 +1334,7 @@ public class CERelicFeature extends CEFeature {
             i += 1;
         }
         let now = sys.GetMoney();
-        if now > money { sys.TakeMoney(now - money); } else if now < money { sys.GiveMoney(money - now); }
+        if now > money { sys.TakePocket(now - money); } else if now < money { sys.GivePocket(money - now); }
     }
 
     @if(ModuleExists("Codeware"))

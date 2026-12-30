@@ -4,6 +4,38 @@
 
 These are calculated results, not played ones. `tools/simulate.py` reads the numbers from the `.reds` files, copies the formulas and plays the economy day by day. Nobody has played these numbers in game yet.
 
+## At the size of a city
+
+Prices were E$12,000 for a racket and E$750,000 for the top rank, less than a car. The tables below still hold those numbers, and the game grows them (`CEScale` in `Empire.reds`):
+
+- a racket's price, expansions and fit-out by 3.75 x (table price / 12,000)^1.85: E$45,000 for the first, E$72,000,000 for the dearest;
+- its takings and upkeep by 8.5 x the same power, so it pays for itself in 7.5 to 10.3 days (expansions 5.7 to 14.2), where the table alone gave 17 to 23. A playthrough now needs about 14 doublings of income where it needed 6, so each one has to come sooner;
+- what the whole outfit pays (wages, hires, bribes, job pay, clean-money prices) by the average growth of its takings; what a gang asks by the same on that gang's ground;
+- the ranks to E$25,000, E$1,000,000, E$60,000,000 and E$1,000,000,000.
+
+**Assumptions.** V starts with E$45,000 and takes the Fair cut, 10%. Outside the empire V plays an hour of the game per day of the empire, from level 10 and half a level a day, and puts half of what that makes into the outfit. That hour is worth E$7,000 on day 0 and E$29,200 from day 46: gigs at about E$3,000 an hour, and loot at E$4,000 that sells for 1.6 times more with each tier. The levels at which tiers drop are CD Projekt's; the eddies are an estimate from what players report, since no source gives sell prices by tier. Read them from the game's price curves before trusting them.
+
+| 100 runs, seed 1, 300 days | Steady | Steady, nothing from outside | Greedy | Steady, Greedy cut (35%) | Hands-on |
+|---|---|---|---|---|---|
+| Corner boss | 4 | 5 | 4 | 4 | 1 |
+| Block boss | 27 (24-30) | 40 (32-49) | 26 (24-29) | 29 (26-35) | 5 |
+| District kingpin | 100 (93-108) | 117 (107-129) | 97 (90-107) | 121 (110-131) | 44 (42-46) |
+| Kingpin of Night City | 177 (169-186) | 195 (184-209) | 177 (169-189) | 228 (216-240) | 99 (97-101) |
+| Full set | 200 (191-209) | 218 (207-231) | 199 (190-211) | 266 (254-278) | 119 (117-120) |
+| First clean eddie | 49 (44-56) | 66 (58-77) | 46 (42-51) | 63 (55-73) | 17 |
+| In V's pocket on day 100 | E$1,370,000 | E$180,000 | E$1,390,000 | E$1,810,000 | E$2,230,000 |
+| In V's pocket on day 300 | E$13,300,000 | E$7,800,000 | E$12,900,000 | E$21,100,000 | E$20,200,000 |
+
+- **Kingpin takes about twice as long as before** (day 177 by phone, 99 hands-on; it was 93 and 29). That is the price of a billion. `Earning` and `EarnFirst` in `CEScale` move it: 2.0 in place of 1.85 brings the phone to about day 176 and hands-on to 90, and 10 in place of 8.5 to 166 and 88.
+- **Outside income matters early and not late.** It brings Block boss forward 13 days and Kingpin 18.
+- **A Greedy cut costs 51 days** to Kingpin and puts E$8,000,000 more in V's pocket by day 300.
+- Costs as a share of takings, steady: wages 6.9% with 1 or 2 rackets and 0.5% with 15 or more; paid to gangs 10.3% down to 0.6%; trouble 1.4% at most.
+- With every racket at level 3 the outfit takes in E$154,000,000 a day, so lifetime earnings reach the E$2,000,000,000 limit about a week after Kingpin.
+
+The self-test plays the tables' own numbers (`flat`), so the targets below are still what it checks. `python tools/simulate.py --flat --hours 0 --cut 0` gives the old economy back.
+
+## In the tables' numbers
+
 **Targets**
 
 | Target | Result |
@@ -74,4 +106,4 @@ python tools/simulate.py --hands-on
 python tools/simulate.py --check              # are the numbers it reads still there?
 ```
 
-`--runs`, `--seed`, `--days`, `--cred-per-day`, `--outside` (eddies a day from elsewhere), `--jobs`, `--fights`, `--trouble` and `--out` change the rest. The same seed gives the same report.
+`--runs`, `--seed`, `--days`, `--cred-per-day`, `--hours`, `--level`, `--level-per-day` and `--invest` (V's own play), `--outside` (more eddies a day from elsewhere), `--cut`, `--flat`, `--jobs`, `--fights`, `--trouble` and `--out` change the rest. The same seed gives the same report.

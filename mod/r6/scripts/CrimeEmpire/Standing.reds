@@ -216,7 +216,7 @@ public abstract class CEAlliance {
     public static func Cost(sys: ref<CrimeEmpireSystem>) -> Int32 { return sys.Price(CEAllyConfig.Cost()); }
 
     // What each ally takes a day.
-    public static func Share(sys: ref<CrimeEmpireSystem>) -> Int32 { return Max(sys.GetPerDay() * CEAllyConfig.Share() / 100, CEAllyConfig.ShareMin()); }
+    public static func Share(sys: ref<CrimeEmpireSystem>) -> Int32 { return Max(sys.Percent(sys.GetPerDay(), CEAllyConfig.Share()), sys.Grow(CEAllyConfig.ShareMin())); }
 
     private static func Boss(sys: ref<CrimeEmpireSystem>) -> ref<CEBossFeature> { return sys.FindFeature(3) as CEBossFeature; }
 
@@ -405,13 +405,13 @@ public class CEStandingFeature extends CEFeature {
         }
     }
 
-    // Out of the takings, then V's own eddies, like wages.
+    // Out of the takings, then the bankroll, like wages.
     private func PayShare(sys: ref<CrimeEmpireSystem>, gang: String) -> Void {
         let share = CEAlliance.Share(sys);
         let takings = sys.GetTakings();
         if takings >= share {
             sys.SetFact("takings", takings - share);
-        } else if sys.TakeMoney(share - Max(takings, 0)) {
+        } else if sys.TakeBank(share - Max(takings, 0)) {
             sys.SetFact("takings", 0);
         } else {
             CEAlliance.End(sys, gang, CEAllyConfig.EndWait(), 2);

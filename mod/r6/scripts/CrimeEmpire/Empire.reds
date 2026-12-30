@@ -13,8 +13,10 @@ public class CEBusiness extends IScriptable {
     public let name: String;
     public let district: String;
     public let gang: String;
-    public let cost: Int32;
-    public let income: Int32;
+    public let cost: Int32;       // the table's number; what V pays is sys.PriceOf(b)
+    public let income: Int32;     // likewise: sys.IncomeFor(b, level)
+    public let grow: Float;       // what the table's prices are multiplied by for this racket (CEScale)
+    public let earn: Float;       // and its takings, and what it pays by the day
     public let heat: Int32;
     public let cred: Int32;
     public let zone: String;      // district record name the game reports, e.g. "Kabuki"
@@ -32,6 +34,8 @@ public class CEBusiness extends IScriptable {
         b.cred = cred;
         b.zone = zone;
         b.hackRetake = hackRetake;
+        b.grow = CEScale.Of(cost);
+        b.earn = CEScale.Earns(cost);
         return b;
     }
 }
@@ -175,8 +179,8 @@ public abstract class CEConfig {
         ArrayPush(list, CEUpgrade.Make(0, "Security cameras", "Defense +10. Gangs need 5 more pressure before they make demands here.", 3000, 10, 0));
         ArrayPush(list, CEUpgrade.Make(1, "Reinforced doors", "Defense +15.", 6000, 15, 0));
         ArrayPush(list, CEUpgrade.Make(2, "Lookouts", "Defense +5. A day's extra warning before an attack.", 4000, 5, 0));
-        ArrayPush(list, CEUpgrade.Make(3, "Hired guns", "Defense +20, and two more guards fight beside you. E$250 a day.", 8000, 20, 250));
-        ArrayPush(list, CEUpgrade.Make(4, "Auto-turret", "Defense +25. E$100 a day.", 15000, 25, 100));
+        ArrayPush(list, CEUpgrade.Make(3, "Hired guns", "Defense +20, and two more guards fight beside you. Paid by the day.", 8000, 20, 250));
+        ArrayPush(list, CEUpgrade.Make(4, "Auto-turret", "Defense +25. Paid by the day.", 15000, 25, 100));
         ArrayPush(list, CEUpgrade.Make(5, "Back-room vault", "Gang hits and NCPD raids here take half as much.", 7000, 0, 0));
         ArrayPush(list, CEUpgrade.Make(6, "Laundering front", "This racket draws 40% less heat.", 10000, 0, 0));
         ArrayPush(list, CEUpgrade.Make(7, "Better stock", "Income +15%.", 3800, 0, 0));
@@ -212,7 +216,7 @@ public abstract class CEConfig {
         return ["Street hustler", "Corner boss", "Block boss", "District kingpin", "Kingpin of Night City"];
     }
 
-    // Lifetime earnings needed for each rank.
+    // Lifetime earnings needed for each rank, in the table's numbers; sys.RankAt() is what it takes.
     public static func RankThresholds() -> array<Int32> {
         return [0, 25000, 100000, 300000, 750000];
     }
@@ -367,6 +371,60 @@ public abstract class CEConfig {
     }
 }
 
+// What the tables' numbers grow into. The tables hold street-corner numbers, tuned against
+// each other (tools/simulate.py). A racket's own price and takings grow with what it is
+// worth; what the whole outfit pays and is paid (wages, bribes, jobs) grows with the outfit.
+// See "Money" in docs/GUIDE.md.
+public abstract class CEScale {
+    public static func First() -> Float { return 3.75; }        // the cheapest racket: 12,000 in the table, E$45,000 to buy
+    public static func FirstCost() -> Float { return 12000.0; }
+    public static func Steepness() -> Float { return 1.85; }    // the dearest, 160,000 in the table, comes to E$72,000,000
+    public static func EarnFirst() -> Float { return 8.5; }     // takings grow further than prices: a racket pays for itself in 8 to 10 days
+    public static func Earning() -> Float { return 1.85; }      // and what the outfit pays by the day grows with its takings      // takings grow faster than prices: a dearer racket pays for itself sooner
+    public static func PocketWorth() -> Float { return 2.5; }   // V's cut: each eddie taken is worth this over the outfit's scale in V's pocket
+    public static func Cap() -> Int32 { return 2000000000; }    // the most a number here can hold
+
+    // Each rank's threshold is multiplied by its own number: 0, E$25,000, E$1,000,000, E$60,000,000, E$1,000,000,000.
+    public static func Ranks() -> array<Float> {
+        return [1.0, 1.0, 10.0, 200.0, 1333.34];
+    }
+
+    public static func Of(cost: Int32) -> Float {
+        return CEScale.First() * PowF(Cast<Float>(cost) / CEScale.FirstCost(), CEScale.Steepness());
+    }
+
+    public static func Earns(cost: Int32) -> Float {
+        return CEScale.EarnFirst() * PowF(Cast<Float>(cost) / CEScale.FirstCost(), CEScale.Earning());
+    }
+
+    // A whole number out of a fraction that may be too big for one.
+    public static func Whole(value: Float) -> Int32 {
+        return value >= Cast<Float>(CEScale.Cap()) ? CEScale.Cap() : Cast<Int32>(value);
+    }
+
+    // Two figures and then zeroes: 16,875,000 -> 17,000,000. Under 100 as it is.
+    public static func Round(value: Float) -> Int32 {
+        if value >= Cast<Float>(CEScale.Cap()) { return CEScale.Cap(); }
+        let unit = 1;
+        let rest = value;
+        while rest >= 100.0 {
+            rest /= 10.0;
+            unit *= 10;
+        }
+        return FloorF(rest + 0.5) * unit;   // RoundF goes down from 16.875
+    }
+
+    public static func Grow(base: Int32, scale: Float) -> Int32 {
+        return CEScale.Round(Cast<Float>(base) * scale);
+    }
+
+    // a + b, and no further than Cap().
+    public static func Sum(a: Int32, b: Int32) -> Int32 {
+        if b > 0 && a > CEScale.Cap() - b { return CEScale.Cap(); }
+        return a + b;
+    }
+}
+
 public abstract class CEFormat {
     // 1234567 -> "1,234,567"
     public static func Eddies(n: Int32) -> String {
@@ -470,7 +528,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     }
 
     public func AddFact(key: String, delta: Int32) -> Void {
-        this.SetFact(key, this.GetFact(key) + delta);
+        this.SetFact(key, CEScale.Sum(this.GetFact(key), delta));
     }
 
     private func GameDay() -> Int32 {
@@ -478,21 +536,119 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return FloorF(ts / CEConfig.SecondsPerDay());
     }
 
-    public func GetMoney() -> Int32 {
+    // ---- money ---------------------------------------------------------------
+
+    // The outfit's street money is the bankroll: what the rackets and the jobs bring in lands
+    // there, and what the outfit buys comes out of it. V's pocket is the game's own eddies.
+    // Money goes from the pocket to the bankroll whenever V pays for something the bankroll
+    // cannot cover; it comes the other way only as V's cut (Cut.reds).
+
+    public func GetPocket() -> Int32 {
         let player = this.Player();
         if !IsDefined(player) { return 0; }
         return GameInstance.GetTransactionSystem(this.GetGameInstance()).GetItemQuantity(player, MarketSystem.Money());
     }
 
-    public func GiveMoney(amount: Int32) -> Bool {
+    public func GivePocket(amount: Int32) -> Bool {
         if amount <= 0 { return true; }
         return GameInstance.GetTransactionSystem(this.GetGameInstance()).GiveItem(this.Player(), MarketSystem.Money(), amount);
     }
 
+    public func TakePocket(amount: Int32) -> Bool {
+        if amount <= 0 { return true; }
+        if this.GetPocket() < amount { return false; }
+        return GameInstance.GetTransactionSystem(this.GetGameInstance()).RemoveItem(this.Player(), MarketSystem.Money(), amount);
+    }
+
+    public func GetBank() -> Int32 { return this.GetFact("bank"); }
+
+    // What V can put on the table: the bankroll and V's own pocket.
+    public func GetMoney() -> Int32 { return CEScale.Sum(this.GetBank(), this.GetPocket()); }
+
+    // Into the bankroll.
+    public func GiveMoney(amount: Int32) -> Bool {
+        if amount > 0 { this.SetFact("bank", CEScale.Sum(this.GetBank(), amount)); }
+        return true;
+    }
+
+    // Something V chose to pay for: out of the bankroll, and what that cannot cover out of V's pocket.
     public func TakeMoney(amount: Int32) -> Bool {
         if amount <= 0 { return true; }
-        if this.GetMoney() < amount { return false; }
-        return GameInstance.GetTransactionSystem(this.GetGameInstance()).RemoveItem(this.Player(), MarketSystem.Money(), amount);
+        let bank = this.GetBank();
+        if bank >= amount {
+            this.SetFact("bank", bank - amount);
+            return true;
+        }
+        if !this.TakePocket(amount - bank) { return false; }
+        this.SetFact("bank", 0);
+        this.Notify("E$" + CEFormat.Eddies(amount - bank) + " of it out of your own pocket");
+        return true;
+    }
+
+    // What the outfit owes without V deciding it (wages, upkeep): never V's pocket.
+    public func TakeBank(amount: Int32) -> Bool {
+        if amount <= 0 { return true; }
+        if this.GetBank() < amount { return false; }
+        this.AddFact("bank", -amount);
+        return true;
+    }
+
+    // Money comes in and V takes `cut` percent of it on the way. Returns what reached V's pocket.
+    public func BankWithCut(amount: Int32, cut: Int32) -> Int32 {
+        if amount <= 0 { return 0; }
+        let taken = this.Percent(amount, Clamp(cut, 0, 100));
+        let pocket = this.WalkOut(taken);
+        this.GiveMoney(amount - taken);
+        this.GivePocket(pocket);
+        this.AddFact("stat_cut", pocket);
+        return pocket;
+    }
+
+    // What an eddie taken out of the outfit is worth in V's pocket: less, the bigger the outfit.
+    public func WalkOut(amount: Int32) -> Int32 {
+        if this.IsFlat() { return amount; }
+        return Min(amount, Cast<Int32>(Cast<Float>(amount) * CEScale.PocketWorth() / this.EmpireScale()));
+    }
+
+    // ---- what the tables' numbers grow into (CEScale) ----------------------------
+
+    // The self-test plays with the tables' own numbers.
+    public func IsFlat() -> Bool { return this.GetFact("flat") > 0; }
+
+    public func ScaleOf(b: ref<CEBusiness>) -> Float { return this.IsFlat() ? 1.0 : b.grow; }
+
+    // The outfit's: what V's rackets take in against what the table says. With none, the first racket's.
+    public func EmpireScale() -> Float { return this.ScaleWhere(""); }
+
+    // The same over V's rackets on one gang's turf; the outfit's when there are none.
+    public func TurfScale(gang: String) -> Float { return this.ScaleWhere(gang); }
+
+    private func ScaleWhere(gang: String) -> Float {
+        if this.IsFlat() { return 1.0; }
+        let table = 0.0;
+        let grown = 0.0;
+        for b in this.GetBusinesses() {
+            if this.GetLevel(b.id) > 0 && (StrLen(gang) == 0 || Equals(b.gang, gang)) {
+                table += Cast<Float>(b.income);
+                grown += Cast<Float>(b.income) * b.earn;
+            }
+        }
+        if table > 0.0 { return grown / table; }
+        return StrLen(gang) == 0 ? CEScale.EarnFirst() : this.ScaleWhere("");
+    }
+
+    // A number from a table, at the outfit's size, at one racket's, or at V's rackets' on a gang's turf.
+    public func Grow(base: Int32) -> Int32 { return this.IsFlat() ? base : CEScale.Grow(base, this.EmpireScale()); }
+    public func GrowAt(b: ref<CEBusiness>, base: Int32) -> Int32 { return this.IsFlat() ? base : CEScale.Grow(base, b.grow); }
+    public func EarnAt(b: ref<CEBusiness>, base: Int32) -> Int32 { return this.IsFlat() ? base : CEScale.Grow(base, b.earn); }
+    public func GrowOn(gang: String, base: Int32) -> Int32 { return this.IsFlat() ? base : CEScale.Grow(base, this.TurfScale(gang)); }
+
+    // Lifetime earnings a rank takes.
+    public func RankAt(rank: Int32) -> Int32 {
+        let thresholds = CEConfig.RankThresholds();
+        let grow = CEScale.Ranks();
+        if rank < 0 || rank >= ArraySize(thresholds) { return -1; }
+        return this.IsFlat() ? thresholds[rank] : CEScale.Grow(thresholds[rank], grow[rank]);
     }
 
     public func GetStreetCred() -> Int32 {
@@ -530,11 +686,17 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // ---- settings scaling --------------------------------------------------
 
     public func Percent(value: Int32, percent: Int32) -> Int32 {
-        return Cast<Int32>(Cast<Float>(value) * Cast<Float>(percent) / 100.0);
+        if percent == 100 { return value; }
+        return CEScale.Whole(Cast<Float>(value) * Cast<Float>(percent) / 100.0);
     }
 
-    public func Price(base: Int32) -> Int32 { return this.Percent(base, this.GetSettings().pricePercent); }
-    public func WageOf(c: ref<CECrew>) -> Int32 { return this.Modify("wage", c.id, this.Percent(c.wage, this.GetSettings().wagePercent)); }
+    // A price from a table. Never hand these an amount that has grown already: that one takes Priced().
+    public func Price(base: Int32) -> Int32 { return this.Priced(this.Grow(base)); }
+    public func PriceAt(b: ref<CEBusiness>, base: Int32) -> Int32 { return this.Priced(this.GrowAt(b, base)); }
+    public func PriceOn(gang: String, base: Int32) -> Int32 { return this.Priced(this.GrowOn(gang, base)); }
+    public func Priced(amount: Int32) -> Int32 { return this.Percent(amount, this.GetSettings().pricePercent); }
+    public func Waged(amount: Int32) -> Int32 { return this.Percent(amount, this.GetSettings().wagePercent); }
+    public func WageOf(c: ref<CECrew>) -> Int32 { return this.Modify("wage", c.id, this.Waged(this.Grow(c.wage))); }
     public func HireCost(c: ref<CECrew>) -> Int32 { return this.Price(c.hire); }
     public func HeatScale() -> Float { return Cast<Float>(this.GetSettings().heatPercent) / 100.0; }
 
@@ -558,6 +720,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPush(this.m_features, new CERelicFeature());
             ArrayPush(this.m_features, new CEErrandsFeature());
             ArrayPush(this.m_features, new CEFriendsFeature());
+            ArrayPush(this.m_features, new CECutFeature());
             ArrayPush(this.m_features, new CEEndgameFeature());
             ArrayPush(this.m_features, new CEDialogueFeature());
             ArrayPush(this.m_features, new CECallsFeature());
@@ -775,12 +938,12 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return Max(this.GetFact("boost_" + id) - 1 - this.GetDay(), 0);
     }
 
-    public func PriceOf(b: ref<CEBusiness>) -> Int32 { return this.Price(b.cost); }
+    public func PriceOf(b: ref<CEBusiness>) -> Int32 { return this.PriceAt(b, b.cost); }
 
     public func IncomeFor(b: ref<CEBusiness>, level: Int32) -> Int32 {
         if level <= 0 { return 0; }
         let base = Cast<Float>(b.income) * CEConfig.IncomeMult(level);
-        return this.Percent(Cast<Int32>(base), this.GetSettings().incomePercent);
+        return this.Percent(this.EarnAt(b, Cast<Int32>(base)), this.GetSettings().incomePercent);
     }
 
     public func HeatFor(b: ref<CEBusiness>, level: Int32) -> Float {
@@ -791,7 +954,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // -1 when the business is not owned or is fully expanded.
     public func UpgradeCost(b: ref<CEBusiness>, level: Int32) -> Int32 {
         if level <= 0 || level >= CEConfig.MaxLevel() { return -1; }
-        return this.Price(Cast<Int32>(Cast<Float>(b.cost) * CEConfig.UpgradeCostFactor() * Cast<Float>(level)));
+        return this.PriceAt(b, Cast<Int32>(Cast<Float>(b.cost) * CEConfig.UpgradeCostFactor() * Cast<Float>(level)));
     }
 
     // What one open racket earns today, with boosts and fit-outs.
@@ -835,19 +998,21 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     }
 
     public func RacketUpgradePrice(b: ref<CEBusiness>, u: ref<CEUpgrade>) -> Int32 {
-        return this.Price(u.price + b.cost / 10);
+        return this.PriceAt(b, u.price + b.cost / 10);
     }
 
     public func EmpireUpgradePrice(u: ref<CEUpgrade>) -> Int32 {
         return this.Price(u.price);
     }
 
+    public func UpkeepOf(b: ref<CEBusiness>, u: ref<CEUpgrade>) -> Int32 { return this.Waged(this.EarnAt(b, u.upkeep)); }
+
     // Daily running costs of upgrades on rackets V holds.
     public func GetUpkeep() -> Int32 {
         let total = 0;
         for b in this.OwnedAll() {
             for u in this.GetRacketUpgrades() {
-                if u.upkeep > 0 && this.HasUpgrade(b.id, u.bit) { total += this.Percent(u.upkeep, this.GetSettings().wagePercent); }
+                if u.upkeep > 0 && this.HasUpgrade(b.id, u.bit) { total += this.UpkeepOf(b, u); }
             }
         }
         return total;
@@ -1066,7 +1231,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     }
 
     public func GetDemandCost(gang: String) -> Int32 {
-        let cost = this.Price(CEConfig.DemandBase() + CEConfig.DemandPerPressure() * this.GetPressure(gang));
+        let cost = this.PriceOn(gang, CEConfig.DemandBase() + CEConfig.DemandPerPressure() * this.GetPressure(gang));
         if this.HasEmpireUpgrade(6) { cost = cost * 7 / 10; }
         return this.Modify("demand_cost", gang, cost);
     }
@@ -1689,7 +1854,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let wars = this.GetWars();
         for slot in wars {
             this.AddWarScore(slot, this.Roll(0.5) ? CETerritory.WarDrift() : -CETerritory.WarDrift());
-            if this.GetWarSide(slot) == 3 { income += CETerritory.WarArmsPerDay(); }
+            if this.GetWarSide(slot) == 3 { income += this.Grow(CETerritory.WarArmsPerDay()); }
             if this.GetFact(this.WarKey("end", slot)) - 1 <= day { this.ResolveWar(slot, day); }
         }
         // The more of them there are, the less likely one more.
@@ -1721,10 +1886,10 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             }
         } else if side > 0 && ((side == 1 && aWins) || (side == 2 && !aWins)) {
             this.SetPressure(winner, this.GetPressure(winner) - 40);
-            this.GiveMoney(CETerritory.WarReward());
+            this.GiveMoney(this.Grow(CETerritory.WarReward()));
             this.AddFact("stat_warswon", 1);
             backed = 1;
-            news += " They remember who stood with them: E$" + CEFormat.Eddies(CETerritory.WarReward()) + ".";
+            news += " They remember who stood with them: E$" + CEFormat.Eddies(this.Grow(CETerritory.WarReward())) + ".";
         } else if side > 0 {
             this.SetPressure(winner, this.GetPressure(winner) + 30);
             news += " You backed the wrong side, and the " + won + " know it.";
@@ -1787,7 +1952,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if !this.IsWarSlot(slot) { return this.Fail("Nobody is at war"); }
         if this.GetWarSide(slot) != 0 { return this.Fail("You already picked your side"); }
         this.SetFact(this.WarKey("side", slot), 3);
-        this.Notify("Both sides are buying from you: E$" + CEFormat.Eddies(CETerritory.WarArmsPerDay()) + " a day while it lasts. Pray they never compare notes.");
+        this.Notify("Both sides are buying from you: E$" + CEFormat.Eddies(this.Grow(CETerritory.WarArmsPerDay())) + " a day while it lasts. Pray they never compare notes.");
         return "";
     }
 
@@ -1894,12 +2059,12 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     }
 
     private func FinishChapter(chapter: Int32) -> Void {
-        this.GiveMoney(CEStory.Reward(chapter));
+        this.GiveMoney(this.Grow(CEStory.Reward(chapter)));
         if chapter == 2 { this.SetPressure(this.GetStoryGang(), this.GetPressure(this.GetStoryGang()) - 50); }
         if chapter == 4 { this.SetFact("crackdown", 0); }
         this.SetFact("story", chapter + 1);
         this.SetFact("story_step", 0);
-        this.Notify("\"" + CEStory.Title(chapter) + "\" is done. " + CEStory.Fixer() + " wired you E$" + CEFormat.Eddies(CEStory.Reward(chapter)) + "." + (chapter == CEStory.Chapters() ? " Night City is yours." : ""));
+        this.Notify("\"" + CEStory.Title(chapter) + "\" is done. " + CEStory.Fixer() + " wired you E$" + CEFormat.Eddies(this.Grow(CEStory.Reward(chapter))) + "." + (chapter == CEStory.Chapters() ? " Night City is yours." : ""));
     }
 
     public func GetEmpireSize() -> Int32 {
@@ -2015,10 +2180,10 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func GetPerDay() -> Int32 {
         let total = 0;
         for b in this.OwnedOpen() {
-            total += this.DayIncome(b);
+            total = CEScale.Sum(total, this.DayIncome(b));
         }
         if this.IsHired("june") {
-            total = Cast<Int32>(Cast<Float>(total) * (1.0 + CEConfig.FixerIncomeBonus() + (this.IsLoyal("june") ? 0.05 : 0.0)));
+            total = CEScale.Whole(Cast<Float>(total) * (1.0 + CEConfig.FixerIncomeBonus() + (this.IsLoyal("june") ? 0.05 : 0.0)));
         }
         return total;
     }
@@ -2043,7 +2208,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let rank = 0;
         let i = 0;
         while i < ArraySize(thresholds) {
-            if earned >= thresholds[i] { rank = i; }
+            if earned >= this.RankAt(i) { rank = i; }
             i += 1;
         }
         return rank;
@@ -2056,9 +2221,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // Lifetime earnings needed for the next rank; -1 at the top.
     public func GetNextRankAt() -> Int32 {
-        let thresholds = CEConfig.RankThresholds();
-        let next = this.GetRank() + 1;
-        return next < ArraySize(thresholds) ? thresholds[next] : -1;
+        return this.RankAt(this.GetRank() + 1);
     }
 
     public func JobsPerDay() -> Int32 {
@@ -2077,7 +2240,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func GetTributeDrop() -> Int32 { return CEConfig.TributeDrop(); }
 
     public func GetTributeCost(gang: String) -> Int32 {
-        return this.Modify("tribute_cost", gang, this.Price(CEConfig.TributeBase() + CEConfig.TributePerPressure() * this.GetPressure(gang)));
+        return this.Modify("tribute_cost", gang, this.PriceOn(gang, CEConfig.TributeBase() + CEConfig.TributePerPressure() * this.GetPressure(gang)));
     }
 
     // Owned rackets on a gang's turf.
@@ -2152,13 +2315,14 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // Percent lost, and the most one batch can hold: more fronts, better terms.
     public func WashCut() -> Int32 { return Max(this.Modify("wash_cut", "", Max(CEConfig.WashCut() - 5 * this.WashFronts(), CEConfig.WashCutMin())), 2); }
-    public func WashCap() -> Int32 { return CEConfig.WashCap() + CEConfig.WashCapPerFront() * this.WashFronts(); }
+    public func WashCap() -> Int32 { return this.Grow(CEConfig.WashCap() + CEConfig.WashCapPerFront() * this.WashFronts()); }
+    public func WashMin() -> Int32 { return this.Grow(CEConfig.WashMin()); }
 
     public func Wash() -> String {
         if this.GetWashing() > 0 { return this.Fail("The books are busy with the last batch"); }
         let amount = Min(this.GetTakings(), this.WashCap());
-        if amount < CEConfig.WashMin() { return this.Fail("Not worth it for less than E$" + CEFormat.Eddies(CEConfig.WashMin())); }
-        let back = amount - amount * this.WashCut() / 100;
+        if amount < this.WashMin() { return this.Fail("Not worth it for less than E$" + CEFormat.Eddies(this.WashMin())); }
+        let back = amount - this.Percent(amount, this.WashCut());
         this.SetFact("takings", this.GetTakings() - amount);
         this.SetFact("wash_amt", back);
         this.SetFact("wash_end", this.GetDay() + CEConfig.WashDays());
@@ -2183,7 +2347,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     public func GetOfficials() -> array<ref<CEUpgrade>> { return CEConfig.Officials(); }
     public func HasOfficial(bit: Int32) -> Bool { return (this.GetFact("officials") & CEConfig.Bit(bit)) != 0; }
-    public func OfficialWage(o: ref<CEUpgrade>) -> Int32 { return this.Percent(o.upkeep, this.GetSettings().wagePercent); }
+    public func OfficialWage(o: ref<CEUpgrade>) -> Int32 { return this.Waged(this.Grow(o.upkeep)); }
     public func OfficialPrice(o: ref<CEUpgrade>) -> Int32 { return this.Price(o.price); }
 
     public func BuyOfficial(bit: Int32) -> String {
@@ -2397,6 +2561,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if j.heat > 0 {
             j.heat = Cast<Int32>(Cast<Float>(j.heat) * this.HeatScale());
         }
+        j.payout = this.Grow(j.payout);
         if (j.kind == 1 || j.kind == 3) && this.HasEmpireUpgrade(4) {
             j.payout += j.payout / 4;
         }
@@ -2566,7 +2731,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if !IsDefined(job) { return; }
         this.SetFact("my_job", 0);
         let pay = this.MyJobPay(job);
-        this.GiveMoney(pay);
+        let pocket = this.BankWithCut(pay, CECut.Percent(CECut.Dial(this)));
         this.AddFact("stat_earned", pay);
         this.AddFact("stat_jobsok", 1);
         this.AddHeat(clean ? job.heat : CEConfig.DeadWitnessHeat());
@@ -2577,7 +2742,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if !clean {
             this.Notify("The witness is dead, and now there's a murder to look into. Heat +" + IntToString(CEConfig.DeadWitnessHeat()));
         } else {
-            this.Notify("Done: " + job.title + (pay > 0 ? ", E$" + CEFormat.Eddies(pay) + " in hand" : ", heat " + IntToString(job.heat)));
+            this.Notify("Done: " + job.title + (pay > 0 ? ", E$" + CEFormat.Eddies(pay) + " to the bankroll" + CECut.Kept(pocket) : ", heat " + IntToString(job.heat)));
         }
         this.CheckRank();
     }
@@ -2698,7 +2863,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             o.from = "A Kabuki supplier";
             o.title = "Cheap product for the " + b.name;
             o.body = "A shipment of cheap stock: the " + b.name + " earns 50% more for 3 days.";
-            o.cost = this.Price(this.IncomeFor(b, this.GetLevel(b.id)) * 2);
+            o.cost = this.Priced(this.IncomeFor(b, this.GetLevel(b.id)) * 2);
             o.target = b.id;
             o.amount = 3;
             o.accept = "Buy the shipment";
@@ -2739,7 +2904,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             if ArraySize(owned) == 0 { return null; }
             o.from = "A trucker with a problem";
             o.title = "Hot Militech cargo";
-            o.amount = 6000 + (h % 6) * 1000;
+            o.amount = this.Grow(6000 + (h % 6) * 1000);
             o.body = "A truck of stolen gear needs moving tonight: E$" + CEFormat.Eddies(o.amount) + " to the takings, heat +15.";
             o.accept = "Move it";
         }
@@ -2956,23 +3121,23 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             let income = 0;
             let heatGain = 0.0;
             for b in this.OwnedOpen() {
-                income += this.DayIncome(b);
+                income = CEScale.Sum(income, this.DayIncome(b));
                 heatGain += this.HeatToday(b);
             }
             if this.IsHired("june") {
-                income = Cast<Int32>(Cast<Float>(income) * (1.0 + CEConfig.FixerIncomeBonus() + (this.IsLoyal("june") ? 0.05 : 0.0)));
+                income = CEScale.Whole(Cast<Float>(income) * (1.0 + CEConfig.FixerIncomeBonus() + (this.IsLoyal("june") ? 0.05 : 0.0)));
             }
-            takings += income;
-            earned += income;
+            takings = CEScale.Sum(takings, income);
+            earned = CEScale.Sum(earned, income);
 
-            // Wages come out of the takings, then V's own eddies; crew who go unpaid walk.
+            // Wages come out of the takings, then the bankroll; crew who go unpaid walk.
             for c in this.GetCrew() {
                 if this.IsHired(c.id) {
                     let wage = this.WageOf(c);
                     let paid = true;
                     if takings >= wage {
                         takings -= wage;
-                    } else if this.TakeMoney(wage - takings) {
+                    } else if this.TakeBank(wage - takings) {
                         takings = 0;
                     } else {
                         paid = false;
@@ -2995,7 +3160,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             if upkeep > 0 {
                 if takings >= upkeep {
                     takings -= upkeep;
-                } else if this.TakeMoney(upkeep - takings) {
+                } else if this.TakeBank(upkeep - takings) {
                     takings = 0;
                 } else {
                     for b in this.OwnedAll() {
@@ -3014,8 +3179,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
             takings = this.RunGangs(day, takings);
             let arms = this.RunWar(day);
-            takings += arms;
-            earned += arms;
+            takings = CEScale.Sum(takings, arms);
+            earned = CEScale.Sum(earned, arms);
             if settings.takeoversEnabled {
                 // A lost fight can cost takings, so hand them over and read them back.
                 this.SetFact("takings", takings);
@@ -3073,14 +3238,16 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                         job = this.MakeJob((code - 1) / 10, (code - 1) % 10);
                     }
                     let chance = IsDefined(job) ? this.SuccessChance(job, c) : 0;
+                    let cut = CECut.OfJob(this, c.id);
                     this.SetFact("crewback_" + c.id, 0);
                     this.SetFact("crewjob_" + c.id, 0);
                     this.SetFact("crewbonus_" + c.id, 0);
+                    this.SetFact("crewcut_" + c.id, 0);
                     if !IsDefined(job) {
                         this.Notify(c.name + " is back");
                     } else if this.Roll(Cast<Float>(chance) / 100.0) {
-                        takings += job.payout;
-                        earned += job.payout;
+                        let pocket = this.BankWithCut(job.payout, CECut.Percent(cut));
+                        earned = CEScale.Sum(earned, job.payout);
                         heat = ClampF(heat + Cast<Float>(job.heat), 0.0, Cast<Float>(CEConfig.HeatMax()));
                         if StrLen(job.gang) > 0 {
                             this.SetPressure(job.gang, this.GetPressure(job.gang) - CEConfig.StashHitPressureDrop());
@@ -3089,7 +3256,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                         this.AddFact("stat_jobsok", 1);
                         this.AddLoyalty(c.id, CEConfig.LoyaltyWin());
                         this.Emit("job_done", c.id, job.payout);
-                        let paid = job.payout > 0 ? ", E$" + CEFormat.Eddies(job.payout) + " to the takings" : "";
+                        if pocket > 0 { CECut.Seen(this, c.id, cut, job.payout, pocket, job.slot); }
+                        let paid = job.payout > 0 ? ", E$" + CEFormat.Eddies(job.payout) + " to the bankroll" + CECut.Kept(pocket) : "";
                         this.Notify(c.name + " pulled it off: " + job.title + paid);
                     } else {
                         heat = ClampF(heat + Cast<Float>(Max(job.heat, CEConfig.FailedJobHeat())), 0.0, Cast<Float>(CEConfig.HeatMax()));
@@ -3415,10 +3583,12 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func Collect() -> String {
         let takings = this.GetTakings();
         if takings <= 0 { return this.Fail("Nothing to collect"); }
-        if !this.GiveMoney(takings) { return this.Fail("Could not hand over the eddies"); }
+        let cut = CECut.Dial(this);
+        let pocket = this.BankWithCut(takings, CECut.Percent(cut));
         this.SetFact("takings", 0);
         this.SetFact("heat", Min(this.GetHeat() + CEConfig.HeatCollectBump(), CEConfig.HeatMax()));
-        this.Notify("Collected E$" + CEFormat.Eddies(takings));
+        this.Notify("Collected E$" + CEFormat.Eddies(takings) + " for the bankroll" + CECut.Kept(pocket));
+        if pocket > 0 { CECut.SeenAtRackets(this, cut, takings, pocket); }
         return "";
     }
 
@@ -3616,6 +3786,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("jobtaken_" + IntToString(slot), day + 1);
         this.SetFact("crewback_" + crew.id, day + job.days + 1);
         this.SetFact("crewjob_" + crew.id, day * 10 + slot + 1);
+        this.SetFact("crewcut_" + crew.id, CECut.ForJob(this, slot) + 1);
         this.SetFact("crewbonus_" + crew.id, this.GetJobBonus());
         this.SetFact("jobbonus", 0);
         this.Notify(crew.name + " is on it: " + job.title + " (back in " + CEFormat.Days(job.days) + ")");
@@ -3626,7 +3797,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // Every fact the mod uses, without the prefix.
     public func AllFactKeys() -> array<String> {
-        let keys: array<String> = ["eday", "lastday", "takings", "heat", "raids", "rank", "jobbonus",
+        let keys: array<String> = ["eday", "lastday", "takings", "bank", "flat", "stat_cut", "heat", "raids", "rank", "jobbonus",
             "stat_earned", "stat_jobsok", "stat_jobsbad", "stat_hits", "stat_tribute", "stat_bribes",
             "hq", "stat_defended", "stat_lost", "stat_retaken", "stat_strikes",
             "stat_warswon", "stat_broken", "war_skirm", "war_cool", "war_last", "war_rest",
@@ -3884,6 +4055,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         }
         this.m_forceRoll = 0;
         this.m_testElse = false;
+        // The rules are tested with the tables' own numbers; what they grow into has its own test.
+        this.SetFact("flat", 1);
         this.GiveMoney(1000000);
     }
 
@@ -4083,7 +4256,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         for key in keys {
             ArrayPush(saved, this.GetFact(key));
         }
-        let moneyBefore = this.GetMoney();
+        let moneyBefore = this.GetPocket();
         let s = this.GetSettings();
         let savedPercents: array<Int32> = [s.incomePercent, s.pricePercent, s.wagePercent, s.heatPercent, s.gangPercent, s.offerChance];
         let savedFlags: array<Bool> = [s.raidsEnabled, s.gangHitsEnabled, s.ignoreStreetCred, s.takeoversEnabled, s.hostileTurf, s.heldFightBack, s.gangWars, s.storyEnabled, s.storyAnytime];
@@ -4107,11 +4280,11 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.SetFact(keys[i], saved[i]);
             i += 1;
         }
-        let moneyNow = this.GetMoney();
+        let moneyNow = this.GetPocket();
         if moneyNow > moneyBefore {
-            this.TakeMoney(moneyNow - moneyBefore);
+            this.TakePocket(moneyNow - moneyBefore);
         } else if moneyNow < moneyBefore {
-            this.GiveMoney(moneyBefore - moneyNow);
+            this.GivePocket(moneyBefore - moneyNow);
         }
         s.incomePercent = savedPercents[0];
         s.pricePercent = savedPercents[1];
@@ -4131,7 +4304,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.m_forceRoll = 0;
         this.m_testElse = false;
         this.m_quiet = false;
-        this.Check(this.GetMoney() == moneyBefore, "V's eddies restored");
+        this.Check(this.GetPocket() == moneyBefore, "V's eddies restored");
 
         let out = this.m_testOut;
         let failed = 0;

@@ -197,7 +197,7 @@ public abstract class CETrouble {
         }
         if kind == 4 {
             let room = sys.FindBusiness(CETrouble.CountRoom(sys));
-            return IsDefined(room) && sys.GetTakings() >= CETroubleConfig.StashMin() && CETrouble.CanCome(sys, room.gang) ? room.id : "";
+            return IsDefined(room) && sys.GetTakings() >= sys.Grow(CETroubleConfig.StashMin()) && CETrouble.CanCome(sys, room.gang) ? room.id : "";
         }
         let owned = sys.OwnedAll();
         if kind == 2 && ArraySize(owned) < CETroubleConfig.SabotageRackets() { return ""; }
@@ -255,7 +255,7 @@ public abstract class CETrouble {
             if !IsDefined(who) { return; }
             days = CETroubleConfig.KidnapDays();
             sys.SetFact("trouble_who", CETrouble.CrewIndex(sys, who.id) + 1);
-            sys.SetFact("trouble_amt", CETroubleConfig.RansomBase() + CETroubleConfig.RansomWages() * sys.WageOf(who));
+            sys.SetFact("trouble_amt", sys.Grow(CETroubleConfig.RansomBase()) + CETroubleConfig.RansomWages() * sys.WageOf(who));
             CETrouble.FindHideout(sys, gang);
             sys.SetFact("crewpost_" + who.id, 0);
             // Past the deadline: only the end of this sets them free.

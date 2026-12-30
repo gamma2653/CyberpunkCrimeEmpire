@@ -88,7 +88,7 @@ local function buildRackets(v)
     end
     add("Back", false, function() TM.page = "main"; TM.render(false) end)
 
-    local title = string.format("Rackets   Street Cred %d   E$%s", v.cred, fmt(v.money))
+    local title = string.format("Rackets   Street Cred %d   Bankroll E$%s", v.cred, fmt(v.bank))
     return Menu.createHub(title, choices), cbs
 end
 

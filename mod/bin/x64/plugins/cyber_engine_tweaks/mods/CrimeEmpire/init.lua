@@ -3,7 +3,7 @@
 -- choices appear like any other interaction. The CET overlay window does the same.
 -- Console helpers: GetMod("CrimeEmpire").advance(3) simulates 3 days;
 -- .reset() wipes this save's empire; .placeTerminal() makes V's spot a terminal;
--- .selftest() checks the rules and prints the result; .money(50000) adds eddies;
+-- .selftest() checks the rules and prints the result; .money(50000) adds to the bankroll;
 -- .district() prints the district names the game reports where V stands;
 -- .playtest() lists setups for playtesting, .notes() prints a line for the notes.
 

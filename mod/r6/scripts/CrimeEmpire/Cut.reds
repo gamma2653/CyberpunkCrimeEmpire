@@ -1,0 +1,539 @@
+// Crime Empire: V's cut. What the rackets and the jobs bring in goes to the bankroll, and V
+// takes a share of it on the way: one setting for everything, and another for a single job
+// if V wants one. Nobody minds a fair hand. A heavy one is noticed now and then, by the
+// lieutenant who ran the job or who stands at the racket, and then V has to answer for it.
+// See "Your cut" in docs/GUIDE.md.
+
+module CrimeEmpire
+
+// Tuning.
+public abstract class CECutConfig {
+    public static func Steps() -> Int32 { return 4; }
+    public static func Fair() -> Int32 { return 1; }           // the step nobody minds; a new save starts on it
+    public static func AtRacket() -> Int32 { return 50; }      // percent of a job's chance: they see one door, not the count
+    public static func PerCatch() -> Int32 { return 10; }      // likelier for each time they caught V before
+    public static func BigPay() -> Int32 { return 7000; }      // a job paying this (in the table's numbers) or more
+    public static func BigJob() -> Int32 { return 15; }        // is that much likelier to be counted
+    public static func AnswerDays() -> Int32 { return 3; }
+    public static func PaidBack() -> Int32 { return 3; }       // loyalty for handing it over
+    public static func ToldOff() -> Int32 { return 5; }        // loyalty lost to "that's the boss's cut"
+    public static func LieCaught() -> Int32 { return 8; }      // and to an excuse they don't believe
+    public static func PerMemory() -> Int32 { return 2; }      // more of either for each time before
+
+    public static func Name(step: Int32) -> String {
+        switch step {
+            case 0: return "Lean";
+            case 1: return "Fair";
+            case 2: return "Heavy";
+        }
+        return "Greedy";
+    }
+
+    // Percent of what comes in that V takes.
+    public static func Percent(step: Int32) -> Int32 {
+        switch step {
+            case 0: return 5;
+            case 1: return 10;
+            case 2: return 20;
+        }
+        return 35;
+    }
+
+    // Percent chance that the one who ran the job counts it.
+    public static func Notice(step: Int32) -> Int32 {
+        switch step {
+            case 2: return 25;
+            case 3: return 55;
+        }
+        return 0;
+    }
+
+    // How closely each of them counts, in percent of that chance.
+    public static func Eye(id: String) -> Int32 {
+        switch id {
+            case "june": return 150;     // the fixer priced the job herself
+            case "static": return 120;
+            case "kenji": return 100;
+        }
+        return 50;                       // Brick counts slow
+    }
+
+    // Percent chance that an excuse is believed.
+    public static func Belief(id: String) -> Int32 {
+        switch id {
+            case "june": return 30;
+            case "static": return 40;
+            case "kenji": return 55;
+        }
+        return 75;
+    }
+}
+
+public abstract class CECut {
+    // The step everything is cut at unless a job has its own.
+    public static func Dial(sys: ref<CrimeEmpireSystem>) -> Int32 {
+        let set = sys.GetFact("cut");
+        return set > 0 ? Min(set - 1, CECutConfig.Steps() - 1) : CECutConfig.Fair();
+    }
+
+    public static func Percent(step: Int32) -> Int32 { return CECutConfig.Percent(step); }
+
+    // jobcut_<slot> is the day * 10 + the step + 1: tomorrow's board knows nothing of it.
+    public static func HasOwn(sys: ref<CrimeEmpireSystem>, slot: Int32) -> Bool {
+        let code = sys.GetFact("jobcut_" + IntToString(slot)) - 1;
+        return code >= 0 && code / 10 == sys.GetDay();
+    }
+
+    // The step a job on today's board is cut at.
+    public static func ForJob(sys: ref<CrimeEmpireSystem>, slot: Int32) -> Int32 {
+        if !CECut.HasOwn(sys, slot) { return CECut.Dial(sys); }
+        return Min((sys.GetFact("jobcut_" + IntToString(slot)) - 1) % 10, CECutConfig.Steps() - 1);
+    }
+
+    // -1: as everything else.
+    public static func SetJob(sys: ref<CrimeEmpireSystem>, slot: Int32, step: Int32) -> Void {
+        sys.SetFact("jobcut_" + IntToString(slot), step < 0 ? 0 : sys.GetDay() * 10 + step + 1);
+    }
+
+    // The step of the job somebody is out on.
+    public static func OfJob(sys: ref<CrimeEmpireSystem>, crewId: String) -> Int32 {
+        let set = sys.GetFact("crewcut_" + crewId);
+        return set > 0 ? Min(set - 1, CECutConfig.Steps() - 1) : CECut.Dial(sys);
+    }
+
+    public static func Kept(pocket: Int32) -> String {
+        return pocket > 0 ? ", E$" + CEFormat.Eddies(pocket) + " of it in your pocket" : "";
+    }
+
+    // Eddies out of the outfit for one in V's pocket, for the page.
+    public static func Rate(sys: ref<CrimeEmpireSystem>) -> Int32 {
+        return Max(FloorF(sys.EmpireScale() / CEScale.PocketWorth() + 0.5), 1);
+    }
+
+    public static func Caught(sys: ref<CrimeEmpireSystem>, crewId: String) -> Int32 { return sys.GetFact("cutseen_" + crewId); }
+
+    // Percent chance that this lieutenant notices, on a job of theirs.
+    public static func Chance(sys: ref<CrimeEmpireSystem>, crewId: String, step: Int32, big: Bool) -> Int32 {
+        let base = CECutConfig.Notice(step);
+        if base <= 0 { return 0; }
+        return Clamp(base * CECutConfig.Eye(crewId) / 100 + CECutConfig.PerCatch() * CECut.Caught(sys, crewId) + (big ? CECutConfig.BigJob() : 0), 0, 95);
+    }
+
+    // One of them, about one thing, at a time.
+    private static func IsAsking(sys: ref<CrimeEmpireSystem>, who: Int32) -> Bool {
+        let job = CEPhone.Find(sys, CECutFeature.Job(), who);
+        let racket = CEPhone.Find(sys, CECutFeature.Racket(), who);
+        return (IsDefined(job) && job.IsWaiting()) || (IsDefined(racket) && racket.IsWaiting());
+    }
+
+    // A job of theirs came in, and V took `pocket` of it.
+    public static func Seen(sys: ref<CrimeEmpireSystem>, crewId: String, step: Int32, payout: Int32, pocket: Int32, slot: Int32) -> Void {
+        let who = CECrewRules.IndexOf(sys, crewId);
+        if who < 0 || !sys.IsHired(crewId) || CECut.IsAsking(sys, who) { return; }
+        let chance = CECut.Chance(sys, crewId, step, payout >= sys.Grow(CECutConfig.BigPay()));
+        if chance > 0 && sys.Happens(Cast<Float>(chance) / 100.0) {
+            CEPhone.Send(sys, CECutFeature.Job(), who, pocket);
+        }
+    }
+
+    // V collected. Whoever is posted at an open racket saw that door's share of it; one of them at most says so.
+    public static func SeenAtRackets(sys: ref<CrimeEmpireSystem>, step: Int32, takings: Int32, pocket: Int32) -> Void {
+        if CECutConfig.Notice(step) <= 0 { return; }
+        let perDay = sys.GetPerDay();
+        let crew = sys.GetCrew();
+        let who = 0;
+        while who < ArraySize(crew) {
+            let c = crew[who];
+            let b = sys.FindBusiness(sys.GetCrewPost(c.id));
+            if IsDefined(b) && sys.IsHired(c.id) && sys.IsOwned(b.id) && sys.ClosedDays(b.id) == 0 && !CECut.IsAsking(sys, who) {
+                let chance = CECut.Chance(sys, c.id, step, false) * CECutConfig.AtRacket() / 100;
+                if chance > 0 && sys.Happens(Cast<Float>(chance) / 100.0) {
+                    let share = perDay > 0 ? Cast<Int32>(Cast<Float>(pocket) * Cast<Float>(sys.DayIncome(b)) / Cast<Float>(perDay)) : pocket;
+                    CEPhone.Send(sys, CECutFeature.Racket(), who, Clamp(share, 1, pocket));
+                    return;
+                }
+            }
+            who += 1;
+        }
+    }
+
+    public static func Said(id: String, racket: Bool) -> String {
+        if racket {
+            switch id {
+                case "brick": return "I stand at that door all day, boss. I see what comes in. Less of it made the count than walked past me.";
+                case "kenji": return "Been watching the till where you posted me. What leaves with you and what gets written down aren't the same number.";
+                case "static": return "The place you parked me at: takings and ledger don't match. I checked twice. Then once more, to be fair to you.";
+            }
+            return "The house I'm minding earns more than the ledger admits. Somebody is skimming it, V. I think we both know who.";
+        }
+        switch id {
+            case "brick": return "That job was worth more than what hit the count, boss. I count slow. I still count.";
+            case "kenji": return "I drove that run. I know what it paid and I know what came home. Somebody's light, and it isn't me.";
+            case "static": return "I logged that payout before you did. The number in the ledger is short. Want to tell me why?";
+        }
+        return "I priced that job myself, V. The ledger says less. I would rather hear it from you than work it out.";
+    }
+
+    public static func Replies() -> array<String> {
+        return ["You're seeing things", "That's the boss's cut"];
+    }
+}
+
+public class CECutFeature extends CEFeature {
+    public static func Job() -> Int32 { return 1900; }      // a = crew index, b = what V pocketed
+    public static func Racket() -> Int32 { return 1901; }
+
+    public func Owner() -> Int32 { return 19; }
+
+    public func FactKeys(sys: ref<CrimeEmpireSystem>) -> array<String> {
+        let keys: array<String> = ["cut"];
+        let slot = 0;
+        while slot < CEConfig.MaxJobsPerDay() {
+            ArrayPush(keys, "jobcut_" + IntToString(slot));
+            slot += 1;
+        }
+        let crew = sys.GetCrew();
+        for c in crew {
+            ArrayPush(keys, "crewcut_" + c.id);
+            ArrayPush(keys, "cutseen_" + c.id);
+        }
+        return keys;
+    }
+
+    public func Heard(sys: ref<CrimeEmpireSystem>, event: String, id: String, amount: Int32) -> Void {
+        if Equals(event, "crew_gone") {
+            sys.SetFact("crewcut_" + id, 0);
+            sys.SetFact("cutseen_" + id, 0);
+        }
+    }
+
+    // ---- texts ------------------------------------------------------------------------
+
+    private static func GiveBack(amount: Int32) -> String { return "Here's your end  (E$" + CEFormat.Eddies(amount) + ")"; }
+
+    public func Write(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
+        if m.kind != CECutFeature.Job() && m.kind != CECutFeature.Racket() { return false; }
+        let crew = sys.GetCrew();
+        if m.a < 0 || m.a >= ArraySize(crew) || !sys.IsHired(crew[m.a].id) { return false; }
+        let id = crew[m.a].id;
+        let replies = CECut.Replies();
+        m.sender = "crew:" + id;
+        m.text = CECut.Said(id, m.kind == CECutFeature.Racket());
+        if m.answered > 0 {
+            m.Chosen(m.answered == 1 ? CECutFeature.GiveBack(m.b) : replies[m.answered - 2]);
+            return true;
+        }
+        m.days = CECutConfig.AnswerDays();
+        m.Reply(CECutFeature.GiveBack(m.b), 0);
+        m.Reply(replies[0], 0);
+        m.Reply(replies[1], 0);
+        m.hint = "Here's your end: it comes out of your pocket, and they think better of you. You're seeing things: they may believe it; if they don't, it costs more than owning up. The boss's cut: they swallow it, and remember.";
+        return true;
+    }
+
+    public func Answered(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>, choice: Int32) -> String {
+        if m.kind != CECutFeature.Job() && m.kind != CECutFeature.Racket() { return ""; }
+        let crew = sys.GetCrew();
+        let c = crew[m.a];
+        if choice == 0 {
+            if !sys.TakePocket(m.b) { return "You don't have that on you"; }
+            sys.AddLoyalty(c.id, CECutConfig.PaidBack());
+            sys.Notify(c.name + " takes it, and nods. That's the end of it.");
+        } else if choice == 1 && sys.Roll(Cast<Float>(CECutConfig.Belief(c.id)) / 100.0) {
+            sys.Notify(c.name + " lets it go. This time.");
+        } else {
+            this.Remembered(sys, c, choice == 1 ? CECutConfig.LieCaught() : CECutConfig.ToldOff(), choice == 1);
+        }
+        return "";
+    }
+
+    public func Ignored(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
+        if m.kind != CECutFeature.Job() && m.kind != CECutFeature.Racket() { return; }
+        let crew = sys.GetCrew();
+        if m.a >= 0 && m.a < ArraySize(crew) && sys.IsHired(crew[m.a].id) { this.Remembered(sys, crew[m.a], CECutConfig.ToldOff(), false); }
+    }
+
+    private func Remembered(sys: ref<CrimeEmpireSystem>, c: ref<CECrew>, loss: Int32, lied: Bool) -> Void {
+        sys.AddLoyalty(c.id, -(loss + CECutConfig.PerMemory() * CECut.Caught(sys, c.id)));
+        sys.AddFact("cutseen_" + c.id, 1);
+        sys.Notify(lied ? c.name + " doesn't believe a word of it, and will count every eddie from now on." : c.name + " says nothing. They will remember it.");
+    }
+
+    // ---- pages --------------------------------------------------------------------------
+
+    public func Rows(sys: ref<CrimeEmpireSystem>, page: String) -> array<ref<CERow>> {
+        let rows: array<ref<CERow>>;
+        if !Equals(page, "money") { return rows; }
+        let dial = CECut.Dial(sys);
+        let row = CERow.Make("Your cut: " + CECutConfig.Name(dial) + ", " + IntToString(CECutConfig.Percent(dial)) + "% of what comes in",
+            "Every E$" + CEFormat.Eddies(CECut.Rate(sys)) + " you take out of the outfit is E$1 in your pocket. Lean and Fair bother nobody. A lieutenant who ran the job or stands at the door may count a heavier hand.", dial >= 2 ? 2 : 0);
+        row.title = "Your cut";
+        let step = 0;
+        while step < CECutConfig.Steps() {
+            row.Button(CECutConfig.Name(step) + " " + IntToString(CECutConfig.Percent(step)) + "%", "dial:" + IntToString(step), step != dial);
+            step += 1;
+        }
+        ArrayPush(rows, row);
+        return rows;
+    }
+
+    public func Command(sys: ref<CrimeEmpireSystem>, command: String) -> String {
+        if StrBeginsWith(command, "dial:") {
+            let step = StringToInt(StrAfterFirst(command, "dial:"));
+            if step < 0 || step >= CECutConfig.Steps() { return "Unknown cut"; }
+            sys.SetFact("cut", step + 1);
+            sys.Notify("Your cut is " + CECutConfig.Name(step) + " from here on: " + IntToString(CECutConfig.Percent(step)) + "%");
+            return "";
+        }
+        if StrBeginsWith(command, "job:") {
+            // One press each: as everything else, then Lean, Fair, Heavy, Greedy, and round again.
+            let slot = StringToInt(StrAfterFirst(command, "job:"));
+            if slot < 0 || slot >= sys.JobsPerDay() || sys.IsJobTaken(slot) { return "That job is gone"; }
+            let next = CECut.HasOwn(sys, slot) ? CECut.ForJob(sys, slot) + 1 : 0;
+            CECut.SetJob(sys, slot, next >= CECutConfig.Steps() ? -1 : next);
+            return "";
+        }
+        return "Unknown command";
+    }
+
+    public func TestStage(sys: ref<CrimeEmpireSystem>, state: Int32) -> Void {
+        sys.SetFact("cut", state == 3 ? CECutConfig.Steps() : 0);
+        if state == 3 {
+            let crew = sys.GetCrew();
+            let who = 0;
+            while who < ArraySize(crew) {
+                if sys.IsHired(crew[who].id) { CEPhone.SendSilently(sys, CECutFeature.Racket(), who, 123456789); }
+                who += 1;
+            }
+        }
+    }
+
+    // ---- self-test ------------------------------------------------------------------------
+
+    public func Tests() -> array<ref<CETest>> {
+        return [
+            CETest.Of("cut.dial.rules", "money crew"),
+            CETest.Of("cut.job.rules", "money crew phone jobs"),
+            CETest.Of("cut.racket.rules", "money crew phone"),
+            CETest.Of("cut.answers.rules", "money crew phone"),
+            CETest.Of("cut.bankroll.rules", "money"),
+            CETest.Of("cut.scale.rules", "money"),
+            CETest.Of("cut.blank.rules", "money")
+        ];
+    }
+
+    public func SelfTest(sys: ref<CrimeEmpireSystem>, name: String) -> Void {
+        if Equals(name, "cut.dial.rules") { this.TestDial(sys); }
+        else if Equals(name, "cut.job.rules") { this.TestJob(sys); }
+        else if Equals(name, "cut.racket.rules") { this.TestRacket(sys); }
+        else if Equals(name, "cut.answers.rules") { this.TestAnswers(sys); }
+        else if Equals(name, "cut.bankroll.rules") { this.TestBankroll(sys); }
+        else if Equals(name, "cut.scale.rules") { this.TestScale(sys); }
+        else if Equals(name, "cut.blank.rules") { this.CheckBlank(sys, "cut"); }
+    }
+
+    private func TestDial(sys: ref<CrimeEmpireSystem>) -> Void {
+        let bank = sys.GetBank();
+        let pocket = sys.GetPocket();
+        sys.Check(CECut.Dial(sys) == CECutConfig.Fair() && CECutConfig.Notice(CECutConfig.Fair()) == 0 && CECutConfig.Notice(0) == 0, "cut: it starts fair, and nobody minds fair or less");
+        sys.SetFact("takings", 1000);
+        sys.Check(Equals(sys.Collect(), "") && sys.GetBank() == bank + 900 && sys.GetPocket() == pocket + 100 && sys.GetTakings() == 0, "cut: a tenth of the takings is V's, the rest the bankroll's");
+        sys.Check(Equals(this.Command(sys, "dial:3"), "") && CECut.Dial(sys) == 3 && !Equals(this.Command(sys, "dial:4"), ""), "cut: V sets it");
+        sys.SetFact("takings", 1000);
+        sys.Collect();
+        sys.Check(sys.GetBank() == bank + 900 + 650 && sys.GetPocket() == pocket + 100 + 350 && sys.GetStat("cut") == 450, "cut: and a greedy hand takes more");
+        let rows = this.Rows(sys, "money");
+        let none = this.Rows(sys, "crew");
+        sys.Check(ArraySize(rows) == 1 && ArraySize(rows[0].buttons) == CECutConfig.Steps() && !rows[0].enabled[3] && rows[0].enabled[0] && ArraySize(none) == 0, "cut: it is on the Money page");
+    }
+
+    // A job on today's board that pays, or -1.
+    private func PaidJob(sys: ref<CrimeEmpireSystem>) -> Int32 {
+        let jobs = sys.GetJobs();
+        for job in jobs {
+            if job.payout > 0 { return job.slot; }
+        }
+        return -1;
+    }
+
+    private func TestJob(sys: ref<CrimeEmpireSystem>) -> Void {
+        sys.SetFact("crew_brick", 1);
+        let slot = this.PaidJob(sys);
+        if slot < 0 {
+            sys.RunDays(1);
+            slot = this.PaidJob(sys);
+        }
+        let job = sys.MakeJob(sys.GetDay(), slot);
+        let command = "job:" + IntToString(slot);
+        sys.Check(!CECut.HasOwn(sys, slot) && CECut.ForJob(sys, slot) == CECutConfig.Fair(), "cut: a job is cut as everything else");
+        this.Command(sys, command);
+        sys.Check(CECut.HasOwn(sys, slot) && CECut.ForJob(sys, slot) == 0, "cut: unless V gives it a cut of its own");
+        this.Command(sys, command);
+        this.Command(sys, command);
+        this.Command(sys, command);
+        sys.Check(CECut.ForJob(sys, slot) == 3, "cut: any of them");
+        this.Command(sys, command);
+        sys.Check(!CECut.HasOwn(sys, slot), "cut: and round again to none");
+        CECut.SetJob(sys, slot, 3);
+        sys.SetFact("cut", 1);
+        sys.Check(Equals(sys.TakeJob(slot), "") && CECut.OfJob(sys, "brick") == 3 && !Equals(this.Command(sys, command), ""), "cut: it goes with whoever takes the job");
+        let pocket = sys.GetPocket();
+        sys.TestForce(2);
+        sys.RunDays(job.days);
+        sys.TestForce(0);
+        let m = CEPhone.Find(sys, CECutFeature.Job(), 0);
+        let took = sys.Percent(job.payout, CECutConfig.Percent(3));
+        sys.Check(sys.GetPocket() == pocket + took && sys.GetFact("crewcut_brick") == 0, "cut: V takes that share when it comes in (" + IntToString(sys.GetPocket() - pocket) + " of " + IntToString(job.payout) + ")");
+        sys.Check(IsDefined(m) && m.b == took && Equals(m.sender, "crew:brick") && ArraySize(m.replies) == 3, "cut: and the one who did the job may have counted");
+        sys.Check(CECut.Chance(sys, "brick", 1, true) == 0 && CECut.Chance(sys, "brick", 0, true) == 0 && CECut.Chance(sys, "june", 3, false) > CECut.Chance(sys, "brick", 3, false) && CECut.Chance(sys, "brick", 3, true) > CECut.Chance(sys, "brick", 3, false),
+            "cut: never a fair one; the fixer counts closer than the muscle, and a big job is counted sooner");
+        let tomorrow = sys.GetDay();
+        sys.SetFact("jobcut_0", (tomorrow - 1) * 10 + 4);
+        sys.Check(!CECut.HasOwn(sys, 0), "cut: yesterday's choice says nothing about today's board");
+    }
+
+    private func TestRacket(sys: ref<CrimeEmpireSystem>) -> Void {
+        sys.SetFact("crew_june", 1);
+        sys.SetFact("crew_brick", 1);
+        sys.SetFact("lvl_kabuki_bd", 1);
+        sys.SetFact("lvl_heywood_chop", 1);
+        sys.Check(Equals(sys.PostGuard("june", "kabuki_bd"), ""), "cut: a lieutenant at a racket");
+        sys.TestForce(2);
+        sys.SetFact("takings", 10000);
+        sys.Collect();
+        sys.Check(!IsDefined(CEPhone.Find(sys, CECutFeature.Racket(), 3)), "cut: sees nothing wrong with a fair hand");
+        sys.SetFact("cut", 4);
+        sys.SetFact("takings", 10000);
+        let pocket = sys.GetPocket();
+        sys.Collect();
+        let m = CEPhone.Find(sys, CECutFeature.Racket(), 3);
+        let took = sys.GetPocket() - pocket;
+        sys.Check(IsDefined(m) && m.b > 0 && m.b < took && Equals(m.sender, "crew:june"), "cut: but may notice a greedy one, as far as that door goes");
+        sys.SetFact("takings", 10000);
+        sys.Collect();
+        sys.Check(!IsDefined(CEPhone.Find(sys, CECutFeature.Racket(), 0)), "cut: nobody who stands at no door sees the till");
+        sys.TestForce(1);
+        sys.PostGuard("brick", "heywood_chop");
+        sys.SetFact("takings", 10000);
+        sys.Collect();
+        sys.TestForce(0);
+        sys.Check(!IsDefined(CEPhone.Find(sys, CECutFeature.Racket(), 0)), "cut: and it is a chance, not a rule");
+    }
+
+    private func TestAnswers(sys: ref<CrimeEmpireSystem>) -> Void {
+        sys.SetFact("crew_brick", 1);
+        sys.SetFact("crew_kenji", 1);
+        sys.SetFact("crew_june", 1);
+        let start = CEConfig.LoyaltyStart();
+        let pocket = sys.GetPocket();
+        sys.GivePocket(500);
+        let slot = CEPhone.SendSilently(sys, CECutFeature.Job(), 0, 500);
+        sys.Check(Equals(CEPhone.Answer(sys, slot, 0), "") && sys.GetPocket() == pocket && sys.GetLoyalty("brick") == start + CECutConfig.PaidBack() && CECut.Caught(sys, "brick") == 0, "cut: handing it over costs what V took, and mends it");
+        slot = CEPhone.SendSilently(sys, CECutFeature.Job(), 1, 2000000000);
+        sys.Check(!Equals(CEPhone.Answer(sys, slot, 0), ""), "cut: which V has to have");
+        sys.TestForce(2);
+        sys.Check(Equals(CEPhone.Answer(sys, slot, 1), "") && sys.GetLoyalty("kenji") == start && CECut.Caught(sys, "kenji") == 0, "cut: an excuse may be believed");
+        slot = CEPhone.SendSilently(sys, CECutFeature.Racket(), 1, 10);
+        sys.TestForce(1);
+        CEPhone.Answer(sys, slot, 1);
+        sys.TestForce(0);
+        sys.Check(sys.GetLoyalty("kenji") == start - CECutConfig.LieCaught() && CECut.Caught(sys, "kenji") == 1, "cut: or not, and that costs more than the truth");
+        slot = CEPhone.SendSilently(sys, CECutFeature.Job(), 3, 10);
+        CEPhone.Answer(sys, slot, 2);
+        sys.Check(sys.GetLoyalty("june") == start - CECutConfig.ToldOff() && CECut.Caught(sys, "june") == 1, "cut: V can tell them that is how it is");
+        slot = CEPhone.SendSilently(sys, CECutFeature.Job(), 3, 10);
+        CEPhone.Answer(sys, slot, 2);
+        sys.Check(sys.GetLoyalty("june") == start - 2 * CECutConfig.ToldOff() - CECutConfig.PerMemory() && CECut.Chance(sys, "june", 2, false) == CECutConfig.Notice(2) * CECutConfig.Eye("june") / 100 + 2 * CECutConfig.PerCatch(),
+            "cut: the second time costs more, and they watch closer after each");
+        sys.Emit("crew_gone", "june", 0);
+        sys.Check(CECut.Caught(sys, "june") == 0, "cut: what they remember leaves with them");
+        let bad = "";
+        let crew = sys.GetCrew();
+        for c in crew {
+            if StrLen(CECut.Said(c.id, false)) > 160 || StrLen(CECut.Said(c.id, true)) > 160 || Equals(CECut.Said(c.id, false), CECut.Said(c.id, true)) { bad += " " + c.id; }
+        }
+        sys.Check(Equals(bad, ""), "cut: each of them says it their own way, and it fits" + bad);
+    }
+
+    private func TestBankroll(sys: ref<CrimeEmpireSystem>) -> Void {
+        let pocket = sys.GetPocket();
+        sys.SetFact("bank", 1000);
+        sys.Check(sys.GetMoney() == CEScale.Sum(1000, pocket) && sys.GiveMoney(500) && sys.GetBank() == 1500 && sys.GetPocket() == pocket, "bankroll: what the outfit is paid lands there");
+        sys.Check(sys.TakeMoney(600) && sys.GetBank() == 900 && sys.GetPocket() == pocket, "bankroll: and what it buys comes out of it");
+        sys.GivePocket(300);
+        sys.Check(sys.TakeMoney(1100) && sys.GetBank() == 0 && sys.GetPocket() == pocket + 100, "bankroll: what it cannot cover comes out of V's pocket");
+        sys.TakePocket(100);
+        sys.SetFact("bank", 50);
+        sys.Check(!sys.TakeBank(51) && sys.GetBank() == 50 && sys.TakeBank(50) && sys.GetBank() == 0 && sys.GetPocket() == pocket, "bankroll: wages and upkeep never do");
+        sys.SetFact("bank", CEScale.Cap() - 5);
+        sys.GiveMoney(100);
+        sys.AddFact("stat_earned", CEScale.Cap());
+        sys.AddFact("stat_earned", CEScale.Cap());
+        sys.Check(sys.GetBank() == CEScale.Cap() && sys.GetStat("earned") == CEScale.Cap(), "bankroll: no number runs over");
+        sys.SetFact("bank", 0);
+        sys.SetFact("clean", 700);
+        sys.Check(Equals(sys.WithdrawClean(), "") && sys.GetBank() == 700 && sys.GetPocket() == pocket, "bankroll: clean money drawn goes to the outfit, not to V");
+    }
+
+    // The only test that plays with what the tables' numbers grow into.
+    private func TestScale(sys: ref<CrimeEmpireSystem>) -> Void {
+        let kabuki = sys.FindBusiness("kabuki_bd");
+        let arena = sys.FindBusiness("dogtown_arena");
+        let brick = sys.FindCrew("brick");
+        let flatWage = sys.WageOf(brick);
+        sys.Check(sys.IsFlat() && sys.PriceOf(kabuki) == kabuki.cost && sys.RankAt(4) == 750000 && sys.WalkOut(1000) == 1000 && sys.Grow(1234) == 1234, "scale: the self-test plays with the tables' own numbers");
+        sys.SetFact("flat", 0);
+        sys.Check(sys.PriceOf(kabuki) == 45000 && sys.PriceOf(arena) == 72000000 && sys.IncomeFor(kabuki, 1) >= 5900 && sys.IncomeFor(kabuki, 1) <= 6000 && sys.PriceOf(arena) / sys.IncomeFor(arena, 1) < 12, "scale: the first racket costs E$45,000 and the last E$72,000,000 (" + IntToString(sys.PriceOf(kabuki)) + ", " + IntToString(sys.PriceOf(arena)) + ")");
+        sys.Check(sys.RankAt(0) == 0 && sys.RankAt(1) == 25000 && sys.RankAt(2) == 1000000 && sys.RankAt(3) == 60000000 && sys.RankAt(4) == 1000000000 && sys.RankAt(5) == -1, "scale: a billion makes the Kingpin (" + IntToString(sys.RankAt(4)) + ")");
+        let round: array<Int32> = [CEScale.Round(16875000.0), CEScale.Round(99.0), CEScale.Round(1234.0), CEScale.Round(3000000000.0), CEScale.Sum(CEScale.Cap(), 5), CEScale.Sum(7, -5)];
+        sys.Check(round[0] == 17000000 && round[1] == 99 && round[2] == 1200 && round[3] == CEScale.Cap() && round[4] == CEScale.Cap() && round[5] == 2,
+            "scale: prices are round, and stop where numbers do (" + IntToString(round[0]) + ", " + IntToString(round[1]) + ", " + IntToString(round[2]) + ", " + IntToString(round[3]) + ", " + IntToString(round[4]) + ", " + IntToString(round[5]) + ")");
+        sys.Check(sys.WageOf(brick) > flatWage && sys.WageOf(brick) == CEScale.Grow(brick.wage, CEScale.EarnFirst()), "scale: with no racket the outfit is the size of the first");
+        sys.SetFact("lvl_kabuki_bd", 1);
+        let small = sys.WageOf(brick);
+        let job = sys.MakeJob(1, 1);
+        let smallRate = CECut.Rate(sys);
+        sys.SetFact("lvl_dogtown_arena", 1);
+        let bigJob = sys.MakeJob(1, 1);
+        sys.Check(sys.WageOf(brick) > small * 50 && (job.payout == 0 || bigJob.payout > job.payout * 50) && sys.GetDemandCost("tyger") * 50 < sys.GetDemandCost("barghest"), "scale: wages and jobs grow with the outfit, a gang's price with what V has on its turf");
+        sys.Check(sys.WalkOut(1000000) < 1000000 / 50 && CECut.Rate(sys) > smallRate * 50 && smallRate >= 1, "scale: an eddie out of a big outfit is worth less in V's pocket (" + IntToString(sys.WalkOut(1000000)) + " of 1,000,000)");
+        let bad = "";
+        let list = sys.GetBusinesses();
+        let racketUps = sys.GetRacketUpgrades();
+        let empireUps = sys.GetEmpireUpgrades();
+        for b in list {
+            sys.SetFact("lvl_" + b.id, 3);
+            sys.SetFact("upg_" + b.id, 1023);
+        }
+        let last = 0;
+        for b in list {
+            let price = sys.PriceOf(b);
+            let income = sys.DayIncome(b);
+            if price < 45000 || price > 72000000 || income <= 0 || income > price || sys.BuyBackCost(b) <= price || sys.UpkeepOf(b, racketUps[3]) <= 0 { bad += " " + b.id; }
+            last = price;
+        }
+        sys.Check(Equals(bad, "") && last > 0, "scale: every racket has a price and takings that make sense" + bad);
+        sys.SetFact("crew_brick", 1);
+        let s = sys.GetSettings();
+        s.pricePercent = 300;
+        s.incomePercent = 300;
+        s.wagePercent = 300;
+        sys.SetFact("heat", 100);
+        let numbers: array<Int32> = [sys.GetPerDay(), sys.GetWages(), sys.GetUpkeep(), sys.GetBribeCost(), sys.GetTributeCost("barghest"), sys.BaseCost(), sys.WashCap(), sys.PriceOf(arena), sys.BuyBackCost(arena), sys.EmpireUpgradePrice(empireUps[5])];
+        let wrong = "";
+        let i = 0;
+        while i < ArraySize(numbers) {
+            if numbers[i] <= 0 || numbers[i] > CEScale.Cap() { wrong += " " + IntToString(i); }
+            i += 1;
+        }
+        s.pricePercent = 100;
+        s.incomePercent = 100;
+        s.wagePercent = 100;
+        sys.Check(Equals(wrong, ""), "scale: at three times every setting, with everything owned, nothing runs over" + wrong);
+        sys.SetFact("takings", 0);
+        sys.SetFact("stat_earned", 0);
+        sys.RunDays(1);
+        sys.Check(sys.GetTakings() > 1000000 && sys.GetStat("earned") >= sys.GetTakings() && sys.GetRank() >= 2, "scale: a day of the whole city is millions (" + IntToString(sys.GetTakings()) + ")");
+        sys.SetFact("flat", 1);
+    }
+}

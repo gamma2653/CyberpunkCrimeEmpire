@@ -108,7 +108,7 @@ public abstract class CESite {
             .Text("ICE: up  |  NetWatch: blind  |  hops: " + IntToString(5 + h % 5) + "  |  session " + IntToString(1000 + h % 9000) + "-" + IntToString(1000 + (h / 7) % 9000), 24, 6, 900.0));
         let title = SiteBlock.Bare()
             .Text("ENDERSITÉ", 72, 5, 520.0)
-            .Text("Eddies E$" + CEFormat.Eddies(sys.GetMoney()) + "    Clean E$" + CEFormat.Eddies(sys.GetClean()) + "    Heat " + IntToString(sys.GetHeat()) + "    Street Cred " + IntToString(sys.GetStreetCred()) + "    " + sys.GetRankName(), 32, 0, 0.0);
+            .Text("Bankroll E$" + CEFormat.Eddies(sys.GetBank()) + "    Pocket E$" + CEFormat.Eddies(sys.GetPocket()) + "    Clean E$" + CEFormat.Eddies(sys.GetClean()) + "    Heat " + IntToString(sys.GetHeat()) + "    Street Cred " + IntToString(sys.GetStreetCred()) + "    " + sys.GetRankName(), 32, 0, 0.0);
         page.Add(title);
 
         let labels: array<String>;
@@ -260,9 +260,9 @@ public abstract class CESite {
             .Text("Wages  E$" + CEFormat.Eddies(sys.GetWages()) + (upkeep > 0 ? "    Guns and turrets  E$" + CEFormat.Eddies(upkeep) : ""), 34, 0, 0.0));
         page.Add(SiteBlock.Row(takings > 0 ? 1 : 0)
             .Text("Uncollected  E$" + CEFormat.Eddies(takings), 34, takings > 0 ? 1 : 0, 0.0)
-            .Button("Collect as street money", "collect", takings > 0, false)
+            .Button("Collect for the bankroll", "collect", takings > 0, false)
             .Button("Launder  -" + IntToString(sys.WashCut()) + "%", "wash", takings > 0 && sys.GetWashing() == 0, false));
-        page.Note("Street money buys rackets, gear and crew. Officials, a headquarters and city power want clean money.", 4);
+        page.Note("The bankroll buys rackets, gear and crew, and your own pocket covers what it can't. Officials, a headquarters and city power want clean money.", 4);
         page.Add(SiteBlock.Row(heat >= sys.GetRaidThreshold() ? 3 : 0)
             .Bar("HEAT " + IntToString(heat) + " / " + IntToString(sys.GetHeatMax()), Cast<Float>(heat) / Cast<Float>(Max(sys.GetHeatMax(), 1)), 3, 700.0)
             .Text(heat >= sys.GetRaidThreshold() ? "NCPD is watching. Raids possible every day." : "", 30, 3, 0.0)
@@ -452,8 +452,8 @@ public abstract class CESite {
         page.Buttons(labels, actions, on, "");
     }
 
-    private static func Upgrade(page: ref<SiteLayout>, u: ref<CEUpgrade>, has: Bool, owned: String, price: Int32, action: String) -> Void {
-        let b = SiteBlock.Row(has ? 1 : 0).Text(u.name, 32, has ? 1 : 0, 460.0).Text(u.desc, 28, 4, 0.0);
+    private static func Upgrade(page: ref<SiteLayout>, u: ref<CEUpgrade>, has: Bool, owned: String, price: Int32, action: String, daily: Int32) -> Void {
+        let b = SiteBlock.Row(has ? 1 : 0).Text(u.name, 32, has ? 1 : 0, 460.0).Text(u.desc + (daily > 0 ? " E$" + CEFormat.Eddies(daily) + " a day." : ""), 28, 4, 0.0);
         if has { b.Text(owned, 32, 1, 200.0); } else { b.Button(CESite.Price("Buy", price), action, true, false); }
         page.Add(b);
     }
@@ -480,7 +480,7 @@ public abstract class CESite {
         page.Head(StrUpper(place.name), "A gang that takes the place tears out its security, the first six.");
         let upgrades = sys.GetRacketUpgrades();
         for u in upgrades {
-            CESite.Upgrade(page, u, sys.HasUpgrade(place.id, u.bit), "Installed", sys.RacketUpgradePrice(place, u), "upg:" + place.id + ":" + IntToString(u.bit));
+            CESite.Upgrade(page, u, sys.HasUpgrade(place.id, u.bit), "Installed", sys.RacketUpgradePrice(place, u), "upg:" + place.id + ":" + IntToString(u.bit), u.upkeep > 0 ? sys.UpkeepOf(place, u) : 0);
         }
     }
 
@@ -499,25 +499,26 @@ public abstract class CESite {
         page.Head("THE NETWORK", "One of each, for the whole empire.");
         let upgrades = sys.GetEmpireUpgrades();
         for u in upgrades {
-            CESite.Upgrade(page, u, sys.HasEmpireUpgrade(u.bit), "Yours", sys.EmpireUpgradePrice(u), "hq:" + IntToString(u.bit));
+            CESite.Upgrade(page, u, sys.HasEmpireUpgrade(u.bit), "Yours", sys.EmpireUpgradePrice(u), "hq:" + IntToString(u.bit), 0);
         }
     }
 
     private static func Books(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
         let clean = sys.GetClean();
-        page.Head("STREET MONEY OR CLEAN", "");
-        page.Add(SiteBlock.Row(0).Text("Street  E$" + CEFormat.Eddies(sys.GetMoney()), 34, 0, 560.0).Text("What's in your pocket. Good for rackets, gear, crew, bribes and everything else on the street.", 28, 4, 0.0));
-        page.Add(SiteBlock.Row(clean > 0 ? 1 : 0).Text("Clean  E$" + CEFormat.Eddies(clean), 34, clean > 0 ? 1 : 0, 560.0).Text("Takings you put through the books. Officials, a headquarters and city power take nothing else.", 28, 4, 0.0).Button("Draw it all as eddies", "drawclean", clean > 0, false));
-        page.Note("Your takings go one way or the other: collect them as street money, or launder them. What's in your pocket can't be laundered.", 4);
+        page.Head("THE OUTFIT'S MONEY, AND YOURS", "");
+        page.Add(SiteBlock.Row(0).Text("Bankroll  E$" + CEFormat.Eddies(sys.GetBank()), 34, 0, 560.0).Text("The outfit's street money: what the rackets and the jobs bring in. It pays for rackets, gear, crew, bribes and everything else on the street.", 28, 4, 0.0));
+        page.Add(SiteBlock.Row(0).Text("Pocket  E$" + CEFormat.Eddies(sys.GetPocket()), 34, 0, 560.0).Text("Your own eddies. They cover what the bankroll can't; the only way back out is your cut.", 28, 4, 0.0));
+        page.Add(SiteBlock.Row(clean > 0 ? 1 : 0).Text("Clean  E$" + CEFormat.Eddies(clean), 34, clean > 0 ? 1 : 0, 560.0).Text("Takings you put through the books. Officials, a headquarters and city power take nothing else.", 28, 4, 0.0).Button("Draw it all into the bankroll", "drawclean", clean > 0, false));
+        page.Note("Your takings go one way or the other: collect them for the bankroll, or launder them. What is in the bankroll or your pocket can't be laundered.", 4);
         page.Head("THE BOOKS", "Raids and gangs can't touch money in the books.");
         if sys.GetWashing() > 0 {
             page.Add(SiteBlock.Row(2).Text("Washing  E$" + CEFormat.Eddies(sys.GetWashing()) + ", clean in " + CEFormat.Days(sys.WashDaysLeft()) + ".", 34, 2, 0.0));
         } else {
             page.Add(SiteBlock.Row(0)
-                .Text("Takings  E$" + CEFormat.Eddies(sys.GetTakings()) + ". The cut is " + IntToString(sys.WashCut()) + "%, up to E$" + CEFormat.Eddies(sys.WashCap()) + " at a time.", 34, 0, 0.0)
+                .Text("Takings  E$" + CEFormat.Eddies(sys.GetTakings()) + ". The launderer keeps " + IntToString(sys.WashCut()) + "%, up to E$" + CEFormat.Eddies(sys.WashCap()) + " at a time.", 34, 0, 0.0)
                 .Button("Launder the takings", "wash", sys.GetTakings() > 0, false));
         }
-        page.Note("Each laundering front you fit takes 5% off the cut and lets more through.", 4);
+        page.Note("Each laundering front you fit takes 5% off what the launderer keeps and lets more through.", 4);
         page.Head("ON THE PAYROLL", "Clean money only: their bank asks questions.");
         let officials = sys.GetOfficials();
         for o in officials {
@@ -619,12 +620,16 @@ public abstract class CESite {
                 .Text(taken ? "Taken" : (job.payout > 0 ? "E$" + CEFormat.Eddies(job.payout) : "No pay"), 34, tone, 300.0));
             let detail = SiteBlock.Bare().Text(CEFormat.Days(job.days) + " for crew, heat " + (job.heat < 0 ? "" : "+") + IntToString(job.heat) + (StrLen(job.gang) > 0 ? ", gang pressure -30" : "") + ".", 28, 4, 0.0);
             if !taken {
+                if job.payout > 0 {
+                    let cut = CECut.ForJob(sys, job.slot);
+                    detail.Button("Your cut: " + CECutConfig.Name(cut) + " " + IntToString(CECutConfig.Percent(cut)) + "%" + (CECut.HasOwn(sys, job.slot) ? "" : " (as usual)"), "f:19:job:" + IntToString(job.slot), true, false);
+                }
                 if IsDefined(crew) { detail.Button("Send " + crew.name + "  " + IntToString(sys.SuccessChance(job, crew)) + "%", "job:" + IntToString(job.slot), true, false); }
                 detail.Button(job.payout > 0 ? CESite.Price("Do it yourself", sys.MyJobPay(job)) : "Do it yourself", "myjob:" + IntToString(job.slot), !IsDefined(mine), false);
             }
             page.Add(detail);
         }
-        page.Note("A botched job adds heat and lays the crew member up for " + CEFormat.Days(sys.InjuryDays()) + ".", 4);
+        page.Note("A botched job adds heat and lays the crew member up for " + CEFormat.Days(sys.InjuryDays()) + ". A job pays into the bankroll, less your cut: press it to give one job a cut of its own.", 4);
     }
 
     private static func Districts(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
@@ -707,7 +712,7 @@ public abstract class CESite {
                 .Text(a.name + " against " + b.name + (sys.AreRivals(a.id, b.id) ? ", old enemies, " : ", ") + CEFormat.Days(sys.GetWarDays(war)) + " left. " + (score == 0 ? "Dead even." : "The " + (score > 0 ? a.name : b.name) + " are ahead by " + IntToString(Abs(score)) + "."), 36, 2, 0.0));
             let side = sys.GetWarSide(war);
             if side == 0 {
-                let labels: array<String> = [CESite.Price("Back the " + a.name, sys.GetWarBackCost()), CESite.Price("Back the " + b.name, sys.GetWarBackCost()), "Arm both  +E$" + CEFormat.Eddies(CETerritory.WarArmsPerDay()) + " a day"];
+                let labels: array<String> = [CESite.Price("Back the " + a.name, sys.GetWarBackCost()), CESite.Price("Back the " + b.name, sys.GetWarBackCost()), "Arm both  +E$" + CEFormat.Eddies(sys.Grow(CETerritory.WarArmsPerDay())) + " a day"];
                 let actions: array<String> = ["back:" + IntToString(war) + ":" + a.id, "back:" + IntToString(war) + ":" + b.id, "armboth:" + IntToString(war)];
                 let on: array<Bool> = [true, true, true];
                 page.Buttons(labels, actions, on, "");

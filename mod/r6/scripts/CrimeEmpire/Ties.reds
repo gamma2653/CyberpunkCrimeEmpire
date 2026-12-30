@@ -311,7 +311,7 @@ public class CETiesFeature extends CEFeature {
         m.sender = "gang:" + t.gangs[0];
         m.text = t.text;
         if t.gift == 0 && t.price == 0 { return true; }
-        let yes = t.gift > 0 ? "Send E$" + CEFormat.Eddies(t.gift) : "Make it right";
+        let yes = t.gift > 0 ? "Send E$" + CEFormat.Eddies(sys.Grow(t.gift)) : "Make it right";
         if m.answered > 0 {
             m.Chosen(m.answered == 1 ? yes : "No");
             return true;
@@ -327,7 +327,7 @@ public class CETiesFeature extends CEFeature {
         if choice != 0 { return ""; }
         let table = this.Table();
         let t = table[m.a];
-        if t.gift > 0 { sys.GiveMoney(t.gift); }
+        if t.gift > 0 { sys.GiveMoney(sys.Grow(t.gift)); }
         if t.mend > 0 { CEStanding.Move(sys, t.gangs[0], t.mend); }
         return "";
     }
