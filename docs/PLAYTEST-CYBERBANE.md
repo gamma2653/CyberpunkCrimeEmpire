@@ -20,32 +20,32 @@ A checklist for trying Crime Empire with [CyberBane](GUIDE.md#with-cyberbane) in
 
 - [ x ] Endersité, CITY > GANGS: "Watson is yours on the street too"
 - [ x ] Endersité, CITY > GANGS: "Heywood is yours on the street too"
-- [ ] CyberBane's Hub, Streets page: Watson is held by "Your rackets"
-- [ ] CyberBane's Hub, Streets page: Heywood is held by "Your rackets"
+- [ x ] CyberBane's Hub, Streets page: Watson is held by "Your rackets"
+- [ x ] CyberBane's Hub, Streets page: Heywood is held by "Your rackets"
 
 Seen instead:
 
 ## 2. A deal counts over there
 
-- [ ] Paid the Valentinos tribute in Endersité (CITY > GANGS)
-- [ ] CyberBane's History has a line about the tribute to the Valentinos
-- [ ] The Valentinos' standing in CyberBane's Gangs list went up
+- [ x ] Paid the Valentinos tribute in Endersité (CITY > GANGS)
+- [ x ] CyberBane's History has a line about the tribute to the Valentinos
+- [ x ] The Valentinos' standing in CyberBane's Gangs list went up
 
 Seen instead:
 
 ## 3. A lieutenant in your street crew
 
-- [ ] Endersité, PEOPLE > CREW: each lieutenant has "... can run with your street crew" and a **Send them** button
-- [ ] Pressed **Send them** for Brick (if it is greyed out, write the reason it gives below)
-- [ ] Notice: "Brick runs with your street crew now."
-- [ ] Brick is listed in CyberBane's crew
-- [ ] PEOPLE > CREW now says "Brick runs with your street crew"
+- [ x ] Endersité, PEOPLE > CREW: each lieutenant has "... can run with your street crew" and a **Send them** button
+- [ x ] Pressed **Send them** for Brick (if it is greyed out, write the reason it gives below)
+- [ x ] Notice: "Brick runs with your street crew now."
+- [ x ] Brick is listed in CyberBane's crew
+- [ x ] PEOPLE > CREW now says "Brick runs with your street crew"
 
 Seen instead:
 
 ## 4. Their grudge reaches your rackets
 
-- [ ] Shot Animals or Tyger Claws until CyberBane calls that gang hostile
+- [ ] Ran `GetMod("CrimeEmpire").anger("animals")` in the CET console until it says posture 3 (or shot them until CyberBane calls that gang hostile)
 - [ ] Endersité, CITY > GANGS: "On the street the ... are hostile"
 - [ ] The line says their pressure grows faster
 
