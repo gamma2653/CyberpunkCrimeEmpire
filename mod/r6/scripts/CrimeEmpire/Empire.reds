@@ -1551,7 +1551,19 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return slots;
     }
 
-    public func IsWarOn() -> Bool { return ArraySize(this.GetWars()) > 0; }
+    // An array is counted or searched through a local, never straight off the call that
+    // made it: redscript gets that wrong when it runs.
+    public func WarCount() -> Int32 {
+        let wars = this.GetWars();
+        return ArraySize(wars);
+    }
+
+    public func WarCountOf(gang: String) -> Int32 {
+        let wars = this.WarsOf(gang);
+        return ArraySize(wars);
+    }
+
+    public func IsWarOn() -> Bool { return this.WarCount() > 0; }
     public func GetWarA(slot: Int32) -> String { return this.GangFrom(this.WarKey("a", slot)); }
     public func GetWarB(slot: Int32) -> String { return this.GangFrom(this.WarKey("b", slot)); }
     public func GetWarScore(slot: Int32) -> Int32 { return this.GetFact(this.WarKey("score", slot)); }
@@ -1577,7 +1589,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return slots;
     }
 
-    public func IsAtWar(gang: String) -> Bool { return ArraySize(this.WarsOf(gang)) > 0; }
+    public func IsAtWar(gang: String) -> Bool { return this.WarCountOf(gang) > 0; }
 
     // The war between these two, -1 when there is none.
     public func WarBetween(a: String, b: String) -> Int32 {
@@ -1602,7 +1614,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // Old enemies: their wars come easily and run long.
     public func AreRivals(a: String, b: String) -> Bool {
-        return ArrayContains(CETerritory.Rivals(), a + ":" + b) || ArrayContains(CETerritory.Rivals(), b + ":" + a);
+        let rivals = CETerritory.Rivals();
+        return ArrayContains(rivals, a + ":" + b) || ArrayContains(rivals, b + ":" + a);
     }
 
     public func IsWeakGang(gang: String) -> Bool { return this.GetFact("gweak_" + gang) - 1 > this.GetDay(); }
@@ -1621,7 +1634,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             let a = StrBeforeFirst(borders[index], ":");
             let b = StrAfterFirst(borders[index], ":");
             let involved = StrLen(mustInvolve) == 0 || Equals(a, mustInvolve) || Equals(b, mustInvolve);
-            let room = ArraySize(this.WarsOf(a)) < CETerritory.WarsPerGang() && ArraySize(this.WarsOf(b)) < CETerritory.WarsPerGang();
+            let room = this.WarCountOf(a) < CETerritory.WarsPerGang() && this.WarCountOf(b) < CETerritory.WarsPerGang();
             // The two who just stopped do not start again the day after.
             let fresh = rested || this.GetFact("war_last") != index + 1;
             if involved && room && fresh && !this.IsBroken(a) && !this.IsBroken(b) && this.WarBetween(a, b) < 0 {
@@ -1654,7 +1667,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     private func StopWar(slot: Int32) -> Void {
         if !this.IsWarSlot(slot) { return; }
-        let pair = ArrayFindFirst(CETerritory.Borders(), this.GetWarA(slot) + ":" + this.GetWarB(slot));
+        let borders = CETerritory.Borders();
+        let pair = ArrayFindFirst(borders, this.GetWarA(slot) + ":" + this.GetWarB(slot));
         for name in ["a", "b", "end", "score", "side"] { this.SetFact(this.WarKey(name, slot), 0); }
         this.SetFact("war_last", pair + 1);
         this.SetFact("war_rest", this.GetDay() + CETerritory.WarCooldown() + 1);
@@ -4642,11 +4656,11 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private func TestManyWars(ally: String, enemy: String) -> Void {
         let started = 1;
         while this.StartWar("") { started += 1; }
-        this.Check(started == CETerritory.MaxWars() && ArraySize(this.GetWars()) == started, "wars go on side by side, " + IntToString(started) + " at most");
+        this.Check(started == CETerritory.MaxWars() && this.WarCount() == started, "wars go on side by side, " + IntToString(started) + " at most");
         let crowded = false;
         let twice = false;
         for g in this.GetGangs() {
-            if ArraySize(this.WarsOf(g.id)) > CETerritory.WarsPerGang() { crowded = true; }
+            if this.WarCountOf(g.id) > CETerritory.WarsPerGang() { crowded = true; }
         }
         for slot in this.GetWars() {
             if slot > 0 && this.WarBetween(this.GetWarA(slot), this.GetWarB(slot)) != slot { twice = true; }

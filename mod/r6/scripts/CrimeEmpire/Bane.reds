@@ -470,7 +470,7 @@ public class CEBaneFeature extends CEFeature {
         let game = sys.GetGameInstance();
         let out = "there " + (CEBane.IsThere() ? "yes" : "no") + ", link " + (sys.GetSettings().baneLink ? "on" : "off")
             + ", started " + (this.m_started ? "yes" : "no") + ", ticks " + IntToString(this.m_ticks)
-            + ", shifting wars " + (CEBane.CanFeud() ? "yes" : "no") + ", wars here " + IntToString(ArraySize(sys.GetWars()));
+            + ", shifting wars " + (CEBane.CanFeud() ? "yes" : "no") + ", wars here " + IntToString(sys.WarCount());
         if CEBane.IsOn(sys) && this.m_started { this.Streets(sys, game); }
         let districts = sys.GetDistricts();
         for name in districts {
