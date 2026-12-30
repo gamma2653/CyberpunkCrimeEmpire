@@ -745,7 +745,7 @@ public class CECrewFeature extends CEFeature {
             b.outlined = false;   // the world marks its guards, and unmarks them afterwards
             return;
         }
-        let show = sys.GetSettings().guardMarkers && far < CEWorldConfig.TagRange();
+        let show = sys.GetSettings().markOwnPeople && far < CEWorldConfig.TagRange();
         if NotEquals(show, b.outlined) {
             b.outlined = show;
             world.Outline(npc, false, show);

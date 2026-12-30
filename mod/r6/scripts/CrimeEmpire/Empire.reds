@@ -1584,7 +1584,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return best;
     }
 
-    // How a gang's people treat V on turf V controls: 0 as usual, 1 neutral, 2 friendly.
+    // V's hold on a gang's turf: 0 none, 1 the district is V's, 2 locked down. From 1 its people on the
+    // street are neutral to V (CEHostileTurfCheck); never friendly, or V could not raise a hand against them.
     public func GangRespectIn(gang: String, chain: String) -> Int32 {
         if !this.GetSettings().hostileTurf || this.IsGangHostileIn(gang, chain) { return 0; }
         let respect = this.IsBroken(gang) ? 1 : 0;
