@@ -13,7 +13,7 @@ Prices were E$12,000 for a racket and E$750,000 for the top rank, less than a ca
 - what the whole outfit pays (wages, hires, bribes, job pay, clean-money prices) by the average growth of its takings; what a gang asks by the same on that gang's ground;
 - the ranks to E$25,000, E$1,000,000, E$60,000,000 and E$1,000,000,000.
 
-**Assumptions.** V starts with E$45,000 and takes the Fair cut, 10%. Outside the empire V plays an hour of the game per day of the empire, from level 10 and half a level a day, and puts half of what that makes into the outfit. That hour is worth E$7,000 on day 0 and E$29,200 from day 46: gigs at about E$3,000 an hour, and loot at E$4,000 that sells for 1.6 times more with each tier. The levels at which tiers drop are CD Projekt's; the eddies are an estimate from what players report, since no source gives sell prices by tier. Read them from the game's price curves before trusting them.
+**Assumptions.** V starts with E$45,000 and takes the Fair cut, 10%: the outfit keeps 90% of what comes in, and V's part waits on the ledger and is paid out every 7 days, so the pocket on any day is short of up to six days of cut. Outside the empire V plays an hour of the game per day of the empire, from level 10 and half a level a day, and puts half of what that makes into the outfit. That hour is worth E$7,000 on day 0 and E$29,200 from day 46: gigs at about E$3,000 an hour, and loot at E$4,000 that sells for 1.6 times more with each tier. The levels at which tiers drop are CD Projekt's; the eddies are an estimate from what players report, since no source gives sell prices by tier. Read them from the game's price curves before trusting them.
 
 | 100 runs, seed 1, 300 days | Steady | Steady, nothing from outside | Greedy | Steady, Greedy cut (35%) | Hands-on |
 |---|---|---|---|---|---|
@@ -23,12 +23,12 @@ Prices were E$12,000 for a racket and E$750,000 for the top rank, less than a ca
 | Kingpin of Night City | 177 (169-186) | 195 (184-209) | 177 (169-189) | 228 (216-240) | 99 (97-101) |
 | Full set | 200 (191-209) | 218 (207-231) | 199 (190-211) | 266 (254-278) | 119 (117-120) |
 | First clean eddie | 49 (44-56) | 66 (58-77) | 46 (42-51) | 63 (55-73) | 17 |
-| In V's pocket on day 100 | E$1,370,000 | E$180,000 | E$1,390,000 | E$1,810,000 | E$2,230,000 |
-| In V's pocket on day 300 | E$13,300,000 | E$7,800,000 | E$12,900,000 | E$21,100,000 | E$20,200,000 |
+| In V's pocket on day 100 | E$1,360,000 | E$170,000 | E$1,380,000 | E$1,790,000 | E$2,180,000 |
+| In V's pocket on day 300 | E$12,800,000 | E$7,400,000 | E$12,500,000 | E$19,700,000 | E$19,700,000 |
 
 - **Kingpin takes about twice as long as before** (day 177 by phone, 99 hands-on; it was 93 and 29). That is the price of a billion. `Earning` and `EarnFirst` in `CEScale` move it: 2.0 in place of 1.85 brings the phone to about day 176 and hands-on to 90, and 10 in place of 8.5 to 166 and 88.
 - **Outside income matters early and not late.** It brings Block boss forward 13 days and Kingpin 18.
-- **A Greedy cut costs 51 days** to Kingpin and puts E$8,000,000 more in V's pocket by day 300.
+- **A Greedy cut costs 51 days** to Kingpin and puts E$7,000,000 more in V's pocket by day 300.
 - Costs as a share of takings, steady: wages 6.9% with 1 or 2 rackets and 0.5% with 15 or more; paid to gangs 10.3% down to 0.6%; trouble 1.4% at most.
 - With every racket at level 3 the outfit takes in E$154,000,000 a day. The bankroll, takings, clean money and the ledger's totals are kept in two facts each and count past the E$2,147,483,647 one fact holds.
 

@@ -172,13 +172,6 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Story and territory")
     @runtimeProperty("ModSettings.category.order", "2")
-    @runtimeProperty("ModSettings.displayName", "Guard markers")
-    @runtimeProperty("ModSettings.description", "A green outline on your own people through walls and crowds when V is close.")
-    public let guardMarkers: Bool = true;
-
-    @runtimeProperty("ModSettings.mod", "Crime Empire")
-    @runtimeProperty("ModSettings.category", "Story and territory")
-    @runtimeProperty("ModSettings.category.order", "2")
     @runtimeProperty("ModSettings.displayName", "Lieutenants in person")
     @runtimeProperty("ModSettings.description", "Hired lieutenants stand at your rackets or headquarters, and one can come along to a fight. Needs Codeware.")
     public let crewInPerson: Bool = true;
@@ -494,6 +487,14 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.displayName", "Ignore Street Cred")
     @runtimeProperty("ModSettings.description", "Unlock every racket and crew member regardless of Street Cred. For testing.")
     public let ignoreStreetCred: Bool = false;
+
+    // Off for players: the marker has no picture of its own and reads INVALID over their heads.
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Testing")
+    @runtimeProperty("ModSettings.category.order", "6")
+    @runtimeProperty("ModSettings.displayName", "Mark your own people")
+    @runtimeProperty("ModSettings.description", "A marker and a green outline on your own people, through walls, when V is close. For testing.")
+    public let markOwnPeople: Bool = false;
 
     public func Register() -> Void {
         CESettings.Listen(this);

@@ -1060,9 +1060,9 @@ public class CEPhoneFeature extends CEFeature {
         sys.Check(IsDefined(pay) && Equals(pay.sender, "crew:june") && ArraySize(pay.replies) == 1, "phone: with three, Juniper offers to bring it over");
         if !IsDefined(pay) { return; }
         let takings = sys.GetTakings();
-        let money = sys.GetMoney();
+        let money = sys.GetMoney() + sys.GetDue();
         why = CEPhone.Answer(sys, pay.slot, 0);
-        sys.Check(Equals(why, "") && takings > 0 && sys.GetTakings() == 0 && sys.GetMoney() == money + takings, "phone: and does");
+        sys.Check(Equals(why, "") && takings > 0 && sys.GetTakings() == 0 && sys.GetMoney() + sys.GetDue() == money + takings, "phone: and does");
         sys.RunDays(1);
         let open = 0;
         let list = CEPhone.Messages(sys);

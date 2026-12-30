@@ -298,7 +298,7 @@ public class CEPowerFeature extends CEFeature {
         if ArraySize(this.m_out) == 0 { return; }
         let des = GameInstance.GetDynamicEntitySystem();
         let here = player.GetWorldPosition();
-        let markers = sys.GetSettings().guardMarkers;
+        let markers = sys.GetSettings().markOwnPeople;
         let guards = world.Guards();
         let near = Vector4.Distance(here, this.m_at) < CEPowerConfig.CrewRange();
         for id in this.m_out {

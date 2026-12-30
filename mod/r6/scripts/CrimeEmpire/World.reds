@@ -81,7 +81,7 @@ public class CEHostileTurfCheck extends DelayCallback {
     public func Call() -> Void {
         let npc = this.npc;
         if !IsDefined(npc) || npc.IsDead() || ScriptedPuppet.IsDefeated(npc) { return; }
-        if npc.IsQuest() || npc.IsPlayerCompanion() || npc.IsPrevention() || npc.IsVendor() || npc.IsCrowd() || npc.IsCharacterCivilian() { return; }
+        if npc.IsPlayerCompanion() || npc.IsPrevention() || npc.IsVendor() || npc.IsCrowd() || npc.IsCharacterCivilian() { return; }
         if npc.HasTag(n"CrimeEmpire.Spawned") { return; }
         let gang = CEWorldUtil.GangOf(npc);
         if StrLen(gang) == 0 { return; }
@@ -90,14 +90,28 @@ public class CEHostileTurfCheck extends DelayCallback {
         let player = GetPlayer(game);
         if !IsDefined(system) || !IsDefined(player) { return; }
         let chain = system.GetPlayerDistrictChain();
-        if system.IsGangHostileIn(gang, chain) {
-            CEWorldUtil.MakeHostile(npc, player, false);
-            return;
-        }
+        let hostile = system.IsGangHostileIn(gang, chain);
         // Where V runs the district, the local gang keeps its head down.
         let respect = system.GangRespectIn(gang, chain);
         if respect == 0 && CEGround.KeepsPeace(system, gang, chain) { respect = 1; }
-        if respect > 0 { CEWorldUtil.SetStance(npc, player, respect > 1 ? EAIAttitude.AIA_Friendly : EAIAttitude.AIA_Neutral); }
+        if !hostile && respect == 0 { return; }
+        // Somebody a quest or a gig put there, or who guards a place with its own security
+        // (a gig's building, a gang's compound), is as the game made them: V may be there to rob them.
+        let quest = npc.IsQuest();
+        let secured = npc.IsConnectedToSecuritySystem();
+        let who = TDBID.ToStringDEBUG(npc.GetRecordID()) + " (" + gang + ", " + (quest ? "quest" : "not quest") + ", " + (secured ? "guards a place" : "on the street") + ")";
+        if quest || secured {
+            system.Debug("turf: left as the game made them: " + who);
+            return;
+        }
+        if hostile {
+            CEWorldUtil.MakeHostile(npc, player, false);
+            system.Debug("turf: made hostile: " + who);
+            return;
+        }
+        // Never friendly: the game lets nobody raise a hand against a friend, whatever comes of it.
+        CEWorldUtil.SetStance(npc, player, EAIAttitude.AIA_Neutral);
+        system.Debug("turf: made neutral: " + who);
     }
 }
 
@@ -969,7 +983,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let friends: array<EntityID>;
         let foes: array<EntityID>;
         let here = player.GetWorldPosition();
-        if empire.GetSettings().guardMarkers {
+        if empire.GetSettings().markOwnPeople {
             for id in this.m_standing { if this.IsUp(id, here, CEWorldConfig.TagRange()) { ArrayPush(friends, id); } }
             for id in this.m_guards { if !ArrayContains(friends, id) && this.IsUp(id, here, CEWorldConfig.TagRange()) { ArrayPush(friends, id); } }
         }

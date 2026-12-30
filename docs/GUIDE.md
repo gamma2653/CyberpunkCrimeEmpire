@@ -85,19 +85,23 @@ The outfit's money and V's money are two things.
 
 ## Your cut
 
-V takes a share of everything that comes in: collected takings and job pay. The rest goes to the bankroll. Set it on Endersité under **EMPIRE > Books**, or on the **Money** page of the CET window and the terminals:
+Everything that comes in, collected takings and job pay, is split on the way. What you set is the outfit's part: it stays in the bankroll. V's cut is what is left. Set it on Endersité under **EMPIRE > Books**, or on the **Money** page of the CET window and the terminals:
 
-| Cut | Share | A lieutenant notices |
-|---|--:|---|
-| Lean | 5% | never |
-| Fair | 10% | never |
-| Heavy | 20% | sometimes |
-| Greedy | 35% | often |
+| The outfit keeps | Your cut | | A lieutenant notices |
+|--:|--:|---|---|
+| 95% | 5% | Lean | never |
+| 90% | 10% | Fair | never |
+| 80% | 20% | Heavy | sometimes |
+| 65% | 35% | Greedy | often |
+
+- **Who is paid from what.** The bankroll pays the crew, the upkeep and everything the outfit buys. No lieutenant takes a share of a job: each is paid a daily wage out of the bankroll, whatever the job paid. No fixer takes a part of a job on the board. A job V does in person is split the same way as one the crew does. Books shows the split of every E$100 and what wages and upkeep cost a day.
+- **V's cut has its own calendar.** It is set aside on the ledger as the money comes in, and every 7 days of the empire what has gathered there reaches V's pocket by itself. Books shows what is waiting and how many days are left. Nothing the outfit buys or loses touches it while it waits.
+- **Why anyone minds.** A bigger cut for V is less for the outfit and the crew. What the outfit did not get, the crew takes for prep: the cars, the gear and the palms the outfit paid for to make the job happen. As long as nobody adds it up, nobody asks.
 
 - **What reaches the pocket is less than what V takes.** An outfit's eddie is worth less on the street than V's own, and less the bigger the outfit: a share of millions comes out as tens of thousands. The site shows both numbers before you choose.
-- **One job, one cut.** Each job on the board has a button for its own cut. Leave it alone and the job uses the usual one.
-- **Noticing.** Nobody's loyalty moves just because the cut is high. The lieutenant who ran the job, or one posted at a racket you collected from, may notice a Heavy or Greedy cut. June looks hardest, then Static, then Kenji; Brick least. Big money is looked at harder.
-- **When one notices**, they text. Pay them their end out of your pocket (loyalty up), say they are seeing things (they may believe it; June rarely does, Brick usually), or tell them it is the boss's cut (loyalty down). Not answering in three days counts as the last. Each time someone catches you, they look harder the next time.
+- **One job, one cut.** Each job on the board has -5 and +5 buttons that move your cut for that job alone, up to 25 points either way. Leave them alone and the job uses the usual one. The more you take, the likelier it is noticed.
+- **Noticing.** Nobody's loyalty moves just because the cut is high. The lieutenant who ran the job, or one posted at a racket you collected from, may add up what prep really cost and notice a Heavy or Greedy cut. June looks hardest, then Static, then Kenji; Brick least. Big money is looked at harder.
+- **When one notices**, they text. Pay them their end out of your pocket (loyalty up), say prep ran over (they may believe it; June rarely does, Brick usually; an excuse they see through costs more than owning up), or tell them it is the boss's cut (loyalty down). Not answering in three days counts as the last. Each time someone catches you, they look harder the next time.
 
 ## How angry they are
 
@@ -165,7 +169,7 @@ At a racket V can simply turn up: it is on the map until V leaves it to somebody
 ## Territory
 
 - **Spots.** Every racket gets a place in the world by itself: a shop or service of the right kind in its neighbourhood, from the game's own map pins (a clinic goes to a ripperdoc, a gun table to a gun shop, a card room to a bar), or failing that a fast-travel point there (metro stations are skipped). The Kabuki BD den has its real address. V hears when one of V's own rackets moves, and the Rackets page shows how far each one is. **Mark it where I stand** overrides it; **Use the default spot** goes back. Only places within 500 m of a fast-travel point V has found count, so spots improve as V explores. If the neighbourhood has no known point, one elsewhere in the district stands in until there is.
-- **Control.** Each of the seven districts has three rackets. Two make it **yours**: +10% income there, half the gang pressure from it, and the local gangs are neutral to V. All three **lock it down**: +20% income, and they are friendly. That ends while one of them holds or attacks a racket of yours there.
+- **Control.** Each of the seven districts has three rackets. Two make it **yours**: +10% income there, half the gang pressure from it, and the local gangs' people on the street are neutral to V: they leave V alone until V starts something. All three **lock it down**: +20% income. That ends while one of them holds or attacks a racket of yours there. It never covers the people of a quest or a gig, or anyone guarding a place with security of its own (a gig's building, a gang's compound): those are as the game made them, since V may be there to rob them. Nobody of the game's own is made friendly, because the game does not let V attack a friend.
 - **Turf wars.** If a gang attacks a racket in a district you control while V is in it, the fight breaks out at the fast-travel point nearest V instead of at the racket.
 - **Strongholds.** Lock a district down and (from chapter 5) storm its gang's stronghold, at the point farthest from your rackets: three waves, the last with a boss, with any hired crew who are free beside you. Win and that gang is **broken**: no pressure, demands, hits or wars from it again.
 
@@ -479,7 +483,7 @@ Late in the game clean money buys power over the city, on the Money page. Each p
 - **Friends at the precinct** (E$150,000, then E$4,000 a day): NCPD does not react to what V does while V stands in a district V controls, and your rackets there draw 20% less heat. The overlay and every site page say so while it applies where V is. It does not call off a chase: while V is wanted, crimes count as usual, there too.
 - **A crew on call** (E$120,000, then E$2,500 a day; needs Codeware, and is not sold without it): three hired guns.
   - They join V at the start of every Crime Empire fight, except a street fight between two gangs.
-  - **Call the crew** (Operations page, overlay): three come to where V stands, anywhere in the city, once a day. V's friends and enemies are theirs, and they are outlined in green within 40 m (the Guard markers setting). They don't follow V around. They go home after 5 minutes, or once V is more than 150 m away, but see a fight through first. If a Crime Empire fight starts within 60 m of them they join it, and only the missing ones are sent for. Called during one, they fight in it as guards and leave when it ends.
+  - **Call the crew** (Operations page, overlay): three come to where V stands, anywhere in the city, once a day. V's friends and enemies are theirs, and with **Mark your own people** on (a testing setting, off unless you turn it on) they are outlined in green within 40 m. They don't follow V around. They go home after 5 minutes, or once V is more than 150 m away, but see a fight through first. If a Crime Empire fight starts within 60 m of them they join it, and only the missing ones are sent for. Called during one, they fight in it as guards and leave when it ends.
 - **The neighbourhood discount** (E$80,000, then E$1,200 a day): shops and vending machines charge V 15% less in a district V controls, 25% less in one V has locked down. What V gets for selling is unchanged.
 
 Two settings under **Story and territory**, both on by default: **NCPD looks away** and **Shop discounts**. Switched off, that power does nothing (the first also stops the 20% less heat), but you keep it and go on paying for it.
@@ -508,11 +512,11 @@ Each crew member has loyalty from 0 to 100, starting at 50.
 
 ## Your people on the street
 
-Come within 70 m of a racket you run and its people are outside: a lookout, whoever is posted there, and its hired guns (five at most). They are on V's side, with a green outline when they are behind something and V is within 40 m (**Guard markers** in the settings). If the place is attacked, or the lieutenant turns up, while they are there, they fight; anyone killed is not replaced until V has been 120 m away. Turn it off with **Guards on the street** in the settings.
+Come within 70 m of a racket you run and its people are outside: a lookout, whoever is posted there, and its hired guns (five at most). They are on V's side. With **Mark your own people** on (a testing setting, off unless you turn it on) they have a green outline when they are behind something and V is within 40 m. If the place is attacked, or the lieutenant turns up, while they are there, they fight; anyone killed is not replaced until V has been 120 m away. Turn it off with **Guards on the street** in the settings.
 
 ## Crew in person
 
-Hired lieutenants are people you can meet. One who is not on a job, striking or laid up stands at the racket they guard; without a post, at your headquarters; without that, at one of your rackets that has a spot (always the same one while you own the same rackets). They appear when V is within 70 m, on V's side and with the same green outline as your other people, and take the place of the generic guard who used to stand in for them. The Crew page says where each one is, how far away and in what mood.
+Hired lieutenants are people you can meet. One who is not on a job, striking or laid up stands at the racket they guard; without a post, at your headquarters; without that, at one of your rackets that has a spot (always the same one while you own the same rackets). They appear when V is within 70 m, on V's side, marked like your other people when that setting is on, and take the place of the generic guard who used to stand in for them. The Crew page says where each one is, how far away and in what mood.
 
 **Talking to them.** Within 4 m of a lieutenant a choice prompt offers the same buttons as the Crew page (one who is following you has to be looked at first):
 - **Come with me** / **Stay here**: bring them along, or send them back to where they were.
@@ -687,8 +691,8 @@ State is stored in quest facts (`crimeempire_*`), which are written into the sav
 With Mod Settings installed, **Settings > Mods > Crime Empire** has:
 - **Economy:** racket income, prices and crew wages, as percentages.
 - **Danger:** heat gain and gang aggression as percentages; NCPD raids, gang hits, takeovers, hostile turf, held rackets fighting back, rival bosses, alliances and gang wars on or off; **Trouble (%)**, the chance of the smaller troubles (0 turns them off).
-- **Story and territory:** the story on or off, starting it before The Heist, **Story ties** (what V did in the game's own quests), rackets finding their own spots, **Attackers drive in**, guards on the street, **Gang guards** (each gang's posts on its own ground), **Guard markers** (their outlines), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
+- **Story and territory:** the story on or off, starting it before The Heist, **Story ties** (what V did in the game's own quests), rackets finding their own spots, **Attackers drive in**, guards on the street, **Gang guards** (each gang's posts on its own ground), **Lieutenants in person**, **NCPD looks away** and **Shop discounts** (the last two switch off a city power you hold).
 - **The city and V:** **The empire and the fixers** (off, affects pay, blocks gigs, blocks gigs and story), **The Relic** (off, flavor only, full), **Something personal**, **Friends of V** and **Lifepath matters**. **Work with CyberBane** shares deals, grudges, streets and people with that mod when it is installed ([With CyberBane](#with-cyberbane)).
 - **Messages:** on-screen notices on or off; **Phone messages on screen**, **Calls from lieutenants**, **Read texts aloud** and **Answer texts from anywhere**; the daily chance of a new offer; **Endersité text size** (the site fits itself to every computer's window; higher makes everything larger and shows less at once).
 - **Voices:** whether attack calls are heard, a switch for each person, and which voice Brick and Akemi Kurosu have. The subtitles stay either way.
-- **Testing:** ignore Street Cred requirements.
+- **Testing:** ignore Street Cred requirements; **Mark your own people** (a marker and a green outline on your guards, crew and lieutenants; off unless you turn it on. Enemies are marked either way).

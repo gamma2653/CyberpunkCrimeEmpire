@@ -200,5 +200,7 @@ mod.playtest = function(name) Playtest.start(name) end
 mod.notes = function() Playtest.notes() end
 -- How things stand with CyberBane (Bane.reds), for when the two disagree.
 mod.bane = function() print("[CrimeEmpire] " .. tostring(Empire.system():RunCommand(18, "bane_report"))) end
+-- For a playtest beside CyberBane: GetMod("CrimeEmpire").anger("tyger") lowers that gang's standing there.
+mod.anger = function(gang) print("[CrimeEmpire] " .. tostring(Empire.system():RunCommand(18, "bane_anger:" .. tostring(gang)))) end
 
 return mod

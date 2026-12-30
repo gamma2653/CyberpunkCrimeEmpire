@@ -507,7 +507,7 @@ public abstract class CESite {
         let clean = sys.GetClean();
         page.Head("THE OUTFIT'S MONEY, AND YOURS", "");
         page.Add(SiteBlock.Row(0).Text("Bankroll  E$" + sys.BankText(), 34, 0, 560.0).Text("The outfit's street money: what the rackets and the jobs bring in. It pays for rackets, gear, crew, bribes and everything else on the street.", 28, 4, 0.0));
-        page.Add(SiteBlock.Row(0).Text("Pocket  E$" + CEFormat.Eddies(sys.GetPocket()), 34, 0, 560.0).Text("Your own eddies. They cover what the bankroll can't; the only way back out is your cut.", 28, 4, 0.0));
+        page.Add(SiteBlock.Row(0).Text("Pocket  E$" + CEFormat.Eddies(sys.GetPocket()), 34, 0, 560.0).Text("Your own eddies. They cover what the bankroll can't; the only way back out is your cut, paid out as it says below.", 28, 4, 0.0));
         page.Add(SiteBlock.Row(clean > 0 ? 1 : 0).Text("Clean  E$" + sys.CleanText(), 34, clean > 0 ? 1 : 0, 560.0).Text("Takings you put through the books. Officials, a headquarters and city power take nothing else.", 28, 4, 0.0).Button("Draw it all into the bankroll", "drawclean", clean > 0, false));
         page.Note("Your takings go one way or the other: collect them for the bankroll, or launder them. What is in the bankroll or your pocket can't be laundered.", 4);
         page.Head("THE BOOKS", "Raids and gangs can't touch money in the books.");
@@ -618,18 +618,19 @@ public abstract class CESite {
             page.Add(SiteBlock.Row(tone)
                 .Text(job.title, 34, tone, 0.0)
                 .Text(taken ? "Taken" : (job.payout > 0 ? "E$" + CEFormat.Eddies(job.payout) : "No pay"), 34, tone, 300.0));
-            let detail = SiteBlock.Bare().Text(CEFormat.Days(job.days) + " for crew, heat " + (job.heat < 0 ? "" : "+") + IntToString(job.heat) + (StrLen(job.gang) > 0 ? ", gang pressure -30" : "") + ".", 28, 4, 0.0);
+            let detail = SiteBlock.Bare().Text(CEFormat.Days(job.days) + " for crew, heat " + (job.heat < 0 ? "" : "+") + IntToString(job.heat) + (StrLen(job.gang) > 0 ? ", gang pressure -30" : "") + "."
+                + (!taken && job.payout > 0 ? " The outfit keeps " + IntToString(100 - CECut.ForJob(sys, job.slot)) + "%, you take " + IntToString(CECut.ForJob(sys, job.slot)) + "%" + (CECut.HasOwn(sys, job.slot) ? " of this one." : ", as usual.") : ""), 28, 4, 0.0);
             if !taken {
                 if job.payout > 0 {
-                    let cut = CECut.ForJob(sys, job.slot);
-                    detail.Button("Your cut: " + CECutConfig.Name(cut) + " " + IntToString(CECutConfig.Percent(cut)) + "%" + (CECut.HasOwn(sys, job.slot) ? "" : " (as usual)"), "f:19:job:" + IntToString(job.slot), true, false);
+                    detail.Button("-5", "f:19:jobdown:" + IntToString(job.slot), CECut.CanShift(sys, job.slot, false), false);
+                    detail.Button("+5", "f:19:jobup:" + IntToString(job.slot), CECut.CanShift(sys, job.slot, true), false);
                 }
-                if IsDefined(crew) { detail.Button("Send " + crew.name + "  " + IntToString(sys.SuccessChance(job, crew)) + "%", "job:" + IntToString(job.slot), true, false); }
+                if IsDefined(crew) { detail.Button("Send " + crew.name + " (" + IntToString(sys.SuccessChance(job, crew)) + "% to pull it off)", "job:" + IntToString(job.slot), true, false); }
                 detail.Button(job.payout > 0 ? CESite.Price("Do it yourself", sys.MyJobPay(job)) : "Do it yourself", "myjob:" + IntToString(job.slot), !IsDefined(mine), false);
             }
             page.Add(detail);
         }
-        page.Note("A botched job adds heat and lays the crew member up for " + CEFormat.Days(sys.InjuryDays()) + ". A job pays into the bankroll, less your cut: press it to give one job a cut of its own.", 4);
+        page.Note("A botched job adds heat and lays the crew member up for " + CEFormat.Days(sys.InjuryDays()) + ". A job's pay is split as it comes in: the outfit's part to the bankroll, yours set aside on Books. -5 and +5 change it for that one job, up to 25 either way, whoever does it.", 4);
     }
 
     private static func Districts(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {

@@ -483,6 +483,15 @@ public class CEBaneFeature extends CEFeature {
 
     public func Command(sys: ref<CrimeEmpireSystem>, command: String) -> String {
         if Equals(command, "bane_report") { return this.Report(sys); }
+        if StrBeginsWith(command, "bane_anger:") {
+            // For a playtest: what shooting twenty of them would do to their standing over there.
+            if !CEBane.IsOn(sys) { return "CyberBane is not running"; }
+            let gang = sys.FindGang(StrAfterFirst(command, ":"));
+            if !IsDefined(gang) { return "No such gang. Try tyger, valentinos, sixth, animals, voodoo or barghest"; }
+            let faction = CEBane.Faction(gang.id);
+            CEBane.Tell(sys.GetGameInstance(), faction, -25, n"CrimeEmpire-Strike");
+            return gang.name + ": standing down 25, posture " + IntToString(CEBane.Posture(sys.GetGameInstance(), faction)) + " (3 is hostile, 4 vendetta). Run it again for more.";
+        }
         if !StrBeginsWith(command, "bane_join:") { return "Unknown command"; }
         if !CEBane.IsOn(sys) { return "CyberBane is not running"; }
         let id = StrAfterFirst(command, ":");
