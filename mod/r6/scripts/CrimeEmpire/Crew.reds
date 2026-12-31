@@ -271,7 +271,7 @@ public class CECrewFeature extends CEFeature {
     private let m_turnCrew: String;   // who is about to turn on V
     private let m_turnIn: Float;
     private let m_turnNow: String;    // Testing button: turn them on the next tick
-    private let m_traitor: EntityID;
+    private let m_traitors: array<EntityID>;   // who turned on V, until V has left them behind
     private let m_testNear: Int32;    // self-test: 0 measures, 1 V is near everybody, 2 near nobody
     private let m_testLoyalty: Int32;
     private let m_testTold: Bool;
@@ -490,10 +490,9 @@ public class CECrewFeature extends CEFeature {
     public func CallOff(sys: ref<CrimeEmpireSystem>) -> Void {
         CECrewRules.Release(sys);
         if sys.IsQuiet() { return; }   // the self-test touches nobody in the world
-        let nobody: EntityID;
         this.m_turnCrew = "";
         this.m_turnNow = "";
-        this.m_traitor = nobody;
+        ArrayClear(this.m_traitors);
         ArrayClear(this.m_bodies);
         this.ClearStreet(sys);
     }
@@ -636,7 +635,7 @@ public class CECrewFeature extends CEFeature {
     public func WorldTick(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {
         CECrewRules.Tidy(sys);
         if !CECrewRules.IsOn(sys) {
-            if ArraySize(this.m_bodies) > 0 || EntityID.IsDefined(this.m_traitor) { this.CallOff(sys); }
+            if ArraySize(this.m_bodies) > 0 || ArraySize(this.m_traitors) > 0 { this.CallOff(sys); }
             return;
         }
         if !GameInstance.GetDynamicEntitySystem().IsReady() { return; }
@@ -653,7 +652,7 @@ public class CECrewFeature extends CEFeature {
             this.StartTurn(world, sys, id);
         }
         this.UpdateTurn(world, sys, player, dt);
-        this.UpdateTraitor(world, player);
+        this.UpdateTraitors(world, player);
     }
 
     // Lieutenants take their places at a racket V comes near.
@@ -886,26 +885,29 @@ public class CECrewFeature extends CEFeature {
             let friend = GameInstance.GetDynamicEntitySystem().GetEntity(other) as ScriptedPuppet;
             if IsDefined(friend) && other != b.npc { CEWorldUtil.MakeFight(npc, friend); }
         }
-        this.m_traitor = b.npc;
+        ArrayPush(this.m_traitors, b.npc);
         CECrewRules.Betray(sys, id);
         this.Tell(world, sys, sys.FindCrew(id).name + " has turned on you!");
     }
 
     // Marked red until dead; gone once V has left them behind.
     @if(ModuleExists("Codeware"))
-    private func UpdateTraitor(world: ref<CrimeEmpireWorld>, player: ref<PlayerPuppet>) -> Void {
-        if !EntityID.IsDefined(this.m_traitor) { return; }
-        let npc = GameInstance.GetDynamicEntitySystem().GetEntity(this.m_traitor) as ScriptedPuppet;
-        if !IsDefined(npc) || Vector4.Distance(npc.GetWorldPosition(), player.GetWorldPosition()) > CECrewConfig.LeftBehind() {
-            let nobody: EntityID;
-            world.Despawn(this.m_traitor);
-            this.m_traitor = nobody;
-            return;
+    private func UpdateTraitors(world: ref<CrimeEmpireWorld>, player: ref<PlayerPuppet>) -> Void {
+        let i = ArraySize(this.m_traitors) - 1;
+        while i >= 0 {
+            let id = this.m_traitors[i];
+            let npc = GameInstance.GetDynamicEntitySystem().GetEntity(id) as ScriptedPuppet;
+            if !IsDefined(npc) || Vector4.Distance(npc.GetWorldPosition(), player.GetWorldPosition()) > CECrewConfig.LeftBehind() {
+                world.Despawn(id);
+                ArrayErase(this.m_traitors, i);
+            } else {
+                let up = !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc);
+                // Every tick: the world may still have them down as a guard, in green.
+                world.Outline(npc, false, false);
+                world.Outline(npc, true, up);
+            }
+            i -= 1;
         }
-        let up = !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc);
-        // Every tick: the world may still have them down as a guard, in green.
-        world.Outline(npc, false, false);
-        world.Outline(npc, true, up);
     }
 
     // ---- self-test -----------------------------------------------------------------------
@@ -1235,8 +1237,7 @@ public class CECrewFeature extends CEFeature {
         let sys = t.Empire();
         let world = t.World();
         let phase = t.Phase();
-        let traitor: array<EntityID>;
-        if EntityID.IsDefined(this.m_traitor) { ArrayPush(traitor, this.m_traitor); }
+        let traitor = this.m_traitors;
         if phase == 0 {
             sys.GetSettings().crewInPerson = true;
             sys.TestOwn(t.Racket());
@@ -1264,7 +1265,7 @@ public class CECrewFeature extends CEFeature {
                 this.TimedOut(t, 30.0, "crewturn: announced, but Brick did nothing");
                 return;
             }
-            t.Expect(Equals(GameObject.GetAttitudeTowards(t.Npc(this.m_traitor), player), EAIAttitude.AIA_Hostile), "crewturn: Brick is hostile");
+            t.Expect(Equals(GameObject.GetAttitudeTowards(t.Npc(traitor[0]), player), EAIAttitude.AIA_Hostile), "crewturn: Brick is hostile");
             t.Enter(4);
             t.Face(traitor);
             t.Shot("crewturn");

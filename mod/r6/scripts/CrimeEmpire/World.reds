@@ -2158,6 +2158,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         } else { a.held += dt; }
         let stop = CEArrivalConfig.Stop(near, CEArrivalConfig.Stood(near, a.still, a.held), a.age, hit);
         if stop == 0 && Vector4.Distance(pos, a.road) < CEArrivalConfig.RoadRange() { stop = 1; }
+        // Not before all its people are known, or sent on foot (above): RunExit lets out only those it knows of.
+        if stop > 0 && ArraySize(a.crew) < a.size { return; }
         if stop == 1 {
             a.kerb = this.KerbBy(pos);
             if Vector4.IsXYZZero(a.kerb) {
