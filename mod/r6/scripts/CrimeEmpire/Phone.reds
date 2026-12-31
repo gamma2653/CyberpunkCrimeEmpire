@@ -350,6 +350,7 @@ public class CEPhoneFeature extends CEFeature {
     public static func Job() -> Int32 { return 104; }
     public static func JobResult() -> Int32 { return 105; }
     public static func Lost() -> Int32 { return 106; }
+    public static func Welcome() -> Int32 { return 107; }
     public static func Test() -> Int32 { return 199; }
 
     public func Owner() -> Int32 { return 1; }
@@ -463,6 +464,7 @@ public class CEPhoneFeature extends CEFeature {
             case 104: return this.WriteJob(sys, m);
             case 105: return this.WriteJobResult(sys, m);
             case 106: return this.WriteLost(sys, m);
+            case 107: return this.WriteWelcome(sys, m);
             case 199: return this.WriteTest(m);
         }
         return false;
@@ -628,6 +630,14 @@ public class CEPhoneFeature extends CEFeature {
         m.Reply("Buy it back (E$" + CEFormat.Eddies(sys.BuyBackCost(b)) + ")", 0);
         m.Reply("I'm coming for it", 0);
         m.hint = "Buy it back: it is yours again right away. Coming for it: a fight to take it back goes on your map.";
+        return true;
+    }
+
+    // News, with nothing to answer: the fixer has vouched for V on Endersité.
+    private func WriteWelcome(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
+        m.sender = "fixer";
+        m.text = "Secure wire, so read it once. Endersité takes no applications: somebody vouches, or you stare at an empty page. I vouched. Handle: V. Key: " + sys.AccountKey() + ". Any computer, NETdir://endersite.net.";
+        m.spoken = "Secure wire, so read it once. Endersité takes no applications. Somebody vouches, or you stare at an empty page. I vouched.";
         return true;
     }
 

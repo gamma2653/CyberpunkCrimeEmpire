@@ -4,8 +4,9 @@
 
 A checklist for trying Crime Empire with [CyberBane](GUIDE.md#with-cyberbane) installed. Tick a box when you see what it says; where you see something else, write it on the line under **Seen instead**. Copy this file for each run.
 
-**Date:**
-**CyberBane version:**
+**Result:** complete. Every box in every section was seen in game.
+**Date:** 2026-12-30 (started 2026-12-29)
+**CyberBane version:** 3.1.0
 **Save slot:**
 
 ## Setup
@@ -61,14 +62,18 @@ Seen instead:
 
 ## 6. The off switch
 
-- [ ] Mod Settings, Crime Empire, The city and V: turned off **Work with CyberBane**
-- [ ] The CITY > GANGS lines from 1 and 4 are gone
-- [ ] The Crew lines from 3 are gone
-- [ ] Turned it back on; the lines are back
+- [ x ] Mod Settings, Crime Empire, The city and V: turned off **Work with CyberBane**
+- [ x ] The CITY > GANGS lines from 1 and 4 are gone
+- [ x ] The Crew lines from 3 are gone
+- [ x ] Turned it back on; the lines are back
 
 Seen instead:
 
 ## Anything else
 
 Errors on screen, anything odd in either mod, anything that felt wrong:
+
+- V's own people had a marker reading INVALID over their heads and a green outline. Fixed in #65: both are now the testing setting **Mark your own people**, off by default.
+- In Heywood, locked down, the Valentinos of a Padre gig were friendly and could not be attacked. Fixed in #65: gangs on V's turf are neutral at most, and a gig's people are left as the game made them. Seen working afterwards in the log (`turf: left as the game made them`).
+- Section 5 took two tries. The first time the count of enemies left went from 3 to 5 and the last one could not be found; CyberBane had logged "An enemy broke and ran". Reloaded. Fixed in #66: an enemy whose nerve CyberBane breaks counts as beaten. Why the count went up is not known; the log now records every change of it.
 

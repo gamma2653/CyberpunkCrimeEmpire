@@ -146,6 +146,34 @@ public abstract class CESite {
         return page;
     }
 
+    // ---- the front, for anyone ---------------------------------------------------------
+
+    // To the net at large Endersité sells "rare goods and services", and shows nobody what. The
+    // house takes no applications: somebody vouches for you, or you look at an empty page. Ines
+    // Varga vouches for V after Konpeki (CrimeEmpireSystem.AccountTick).
+    public static func IsMember(sys: ref<CrimeEmpireSystem>) -> Bool { return sys.HasAccount(); }
+
+    public static func GuestHeader(sys: ref<CrimeEmpireSystem>, width: Float) -> ref<SiteLayout> {
+        let page = SiteLayout.Of(width);
+        page.Add(SiteBlock.Bare()
+            .Text("NETdir://endersite.net", 24, 4, 0.0)
+            .Text("guest  |  not signed in", 24, 6, 900.0));
+        page.Add(SiteBlock.Bare()
+            .Text("ENDERSITÉ", 72, 5, 520.0)
+            .Text("Rare goods and services.", 32, 0, 0.0));
+        return page;
+    }
+
+    // Nothing to browse and nothing to press.
+    public static func Front(sys: ref<CrimeEmpireSystem>, width: Float) -> ref<SiteLayout> {
+        let page = SiteLayout.Of(width);
+        page.Head("ACCOUNT HOLDERS ONLY", "");
+        page.Note("Listings are shown to account holders.", 0);
+        page.Note("Accounts are opened by introduction. The house takes no applications, sells no invitations, and does not say who may vouch for you.", 4);
+        page.Note("If nobody has vouched for you, there is nothing here for you. If somebody has, you were sent a key.", 4);
+        return page;
+    }
+
     // long: the page is longer than the screen, so it gets buttons for whoever has no wheel.
     public static func Footer(sys: ref<CrimeEmpireSystem>, long: Bool, width: Float) -> ref<SiteLayout> {
         let page = SiteLayout.Of(width);
@@ -340,7 +368,7 @@ public abstract class CESite {
     }
 
     private static func ControlEffect(control: Int32) -> String {
-        if control >= 3 { return "+20% income, half the pressure. The local gangs treat you as one of theirs."; }
+        if control >= 3 { return "+20% income, half the pressure. The local gangs leave you alone."; }
         if control == 2 { return "+10% income, half the pressure. The local gangs leave you alone."; }
         return "Two of its rackets make it yours, all three lock it down.";
     }
@@ -622,15 +650,15 @@ public abstract class CESite {
                 + (!taken && job.payout > 0 ? " The outfit keeps " + IntToString(100 - CECut.ForJob(sys, job.slot)) + "%, you take " + IntToString(CECut.ForJob(sys, job.slot)) + "%" + (CECut.HasOwn(sys, job.slot) ? " of this one." : ", as usual.") : ""), 28, 4, 0.0);
             if !taken {
                 if job.payout > 0 {
-                    detail.Button("-5", "f:19:jobdown:" + IntToString(job.slot), CECut.CanShift(sys, job.slot, false), false);
-                    detail.Button("+5", "f:19:jobup:" + IntToString(job.slot), CECut.CanShift(sys, job.slot, true), false);
+                    detail.Button("Cut -5", "f:19:jobdown:" + IntToString(job.slot), CECut.CanShift(sys, job.slot, false), false);
+                    detail.Button("Cut +5", "f:19:jobup:" + IntToString(job.slot), CECut.CanShift(sys, job.slot, true), false);
                 }
-                if IsDefined(crew) { detail.Button("Send " + crew.name + " (" + IntToString(sys.SuccessChance(job, crew)) + "% to pull it off)", "job:" + IntToString(job.slot), true, false); }
+                if IsDefined(crew) { detail.Button("Send " + crew.name + " (" + IntToString(sys.SuccessChance(job, crew)) + "% chance to pull off)", "job:" + IntToString(job.slot), true, false); }
                 detail.Button(job.payout > 0 ? CESite.Price("Do it yourself", sys.MyJobPay(job)) : "Do it yourself", "myjob:" + IntToString(job.slot), !IsDefined(mine), false);
             }
             page.Add(detail);
         }
-        page.Note("A botched job adds heat and lays the crew member up for " + CEFormat.Days(sys.InjuryDays()) + ". A job's pay is split as it comes in: the outfit's part to the bankroll, yours set aside on Books. -5 and +5 change it for that one job, up to 25 either way, whoever does it.", 4);
+        page.Note("A botched job adds heat and lays the crew member up for " + CEFormat.Days(sys.InjuryDays()) + ". A job's pay is split as it comes in: the outfit's part to the bankroll, yours set aside on Books. Cut -5 and Cut +5 change it for that one job, up to 25 either way, whoever does it.", 4);
     }
 
     private static func Districts(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
