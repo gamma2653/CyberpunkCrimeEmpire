@@ -5,6 +5,7 @@
 local UI = {
     racket = nil,      -- picked on the Debug tab
     wipe = false,      -- the wipe button was pressed once
+    reading = false,   -- the Messages tab was open when last drawn; for Empire.view
 }
 
 local WHITE, GOOD, WARN, BAD, QUIET = { 1, 1, 1 }, { 0.4, 1, 0.6 }, { 1, 0.85, 0.3 }, { 1, 0.35, 0.3 }, { 0.6, 0.6, 0.6 }
@@ -350,6 +351,7 @@ end
 -- Returns nil or { kind = "buy"|"upgrade"|"collect"|"bribe"|..., id = ... }
 function UI.draw(v, status)
     local action = nil
+    UI.reading = false
     ImGui.SetNextWindowSize(620, 640, ImGuiCond.FirstUseEver)
     if ImGui.Begin("Crime Empire") then
         if v == nil then
@@ -365,6 +367,7 @@ function UI.draw(v, status)
                 { "City", "city", function(s) return rowsOr(s.rows.turf, "Nothing to say about the gangs yet.") end },
                 { "Money", "money", money },
                 { waiting, "messages", function(s)
+                    UI.reading = true
                     if s.offers > 0 then say(string.format("%d offer(s) waiting at Endersité, under Messages.", s.offers), WARN) end
                     return rowsOr(s.rows.inbox, "No texts.")
                 end },

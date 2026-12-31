@@ -151,6 +151,7 @@ public abstract class CEPhone {
         if m.answered != 0 { return "Already answered"; }
         if choice < 0 || choice >= ArraySize(m.replies) { return "No such reply"; }
         let cost = m.costs[choice];
+        let own = Max(cost - sys.GetBank(), 0);   // what the bankroll can't cover comes out of V's pocket
         if !sys.TakeMoney(cost) { return "Not enough eddies"; }
         // Marked first, so whatever the handler does sees it as answered.
         let before = sys.GetFact(CEPhone.Key("s", slot));
@@ -160,7 +161,12 @@ public abstract class CEPhone {
         let why = owner.Answered(sys, m, choice);
         let there = sys.GetFact(CEPhone.Key("k", slot)) > 0 && sys.GetFact(CEPhone.Key("q", slot)) == m.seq;
         if StrLen(why) > 0 {
-            sys.GiveMoney(cost);
+            // Each part back to where it came from.
+            sys.GiveMoney(cost - own);
+            if own > 0 {
+                sys.GivePocket(own);
+                sys.Notify("E$" + CEFormat.Eddies(own) + " of it is back in your pocket");
+            }
             if there { sys.SetFact(CEPhone.Key("s", slot), before); }
             return why;
         }
@@ -197,7 +203,7 @@ public abstract class CEPhone {
     public static func Topic(kind: Int32) -> String {
         let n = kind % 100;
         switch kind / 100 {
-            case 1: return n == 3 || n == 2 ? "MONEY" : (n == 4 || n == 5 ? "JOB" : (n == 99 ? "TEST" : "THREAT"));
+            case 1: return n == 3 || n == 2 ? "MONEY" : (n == 4 || n == 5 ? "JOB" : (n == 7 ? "NEWS" : (n == 99 ? "TEST" : "THREAT")));
             case 2: return "CREW";
             case 3: return n == 1 || n == 3 ? "OFFER" : (n == 4 ? "NEWS" : "THREAT");
             case 5: return "THREAT";
@@ -208,6 +214,7 @@ public abstract class CEPhone {
             case 13: return "CREW";
             case 14: return "OFFER";
             case 17: return "TEST";
+            case 19: return "CREW";
         }
         return "NEWS";
     }
@@ -312,7 +319,7 @@ public abstract class CEPhone {
     // else as a notice, or read aloud (Dialogue.reds) when V's settings say so.
     private static func Deliver(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Void {
         if !IsDefined(m) || sys.IsQuiet() || sys.IsSomebodyElse() { return; }   // it waits under Messages
-        if CECalls.Feature(sys).Ring(sys, m, false) || !sys.GetSettings().phonePopups { return; }
+        if CECalls.Feature(sys).Ring(sys, m, false) { return; }
         CEDialogue.Feature(sys).Say(sys, m, false);
     }
 
@@ -570,21 +577,33 @@ public class CEPhoneFeature extends CEFeature {
         let c = this.CrewAt(sys, m.b - 1);
         if !IsDefined(c) { return false; }
         m.sender = "crew:" + c.id;
-        m.text = (Equals(c.id, "brick") ? "Counted the eddies twice myself: E$" : "Counted the eddies twice: E$") + CEFormat.Eddies(m.a) + " in from the rackets.";
+        let counted = Equals(c.id, "brick") ? "Counted the eddies twice myself: E$" : "Counted the eddies twice: E$";
+        // Job pay and what the arms brought in a war are in it too. The recordings only name the rackets.
+        m.text = counted + CEFormat.Eddies(m.a) + " came in, all told.";
+        m.spoken = counted + "# in from the rackets.";
         if m.answered > 0 {
             m.Chosen("Bring it over");
         } else if CEPhone.Reach(sys) >= CEPhoneConfig.ReachTakings() && sys.GetTakings() > 0 {
             m.text += " E$" + CEFormat.Eddies(sys.GetTakings()) + " in the bag. Want it?";
+            m.spoken += " E$# in the bag. Want it?";
             m.Reply("Bring it over", 0);
-            m.hint = "Bring it over: the takings are in your pocket, as street money.";
+            m.hint = "Bring it over: the takings go to the bankroll, and your cut is set aside for you. Moving cash draws a little heat.";
         }
         return true;
     }
 
+    // What V can say to a job: 0 send them, 1 do it in person, 2 pass.
+    private func JobLabel(act: Int32) -> String {
+        if act == 0 { return "Do it"; }
+        return act == 1 ? "I'll do it myself" : "Pass";
+    }
+
     // While it is open it comes from whoever would go now, so the odds are theirs.
+    // Once answered, b holds (what V said + 1) * 10 + the crew member's index + 1; in older
+    // saves only the member, and the replies were always all three.
     private func WriteJob(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
         let job = sys.MakeJob(m.a / 10, m.a % 10);
-        let c = this.CrewAt(sys, m.b - 1);
+        let c = this.CrewAt(sys, m.b % 10 - 1);
         let free: ref<CECrew>;
         if m.answered == 0 {
             if job.day == sys.GetDay() && sys.IsJobTaken(job.slot) { return false; }
@@ -599,9 +618,13 @@ public class CEPhoneFeature extends CEFeature {
         m.text = hey + "Got a gig on the line. " + job.title + (job.payout > 0 ? ", E$" + CEFormat.Eddies(job.payout) : ", and the heat drops") + ".";
         m.spoken = hey + "Got a gig on the line. " + (m.answered != 0 || IsDefined(free) ? "Want me on it?" : "Nobody's free to run it right now, though.");
         if m.answered == 0 { m.text += IsDefined(free) ? " I'd call it " + IntToString(sys.SuccessChance(job, c)) + "%. Want me on it?" : " Nobody's free to run it right now, though."; }
-        m.Reply("Do it", 0);
-        m.Reply("I'll do it myself", 0);
-        m.Reply("Pass", 0);
+        if m.answered > 0 {
+            m.Chosen(this.JobLabel(m.b >= 10 ? m.b / 10 - 1 : m.answered - 1));
+            return true;
+        }
+        if IsDefined(free) { m.Reply(this.JobLabel(0), 0); }
+        m.Reply(this.JobLabel(1), 0);
+        m.Reply(this.JobLabel(2), 0);
         if m.answered == 0 {
             m.hint = (IsDefined(free) ? "Do it: " + free.name + " goes and is away " + CEFormat.Days(job.days) + ". " : "") + "Myself: it goes on your map, for E$" + CEFormat.Eddies(sys.MyJobPay(job)) + ". Pass: nothing lost.";
         }
@@ -668,13 +691,15 @@ public class CEPhoneFeature extends CEFeature {
         if m.kind == CEPhoneFeature.Demand() { return this.AnswerDemand(sys, m, choice); }
         if m.kind == CEPhoneFeature.Payday() { return sys.Collect(); }
         if m.kind == CEPhoneFeature.Job() {
-            if choice == 2 { return ""; }
-            if m.a / 10 != sys.GetDay() { return "That job is gone"; }
-            if choice == 1 { return sys.TakeJobMyself(m.a % 10); }
-            // Remember who went.
+            // With nobody free there is no "Do it", as in WriteJob().
             let crew = sys.BestFreeCrew();
-            if IsDefined(crew) { sys.SetFact(CEPhone.Key("b", m.slot), this.CrewIndex(sys, crew.id) + 1); }
-            return sys.TakeJob(m.a % 10);
+            let act = IsDefined(crew) ? choice : choice + 1;
+            // Remember what V said, and to whom.
+            let who = IsDefined(crew) ? this.CrewIndex(sys, crew.id) + 1 : m.b % 10;
+            sys.SetFact(CEPhone.Key("b", m.slot), (act + 1) * 10 + who);
+            if act == 2 { return ""; }
+            if m.a / 10 != sys.GetDay() { return "That job is gone"; }
+            return act == 1 ? sys.TakeJobMyself(m.a % 10) : sys.TakeJob(m.a % 10);
         }
         if m.kind == CEPhoneFeature.Lost() {
             let b = this.RacketAt(sys, m.a);
@@ -729,8 +754,10 @@ public class CEPhoneFeature extends CEFeature {
                     return rows;
                 }
             }
-        } else if Equals(page, "inbox") {
-            // Each sender's texts together, whoever wrote last first.
+        } else if Equals(page, "inbox") || Equals(page, "inbox_glance") {
+            // Each sender's texts together, whoever wrote last first. A glance is for whoever
+            // collects the page without showing it: nothing counts as read.
+            let shown = Equals(page, "inbox");
             let left = CEPhone.Messages(sys);
             while ArraySize(left) > 0 {
                 let sender = left[0].sender;
@@ -739,7 +766,7 @@ public class CEPhoneFeature extends CEFeature {
                     let m = left[i];
                     if Equals(m.sender, sender) {
                         ArrayPush(rows, this.MakeRow(sys, m));
-                        CEPhone.MarkRead(sys, m);
+                        if shown { CEPhone.MarkRead(sys, m); }
                         ArrayErase(left, i);
                     } else {
                         i += 1;
@@ -801,7 +828,9 @@ public class CEPhoneFeature extends CEFeature {
         }
         let parts = StrSplit(command, ":");
         if ArraySize(parts) == 2 && Equals(parts[0], "hear") { 
-            let slot = CEPhone.SendSilently(sys, CEPhoneFeature.Test(), 0, 10 + StringToInt(parts[1]));
+            // One sample at a time (a = 1), or trying the voices would push V's texts out.
+            CEPhone.Forget(sys, CEPhoneFeature.Test(), 1);
+            let slot = CEPhone.SendSilently(sys, CEPhoneFeature.Test(), 1, 10 + StringToInt(parts[1]));
             if slot < 0 { return "It would not send"; }
             CEDialogue.Feature(sys).Say(sys, CEPhone.Read(sys, slot), true);
             return "";
@@ -865,6 +894,10 @@ public class CEPhoneFeature extends CEFeature {
         list = CEPhone.Messages(sys);
         sys.Check(ArraySize(list) == 2 && list[0].slot == news && list[1].slot == first && list[1].a == 7 && list[1].unread && StrLen(list[1].text) > 0, "phone: sent and read back, newest first");
         sys.Check(CEPhone.Waiting(sys) == 1, "phone: only a message with replies waits");
+        let glance = sys.GetRows("inbox_glance");
+        let kept = CEPhone.Read(sys, first);
+        sys.Check(ArraySize(glance) >= 2 && kept.unread, "phone: collected without being shown, it stays unread");
+        sys.Check(Equals(CEPhone.Topic(CEPhoneFeature.Welcome()), "NEWS") && Equals(CEPhone.Topic(CECutFeature.Job()), "CREW") && Equals(CEPhone.Topic(CECutFeature.Racket()), "CREW") && Equals(CEPhone.Topic(CEPhoneFeature.Lost()), "THREAT"), "phone: a welcome is no threat, and a lieutenant's question is no news");
         let rows = sys.GetRows("inbox");
         let m = CEPhone.Read(sys, first);
         sys.Check(StrBeginsWith(rows[0].text, "[TEST] "), "phone: each with a word for what it is about");
@@ -893,6 +926,14 @@ public class CEPhoneFeature extends CEFeature {
         why = CEPhone.Answer(sys, first, 1);
         m = CEPhone.Read(sys, first);
         sys.Check(Equals(why, "Refused") && sys.GetMoney() == money && m.answered == 0, "phone: a refused answer is paid back and stays open");
+        let bank = sys.GetBankBig();
+        sys.SetBig("bank", Cast<Int64>(CEPhoneConfig.TestCost() - 40));
+        sys.GivePocket(40);
+        let pocket = sys.GetPocket();
+        why = CEPhone.Answer(sys, first, 1);
+        sys.Check(Equals(why, "Refused") && sys.GetBank() == CEPhoneConfig.TestCost() - 40 && sys.GetPocket() == pocket, "phone: and V's own part goes back to V's pocket");
+        sys.TakePocket(40);
+        sys.SetBig("bank", bank);
         let old = sys.GetFact("msg_seq") * 10;
         why = this.Command(sys, "reply:" + IntToString(first) + ":0:" + IntToString(old));
         sys.Check(!Equals(why, "") && !Equals(why, "Refused"), "phone: a button from an old page does nothing");
@@ -1052,6 +1093,15 @@ public class CEPhoneFeature extends CEFeature {
         sys.Check(IsDefined(pay) && Equals(pay.sender, "crew:brick") && ArraySize(pay.replies) == 0, "phone: a lieutenant reports the takings");
         sys.Check(IsDefined(job) && Equals(job.sender, "crew:brick") && ArraySize(job.replies) == 3, "phone: and offers a job");
         if !IsDefined(job) { return; }
+        // Nobody free to send: V can still go, or pass.
+        sys.SetFact("crewback_brick", sys.GetDay() + 3);
+        let other = CEPhone.SendSilently(sys, CEPhoneFeature.Job(), job.a, job.b);
+        let said = CEPhone.Read(sys, other);
+        sys.Check(IsDefined(said) && ArraySize(said.replies) == 2 && Equals(said.replies[0], "I'll do it myself"), "phone: with nobody free, nobody can be sent");
+        CEPhone.Answer(sys, other, 1);
+        sys.SetFact("crewback_brick", 0);
+        said = CEPhone.Read(sys, other);
+        sys.Check(IsDefined(said) && said.answered == 2 && Equals(said.replies[1], "Pass") && Equals(said.sender, "crew:brick") && !sys.IsJobTaken(job.a % 10), "phone: and passing is remembered as that");
         let why = CEPhone.Answer(sys, job.slot, 0);
         sys.Check(Equals(why, "") && sys.CrewDaysLeft("brick") > 0 && sys.IsJobTaken(job.a % 10), "phone: 'Do it' sends them on it");
         let board = sys.MakeJob(job.a / 10, job.a % 10);

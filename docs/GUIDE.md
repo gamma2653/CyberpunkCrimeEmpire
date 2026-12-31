@@ -570,8 +570,8 @@ Lieutenants and gangs text V, and V can answer from the text:
 | A gang demands a racket | the gang | **Pay E$x**, **Post (best free guard) there**, **Send (best free crew) to hit them first** (not once the attack is on: they would be back too late), **Don't pay** |
 | Trouble at the door | whoever is posted there, else a lieutenant who is around, else your lookout | none |
 | An NCPD raid and what they seized | Kenji if hired, else your lookout | none |
-| What the rackets brought in | Juniper if hired, else your best crew member | **Bring it over** (collects the takings) |
-| The best-paying job left on the day's board, with the odds | the free crew member who would go | **Do it**, **I'll do it myself**, **Pass**; it waits a day |
+| What came in: the rackets, job pay and arms sold in a war | Juniper if hired, else your best crew member | **Bring it over** (collects the takings) |
+| The best-paying job left on the day's board, with the odds | the free crew member who would go | **Do it** (while somebody is free), **I'll do it myself**, **Pass**; it waits a day |
 | How a job went | whoever did it | none |
 | A gang took a racket | the gang | **Buy it back (E$x)**, **I'm coming for it** (opens the retake) |
 
@@ -579,7 +579,7 @@ The replies do exactly what the buttons on the site do, at the same price. A dem
 
 Under a text that waits, the page says in plain words what each reply does, with the odds. Every text also starts with a word for what it is about: **THREAT**, **OFFER**, **JOB**, **MONEY**, **CREW**, **FIXER** or **NEWS**. **What the labels mean**, at the end of the page, explains them. A feature that sends texts sets `CEMessage.hint` for the first and adds its kinds to `CEPhone.Topic()` for the second.
 
-**Where:** the Inbox page (its tab counts offers and texts waiting for an answer), **Messages** at a terminal, and the overlay. With one lieutenant hired, the newest text that waits for an answer is also offered as a choice prompt wherever V stands (**Answer texts from anywhere** in the settings, and **Phone messages on screen** for the notice when one arrives). Events the rules already announce on screen arrive without a second notice.
+**Where:** the Inbox page (its tab counts offers and texts waiting for an answer), **Messages** at a terminal, and the overlay. With one lieutenant hired, the newest text that waits for an answer is also offered as a choice prompt wherever V stands (**Answer texts from anywhere** in the settings, and **Phone messages on screen** for the notice when one arrives). Events the rules already announce on screen arrive without a second notice, except that one waiting for an answer gets it when its replies are offered. With **Phone messages on screen** off no text gives a notice, unless you ask for it with **Say that again**.
 
 ### Calls
 
@@ -610,7 +610,7 @@ Texts arrive silently, as a notice; the full text is always under Messages. **Sa
 
 With **Read texts aloud** on in the settings (it is off by default), every text from a person is read aloud: spoken, and shown as subtitles, with the sender's name, split into short lines that stay as long as they take to read. It waits until V is out of a fight and nobody else is talking, and stops while a menu is open. The replies then appear after the last line. After two minutes without a quiet moment it becomes a notice instead. NCPD messages are always notices, and so is everything when cinematic subtitles are off in the game's own settings.
 
-**Voices.** With [Audioware](https://www.nexusmods.com/cyberpunk2077/mods/12001) installed, everybody who texts or calls V has a voice: the lieutenants, the gangs' bosses, the fixers, V's friends, Johnny and the lookout. The subtitles always stay, and last as long as the recording. Names, places and amounts that change are only in the subtitles: the voice says "one of your rackets" where the subtitles name it. NCPD and Endersité have no voice.
+**Voices.** With [Audioware](https://www.nexusmods.com/cyberpunk2077/mods/12001) installed, everybody who texts or calls V has a voice: the lieutenants, the gangs' bosses, the fixers, V's friends, Johnny and the lookout. The subtitles always stay, and last as long as the recording. Names, places and amounts that change are only in the subtitles: the voice says "one of your rackets" where the subtitles name it. NCPD, Endersité and Ines Varga have no voice.
 
 The settings have a **Voices** page. **Attack calls** silences reports of an attack, whoever makes them, and each person has a switch of their own; a silenced one still has subtitles. Brick and Akemi Kurosu speak with **Voice A**, recorded by a person; **AI A**, **AI B** and **AI C** are generated. **Silent** turns either of them off. **Your own recordings** plays lines you recorded yourself, for anybody, where there are any. A choice counts from the next text on. The voices follow the game's dialogue volume. **Hear their voices** in the overlay's **Debug > Events** tab plays a line of anybody's at once.
 
@@ -634,7 +634,7 @@ There is room for twelve texts. A new one pushes out the oldest that needs no an
 - *The phone's own message pop-up* (`NewHudPhoneGameController.PushSMSNotification`) wants a `JournalPhoneMessage` from the journal, so it is no use here.
 - *Phone Extension Framework* (r457 & gh057) gets around that by adding its own entries to the phone's lists and drawing its own messages in the thread window. `PhoneApp.reds` uses it when it is there. It does texts only; calls are ours. It has no public repository that we know of: the adapter was written and compiled against a copy of its scripts found in somebody else's repository, which may differ from the version on Nexus.
 
-**Sending texts from a feature:** call `CEPhone.Send(sys, kind, a, b)` (`SendSilently` without the notice), with `kind` = `Owner() * 100` + a number of your own from 0 to 99. Only numbers are stored, so your `Write(sys, m)` fills in the sender, text, days and replies (`m.Reply(label, cost)`) again on every read, and returns false once the matter is over. `Answered(sys, m, choice)` acts on a reply; return a reason to refuse it and its cost is paid back. `Ignored(sys, m)` is called when it runs out of days or is pushed out. `SenderName` gives a sender another name. `CEPhone` also has `Find`, `Drop`, `Forget`, `Messages`, `Waiting`, `Answer`, `SenderName` and `Reach`. Things to know:
+**Sending texts from a feature:** call `CEPhone.Send(sys, kind, a, b)` (`SendSilently` without the notice), with `kind` = `Owner() * 100` + a number of your own from 0 to 99. Only numbers are stored, so your `Write(sys, m)` fills in the sender, text, days and replies (`m.Reply(label, cost)`) again on every read, and returns false once the matter is over. `Answered(sys, m, choice)` acts on a reply; return a reason to refuse it and its cost is paid back, to the bankroll and V's pocket as it was taken. `Ignored(sys, m)` is called when it runs out of days or is pushed out. `SenderName` gives a sender another name. `CEPhone` also has `Find`, `Drop`, `Forget`, `Messages`, `Waiting`, `Answer`, `SenderName` and `Reach`. Things to know:
 
 - A reply that calls an action which charges by itself (`AcceptOffer`, `BuyBack`) has cost 0 and its price in the label.
 - Once `m.answered` is above 0, the reply V chose must still be at its place in the list to be shown; `m.Chosen(label)` puts it there. `Answered` may keep what it needs for that in the message's `b`: `sys.SetFact(CEPhone.Key("b", m.slot), ...)`.
