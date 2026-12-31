@@ -596,7 +596,7 @@ public abstract class CESite {
     }
 
     private static func Crew(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
-        page.Head("FOR HIRE", "Paid from the takings each day, then from your pocket.");
+        page.Head("FOR HIRE", "Paid from the takings each day, then from the bankroll.");
         let inPerson = sys.GetSettings().crewInPerson;
         let crew = sys.GetCrew();
         for c in crew {
