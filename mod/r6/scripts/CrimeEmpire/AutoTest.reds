@@ -797,13 +797,17 @@ public class CrimeEmpireTest extends ScriptableSystem {
             let ambushed = this.CountUp(foes) > 0;
             if kind == 1 && !ambushed && this.m_time < 25.0 { return; }
             if kind == 1 { this.Expect(ambushed, name + "ambushed at the drop"); }
-            this.KillDownTo(foes, 0);
+            this.KillDownTo(foes, kind == 1 ? 2 : 0);
             this.Enter(6);
             return;
         }
         if this.m_phase == 6 {
+            if this.m_time < 6.0 { return; }
+            if kind == 1 {
+                let up = this.CountUp(foes);
+                this.Expect(up <= 2 && this.Tagged(foes) == up, name + "the last " + IntToString(up) + " of the ambush are marked");
+            }
             this.KillDownTo(foes, 0);
-            if this.m_time < 4.0 { return; }
             this.Board(player, world.TestRide(), false);
             this.Enter(7);
             return;

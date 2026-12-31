@@ -659,6 +659,7 @@ public class CECrewFeature extends CEFeature {
     // Lieutenants take their places at a racket V comes near.
     @if(ModuleExists("Codeware"))
     private func Stand(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>) -> Void {
+        if player.IsReplacer() { return; }   // they work for V, not for whoever else is being played
         let nav = GameInstance.GetNavigationSystem(sys.GetGameInstance());
         let here = player.GetWorldPosition();
         let crew = sys.GetCrew();

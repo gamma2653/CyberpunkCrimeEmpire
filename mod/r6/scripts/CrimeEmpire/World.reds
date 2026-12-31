@@ -271,6 +271,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_ran: array<EntityID>;     // enemies whose nerve CyberBane broke: beaten, and let go
     private let m_sinceKill: Float;         // seconds since that changed
     private let m_nudge: Float;
+    private let m_boss: EntityID;           // the lieutenant, or a stronghold's boss
     private let m_greeted: array<EntityID>; // of those, the ones told V is a friend
     private let m_jobKind: Int32;           // as CEJob.kind
     private let m_jobCode: Int32;           // which job this is, in case V drops it and takes another
@@ -402,18 +403,13 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if empire.HasMyJob() { ArrayPush(wanted, "job"); }
         if empire.HasFightLocation("trouble") { ArrayPush(wanted, "trouble"); }
         if empire.HasFightLocation("errand") { ArrayPush(wanted, "errand"); }
+        // What each pin says and where it is, so that a racket's new spot, or the next
+        // trouble under the same name, moves it. A job's goes to the drop once V has the ride.
         let key = "";
-        for id in wanted { key += id + ";"; }
-        // A job's pin moves to the drop once V has the ride.
-        if empire.HasMyJob() { key += IntToString(empire.MyJobCode()) + (this.m_driving ? "drop" : "start"); }
-        // The next trouble is somewhere else under the same name.
-        if empire.HasFightLocation("trouble") {
-            let at = empire.GetFightLocation("trouble");
-            key += FloatToString(at.X) + FloatToString(at.Y);
-        }
-        if empire.HasFightLocation("errand") {
-            let to = empire.GetFightLocation("errand");
-            key += FloatToString(to.X) + FloatToString(to.Y);
+        for id in wanted {
+            let at = empire.GetFightLocation(id);
+            if Equals(id, "job") && this.m_driving { at = empire.GetMyJobDrop(); }
+            key += id + " (" + CEPins.Title(empire, id) + ") " + IntToString(RoundF(at.X)) + "," + IntToString(RoundF(at.Y)) + "," + IntToString(RoundF(at.Z)) + ";";
         }
         // Put back a pin something else took away. Only one that was there to
         // begin with, so a pin the game never lists is not made over and over.
@@ -515,8 +511,11 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let place = empire.PlaceName(id);
         this.m_kind = kind;
         this.m_racket = id;
-        this.m_gang = empire.GangAt(id);
+        // The story's lieutenant may be waiting at a racket on another gang's turf.
+        this.m_gang = kind == 6 ? empire.GetStoryGang() : empire.GangAt(id);
         this.m_rivalGang = "";
+        let nobody: EntityID;
+        this.m_boss = nobody;
         this.m_wave = 0;
         this.m_waveSeen = 0;
         this.m_lastLeft = -1;
@@ -726,6 +725,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                     this.SpawnEnemy(here, n, 4, 12.0);
                     n += 1;
                 }
+                // Without the lieutenant there would be nobody to beat.
+                if this.m_kind == 6 { this.SpawnBoss(here); }
             } else if this.m_elapsed >= 16.0 {
                 this.Log("still nothing after the retry; giving up on " + this.m_racket);
                 this.Say("The fight at the " + place + " could not be staged." + (this.m_kind == 1 ? " Your guards will have to hold it." : " Come back later."));
@@ -752,6 +753,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                 this.SpawnEnemy(this.m_centerNav, 1, 2, 14.0);
             }
             if this.m_upload >= this.UploadNeeded() {
+                this.m_cleanup = true;
+                this.m_cleanupAt = center;
                 empire.ReportRetake(this.m_racket);
                 this.End(false);
                 return;
@@ -763,12 +766,12 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if this.m_kind == 7 {
             // The next wave comes once this one has shown up and fallen.
             this.m_waveTimer += dt;
-            if this.m_wave < CEWorldConfig.StrongholdWaves() {
-                if left == 0 && this.m_seen > this.m_waveSeen && this.m_waveTimer > 6.0 { this.SpawnWave(empire, this.m_centerNav); }
+            if this.m_seen == this.m_waveSeen {
+                if left == 0 && this.m_waveTimer > 20.0 { this.SendWaveAgain(empire); }
                 return;
             }
-            if this.m_seen == this.m_waveSeen {
-                if left == 0 && this.m_waveTimer > 20.0 { this.SpawnLastAgain(empire); }
+            if this.m_wave < CEWorldConfig.StrongholdWaves() {
+                if left == 0 && this.m_waveTimer > 6.0 { this.SpawnWave(empire, this.m_centerNav); }
                 return;
             }
         }
@@ -832,6 +835,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             this.Provoke(this.m_enemies, this.m_rivals);
             this.Provoke(this.m_rivals, this.m_enemies);
         }
+        this.NoteRunners();
         let lostA = this.CountFallen(this.m_enemies);
         let lostB = this.CountFallen(this.m_rivals);
         if lostA != lostB { empire.AddWarScore(war, lostB - lostA); }
@@ -894,14 +898,14 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
     }
 
-    // Newly dead since the last call.
+    // Newly dead, or run off, since the last call.
     private func CountFallen(side: array<EntityID>) -> Int32 {
         let des = GameInstance.GetDynamicEntitySystem();
         let n = 0;
         for id in side {
             if ArrayContains(this.m_wired, id) && !ArrayContains(this.m_corpses, id) {
                 let npc = this.Body(id) as ScriptedPuppet;
-                if IsDefined(npc) && (npc.IsDead() || ScriptedPuppet.IsDefeated(npc)) {
+                if IsDefined(npc) && (npc.IsDead() || ScriptedPuppet.IsDefeated(npc) || ArrayContains(this.m_ran, id)) {
                     ArrayPush(this.m_corpses, id);
                     n += 1;
                 }
@@ -912,12 +916,13 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     // ---- V's people at V's rackets ------------------------------------------
 
-    // The dead stay dead until V has been away.
+    // The dead stay dead until V has been away. Those in a fight see it through,
+    // though V may step back further than they are otherwise kept for.
     private func UpdateStanding(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>) -> Void {
         let here = player.GetWorldPosition();
         let on = empire.GetSettings().guardsOnStreet;
         if StrLen(this.m_standAt) > 0 {
-            if !on || !empire.IsOwned(this.m_standAt) || Vector4.Distance(here, empire.GetLocation(this.m_standAt)) > CEWorldConfig.StandLeaveRange() || Vector4.Distance(this.m_standPos, empire.GetLocation(this.m_standAt)) > 5.0 {
+            if !on || !empire.IsOwned(this.m_standAt) || (!this.IsEnlisted() && Vector4.Distance(here, empire.GetLocation(this.m_standAt)) > CEWorldConfig.StandLeaveRange()) || Vector4.Distance(this.m_standPos, empire.GetLocation(this.m_standAt)) > 5.0 {
                 this.DespawnTagged(n"CrimeEmpire.Standing");
                 ArrayClear(this.m_standing);
                 ArrayClear(this.m_greeted);
@@ -929,7 +934,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             if this.m_kind == 0 && ArraySize(this.m_standing) < empire.StreetGuards(this.m_standAt) { this.StandGuard(empire); }
             return;
         }
-        if !on || this.m_kind != 0 || !GameInstance.GetDynamicEntitySystem().IsReady() { return; }
+        // They are V's people: nobody turns up for whoever else is being played.
+        if !on || this.m_kind != 0 || player.IsReplacer() || !GameInstance.GetDynamicEntitySystem().IsReady() { return; }
         let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
         for b in empire.GetBusinesses() {
             if StrLen(this.m_standAt) == 0 && empire.IsOwned(b.id) && !empire.IsUnderSiege(b.id) && empire.HasLocation(b.id) {
@@ -1011,7 +1017,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     // Fights won by leaving nobody standing.
     private func MarksLastFew() -> Bool {
-        return this.m_kind == 1 || this.m_kind == 2 || this.m_kind == 6 || this.m_kind == 7 || this.m_kind == 9 || (this.m_kind == 8 && this.m_jobKind == 0);
+        return this.m_kind == 1 || this.m_kind == 2 || this.m_kind == 6 || this.m_kind == 7 || this.m_kind == 9 || (this.m_kind == 8 && (this.m_jobKind == 0 || (this.m_jobKind == 1 && this.m_ambushed)));
     }
 
     public func IsUp(id: EntityID, here: Vector4, range: Float) -> Bool {
@@ -1171,6 +1177,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     public func Kind() -> Int32 { return this.m_kind; }          // 0 when no fight is on
     public func FightId() -> String { return this.m_racket; }
+    public func Gang() -> String { return this.m_gang; }         // who V is up against; not always the gang whose turf it is
     public func Center() -> Vector4 { return this.m_centerNav; }
     public func Guards() -> array<EntityID> { return this.m_guards; }
     public func Enemies() -> array<EntityID> { return this.m_enemies; }
@@ -1209,14 +1216,25 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
     }
 
+    // Some of those standing at the racket are guards in the fight under way.
+    private func IsEnlisted() -> Bool {
+        if this.m_kind == 0 { return false; }
+        for id in this.m_standing {
+            if ArrayContains(this.m_guards, id) { return true; }
+        }
+        return false;
+    }
+
     // A fight at the racket they stand at: they are its guards. Returns how many.
+    // Whoever is still on the way in counts: V may have arrived on this very tick.
     private func EnlistStanding(id: String) -> Int32 {
         if !Equals(this.m_standAt, id) { return 0; }
         let des = GameInstance.GetDynamicEntitySystem();
         let n = 0;
         for guard in this.m_standing {
             let npc = this.Body(guard) as ScriptedPuppet;
-            if IsDefined(npc) && !npc.IsDead() && !ScriptedPuppet.IsDefeated(npc) {
+            let fit = IsDefined(npc) ? (!npc.IsDead() && !ScriptedPuppet.IsDefeated(npc)) : this.IsComing(guard);
+            if fit {
                 ArrayPush(this.m_guards, guard);
                 n += 1;
             }
@@ -1281,7 +1299,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         this.m_elapsed += dt;
         this.Wire(player);
-        if !this.m_driving { this.Recycle(player, this.m_centerNav, dt); }
+        // On the road there is nobody to replace, until the ambush at the drop.
+        if !this.m_driving || this.m_ambushed { this.Recycle(player, this.m_centerNav, dt); }
+        this.ChaseLastFew(player, this.EnemiesLeft(), dt);
         if this.m_jobKind == 0 {
             let left = this.EnemiesLeft();
             if this.m_seen == 0 {
@@ -1512,9 +1532,10 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     // ---- strongholds -------------------------------------------------------
 
-    // The last wave never appeared: send it again rather than give V the win.
-    private func SpawnLastAgain(empire: ref<CrimeEmpireSystem>) -> Void {
-        this.Log("last wave never appeared; sending it again");
+    // Nobody of this wave appeared: send it again rather than wait for it forever,
+    // or give V the win for the last one.
+    private func SendWaveAgain(empire: ref<CrimeEmpireSystem>) -> Void {
+        this.Log("wave " + IntToString(this.m_wave) + " never appeared; sending it again");
         this.m_wave -= 1;
         this.SpawnWave(empire, this.m_centerNav);
     }
@@ -1549,7 +1570,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             let id = this.m_watch[i];
             let npc = this.Body(id) as ScriptedPuppet;
             let drop = false;
-            if !IsDefined(npc) || npc.IsDead() || ScriptedPuppet.IsDefeated(npc) {
+            // Nor anyone who ran, or whom ChaseLastFew has replaced already.
+            if !IsDefined(npc) || npc.IsDead() || ScriptedPuppet.IsDefeated(npc) || ArrayContains(this.m_ran, id) || !ArrayContains(this.m_enemies, id) {
                 drop = true;
             } else if Vector4.Distance(npc.GetWorldPosition(), here) < CEWorldConfig.StuckRange() {
                 drop = true;
@@ -1558,7 +1580,11 @@ public class CrimeEmpireWorld extends ScriptableSystem {
                 this.Log("enemy stuck away from V; replacing it");
                 this.Despawn(id);
                 ArrayRemove(this.m_enemies, id);
-                this.SpawnEnemy(center, RandRange(0, 8), 8, this.m_kind == 2 || this.m_kind == 3 ? 10.0 : 12.0);
+                if id == this.m_boss {
+                    this.SpawnBoss(center);   // there is only one of them
+                } else {
+                    this.SpawnEnemy(center, RandRange(0, 8), 8, this.m_kind == 2 || this.m_kind == 3 ? 10.0 : 12.0);
+                }
             }
             if drop {
                 ArrayErase(this.m_watch, i);
@@ -1585,6 +1611,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             if IsDefined(npc) && ArrayContains(this.m_wired, id) && (npc.IsDead() || ScriptedPuppet.IsDefeated(npc)) {
                 kills += 1;
                 ArrayPush(this.m_corpses, id);
+            } else if ArrayContains(this.m_ran, id) {
+                kills += 1;   // beaten all the same, and let go
             } else {
                 ArrayPush(alive, id);
             }
@@ -1763,14 +1791,19 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     // With CyberBane, an enemy may lose their nerve and run or give up. That one is beaten: not
     // counted, marked, chased or replaced. What becomes of them is CyberBane's business.
     private func NoteRunners() -> Void {
-        for id in this.m_enemies {
+        this.NoteRunnersOf(this.m_enemies, this.m_gang);
+        this.NoteRunnersOf(this.m_rivals, this.m_rivalGang);
+    }
+
+    private func NoteRunnersOf(group: array<EntityID>, whose: String) -> Void {
+        for id in group {
             if !ArrayContains(this.m_ran, id) && this.IsIn(id) {
                 let npc = this.Body(id) as ScriptedPuppet;
                 if IsDefined(npc) && !npc.IsDead() && CEBane.Broke(npc) {
                     ArrayPush(this.m_ran, id);
                     this.Log("an enemy broke (CyberBane); counted as beaten");
                     let empire = this.Empire();
-                    let gang = empire.FindGang(this.m_gang);
+                    let gang = empire.FindGang(whose);
                     empire.Notify("One of the " + (IsDefined(gang) ? gang.name : "enemy") + " lost their nerve. Let them run.");
                 }
             }
@@ -1871,7 +1904,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     }
 
     private func SpawnBoss(center: Vector4) -> Void {
-        this.AddEnemy(this.Spawn(CEWorldConfig.BossRecord(this.m_gang), this.Around(center, RandRange(0, 8), 8, 10.0), center, n"CrimeEmpire.Enemy"));
+        this.m_boss = this.Spawn(CEWorldConfig.BossRecord(this.m_gang), this.Around(center, RandRange(0, 8), 8, 10.0), center, n"CrimeEmpire.Enemy");
+        this.AddEnemy(this.m_boss);
     }
 
     public func AddEnemy(id: EntityID) -> Void {
@@ -1920,12 +1954,13 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.OnFoot(count - riding, "no seat");
     }
 
-    // Attackers who are not at the fight yet.
+    // Attackers who are not at the fight yet. A car on its way counts as full: its
+    // people may turn up a moment after it, and RunDrive corrects the size then.
     public func Riding() -> Int32 {
         let n = 0;
         for a in this.m_cars {
-            if a.state < 2 { n += a.size; }
-            if a.state == 2 || a.state == 3 { n += ArraySize(a.crew); }
+            if a.state <= 2 { n += a.size; }
+            if a.state == 3 { n += ArraySize(a.crew); }
         }
         return n;
     }
@@ -2087,8 +2122,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let car = this.Body(a.car) as VehicleObject;
         let game = this.GetGameInstance();
         if !IsDefined(car) {
-            this.ScrapCar(a);
-            this.OnFoot(a.size, "the car is gone");
+            this.LeaveCar(a, "the car is gone");
             return;
         }
         // Its people may turn up a moment after it.
@@ -2129,15 +2163,13 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             if Vector4.IsXYZZero(a.kerb) {
                 // A flyover, or a road below the street: nobody could walk from here.
                 if !hit && a.still < CEArrivalConfig.StillSeconds() && a.held < CEArrivalConfig.HeldSeconds() && a.age < CEArrivalConfig.DriveSeconds() { return; }
-                this.ScrapCar(a);
-                this.OnFoot(a.size, "no way on foot from the car");
+                this.LeaveCar(a, "no way on foot from the car");
                 return;
             }
             car.ForceBrakesUntilStoppedOrFor(4.0);
             a.Enter(3);
         } else if stop == 2 {
-            this.ScrapCar(a);
-            this.OnFoot(a.size, "the car got stuck");
+            this.LeaveCar(a, "the car got stuck");
         }
     }
 
@@ -2218,6 +2250,19 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         }
         ArrayClear(a.out);
         a.Enter(4);
+    }
+
+    // The car is given up and its people come on foot, but not those V shot in it:
+    // they were here, and are beaten.
+    private func LeaveCar(a: ref<CEArrival>, why: String) -> Void {
+        let dead = 0;
+        for id in a.crew {
+            let npc = this.Body(id) as ScriptedPuppet;
+            if IsDefined(npc) && (npc.IsDead() || ScriptedPuppet.IsDefeated(npc)) { dead += 1; }
+        }
+        this.m_seen += dead;
+        this.ScrapCar(a);
+        this.OnFoot(a.size - dead, why);
     }
 
     private func ScrapCar(a: ref<CEArrival>) -> Void {
@@ -2353,5 +2398,6 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     public func Abort() -> Void {}
     public func Kind() -> Int32 { return 0; }
     public func FightId() -> String { return ""; }
+    public func Gang() -> String { return ""; }
     public func TakeLog() -> array<String> { let none: array<String>; return none; }
 }

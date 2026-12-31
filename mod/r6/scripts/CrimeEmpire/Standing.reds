@@ -558,7 +558,7 @@ public class CEStandingFeature extends CEFeature {
     public func FightBegan(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, kind: Int32, id: String, center: Vector4) -> Void {
         if kind == 5 { return; }
         ArrayClear(this.m_fighters);
-        let foe = sys.GangAt(id);
+        let foe = world.Gang();
         let chain = sys.GetPlayerDistrictChain();
         let gangs = sys.GetGangs();
         for g in gangs {
