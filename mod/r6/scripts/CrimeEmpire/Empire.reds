@@ -476,6 +476,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // Self-test only: 0 rolls dice, 1 makes every roll fail, 2 makes every roll succeed.
     private let m_forceRoll: Int32;
     private let m_testElse: Bool;   // self-test only: as if somebody else than V were played
+    private let m_testFight: String;   // self-test only: the racket V is defending in person
     private let m_features: array<ref<CEFeature>>;
     private let m_featuresReady: Bool;
 
@@ -3517,7 +3518,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 this.SetFact("threat_" + b.id, 0);
                 this.SetFact("siege_" + b.id, 0);
             } else if this.IsUnderSiege(b.id) {
-                if this.GetFact("siege_" + b.id) - 1 <= day {
+                // While V fights it out the deadline waits.
+                if this.GetFact("siege_" + b.id) - 1 <= day && !this.IsFoughtInPerson(b.id) {
                     let hold = Cast<Float>(this.HoldChance(b.id)) / 100.0;
                     this.SettleSiege(b, this.Roll(hold), false);
                 }
@@ -3561,6 +3563,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 }
             }
         }
+    }
+
+    // V is at that racket right now, fighting off the attack on it.
+    private func IsFoughtInPerson(id: String) -> Bool {
+        if this.m_quiet { return Equals(this.m_testFight, id); }
+        let world = CrimeEmpireWorld.GetInstance(this.GetGameInstance());
+        return IsDefined(world) && world.Kind() == 1 && Equals(world.FightId(), id);
     }
 
     // A gang with a demand out or an attack under way makes no other demand.
@@ -4191,6 +4200,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         }
         this.m_forceRoll = 0;
         this.m_testElse = false;
+        this.m_testFight = "";
         // The rules are tested with the tables' own numbers; what they grow into has its own test.
         this.SetFact("flat", 1);
         this.GiveMoney(1000000);
@@ -4441,6 +4451,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.m_forceRoll = 0;
         this.m_testElse = false;
         this.m_quiet = false;
+        this.m_testFight = "";
         this.Check(this.GetPocket() == moneyBefore, "V's eddies restored");
 
         let out = this.m_testOut;
@@ -4844,6 +4855,10 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("eday", this.GetDay() + CEConfig.DemandDays());
         this.RunTakeovers(this.GetDay());
         this.SetFact("eday", this.GetDay() + CEConfig.SiegeDays());
+        this.m_testFight = "kabuki_bd";
+        this.RunTakeovers(this.GetDay());
+        this.Check(this.IsUnderSiege("kabuki_bd") && this.IsOwned("kabuki_bd"), "the deadline waits while V is fighting them there");
+        this.m_testFight = "";
         this.RunTakeovers(this.GetDay());
         this.Check(this.IsHeld("kabuki_bd") && !this.IsOwned("kabuki_bd") && this.GetPerDay() == this.IncomeFor(this.FindBusiness("jpt_pachinko"), 3), "nobody came and the dice failed: the gang takes it");
         this.Check(Equals(this.GetCrewPost("brick"), "") && this.CrewDaysLeft("brick") > 0, "the guard is hurt and loses his post");
