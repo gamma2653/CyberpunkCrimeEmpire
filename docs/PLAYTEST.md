@@ -104,4 +104,6 @@ At the end, run `notes()` again, then answer the sheet's questions before doing 
 
 Put the filled-in sheet in `test-results/` (not in git). Fix what blocked you first, then what you noted in more than one slice, then the rest. Change few numbers at a time and play the same slice again from its save.
 
+Before a release, when the slices have been played once already: the [release checklist](PLAYTEST-RELEASE.md) is all four cut down to one sitting.
+
 What the slices can't show is how it wears over weeks. For that, leave the mod on in your own playthrough.

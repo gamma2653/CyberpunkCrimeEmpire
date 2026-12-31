@@ -22,8 +22,9 @@ public class CrimeEmpireSiteListener extends BrowserEventsListener {
         super.Init(logic);
         this.m_siteData.address = CrimeEmpirePage.Address();
         this.m_siteData.shortName = "Endersité";
-        this.m_siteData.iconAtlasPath = r"base\\gameplay\\gui\\world\\internet\\templates\\atlases\\icons_atlas.inkatlas";
-        this.m_siteData.iconTexturePart = n"zetatech1";
+        // Its own mark, drawn by tools/portraits.py logo and packed into CrimeEmpire.archive.
+        this.m_siteData.iconAtlasPath = r"crimeempire\\site.inkatlas";
+        this.m_siteData.iconTexturePart = n"endersite";
     }
 
     public func GetWebPage(address: String) -> ref<inkCompoundWidget> {
@@ -108,7 +109,7 @@ public class CrimeEmpirePage extends SiteView {
 
     public func Header() -> ref<SiteLayout> {
         let system = this.System();
-        if IsDefined(system) { return CESite.Header(system, this.m_sub, this.m_width); }
+        if IsDefined(system) { return CESite.IsMember(system) ? CESite.Header(system, this.m_sub, this.m_width) : CESite.GuestHeader(system, this.m_width); }
         let lost = SiteLayout.Of(this.m_width);
         lost.Add(SiteBlock.Bare().Text("ENDERSITÉ", 72, 5, 520.0));
         return lost;
@@ -116,7 +117,7 @@ public class CrimeEmpirePage extends SiteView {
 
     public func Body() -> ref<SiteLayout> {
         let system = this.System();
-        if IsDefined(system) { return CESite.Page(system, this.m_sub, this.m_district, this.m_selected, this.m_width); }
+        if IsDefined(system) { return CESite.IsMember(system) ? CESite.Page(system, this.m_sub, this.m_district, this.m_selected, this.m_width) : CESite.Front(system, this.m_width); }
         let lost = SiteLayout.Of(this.m_width);
         lost.Note("Connection refused.", 4);
         return lost;
@@ -140,6 +141,8 @@ public class CrimeEmpirePage extends SiteView {
     public func Pressed(action: String) -> Void {
         let system = CrimeEmpireSystem.GetInstance(this.m_game);
         if !IsDefined(system) { return; }
+        // Not signed in: the front page, and nothing behind it.
+        if !CESite.IsMember(system) { return; }
 
         if StrBeginsWith(action, "tab:") {
             let subs = CESite.Subs(StrAfterFirst(action, "tab:"));

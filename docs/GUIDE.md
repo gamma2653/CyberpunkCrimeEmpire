@@ -35,7 +35,11 @@ Every rule, number and price in Crime Empire.
 
 ## On V's computer
 
-Use any computer with a NET tab (the one in V's apartment works) and open **Endersité** on the browser's home page (`NETdir://endersite.net`). The name is "Undercity" said with an accent. It looks like the dark markets it is modelled on: plain listings, black background, a session line and a motto of the day, with some neon. The five tabs each have a second row of pages:
+Use any computer with a NET tab (the one in V's apartment works) and open **Endersité** on the browser's home page (`NETdir://endersite.net`). The name is "Undercity" said with an accent. It looks like the dark markets it is modelled on: plain listings, black background, a session line and a motto of the day, with some neon.
+
+**Before The Heist** you have no account. To the net at large Endersité sells "rare goods and services", and the word on the street is that it is only really open to people somebody has vouched for: a guest gets the name, that line, and a page that says accounts are by introduction. No listings, nothing to press. **After Konpeki**, Ines Varga vouches for you and texts you the key over a secure line; from then on you are signed in and see the pages below. With **Start the story early** in the settings, that happens at once. A save that already had rackets keeps its account.
+
+The five tabs each have a second row of pages:
 
 | Tab | Pages |
 |---|---|
@@ -99,7 +103,7 @@ Everything that comes in, collected takings and job pay, is split on the way. Wh
 - **Why anyone minds.** A bigger cut for V is less for the outfit and the crew. What the outfit did not get, the crew takes for prep: the cars, the gear and the palms the outfit paid for to make the job happen. As long as nobody adds it up, nobody asks.
 
 - **What reaches the pocket is less than what V takes.** An outfit's eddie is worth less on the street than V's own, and less the bigger the outfit: a share of millions comes out as tens of thousands. The site shows both numbers before you choose.
-- **One job, one cut.** Each job on the board has -5 and +5 buttons that move your cut for that job alone, up to 25 points either way. Leave them alone and the job uses the usual one. The more you take, the likelier it is noticed.
+- **One job, one cut.** Each job on the board has Cut -5 and Cut +5 buttons that move your cut for that job alone, up to 25 points either way. Leave them alone and the job uses the usual one. The more you take, the likelier it is noticed.
 - **Noticing.** Nobody's loyalty moves just because the cut is high. The lieutenant who ran the job, or one posted at a racket you collected from, may add up what prep really cost and notice a Heavy or Greedy cut. June looks hardest, then Static, then Kenji; Brick least. Big money is looked at harder.
 - **When one notices**, they text. Pay them their end out of your pocket (loyalty up), say prep ran over (they may believe it; June rarely does, Brick usually; an excuse they see through costs more than owning up), or tell them it is the boss's cut (loyalty down). Not answering in three days counts as the last. Each time someone catches you, they look harder the next time.
 

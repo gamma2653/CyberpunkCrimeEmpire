@@ -34,6 +34,7 @@ public class CESiteFeature extends CEFeature {
             CETest.Of("site.window.rules", "format"),
             CETest.Of("site.tabs.rules", "format"),
             CETest.Of("site.fit.rules", "format"),
+            CETest.Of("site.front.rules", "format"),
             CETest.Of("site.look.world", "format"),
             CETest.Of("site.computer.world", "format")
         ];
@@ -46,6 +47,7 @@ public class CESiteFeature extends CEFeature {
         else if Equals(name, "site.window.rules") { this.TestWindow(sys); }
         else if Equals(name, "site.tabs.rules") { this.TestTabs(sys); }
         else if Equals(name, "site.fit.rules") { this.TestFit(sys); }
+        else if Equals(name, "site.front.rules") { this.TestFront(sys); }
     }
 
     private func TestMeasure(sys: ref<CrimeEmpireSystem>) -> Void {
@@ -141,6 +143,57 @@ public class CESiteFeature extends CEFeature {
         }
         this.ShowBack(sys);
         sys.Check(Equals(odd, ""), "site: every button does something" + odd);
+    }
+
+    // Without an account the site shows nothing, and the fixer's word opens it.
+    private func TestFront(sys: ref<CrimeEmpireSystem>) -> Void {
+        this.Wipe(sys);
+        sys.Check(!CESite.IsMember(sys), "front: nobody has vouched for V, so V has no account");
+        let buttons = 0;
+        let said = false;
+        let listed = false;
+        let all = sys.GetBusinesses();
+        let header = CESite.GuestHeader(sys, CESiteConfig.Width());
+        let front = CESite.Front(sys, CESiteConfig.Width());
+        let both: array<ref<SiteLayout>> = [header, front];
+        for page in both {
+            for b in page.blocks {
+                for c in b.cells {
+                    if c.kind == 1 { buttons += 1; }
+                    if StrContains(c.text, "Rare goods and services") { said = true; }
+                    for racket in all {
+                        if StrContains(c.text, racket.name) { listed = true; }
+                    }
+                }
+            }
+        }
+        sys.Check(said && buttons == 0 && !listed && front.Height() > 0.0, "front: what the house says it sells, no listings and nothing to press");
+        let storyAnytime = sys.GetSettings().storyAnytime;
+        sys.GetSettings().storyAnytime = true;
+        sys.AccountTick();
+        let text = this.Newest(sys, CEPhoneFeature.Welcome());
+        sys.Check(CESite.IsMember(sys) && IsDefined(text) && StrContains(text.text, sys.AccountKey()) && ArraySize(text.replies) == 0, "front: the fixer vouches, and texts V the key");
+        sys.AccountTick();
+        let texts = 0;
+        let inbox = CEPhone.Messages(sys);
+        for m in inbox {
+            if m.kind == CEPhoneFeature.Welcome() { texts += 1; }
+        }
+        sys.Check(texts == 1, "front: once");
+        this.Wipe(sys);
+        sys.SetFact("lvl_kabuki_bd", 1);
+        sys.AccountTick();
+        sys.Check(CESite.IsMember(sys) && !IsDefined(this.Newest(sys, CEPhoneFeature.Welcome())), "front: an empire from before keeps its account, without the text");
+        this.Wipe(sys);
+        sys.GetSettings().storyAnytime = storyAnytime;
+    }
+
+    private func Newest(sys: ref<CrimeEmpireSystem>, kind: Int32) -> ref<CEMessage> {
+        let list = CEPhone.Messages(sys);
+        for m in list {
+            if m.kind == kind { return m; }
+        }
+        return null;
     }
 
     // Facts only: the settings and V's eddies are the runner's business.

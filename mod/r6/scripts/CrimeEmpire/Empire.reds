@@ -2066,6 +2066,29 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     public func GetStoryGang() -> String { return this.GangFrom("story_g"); }
 
+    // ---- the account on Endersité ----------------------------------------------
+
+    // Somebody has vouched for V, or V was running rackets before accounts were a thing.
+    public func HasAccount() -> Bool {
+        return this.GetFact("acct") > 0 || CEStanding.Started(this) || this.GetBig("stat_earned") > Cast<Int64>(0);
+    }
+
+    // The key V was sent: the same in every text and on every page of one save.
+    public func AccountKey() -> String {
+        let h = this.Hash(7, 733);
+        return IntToString(1000 + h % 9000) + "-" + IntToString(1000 + (h / 13) % 9000);
+    }
+
+    // After Konpeki the fixer vouches for V, and says so over a secure line. An empire from before
+    // this was built keeps its account, without the text.
+    public func AccountTick() -> Void {
+        if this.GetFact("acct") > 0 { return; }
+        let old = this.HasAccount();
+        if !old && !this.GetSettings().storyAnytime && !this.IsHeistDone() { return; }
+        this.SetFact("acct", 1);
+        if !old { CEPhone.Send(this, CEPhoneFeature.Welcome(), 0, 0); }
+    }
+
     public func StoryTick() -> Void {
         if !this.GetSettings().storyEnabled { return; }
         let chapter = this.GetChapter();
@@ -2984,6 +3007,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     }
 
     private func NewOffer(day: Int32) -> Void {
+        if !CESite.IsMember(this) { return; }   // nobody has V's address yet: the site shows a guest no offers
         let free = -1;
         let slot = 0;
         while slot < CEConfig.OfferSlots() {
@@ -3152,6 +3176,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         // Rackets without a spot get one soon after loading, then every half minute.
         if this.m_spotTicks % 15 == 2 { this.AutoLocate(); }
         this.m_spotTicks += 1;
+        this.AccountTick();
         this.StoryTick();
         let today = this.GameDay();
         let stored = this.GetFact("lastday");
@@ -3876,7 +3901,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             "stat_earned", "stat_jobsok", "stat_jobsbad", "stat_hits", "stat_tribute", "stat_bribes",
             "hq", "stat_defended", "stat_lost", "stat_retaken", "stat_strikes",
             "stat_warswon", "stat_broken", "war_skirm", "war_cool", "war_last", "war_rest",
-            "story", "story_step", "story_g", "story_hits", "story_wait", "story_mark", "crackdown",
+            "acct", "story", "story_step", "story_g", "story_hits", "story_wait", "story_mark", "crackdown",
             "hold_g", "holdx", "holdy", "holdz",
             "clean", "wash_amt", "wash_end", "stat_washed", "officials", "base_id", "base_lvl",
             "my_job", "my_end", "my_drop", "myax", "myay", "myaz", "mybx", "myby", "mybz"];
