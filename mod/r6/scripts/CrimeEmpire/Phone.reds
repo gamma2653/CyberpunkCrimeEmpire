@@ -1043,6 +1043,10 @@ public class CEPhoneFeature extends CEFeature {
         sys.Check(IsDefined(m) && ArraySize(m.replies) == 2, "phone: one lieutenant is not enough to send guards by text");
         prompt = this.Rows(sys, "prompt");
         sys.Check(ArraySize(prompt) == 1, "phone: but enough to answer from anywhere");
+        sys.TestElse(true);
+        prompt = this.Rows(sys, "prompt");
+        sys.TestElse(false);
+        sys.Check(ArraySize(prompt) == 0, "phone: but not while somebody else than V is played");
         sys.GetSettings().phoneAnywhere = false;
         prompt = this.Rows(sys, "prompt");
         sys.Check(ArraySize(prompt) == 0, "phone: unless that is turned off");
@@ -1077,7 +1081,10 @@ public class CEPhoneFeature extends CEFeature {
         m = CEPhone.Find(sys, CEPhoneFeature.Lost(), about);
         sys.Check(IsDefined(m) && Equals(m.sender, "gang:tyger") && !IsDefined(CEPhone.Find(sys, CEPhoneFeature.Attack(), about)), "phone: whoever takes a racket gloats");
         if !IsDefined(m) { return; }
+        sys.Check(StrContains(m.hint, "no spot yet"), "phone: without a spot the text says to mark one first");
         sys.SetFact("posset_kabuki_bd", 1);
+        let marked = CEPhone.Read(sys, m.slot);
+        sys.Check(IsDefined(marked) && StrContains(marked.hint, "on your map") && !StrContains(marked.hint, "no spot yet"), "phone: with one it promises a fight on the map");
         why = CEPhone.Answer(sys, m.slot, 1);
         sys.Check(Equals(why, "") && sys.IsRetaking("kabuki_bd"), "phone: V can say V is coming");
         sys.Emit("lost", "kabuki_bd", 0);

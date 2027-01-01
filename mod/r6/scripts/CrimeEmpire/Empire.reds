@@ -1258,7 +1258,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.SetFact("worn_" + id, worn);
             return false;
         }
-        this.GiveBack(b, 10, "The " + this.FindGang(b.gang).name + " have had enough and walk away from the " + b.name + ". Cleaning up takes a day.");
+        this.GiveBack(b, 10, "The " + this.FindGang(b.gang).name + " have had enough and walk away from the " + b.name + ".");
         return true;
     }
 
@@ -1272,7 +1272,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("heat", Min(this.GetHeat() + Cast<Int32>(Cast<Float>(heat) * this.HeatScale()), CEConfig.HeatMax()));
         this.AddFact("stat_retaken", 1);
         this.Emit("retaken", b.id, 0);
-        this.Notify(message);
+        // With a bolt-hole it opens at once.
+        this.Notify(message + (this.ClosedDays(b.id) > 0 ? " Cleaning up takes a day." : ""));
     }
 
     private func DropDemand(id: String) -> Void {
@@ -1680,7 +1681,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return IntToString(RoundF(at.X * 10.0)) + "," + IntToString(RoundF(at.Y * 10.0)) + "," + IntToString(RoundF(at.Z * 10.0));
     }
 
-    // Drops V's own mark and goes back to a fast-travel point.
+    // Drops V's own mark and goes back to the spot the racket finds by itself.
     public func UseAutoSpot(id: String) -> String {
         if !IsDefined(this.FindBusiness(id)) { return this.Fail("Unknown business"); }
         if this.IsHeld(id) || this.IsUnderSiege(id) { return this.Fail("Not while it is being fought over"); }
@@ -4063,7 +4064,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func ReportRetake(id: String) -> Void {
         let b = this.FindBusiness(id);
         if !IsDefined(b) || !this.IsHeld(id) { return; }
-        this.GiveBack(b, 8, "The " + b.name + " is yours again. Cleaning up takes a day.");
+        this.GiveBack(b, 8, "The " + b.name + " is yours again.");
     }
 
     // Marks where a racket is, from V's position. V must be in its district.
@@ -4351,6 +4352,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // Self-test only: 0 rolls dice, 1 makes every roll fail, 2 makes every roll succeed.
     public func TestForce(mode: Int32) -> Void { this.m_forceRoll = mode; }
+
+    // Self-test only: as if somebody else than V were played.
+    public func TestElse(on: Bool) -> Void { this.m_testElse = on; }
 
     // Self-test only: a blank, predictable empire and another E$1,000,000 for V.
     // SelfTest() puts everything back afterwards; never call this outside it.
@@ -5047,13 +5051,17 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.StageTakeovers();
         this.SetFact("press_tyger", 78);
         this.LoseRacket(this.FindBusiness("kabuki_bd"));
-        this.Check(!Equals(this.StartRetake("kabuki_bd"), ""), "a retake needs the racket's location");
+        this.Check(StrContains(this.StartRetake("kabuki_bd"), "'Mark it where I stand'") && !this.IsRetaking("kabuki_bd"), "a retake needs the racket's location, and V hears which button sets it");
         this.SetFact("posset_kabuki_bd", 1);
         let started = this.StartRetake("kabuki_bd");
         let retakes = this.GetRetakes();
         this.Check(Equals(started, "") && ArraySize(retakes) == 1, "the retake mission opens");
         this.ReportRetake("kabuki_bd");
         this.Check(this.IsOwned("kabuki_bd") && this.ClosedDays("kabuki_bd") == 1 && !this.IsGangHostileIn("tyger", "Kabuki Watson "), "winning it back returns it, closed a day");
+        this.SetFact("upg_kabuki_bd", CEConfig.Bit(9));
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        this.ReportRetake("kabuki_bd");
+        this.Check(this.IsOwned("kabuki_bd") && this.ClosedDays("kabuki_bd") == 0, "with a bolt-hole it is open at once");
     }
 
     private func TestBuyBack() -> Void {
@@ -5392,10 +5400,14 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("gp0x_kabuki_bd", 10);
         stood = this.GuardPosts("kabuki_bd");
         this.Check(ArraySize(stood) == 1, "places V marks count before those it came with");
-        this.SetFact("gpn_kabuki_bd", 0);
         this.SetSpot("kabuki_bd", new Vector4(10.0, 10.0, 10.0, 1.0), 1);
+        this.Check(this.GuardPostCount("kabuki_bd") == 0, "a spot marked elsewhere leaves the old one's places behind");
         this.FindPlaces();
         this.Check(this.IsMarkedByHand("kabuki_bd") && this.GetFact("posx_kabuki_bd") == 100, "V's own mark is never moved");
+        this.SetFact("gpn_kabuki_bd", 1);
+        this.ClearLocation("kabuki_bd");
+        this.Check(!this.HasLocation("kabuki_bd") && this.GuardPostCount("kabuki_bd") == 0, "and dropping it drops its places too");
+        this.Check(Equals(CETerritory.NameOf("RanchoCoronado"), "Rancho Coronado") && Equals(CETerritory.NameOf("Kabuki"), "Kabuki") && Equals(CETerritory.NamesOf("Arroyo SantoDomingo "), "Arroyo, Santo Domingo"), "places are named the way V reads them");
     }
 
     private func TestWashing() -> Void {

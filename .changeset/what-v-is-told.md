@@ -12,3 +12,4 @@ What you are told now matches what happens:
 - Calling a lieutenant held by a gang says so, instead of naming a day they'd be back.
 - Losing a racket names the neighbourhood that turns hostile, and no longer warns of it with Hostile turf off.
 - A strike only says the gang called off its move if it had one.
+- Winning back a racket with a bolt-hole no longer says that cleaning up takes a day: it opens at once.

@@ -323,6 +323,10 @@ public abstract class CETerritory {
             case "WestWindEstate": return "West Wind Estate";
             case "CityCenter": return "City Center";
             case "CorpoPlaza": return "Corpo Plaza";
+            // No racket is there, but V may be.
+            case "NorthOaks": return "North Oaks";
+            case "NorthBadlands": return "the northern Badlands";
+            case "SouthBadlands": return "the southern Badlands";
         }
         return zone;
     }

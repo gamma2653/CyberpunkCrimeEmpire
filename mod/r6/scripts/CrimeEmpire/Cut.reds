@@ -399,6 +399,7 @@ public class CECutFeature extends CEFeature {
         let pocket = sys.GetPocket();
         let due = sys.GetDue();
         sys.Check(CECut.Dial(sys) == CECutConfig.Fair() && CECutConfig.Notice(CECutConfig.Fair()) == 0 && CECutConfig.Notice(0) == 0, "cut: it starts fair, and nobody minds fair or less");
+        sys.Check(Equals(CECut.Kept(0), "") && StrContains(CECut.Kept(1500), "less your cut: E$1,500"), "cut: a notice says V's cut comes out of the amount, when there is one");
         sys.SetTakings(1000);
         sys.Check(Equals(sys.Collect(), "") && sys.GetBank() == bank + 900 && sys.GetDue() == due + 100 && sys.GetPocket() == pocket && sys.GetTakings() == 0, "cut: a tenth of the takings is set aside for V, the rest is the bankroll's");
         sys.Check(Equals(this.Command(sys, "dial:3"), "") && CECut.Dial(sys) == 3 && !Equals(this.Command(sys, "dial:4"), ""), "cut: V sets it");
