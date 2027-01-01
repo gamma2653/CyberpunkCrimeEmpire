@@ -104,8 +104,10 @@ end
 
 local testGroups = nil   -- the same all session
 
--- Snapshot for the UIs, so drawing never calls the game.
-function E.view()
+-- Snapshot for the UIs, so drawing never calls the game. reading: the texts are on
+-- screen. Otherwise they are only glanced at: "inbox" marks them read, and a
+-- lieutenant does not ring about a text V has read.
+function E.view(reading)
     if not G.inSession() then return nil end
     local s = system()
     if not s then return nil end
@@ -159,7 +161,7 @@ function E.view()
     }
     for _, line in ipairs(s:GetAlerts() or {}) do table.insert(v.alerts, tostring(line)) end
     for _, page in ipairs({ "ops", "crew", "turf", "jobs", "fixers", "inbox", "money", "testing" }) do
-        v.rows[page] = E.rows(page)
+        v.rows[page] = E.rows((page == "inbox" and not reading) and "inbox_glance" or page)
     end
     -- What the site shows on Books (V's cut) is on the Money page here.
     for _, row in ipairs(E.rows("books")) do table.insert(v.rows.money, row) end

@@ -165,7 +165,7 @@ registerForEvent("onOverlayClose", function() mod.overlayOpen = false end)
 
 registerForEvent("onDraw", function()
     if not mod.overlayOpen then return end
-    local ok, view = pcall(Empire.view)
+    local ok, view = pcall(Empire.view, UI.reading)
     if not ok then
         reportError("view", view)
         view = nil
