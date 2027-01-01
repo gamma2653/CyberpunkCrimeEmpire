@@ -36,7 +36,7 @@ New-Item -ItemType Directory -Force -Path $dist | Out-Null
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 
 # Skip runtime files the mod writes next to itself.
-$exclude = @('terminals.json', '*.log')
+$exclude = @('terminals.json', 'terminals.json.bad', '*.log')
 
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $separator = [System.IO.Path]::DirectorySeparatorChar

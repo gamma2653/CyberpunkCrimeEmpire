@@ -32,6 +32,7 @@ $ErrorActionPreference = 'Stop'
 $Preserve = @(
     'meta.ini'
     'bin\x64\plugins\cyber_engine_tweaks\mods\CrimeEmpire\terminals.json'
+    'bin\x64\plugins\cyber_engine_tweaks\mods\CrimeEmpire\terminals.json.bad'   # a damaged one, set aside
 )
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -49,7 +50,14 @@ if (-not (Test-Path -LiteralPath $source -PathType Container)) {
     exit 1
 }
 
-$destFull = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination).TrimEnd('\')
+$destFull = [System.IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination))
+$destRoot = [System.IO.Path]::GetPathRoot($destFull).TrimEnd('\')
+$destFull = $destFull.TrimEnd('\')
+# Without its backslash "E:" means the current folder on that drive, so the checks below would look elsewhere.
+if ($destFull -eq $destRoot) {
+    Write-Host "Refusing to deploy: $destFull is a whole drive." -ForegroundColor Red
+    exit 1
+}
 $prefix = $destFull + '\'
 $preserveSet = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($p in $Preserve) { [void]$preserveSet.Add($p) }

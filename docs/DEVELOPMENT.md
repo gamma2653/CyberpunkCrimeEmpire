@@ -16,7 +16,7 @@ Scripts in `tools/` run in PowerShell 7 (`pwsh`) on the modding PC. Paths defaul
 
 - `tools/check-redscript.ps1` compiles `mod/r6/scripts` offline with redscript's `scc.exe`, against the game's own script bundle plus the dependency mods' scripts (Browser Extension, Mod Settings, Codeware, Audioware). It prints errors and warnings and exits 1 on failure. On an error scc opens a message box and waits; the script closes its own scc about a second later. Add dependencies to the `$Dependencies` list at the top. `-KeepTemp` keeps the build folder. `-Without Codeware,Audioware` or `-Without BrowserExtension,ModSettings` leaves dependencies out, to compile the `@if(!ModuleExists(...))` paths (Audioware needs Codeware and Browser Extension needs Mod Settings, so each pair goes together).
 - Redscript quirk, found in game: indexing or counting a function's result directly (`ArraySize(this.GetJobs())`, `this.GetList()[0]`) gives wrong values at runtime even though it compiles. So does reading a field off one (`w.GetScale().Y`). Put the result in a local first. `python tools/lint-redscript.py` finds these (arrays always; a struct's field only for `X`, `Y`, `Z`, `W`, since it cannot tell a struct from an object) and CI runs it. A line that is right as it stands ends with `// lint: ok`.
-- `tools/deploy.ps1` mirrors `mod/` into the MO2 mod folder `Crime Empire (dev)`. It refuses to run while the game or MO2 is open. It keeps `meta.ini` and `terminals.json` and replaces everything else. `-DryRun` shows what it would do. Since it empties the folder first, it refuses one that does not look like an earlier copy of what it deploys.
+- `tools/deploy.ps1` mirrors `mod/` into the MO2 mod folder `Crime Empire (dev)`. It refuses to run while the game or MO2 is open. It keeps `meta.ini`, `terminals.json` and a damaged one set aside as `terminals.json.bad`, and replaces everything else. `-DryRun` shows what it would do. Since it empties the folder first, it refuses a whole drive and any folder that does not look like an earlier copy of what it deploys.
 - `tools/simulate.py` (Python 3, standard library only) calculates how the economy plays out. `python tools/simulate.py --check` lists every number it reads from the `.reds` files and exits 1 when one is missing or a formula it copies has changed. CI runs that too; run it before committing a change to a number or a rule. When a formula changes on purpose, change its copy in the script too.
 - `tools/package.ps1` writes `dist/CrimeEmpire-<version>.zip` with `archive/`, `bin/` and `r6/` at the root. The version is the one in `release.json`; `-Version dev` gives another name.
 
@@ -48,7 +48,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 | `FightBegan`, `FightEnded(world, sys, kind, id, ...)` | a fight at a racket, `"stronghold"` or `"job"`; `kind` as in `CrimeEmpireWorld.m_kind` |
 | `AutoTest(t, name, player)` | its world tests for `tools/autotest.ps1`, one step per call |
 
-**Pages** for `Rows`: the site's tabs `ops`, `rackets`, `upgrades`, `crew`, `turf`, `jobs`, `fixers`, `inbox`, `story`, `money`, `ledger`; `books` (V's cut: on the site's Books page, and on the Money page of the overlay and the terminals); `testing` (the overlay's **Debug > Events** tab); `inbox_glance` (the rows of `inbox` for whoever collects them without showing them: asking for `inbox` marks every text read); and `prompt` (offered as a choice prompt wherever V stands, with "Later" to put it off until its text changes). The overlay also shows `ops`, `crew`, `turf`, `jobs`, `fixers`, `inbox` and `money`; a terminal shows `inbox`, `crew`, `turf` and `money`. Build a row with `CERow.Make(text, note, tone).Button(label, command, enabled)`.
+**Pages** for `Rows`: the site's pages `ops` (Overview), `story`, `ledger`, `rackets`, `fitout`, `network`, `base`, `money` (City power), `crew`, `jobs`, `fixers`, `districts`, `turf` (Gangs), `war`, `inbox` (Texts) and `offers`; `books` (V's cut: on the site's Books page, and on the Money page of the overlay and the terminals); `testing` (the overlay's **Debug > Events** tab); `inbox_glance` (the rows of `inbox` for whoever collects them without showing them: asking for `inbox` marks every text read); and `prompt` (offered as a choice prompt wherever V stands, with "Later" to put it off until its text changes). The overlay also shows `ops`, `crew`, `turf`, `jobs`, `fixers`, `inbox` and `money`; a terminal shows `inbox`, `crew`, `turf` and `money`. Build a row with `CERow.Make(text, note, tone).Button(label, command, enabled)`.
 
 **Events** (`Heard`):
 
@@ -191,7 +191,7 @@ mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
   modules/autotest.lua      the automated test, Lua side: loads the test save, writes the results, quits
   modules/ui.lua       ImGui window; draws a snapshot and returns the clicked action
   modules/terminals.lua     terminal spots, saved to terminals.json
-  modules/terminalmenu.lua  the Operations and Rackets pages shown at a terminal
+  modules/terminalmenu.lua  the menu at a terminal (operations, rackets, texts, crew, turf, money), and the prompts away from one
   modules/choicemenu.lua    native-looking choice list driven from Lua
 addons/ShiftingWars/   a small mod of its own for CyberBane, packed beside this one
 tools/
@@ -260,7 +260,7 @@ pwsh tools/autotest.ps1 -Tests fight -Skip car               # by tag, less anot
 pwsh tools/autotest.ps1 -Playtest                            # the playtest setups, three days of each
 ```
 
-**The site's formatting** (`-Tests site`): the rules tests build every page with four empires behind it (blank, a first racket, everything V can have, everything going wrong) in every district, and fail when a text or button does not fit its column, the page's edge or the screen, when a heading is left alone at the foot of a screen, or when a button does nothing. They go by an estimate of the font's widths. `site.look.world` draws each page over the screen, compares the estimate with the width the game reports, and takes a picture of every screen. It does not open a real computer, so the browser's own frame is not covered; its size is written to the log each time V opens the site.
+**The site's formatting** (`-Tests site`): the rules tests build every page with four empires behind it (blank, a first racket, everything V can have, everything going wrong) in every district, and fail when a text or button does not fit its column, the page's edge or the screen, or when a button does nothing. They go by an estimate of the font's widths. `site.look.world` draws each page over the screen, compares the estimate with the width the game reports, and takes a picture of every screen. `site.computer.world` opens the site on up to four real computers in and around V's home, checks that the page begins right under the computer's tabs, and takes a picture of each. The size of the browser's own frame is written to the log each time V opens the site.
 
 A word matches a tag or any whole part of a name; `a+b` needs both. A word that matches nothing stops the script before the game starts. After a failure or a crash it prints the command that runs only what failed or was not reached.
 
@@ -280,10 +280,12 @@ GetMod("CrimeEmpire").advance(3)  -- simulate 3 days now
 GetMod("CrimeEmpire").reset()     -- wipe this save's empire
 GetMod("CrimeEmpire").placeTerminal()  -- make V's current spot a terminal
 GetMod("CrimeEmpire").selftest()  -- check the rules; results in the console
-GetMod("CrimeEmpire").money(50000)  -- add eddies, for testing
+GetMod("CrimeEmpire").money(50000)  -- add eddies to the bankroll, for testing
 GetMod("CrimeEmpire").district()  -- print the district names where V stands
 GetMod("CrimeEmpire").playtest()  -- list the playtest setups; playtest("pressure") wipes this save's empire and builds one
 GetMod("CrimeEmpire").notes()     -- one line of numbers for the playtest notes
+GetMod("CrimeEmpire").bane()      -- print how things stand with CyberBane
+GetMod("CrimeEmpire").anger("tyger")  -- lower that gang's standing in CyberBane, for a playtest beside it
 ```
 
 ## SiteKit
@@ -298,7 +300,7 @@ GetMod("CrimeEmpire").notes()     -- one line of numbers for the playtest notes
 ```swift
 public class MyPage extends SiteView {
     public func Body() -> ref<SiteLayout> {
-        let page = SiteLayout.Of(2500.0);
+        let page = SiteLayout.Of(this.m_width);
         page.Head("HELLO", "a note on the right");
         page.Add(SiteBlock.Row(0).Text("Something for sale", 34, 0, 0.0).Button("Buy", "buy", true, false));
         return page;
