@@ -52,6 +52,12 @@ public abstract class CEBane {
             case "animals": return n"Animals";
             case "voodoo": return n"VoodooBoys";
             case "barghest": return n"Barghest";
+            case "maelstrom": return n"Maelstrom";
+            case "mox": return n"Mox";
+            case "scavengers": return n"Scavengers";
+            case "wraiths": return n"Wraiths";
+            case "aldecaldos": return n"Aldecaldos";
+            case "scrappers": return n"Scrappers";
         }
         return n"";
     }
@@ -65,6 +71,7 @@ public abstract class CEBane {
             case "Pacifica": return n"Pacifica";
             case "City Center": return n"CityCenter";
             case "Dogtown": return n"Dogtown";
+            case "Badlands": return n"Badlands";
         }
         return n"";
     }

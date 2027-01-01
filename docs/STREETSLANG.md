@@ -24,6 +24,12 @@ Everybody who texts V is from Night City and sounds like it. Use this for every 
 | Ursula "Anvil" Krall, Animals | very short, the gym | juice, meat, gonk, preem |
 | Anselme Dorvil, Voodoo Boys | quiet, already knows | ICE, daemon, subnet, ranyon, Creole: zanmi, byen jwe |
 | Major Ilse Rademaker, Barghest | contracts | asset, merc, repo, flatline as a clause |
+| Vesna "Overclock" Kade, Maelstrom | flat, machine first | meat, chrome, borg, grid, units |
+| Roxanne "Mama Vex" Duarte, Mox | den mother, dry | sweetheart, doll, gonk, the house |
+| Grigori "Uncle Grisha" Volkov, Scavengers | a friendly butcher | friend, meat, chrome, ice, parts |
+| Hollis "Coyote" Crane, Wraiths | amused raider | city rat, road, toll, wheels |
+| Teodora "Long Haul" Marsh, Aldecaldos | plain, the clan first | clan, family, road, iron |
+| Ferris "Tinman" Okoye, Scrappers | a trader weighing things | yard, scrap, salvage, by the kilo |
 | The fixers and V's friends | as in the game | gigs, eddies, holo; Padre says mijo |
 | Johnny | rude, against corpos | corpo, gonk, klep, choom, samurai |
 

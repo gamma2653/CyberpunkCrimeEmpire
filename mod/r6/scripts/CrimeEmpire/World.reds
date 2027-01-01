@@ -39,6 +39,11 @@ public abstract class CEWorldUtil {
         if Equals(t, gamedataAffiliation.Animals) { return "animals"; }
         if Equals(t, gamedataAffiliation.VoodooBoys) { return "voodoo"; }
         if Equals(t, gamedataAffiliation.Barghest) { return "barghest"; }
+        if Equals(t, gamedataAffiliation.Maelstrom) { return "maelstrom"; }
+        if Equals(t, gamedataAffiliation.TheMox) { return "mox"; }
+        if Equals(t, gamedataAffiliation.Scavengers) { return "scavengers"; }
+        if Equals(t, gamedataAffiliation.Wraiths) { return "wraiths"; }
+        if Equals(t, gamedataAffiliation.Aldecaldos) { return "aldecaldos"; }
         return "";
     }
 
@@ -157,23 +162,36 @@ public abstract class CEWorldConfig {
     public static func SkirmishSeconds() -> Float { return 240.0; }
     public static func StrongholdWaves() -> Int32 { return 3; }
 
-    // Tougher members, mixed into the story's fights. Every record here and in
-    // BossRecord was checked against TweakDB by its full ID.
+    // Tougher members, mixed into the story's fights. The self-test asks the game for every record
+    // here, in BossRecord and in GangRecords (bosses.cast.rules): ten of the first set were not in it.
     public static func EliteRecords(gang: String) -> array<String> {
-        if Equals(gang, "tyger") { return ["Character.tyger_claws_gangster3_ranged3_sidewinder_ma", "Character.tyger_claws_biker3_shotgun2_tactician_wa", "Character.tyger_claws_grunt3_grenadier3_katana_ma_elite"]; }
-        if Equals(gang, "valentinos") { return ["Character.valentinos_grunt2_shotgun3_defender_wa_elite", "Character.valentinos_heavy3_gunner3_kongou_mba_rare", "Character.valentinos_elite2_fmelee3_kenshin_mba_rare"]; }
+        if Equals(gang, "tyger") { return ["Character.tyger_claws_gangster3_ranged3_sidewinder_ma", "Character.tyger_claws_biker3_shotgun2_tactician_wa", "Character.tyger_claws_kunoichi_fmelee3_katana_wa_elite"]; }
+        if Equals(gang, "valentinos") { return ["Character.valentinos_elite2_ranged3_dual_ma_rare", "Character.valentinos_machete_hmelee3_machete_mb_elite", "Character.valentinos_strong2_shotgun2_igla_ma_rare"]; }
         if Equals(gang, "sixth") { return ["Character.sixthstreet_veteran3_ranged2_ajax_ma", "Character.sixthstreet_patrol2_shotgun3_satara_ma_elite"]; }
-        if Equals(gang, "animals") { return ["Character.animals_elite3_shotgun3_carnage_mba_elite", "Character.animals_heavy3_gunner3_unity_mb_rare", "Character.animals_elite2_ranged3_burya_mba_rare"]; }
-        if Equals(gang, "voodoo") { return ["Character.voodooboys_biker3_gunner3_hmg_mba_rare", "Character.voodooboys_grunt1_fmelee2rare_baseball_ma_rare"]; }
-        return ["Character.high_kurtz_biker3_sniper3_nova_mba_rare", "Character.kurtz_biker3_ranged3_omaha_wa_elite"];
+        if Equals(gang, "animals") { return ["Character.animals_elite3_shotgun3_carnage_mba_elite", "Character.animals_grunt3_gunner2_defender_mb_rare", "Character.animals_elite2_ranged3_burya_mba_rare"]; }
+        if Equals(gang, "voodoo") { return ["Character.voodooboys_grunt3coat_shotgun3_zhuo_ma_elite", "Character.voodooboys_netrunner2_netrunner2_lexington_ma_rare", "Character.voodooboys_grunt1_fmelee2rare_baseball_ma_rare"]; }
+        // The six added later: every name is in the list Cyber Engine Tweaks ships for the game (tweakdbstr).
+        if Equals(gang, "maelstrom") { return ["Character.maelstrom_strong_gunner2_defender_mb_rare", "Character.maelstrom_fast_fmelee3_mantis_wa_elite", "Character.maelstrom_fast_sniper2_grad_ma"]; }
+        if Equals(gang, "mox") { return ["Character.the_mox_elite2_fmelee2_machete_wa_rare", "Character.the_mox_elite2_fmelee2_knife_wa_rare"]; }
+        if Equals(gang, "scavengers") { return ["Character.scavenger_strong3_gunner2_defender_mb_rare", "Character.scavenger_fast3_fmelee3_machete_wa_elite", "Character.scavenger_elite2_shotgun_tactician_ma"]; }
+        if Equals(gang, "wraiths") { return ["Character.wraiths_warrior3_shotgun3_satara_ma_elite", "Character.wraiths_warrior3_ranged3_quasar_wa_rare", "Character.wraiths_operator3_shotgun2_crusher_ma_rare"]; }
+        if Equals(gang, "aldecaldos") { return ["Character.aldecaldos_grunt2_sniper2_sor22_wa_elite"]; }
+        if Equals(gang, "scrappers") { return ["Character.scrappers_elite2_shotgun_igla_ma", "Character.scrappers_ranged2_ajax_wa"]; }
+        return ["Character.high_kurtz_elite3_shotgun3_shotgun_ma_elite", "Character.kurtz_recon_sniper2_achilles_ma_rare"];
     }
 
     public static func BossRecord(gang: String) -> String {
         if Equals(gang, "tyger") { return "Character.tyger_claws_biker3_shotgun3_zhuo_ma_elite"; }
-        if Equals(gang, "valentinos") { return "Character.valentinos_netrunner3_grenadier3_palica_wa_elite"; }
+        if Equals(gang, "valentinos") { return "Character.valentinos_elite3_ranged3_dual_ma_elite"; }
         if Equals(gang, "sixth") { return "Character.sixthstreet_officer_officer_overture_ma"; }
         if Equals(gang, "animals") { return "Character.animals_elite3_gunner3_hmg_mba_elite"; }
-        if Equals(gang, "voodoo") { return "Character.voodooboys_veteran3_grenadier3_satara_wa"; }
+        if Equals(gang, "voodoo") { return "Character.voodooboys_netrunner3_netrunner3_quasar_wa_elite"; }
+        if Equals(gang, "maelstrom") { return "Character.maelstrom_officer_officer_lexington_ma"; }
+        if Equals(gang, "mox") { return "Character.the_mox_elite3_fmelee3_mantis_wa_elite"; }
+        if Equals(gang, "scavengers") { return "Character.scavenger_butcher3_hmelee2_machete_mb_rare"; }
+        if Equals(gang, "wraiths") { return "Character.wraiths_strong_gunner3_hmg_mb_elite"; }
+        if Equals(gang, "aldecaldos") { return "Character.aldecaldos_grunt2_sniper2_sor22_wa_elite"; }
+        if Equals(gang, "scrappers") { return "Character.scrappers_elite2_shotgun_igla_ma"; }
         return "Character.bou_kurtz_elite3_gunner3_HMG_mb_elite";
     }
 
@@ -216,6 +234,24 @@ public abstract class CEWorldConfig {
         }
         if Equals(gang, "voodoo") {
             return ["Character.voodooboys_grunt1_ranged2_saratoga_ma", "Character.voodooboys_grunt1_ranged2_sidewinder_wa", "Character.voodooboys_grunt1_fmelee2rare_baseball_ma_rare", "Character.voodooboys_grunt1coat_shotgun2_palica_ma"];
+        }
+        if Equals(gang, "maelstrom") {
+            return ["Character.maelstrom_grunt1_melee1_wrench_ma", "Character.maelstrom_grunt1_ranged1_copperhead_ma", "Character.maelstrom_grunt1_ranged1_lexington_wa", "Character.maelstrom_grunt2_ranged2_ajax_ma"];
+        }
+        if Equals(gang, "mox") {
+            return ["Character.the_mox_1_melee2_baseball_wa", "Character.the_mox_1_ranged1_lexington_wa", "Character.the_mox_1_ranged1_pulsar_wa"];
+        }
+        if Equals(gang, "scavengers") {
+            return ["Character.scavenger_grunt1_melee1_tireiron_ma", "Character.scavenger_grunt1_ranged1_nova_ma", "Character.scavenger_grunt1_ranged1_pulsar_wa", "Character.scavenger_grunt2_ranged2_copperhead_ma"];
+        }
+        if Equals(gang, "wraiths") {
+            return ["Character.wraiths_grunt1_melee1_tireiron_ma", "Character.wraiths_grunt1_ranged1_nova_ma", "Character.wraiths_grunt1_ranged1_pulsar_wa", "Character.wraiths_grunt2_ranged2_copperhead_ma"];
+        }
+        if Equals(gang, "aldecaldos") {
+            return ["Character.aldecaldos_grunt2_melee2__ma", "Character.aldecaldos_grunt2_sniper2_sor22_wa_elite"];
+        }
+        if Equals(gang, "scrappers") {
+            return ["Character.scrappers_grunt1_melee1_pipewrench_ma", "Character.scrappers_grunt1_ranged1_nova_ma", "Character.scrappers_grunt1_ranged1_pulsar_wa", "Character.scrappers_ranged2_copperhead_ma"];
         }
         return ["Character.bou_kurtz_grunt1_ranged1_handgun_ma", "Character.bou_kurtz_grunt1_ranged1_saratoga_ma", "Character.high_kurtz_grunt1_ranged1_saratoga_wa"];
     }

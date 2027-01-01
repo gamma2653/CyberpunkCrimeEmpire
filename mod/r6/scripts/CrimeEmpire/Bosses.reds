@@ -66,6 +66,12 @@ public abstract class CEBossConfig {
         if Equals(gang, "animals") { return "Ursula \"Anvil\" Krall"; }      // short words, gym talk
         if Equals(gang, "voodoo") { return "Anselme Dorvil"; }               // quiet, and always already knows
         if Equals(gang, "barghest") { return "Major Ilse Rademaker"; }       // a contract for everything
+        if Equals(gang, "maelstrom") { return "Vesna \"Overclock\" Kade"; }   // chrome over meat, and no patience for either
+        if Equals(gang, "mox") { return "Roxanne \"Mama Vex\" Duarte"; }   // looks after her own, and is tired of having to
+        if Equals(gang, "scavengers") { return "Grigori \"Uncle Grisha\" Volkov"; }   // a butcher who keeps good books
+        if Equals(gang, "wraiths") { return "Hollis \"Coyote\" Crane"; }   // a raider who finds all of it funny
+        if Equals(gang, "aldecaldos") { return "Teodora \"Long Haul\" Marsh"; }   // the clan first, and a fair word for everyone else
+        if Equals(gang, "scrappers") { return "Ferris \"Tinman\" Okoye"; }   // everything has a weight and a price
         return "";
     }
 
@@ -78,6 +84,12 @@ public abstract class CEBossConfig {
             case "animals": return "Look outside the " + racket + ". Big meat at the door. Knock knock.";
             case "voodoo": return "Do not trust the cameras at the " + racket + ". I am showing you yesterday. We are at the door.";
             case "barghest": return "Notice of repossession: the " + racket + ". My unit is at the door to serve it.";
+            case "maelstrom": return "Look at the " + racket + " through your cameras. Red optics at the door. Those are mine.";
+            case "mox": return "Take a look out front of the " + racket + ", sweetheart. My girls brought bats, and they did not come to dance.";
+            case "scavengers": return "Look outside the " + racket + ", friend. My boys brought the van. The big one, with the ice.";
+            case "wraiths": return "Step outside the " + racket + " and listen. Hear those engines? That's us, circling.";
+            case "aldecaldos": return "Look out the door of the " + racket + ". That dust is the clan, and we did not drive this far to talk.";
+            case "scrappers": return "Have a look outside the " + racket + ". My crew brought cutters. We are here to take it apart.";
         }
         return "Look out the window of the " + racket + ". That's us at the door.";
     }
@@ -90,6 +102,12 @@ public abstract class CEBossConfig {
             case "animals": return "The " + racket + ". Our turf. Pay eddies. You got " + days + ". Then we take it.";
             case "voodoo": return "The " + racket + " sits on our subnet, ranyon, and nothing there is free. Send eddies, or in " + days + " we take it. I have already seen which you choose.";
             case "barghest": return "The " + racket + " operates inside our jurisdiction. A fee applies. Pay in eddies, or the asset is seized in " + days + ".";
+            case "maelstrom": return "The " + racket + " runs on our grid. The grid takes its cut. Eddies in " + days + ", or we strip the place for parts.";
+            case "mox": return "The " + racket + " sits on a street we look after. Looking after costs. Eddies in " + days + ", or we look after it ourselves.";
+            case "scavengers": return "The " + racket + " is on streets where we work. We take a share, like everybody. Eddies in " + days + ", or we take the place and whoever is inside.";
+            case "wraiths": return "The " + racket + " sits on our road, and our road has a toll. Eddies in " + days + ", or we ride in and strip it to the frame.";
+            case "aldecaldos": return "The " + racket + " stands on roads the clan keeps open. Everyone who uses them pays their share. Eddies in " + days + ", or the clan takes it over.";
+            case "scrappers": return "The " + racket + " stands in our salvage yard, and everything in the yard has a price. Eddies in " + days + ", or we haul it off as scrap.";
         }
         return "The " + racket + " is on our turf. Pay your dues in eddies, or we come and take it in " + days + ".";
     }
@@ -102,6 +120,12 @@ public abstract class CEBossConfig {
             case "animals": return "We like the " + racket + ". Ours now. Want it back? Bring eddies. Or bring muscle. Muscle's more fun.";
             case "voodoo": return "The " + racket + " is ours now. I changed the door codes while you were reading this. Bring eddies or iron, ranyon. I will hear you coming.";
             case "barghest": return "The " + racket + " has been seized and is turning a profit under our management. Buy-back is available at market rate. Market rate is whatever I say.";
+            case "maelstrom": return "The " + racket + " is wired into us now. Want it back? Bring eddies, or bring chrome. We collect both.";
+            case "mox": return "The " + racket + " is ours now, and the people in it finally get paid on time. Buy it back or take it back. Knock first.";
+            case "scavengers": return "The " + racket + " is ours now. Good freezers. Pay for it, or come and get it. We always have room on the table.";
+            case "wraiths": return "The " + racket + " is ours now. Burns nice at night. Buy it back or come take it, road's open.";
+            case "aldecaldos": return "The " + racket + " belongs to the clan now, and it feeds our kids. Buy it back fair, or come for it. We will be there.";
+            case "scrappers": return "The " + racket + " is ours now. We have already weighed it. Buy it back by the kilo, or come and lift it yourself.";
         }
         return "We like what you did with the " + racket + ". We're keeping it. Come see us, if you've got the eddies or the iron.";
     }
@@ -114,6 +138,12 @@ public abstract class CEBossConfig {
             case "animals": return "Heard you talk to nobody. Heard you drop mid-rep, no warning. We wait. Weak meat goes down by itself.";
             case "voodoo": return "I hear two voices on your line, ranyon, and only one of them is yours. I see you fall where nothing has touched you. We can wait. Can you?";
             case "barghest": return "Our file says you converse with no one and lose consciousness without cause. That is a depreciating asset, V. We can afford to wait.";
+            case "maelstrom": return "They say the meat is failing you, and something else talks through your mouth. Good. Meat always fails. We will watch what is left.";
+            case "mox": return "Word is you talk to the air and drop without a hand on you. I have seen that look on dolls who were run too long. We can wait, sweetheart.";
+            case "scavengers": return "I hear you speak to nobody, and fall down with no reason. Sick meat sells cheap, friend. But the chrome keeps. We wait.";
+            case "wraiths": return "Heard you jaw at thin air and fall over with nobody near you. Out here we leave the lame ones for the sun. We'll wait, city rat.";
+            case "aldecaldos": return "Folks say you talk to someone who isn't there, and go down with no hand on you. The clan doesn't kick a sick dog. We can wait you out.";
+            case "scrappers": return "I hear you talk to nobody and fall over for no reason. Broken goods, then. We don't rush broken goods. They come to the yard on their own.";
         }
         return "Word is you talk to people who aren't there. Word is you drop like somebody cut your power. We can wait, V. Can you?";
     }
@@ -126,6 +156,12 @@ public abstract class CEBossConfig {
             case "animals": return "Got " + who + ". E$" + eddies + " in " + days + ". Or we use them for the heavy bag.";
             case "voodoo": return who + " is with us. E$" + eddies + " in " + days + ", or I wipe what is in their head and send you what is left.";
             case "barghest": return who + " is in our custody. Release fee: E$" + eddies + " within " + days + ". After that, the asset is liquidated for parts.";
+            case "maelstrom": return "We have " + who + ". E$" + eddies + " in " + days + ". After that we start the upgrades, and we are not gentle surgeons.";
+            case "mox": return who + " is sitting in my back room. E$" + eddies + " in " + days + ". After that I stop being a good hostess.";
+            case "scavengers": return "We have " + who + ". E$" + eddies + " in " + days + ", and they go home whole. Later than that, they go home in boxes, and not all the boxes.";
+            case "wraiths": return "Got " + who + " tied to a bumper. E$" + eddies + " in " + days + ", or we see how far they drag.";
+            case "aldecaldos": return who + " is with the clan. E$" + eddies + " in " + days + " and they ride home. After that we leave them in the desert with one bottle of water.";
+            case "scrappers": return "We pulled " + who + " out of the wreckage. E$" + eddies + " in " + days + ", finder's fee. After that we sell the chrome and bin the rest.";
         }
         return "We've got " + who + ". E$" + eddies + " in " + days + ", or we part them out: chrome to the scavs, meat to the landfill.";
     }
@@ -210,6 +246,102 @@ public abstract class CEBossConfig {
                 "I have your voice, your routes and your door codes. Buy them back, or I drop them all on the open Net.",
                 "The {enemy} are scratching at our ICE. Help us burn them out, and I will stop listening to your calls.",
                 "You found the one room I could not see. Byen jwe, ranyon. I am going off the grid now."
+            ];
+        }
+        if Equals(gang, "maelstrom") {
+            return [
+                "We opened your place up to see how it works. It does not work now.",
+                "That racket is ours. We bolted it to the rest. It hums better already.",
+                "Eddies received. Sensible. Meat that pays keeps its shape.",
+                "You came yourself and broke my borgs. Fine chrome you carry. I want to see it from the inside.",
+                "A few units lost. They were mostly meat anyway.",
+                "You agreed, then you glitched. We do not patch a faulty part. We pull it.",
+                "You fought on our side and did not flinch. Rare, for meat. Your signal is marked friendly.",
+                "You armed the ones who came at us. We scrapped them. You are next in the queue.",
+                "Too much noise, too few parts. Ten days of quiet. You pay for the coolant.",
+                "Every optic I own has your face burned in. Pay in eddies, or we take it out of you in chrome.",
+                "The {enemy} are on our grid. Plug in beside us, and you get a share of what we strip.",
+                "All my units are dark. So this is the off switch. You found it, meat. Keep the noise down."
+            ];
+        }
+        if Equals(gang, "mox") {
+            return [
+                "Sorry about the furniture, sweetheart. My girls get carried away when somebody forgets to pay.",
+                "That place is under Mox protection now. Funny how fast the staff stopped flinching.",
+                "Eddies came through. See? Nobody got hurt, and everybody keeps their teeth.",
+                "You walked in and put my people on the floor yourself. I patch up everyone you break. I keep count, too.",
+                "We took a knock. We have taken worse from better-dressed gonks.",
+                "You gave your word and broke it. I hear that from clients every night. You know what we do with those clients.",
+                "You stood up for us when nobody was paying you to. That makes you family, and family drinks free.",
+                "You paid the ones who came for my people. They are gone. Your tab is still open.",
+                "Everybody is tired and bleeding. Ten days, no trouble, a few eddies for the doc. Deal?",
+                "I have run out of warnings, sweetheart. Pay what you owe, or every bat in Kabuki learns your name.",
+                "The {enemy} are leaning on my people. Stand with us, and the Mox will not forget it.",
+                "So that is it. You beat the ones nobody else bothered to protect. Be kinder to them than we had to be."
+            ];
+        }
+        if Equals(gang, "scavengers") {
+            return [
+                "We visited your place. Nothing personal, friend. We took what was loose and broke what was not.",
+                "That racket is ours. We measured it first. It will part out nicely.",
+                "The eddies came. Good. Paying customers we do not cut.",
+                "You killed my boys with your own hands. Good hands. I have a buyer for hands like that.",
+                "We lost a few. There are always more. That is the good thing about our business.",
+                "We had a deal, friend. You broke it. Now I do not need to be polite about your kidneys.",
+                "You helped us when the others spat. Uncle Grisha remembers. For you, family prices.",
+                "You bought guns for people who hunt us. They are on ice now. You I am saving.",
+                "Too much blood on the floor, and none of it for sale. Ten days of quiet. You pay for the ice.",
+                "I have your price written down, friend, part by part. Pay me in eddies, or I collect it the long way.",
+                "The {enemy} are cutting into our trade. Help us cut back, and you get a share of what is left of them.",
+                "No boys left, no vans, no ice. You are thorough, friend. I would have hired you."
+            ];
+        }
+        if Equals(gang, "wraiths") {
+            return [
+                "Rode through your place last night. Took the good stuff, torched the rest. Fine evening.",
+                "That racket's ours now. Finders keepers. That's the whole law out here.",
+                "Toll's paid. Drive on, city rat. This time.",
+                "You came out yourself and dropped my riders. Not bad for somebody who sleeps under a roof.",
+                "Lost a couple wheels. We've got more wheels.",
+                "We shook on it and you spat in my hand. Out here a liar gets left where the road ends.",
+                "You rode with us when the odds were ugly. You've got a seat at our fire, and that's not nothing.",
+                "You fuelled up the ones hunting us. They're buzzard feed. Guess who's on the menu next.",
+                "Too many wrecks, not enough loot. Ten days, nobody shoots. You cover the fuel.",
+                "I've got your name scratched on every hood we own. Pay the toll, or we run you down in the dirt.",
+                "The {enemy} are on our road. Ride with us and you get a cut of the wreckage.",
+                "No riders, no wheels, no fire. Road's yours, city rat. It eats everybody in the end."
+            ];
+        }
+        if Equals(gang, "aldecaldos") {
+            return [
+                "The clan paid your place a visit. We took what we were owed and broke what stood in the way.",
+                "That racket is the clan's now. It will put food in the camp. Don't take it personal.",
+                "Your eddies came. The clan says thanks, and we mean it.",
+                "You put my people down with your own hands. I'll be the one telling their families. They'll want your name.",
+                "We took a loss. The family closes up and rolls on. It always has.",
+                "You gave the clan your word and broke it. We don't do business twice with that kind.",
+                "You stood with the family when it cost you. Out here that makes you one of ours.",
+                "You put iron in the hands of people shooting at my family. They're gone. We haven't forgotten who paid.",
+                "Both sides are burying people. Ten days of peace, and you cover our fuel and meds. What do you say?",
+                "The whole clan knows your name now, and none of them say it kindly. Pay what you owe, or the family comes to collect.",
+                "The {enemy} are hitting our convoys. Ride with the family on this, and the clan will owe you.",
+                "The camp is empty and the rigs are cold. You broke a family, outsider. Live with it."
+            ];
+        }
+        if Equals(gang, "scrappers") {
+            return [
+                "We went through your place. Most of it was junk. We took the copper and left you the walls.",
+                "That racket is in our yard now. Good steel in it. We will get a fair price.",
+                "Eddies counted. All there. Pleasure doing salvage with you.",
+                "You dropped my crew yourself. Shame. Good workers are hard to find in the ruins.",
+                "Some losses. We will strip their gear and carry on. Nothing goes to waste here.",
+                "We had a deal and you scrapped it. Fine. I know what to do with scrap.",
+                "You pulled us out when we were buried. I owe you, and a scrapper always pays by weight.",
+                "You sold iron to the ones who raided us. They are parts now. I am still pricing you.",
+                "This fight is costing more than it brings in. Ten days, nobody touches anybody. You pay the haulage.",
+                "I have an offer on everything you own, and on you. Pay up, or I start accepting it.",
+                "The {enemy} are picking over our yard. Help us run them off, and you get first pick of what they leave.",
+                "Yard is empty. Crew is gone. You took us apart clean. I could not have done it better."
             ];
         }
         return [
@@ -703,6 +835,7 @@ public class CEBossFeature extends CEFeature {
             CETest.Of("bosses.vendetta.rules", "phone"),
             CETest.Of("bosses.war.rules", "phone"),
             CETest.Of("bosses.end.rules", "phone"),
+            CETest.Of("bosses.cast.rules", ""),
             CETest.Of("bosses.blank.rules", "")
         ];
     }
@@ -717,6 +850,7 @@ public class CEBossFeature extends CEFeature {
         this.m_testing = true;
         if Equals(name, "bosses.grudge.rules") { this.TestGrudge(sys); }
         else if Equals(name, "bosses.numbers.rules") { this.TestNumbers(sys); }
+        else if Equals(name, "bosses.cast.rules") { this.TestCast(sys); }
         else if Equals(name, "bosses.taunts.rules") { this.TestTaunts(sys); }
         else if Equals(name, "bosses.truce.rules") { this.TestTruce(sys); }
         else if Equals(name, "bosses.vendetta.rules") { this.TestVendetta(sys); }
@@ -768,6 +902,58 @@ public class CEBossFeature extends CEFeature {
         sys.SetFact("grudge_tyger", 20);
         sys.RunDays(3);
         sys.Check(this.GetGrudge(sys, "tyger") == 20 - 3 * CEBossConfig.DailyFall() && this.GetGrudge(sys, "valentinos") == 0, "bosses: it fades a little every day");
+    }
+
+    // Every gang has people of its own: a boss with words of their own for everything, a lieutenant,
+    // a name over at CyberBane, and fighters and cars the game really has.
+    private func TestCast(sys: ref<CrimeEmpireSystem>) -> Void {
+        let gangs = sys.GetGangs();
+        let names: array<String>;
+        let said: array<String>;
+        let people = CEVoices.People();
+        let odd = "";
+        let missing = "";
+        for g in gangs {
+            let boss = CEBossConfig.Boss(g.id);
+            let second = CEStory.Lieutenant(g.id);
+            if StrLen(boss) == 0 || ArrayContains(names, boss) || ArrayContains(names, second) || !ArrayContains(people, g.id) { odd += " " + g.id + ":name"; }
+            ArrayPush(names, boss);
+            ArrayPush(names, second);
+            let texts: array<String> = [CEBossConfig.AtTheDoor(g.id, "X"), CEBossConfig.Dues(g.id, "X", "2 days"), CEBossConfig.Kept(g.id, "X"), CEBossConfig.Rumour(g.id), CEBossConfig.Ransom(g.id, "X", "1", "2 days")];
+            let n = 0;
+            while n < 4 {
+                ArrayPush(texts, CEAllyConfig.Line(g.id, n));
+                n += 1;
+            }
+            for text in texts {
+                if StrLen(text) == 0 || ArrayContains(said, text) { odd += " " + g.id + ":text"; }
+                ArrayPush(said, text);
+            }
+            if !IsNameValid(CEBane.Faction(g.id)) { odd += " " + g.id + ":cyberbane"; }
+            let records = CEWorldConfig.GangRecords(g.id);
+            let elite = CEWorldConfig.EliteRecords(g.id);
+            for r in elite { ArrayPush(records, r); }
+            ArrayPush(records, CEWorldConfig.BossRecord(g.id));
+            if ArraySize(records) < 4 { odd += " " + g.id + ":few"; }
+            for r in records {
+                if !IsDefined(TweakDBInterface.GetCharacterRecord(TDBID.Create(r))) { missing += " " + r; }
+            }
+            let cars = CEArrivalConfig.Cars(g.id);
+            for car in cars {
+                if !IsDefined(TweakDBInterface.GetVehicleRecord(TDBID.Create(car))) { missing += " " + car; }
+            }
+        }
+        sys.Check(ArraySize(gangs) == 12, "cast: twelve gangs");
+        sys.Check(Equals(odd, ""), "cast: each has a boss, a lieutenant and words of its own" + odd);
+        sys.Check(Equals(missing, ""), "cast: the game has every fighter and car" + missing);
+        let rackets = sys.GetBusinesses();
+        let homeless = "";
+        for g in gangs {
+            let has = false;
+            for b in rackets { if Equals(b.gang, g.id) { has = true; } }
+            if !has && !Equals(g.id, "mox") && !Equals(g.id, "scavengers") { homeless += " " + g.id; }
+        }
+        sys.Check(Equals(homeless, ""), "cast: every gang but the Mox and the Scavengers has a racket on its turf" + homeless);
     }
 
     private func TestNumbers(sys: ref<CrimeEmpireSystem>) -> Void {
@@ -827,7 +1013,7 @@ public class CEBossFeature extends CEFeature {
                 ArrayPush(texts, line);
             }
         }
-        sys.Check(!same, "bosses: six names, and a voice for each");
+        sys.Check(!same, "bosses: a name for each gang, and a voice for each");
         let turf = this.Rows(sys, "turf");
         let testing = this.Rows(sys, "testing");
         sys.Check(ArraySize(turf) == ArraySize(gangs) && ArraySize(testing) == 1, "bosses: a row for each on the Turf page, one for testing");

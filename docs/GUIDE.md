@@ -172,8 +172,8 @@ At a racket V can simply turn up: it is on the map until V leaves it to somebody
 
 ## Territory
 
-- **Spots.** Eighteen of the 21 rackets have an address of their own, marked at the door in a walk round the city, with six places where their people stand: V's guards, and a gang that holds the racket. The three in Dogtown get a place by themselves: a shop or service of the right kind in the neighbourhood, from the game's own map pins, or failing that a fast-travel point there (metro stations are skipped). The overlay's **Debug > Spots** tab goes through every racket to move one (**The racket is HERE**) and to mark where its people stand (**A guard stands HERE**); what is marked there is written to `spots.txt`. V hears when one of V's own rackets moves, and the Rackets page shows how far each one is. **Mark it where I stand** overrides it; **Use the default spot** goes back. Either one, and a racket moving by itself, clears the guard places marked by hand, since those belong to the old spot. Only places within 500 m of a fast-travel point V has found count, so spots improve as V explores. If the neighbourhood has no known point, one elsewhere in the district stands in until there is.
-- **Control.** Each of the seven districts has three rackets. Two make it **yours**: +10% income there, half the gang pressure from it, and the local gangs' people on the street are neutral to V: they leave V alone until V starts something. All three **lock it down**: +20% income. That ends while one of them holds or attacks a racket of yours there. It never covers the people of a quest or a gig, or anyone guarding a place with security of its own (a gig's building, a gang's compound): those are as the game made them, since V may be there to rob them. Nobody of the game's own is made friendly, because the game does not let V attack a friend.
+- **Spots.** Eighteen of the 24 rackets have an address of their own, marked at the door in a walk round the city, with six places where their people stand: V's guards, and a gang that holds the racket. The three in Dogtown and the three in the Badlands get a place by themselves: a shop or service of the right kind in the neighbourhood, from the game's own map pins, or failing that a fast-travel point there (metro stations are skipped). The overlay's **Debug > Spots** tab goes through every racket to move one (**The racket is HERE**) and to mark where its people stand (**A guard stands HERE**); what is marked there is written to `spots.txt`. V hears when one of V's own rackets moves, and the Rackets page shows how far each one is. **Mark it where I stand** overrides it; **Use the default spot** goes back. Either one, and a racket moving by itself, clears the guard places marked by hand, since those belong to the old spot. Only places within 500 m of a fast-travel point V has found count, so spots improve as V explores. If the neighbourhood has no known point, one elsewhere in the district stands in until there is.
+- **Control.** Each of the eight districts has three rackets (the Badlands are the eighth). Two make it **yours**: +10% income there, half the gang pressure from it, and the local gangs' people on the street are neutral to V: they leave V alone until V starts something. All three **lock it down**: +20% income. That ends while one of them holds or attacks a racket of yours there. It never covers the people of a quest or a gig, or anyone guarding a place with security of its own (a gig's building, a gang's compound): those are as the game made them, since V may be there to rob them. Nobody of the game's own is made friendly, because the game does not let V attack a friend.
 - **Turf wars.** If a gang attacks a racket in a district you control while V is in it, the fight breaks out at the fast-travel point nearest V instead of at the racket.
 - **Strongholds.** Lock a district down and (from chapter 5) storm its gang's stronghold, at the point farthest from your rackets: three waves, the last with a boss, with any hired crew who are free beside you. Win and that gang is **broken**: no pressure, demands, hits or wars from it again.
 
@@ -183,12 +183,19 @@ Each gang holds certain neighbourhoods from the start, with more of its people s
 
 | Gang | Home | Theirs | A presence |
 |---|---|---|---|
-| Tyger Claws | Japantown | Kabuki | Little China, Arasaka Waterfront, Charter Hill |
+| Tyger Claws | Japantown | Kabuki | Little China, Charter Hill |
+| Maelstrom | Northside | | Arasaka Waterfront |
 | Valentinos | Vista del Rey | The Glen | Wellsprings |
 | 6th Street | Rancho Coronado | Arroyo | |
 | Voodoo Boys | Coastview | | |
 | Animals | | West Wind Estate | |
 | Barghest | Dogtown | | |
+| Aldecaldos | | the northern Badlands | |
+| Wraiths | | the southern Badlands | |
+
+The Mox, the Scavengers and the Scrappers hold no neighbourhood: they live on other gangs' streets. The Scrappers have a racket on their turf all the same (Dogtown's airdrop salvage); the Mox and the Scavengers have none yet, so they never lean on a racket of yours. They still have a standing with V, go to war with their neighbours, ask V to pick a side, sign alliances and keep stashes for the crew to hit.
+
+**Who holds which racket.** Watson: the Tyger Claws (Kabuki, Little China) and Maelstrom (the waterfront). Westbrook: the Tyger Claws. Heywood: the Valentinos. Santo Domingo: 6th Street. Pacifica: the Animals and the Voodoo Boys. City Center: the Voodoo Boys and, at the members' club, the Animals. Dogtown: Barghest and the Scrappers. The Badlands: the Wraiths and the Aldecaldos.
 
 The rest of the city is nobody's: Northside belongs to Maelstrom and City Center to the corporations, and neither is in this mod. A gang can run a racket on another's ground, as in Pacifica. The Gangs page says whose ground V is on.
 
@@ -212,7 +219,7 @@ Attack one and the whole post fights. Each guard V kills costs 3 standing with t
 
 ## Rival bosses
 
-Each gang has a boss, who remembers what V did to them. All six are invented for this mod:
+Each gang has a boss, who remembers what V did to them. All twelve are invented for this mod:
 
 | Gang | Boss | How they talk |
 |---|---|---|
@@ -222,6 +229,12 @@ Each gang has a boss, who remembers what V did to them. All six are invented for
 | Animals | Ursula "Anvil" Krall | short words, gym talk |
 | Voodoo Boys | Anselme Dorvil | quiet, and always already knows |
 | Barghest | Major Ilse Rademaker | a contract for everything |
+| Maelstrom | Vesna "Overclock" Kade | chrome over meat, and no patience for either |
+| Mox | Roxanne "Mama Vex" Duarte | looks after her own, and is tired of having to |
+| Scavengers | Grigori "Uncle Grisha" Volkov | a butcher who keeps good books |
+| Wraiths | Hollis "Coyote" Crane | a raider who finds all of it funny |
+| Aldecaldos | Teodora "Long Haul" Marsh | the clan first, and a fair word for everyone else |
+| Scrappers | Ferris "Tinman" Okoye | everything has a weight and a price |
 
 **Akemi Kurosu** is one of several Tyger Claw bosses, and the one who speaks for them to outsiders like V. She holds the clubs, casinos and parlours, not the soldiers, and she is not family to Wakako Okada, whose nine sons rank high in the gang. The two are scrupulously polite to each other, and neither trusts the other. Who she is, for writing or voicing her: [Akemi Kurosu](STREETSLANG.md#akemi-kurosu).
 
@@ -302,7 +315,7 @@ How it ends:
 
 Now and then two neighbouring gangs go to war for 4 days. Up to three wars run side by side, and a gang fights in two at most. Gangs at war put half the usual pressure on you and make no demands meanwhile.
 
-- **Old enemies.** The Tyger Claws and the Valentinos, the Valentinos and 6th Street, the Animals and the Voodoo Boys, and the Voodoo Boys and Barghest have hated each other since before you. They are four times as likely to be the next war as two gangs with no history, and theirs lasts 6 days.
+- **Old enemies.** The Tyger Claws and the Valentinos, the Valentinos and 6th Street, the Animals and the Voodoo Boys, the Voodoo Boys and Barghest, the Tyger Claws and the Mox, the Wraiths and the Aldecaldos, and Barghest and the Scrappers have hated each other since before you. They are four times as likely to be the next war as two gangs with no history, and theirs lasts 6 days.
 - **Any neighbours.** Every other pair that shares a border can fall out too, and a gang that just lost a war (weak for 5 days) is likelier to be picked on.
 - **How often.** With no war on, 10% a day. Each war that is running makes the next less likely (5% with one, 3% with two), none starts within 2 days of another, and the two who just stopped leave each other alone for 5 days.
 
@@ -366,13 +379,13 @@ Seven fixers watch what your empire does to their district. Each has an opinion 
 
 | Fixer | District | Gangs on their streets |
 |---|---|---|
-| Regina Jones | Watson | Tyger Claws |
+| Regina Jones | Watson | Tyger Claws, Maelstrom, Mox, Scavengers |
 | Wakako Okada | Westbrook | Tyger Claws |
 | Padre | Heywood | Valentinos |
 | El Capitan | Santo Domingo | 6th Street |
-| Mr. Hands | Pacifica and Dogtown | Voodoo Boys, Animals, Barghest |
+| Mr. Hands | Pacifica and Dogtown | Voodoo Boys, Animals, Barghest, Scrappers |
 | Dino Dinovic | City Center | |
-| Dakota Smith | the Badlands | |
+| Dakota Smith | the Badlands | Wraiths, Aldecaldos |
 
 - **Down:** striking a gang on their streets or hitting its stash (-4), breaking a truce (-6), backing a gang in a war (-5), storming a stronghold (-10), breaking a gang (-15), each racket you take in their district (-6, until you hold half), a raid, a robbery or a lost racket there (-2).
 - **Up:** a gig of theirs (+6; +15 if they paid nothing for it), tribute (+3), a truce (+5), blood money (+4).
