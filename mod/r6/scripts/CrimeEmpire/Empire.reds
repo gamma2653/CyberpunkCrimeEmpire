@@ -384,7 +384,7 @@ public abstract class CEScale {
     public static func FirstCost() -> Float { return 12000.0; }
     public static func Steepness() -> Float { return 1.85; }    // the dearest, 160,000 in the table, comes to E$72,000,000
     public static func EarnFirst() -> Float { return 8.5; }     // takings grow further than prices: a racket pays for itself in 8 to 10 days
-    public static func Earning() -> Float { return 1.85; }      // and what the outfit pays by the day grows with its takings      // takings grow faster than prices: a dearer racket pays for itself sooner
+    public static func Earning() -> Float { return 1.85; }      // as steep as prices, so every racket pays for itself about as fast; what the outfit pays by the day grows with its takings
     public static func PocketWorth() -> Float { return 2.5; }   // V's cut: each eddie taken is worth this over the outfit's scale in V's pocket
     public static func Cap() -> Int32 { return 2000000000; }    // the most one fact is given to hold; the bankroll and lifetime earnings go past it (GetBig)
 
@@ -1593,6 +1593,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("posy_" + id, RoundF(pos.Y * 10.0));
         this.SetFact("posz_" + id, RoundF(pos.Z * 10.0));
         this.SetFact("posset_" + id, how);
+        this.SetFact("gpn_" + id, 0);   // guard posts marked by hand belong to the old spot
     }
 
     public func IsMarkedByHand(id: String) -> Bool { return this.GetFact("posset_" + id) == 1; }
@@ -1687,7 +1688,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.LoadSpots();
         this.FindPlaces();
         this.AutoLocate();
-        if !this.HasLocation(id) { return this.Fail("No fast-travel point known there yet"); }
+        if !this.HasLocation(id) {
+            return this.Fail(this.GetSettings().autoSpots ? "No place known there yet. It has no spot until one turns up, or you mark it" : "No place known there, and 'Rackets find their own spots' is off. Mark it yourself");
+        }
         return "";
     }
 
@@ -3569,7 +3572,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
         if earned > 0 {
             this.Emit("payday", "", earned);
-            this.Notify("Your rackets brought in E$" + CEFormat.Eddies(earned) + " (" + CEFormat.Days(days) + ")");
+            this.Notify("E$" + CEFormat.Eddies(earned) + " came in, all told (" + CEFormat.Days(days) + ")");   // job pay and war arms too
         }
         this.CheckRank();
         this.StoryTick();
@@ -3801,7 +3804,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         }
         this.AddFact("stat_lost", 1);
         this.Emit("lost", b.id, 0);
-        this.Notify("The " + g.name + " took the " + b.name + ". Their soldiers will shoot on sight in " + b.district + ".");
+        this.Notify("The " + g.name + " took the " + b.name + "." + (this.GetSettings().hostileTurf ? " Their soldiers will shoot on sight in " + CETerritory.NameOf(b.zone) + "." : ""));
     }
 
     // A crew member back from striking a gang. Returns the heat it drew.
@@ -3818,10 +3821,11 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.AddFact("stat_strikes", 1);
         if this.Roll(Cast<Float>(this.StrikeChance(c, g.id)) / 100.0) {
             this.SetPressure(g.id, this.GetPressure(g.id) - CEConfig.StrikePressureDrop());
+            let moving = this.GangIsAttacking(g.id);
             this.CallOffMoves(g.id);
             this.AddLoyalty(c.id, CEConfig.LoyaltyWin());
             this.Emit("strike", g.id, 1);
-            this.Notify(c.name + " hit the " + g.name + " where it hurts. They called off their move.");
+            this.Notify(c.name + " hit the " + g.name + " where it hurts." + (moving ? " They called off their move." : ""));
             return heat;
         }
         this.SetPressure(g.id, this.GetPressure(g.id) + 10);
@@ -4033,7 +4037,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func StartRetake(id: String) -> String {
         let b = this.FindBusiness(id);
         if !IsDefined(b) || !this.IsHeld(id) { return this.Fail("Nobody is holding it"); }
-        if !this.HasLocation(id) { return this.Fail("Mark where the " + b.name + " is first (overlay or console)"); }
+        if !this.HasLocation(id) { return this.Fail("The " + b.name + " has no spot yet. Go there and use 'Mark it where I stand' on the Rackets page"); }
         this.SetFact("retake_" + id, 1);
         this.Notify(b.district + ": the " + this.FindGang(b.gang).name + " are dug in at the " + b.name + ". " + (b.hackRetake ? "Get to the access point and hold it while the upload runs." : "Clear them all out."));
         return "";
@@ -4069,16 +4073,19 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if !IsDefined(b) || !IsDefined(player) { return this.Fail("Unknown business"); }
         let chain = this.GetPlayerDistrictChain();
         if !StrContains(chain, b.zone) && !this.GetSettings().ignoreStreetCred {
-            return this.Fail("You need to be in " + b.zone + " (you are in: " + chain + ")");
+            let here = CETerritory.NamesOf(chain);
+            return this.Fail("You need to be in " + CETerritory.NameOf(b.zone) + (StrLen(here) > 0 ? ". You are in " + here : ""));
         }
         let pos = player.GetWorldPosition();
+        let hadPosts = this.GetFact("gpn_" + id) > 0;
         this.SetSpot(id, pos, 1);
-        this.Notify("The " + b.name + " is here now");
+        this.Notify("The " + b.name + " is here now" + (hadPosts ? ". Its guard posts are cleared" : ""));
         return "";
     }
 
     public func ClearLocation(id: String) -> Void {
         this.SetFact("posset_" + id, 0);
+        this.SetFact("gpn_" + id, 0);
     }
 
     public func TakeJob(slot: Int32) -> String {

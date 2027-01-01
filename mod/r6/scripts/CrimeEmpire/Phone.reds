@@ -655,6 +655,7 @@ public class CEPhoneFeature extends CEFeature {
             m.text = CECrewRules.HurtLine(c.id);
         } else if m.b > 0 {
             m.text = CECrewRules.PaidLine(c.id, CEFormat.Eddies(m.b));
+            m.spoken = CECrewRules.PaidSpoken(c.id);
         } else {
             m.text = "Gig's done. Nobody's singing to the badges.";
         }
@@ -668,7 +669,7 @@ public class CEPhoneFeature extends CEFeature {
         m.text = CEBossConfig.Kept(b.gang, b.name);
         m.Reply("Buy it back (E$" + CEFormat.Eddies(sys.BuyBackCost(b)) + ")", 0);
         m.Reply("I'm coming for it", 0);
-        m.hint = "Buy it back: it is yours again right away. Coming for it: a fight to take it back goes on your map.";
+        m.hint = "Buy it back: it is yours again right away. Coming for it: " + (sys.HasLocation(b.id) ? "a fight to take it back goes on your map." : "it has no spot yet, so mark it on the Rackets page first.");
         return true;
     }
 
@@ -757,7 +758,7 @@ public class CEPhoneFeature extends CEFeature {
                 i += 1;
             }
         } else if Equals(page, "prompt") {
-            if !sys.GetSettings().phoneAnywhere || CEPhone.Reach(sys) < CEPhoneConfig.ReachAnywhere() { return rows; }
+            if sys.IsSomebodyElse() || !sys.GetSettings().phoneAnywhere || CEPhone.Reach(sys) < CEPhoneConfig.ReachAnywhere() { return rows; }
             let list = CEPhone.Messages(sys);
             for m in list {
                 if m.IsWaiting() {

@@ -726,7 +726,7 @@ public abstract class CESite {
                 }
             }
             let held = sys.HeldCount(g.id);
-            if held > 0 { news += "Holding " + (held == 1 ? "1 of your rackets" : IntToString(held) + " of your rackets") + ": they shoot on sight there."; }
+            if held > 0 { news += "Holding " + (held == 1 ? "1 of your rackets" : IntToString(held) + " of your rackets") + (sys.GetSettings().hostileTurf ? ": they shoot on sight there." : "."); }
             let b = SiteBlock.Row(tone)
                 .Text(g.name, 34, tone, 280.0)
                 .Text(turf == 1 ? "1 racket" : IntToString(turf) + " rackets", 28, 4, 180.0)

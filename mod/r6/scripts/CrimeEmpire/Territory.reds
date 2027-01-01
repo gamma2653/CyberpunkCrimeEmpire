@@ -309,6 +309,34 @@ public abstract class CETerritory {
         return chain;
     }
 
+    // "RanchoCoronado" -> "Rancho Coronado": a district record's name as V reads it.
+    public static func NameOf(zone: String) -> String {
+        switch zone {
+            case "LittleChina": return "Little China";
+            case "ArasakaWaterfront": return "Arasaka Waterfront";
+            case "JapanTown": return "Japantown";
+            case "CharterHill": return "Charter Hill";
+            case "VistaDelRey": return "Vista del Rey";
+            case "Glen": return "the Glen";
+            case "SantoDomingo": return "Santo Domingo";
+            case "RanchoCoronado": return "Rancho Coronado";
+            case "WestWindEstate": return "West Wind Estate";
+            case "CityCenter": return "City Center";
+            case "CorpoPlaza": return "Corpo Plaza";
+        }
+        return zone;
+    }
+
+    // "Arroyo SantoDomingo " -> "Arroyo, Santo Domingo".
+    public static func NamesOf(chain: String) -> String {
+        let zones = StrSplit(chain, " ");
+        let names = "";
+        for zone in zones {
+            if StrLen(zone) > 0 { names += (StrLen(names) > 0 ? ", " : "") + CETerritory.NameOf(zone); }
+        }
+        return names;
+    }
+
     // "Santo Domingo" -> "SantoDomingo", the name the game's records use.
     public static func EnumOf(district: String) -> String {
         return StrReplaceAll(district, " ", "");

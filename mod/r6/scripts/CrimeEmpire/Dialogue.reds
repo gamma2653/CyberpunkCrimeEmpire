@@ -196,6 +196,7 @@ public class CEDialogueFeature extends CEFeature {
 
     // Puts a message up as a notice, or reads it aloud when its turn comes.
     public func Say(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>, aloud: Bool) -> Void {
+        if sys.IsSomebodyElse() { return; }   // not heard yet: it is offered when V is back
         let key = CEDialogue.KeyOf(m);
         if ArrayContains(this.m_queue, key) { return; }
         if aloud && !ArrayContains(this.m_aloud, key) { ArrayPush(this.m_aloud, key); }
@@ -219,7 +220,7 @@ public class CEDialogueFeature extends CEFeature {
     // Has V heard it, so the replies can be offered? If not, V is told now, or a call is about to.
     public func Offer(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
         if sys.IsQuiet() || ArrayContains(this.m_heard, CEDialogue.KeyOf(m)) { return true; }
-        if CECalls.Feature(sys).Has(m) { return false; }
+        if sys.IsSomebodyElse() || CECalls.Feature(sys).Has(m) { return false; }
         this.Say(sys, m, false);
         return ArrayContains(this.m_heard, CEDialogue.KeyOf(m));
     }

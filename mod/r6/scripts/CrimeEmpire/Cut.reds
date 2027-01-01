@@ -145,7 +145,7 @@ public abstract class CECut {
     }
 
     public static func Kept(pocket: Int32) -> String {
-        return pocket > 0 ? ", and E$" + CEFormat.Eddies(pocket) + " set aside for you" : "";
+        return pocket > 0 ? ", less your cut: E$" + CEFormat.Eddies(pocket) + " set aside for you" : "";
     }
 
     // Eddies out of the outfit for one in V's pocket, for the page.

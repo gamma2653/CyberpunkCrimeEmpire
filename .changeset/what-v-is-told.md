@@ -1,0 +1,14 @@
+---
+"crime-empire": patch
+---
+
+What you are told now matches what happens:
+
+- Marking a racket where you stand, or going back to its default spot, clears the guard places marked at the old spot. Guards no longer stay behind there.
+- Marking a racket in the wrong place names the neighbourhoods properly, and a retake without a spot tells you which button sets one.
+- While you play somebody else than V, no replies to V's texts are offered. They wait until V is back.
+- Notices about takings and jobs say that your cut comes out of the amount, and a lieutenant back from a job says the pay is in the bankroll.
+- The daily notice no longer credits job pay to your rackets.
+- Calling a lieutenant held by a gang says so, instead of naming a day they'd be back.
+- Losing a racket names the neighbourhood that turns hostile, and no longer warns of it with Hostile turf off.
+- A strike only says the gang called off its move if it had one.
