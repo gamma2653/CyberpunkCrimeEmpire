@@ -119,7 +119,7 @@ public abstract class CEVoices {
     public static func Plain(sys: ref<CrimeEmpireSystem>, text: String) -> String {
         let cut = StrFindFirst(text, " (");
         if cut > 0 { text = StrLeft(text, cut); }
-        let rackets = sys.GetBusinesses();
+        let rackets = sys.AllBusinesses();
         for b in rackets { text = StrReplaceAll(text, b.name, "{racket}"); }
         let gangs = sys.GetGangs();
         for g in gangs { text = StrReplaceAll(text, g.name, "{gang}"); }

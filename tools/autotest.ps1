@@ -48,16 +48,23 @@ param(
     [ValidatePattern('^ManualSave-9\d\d$')][string]$TestSave = 'ManualSave-900',
     [string]$Instance = 'E:\Modlists\PROJECT2077',
     [string]$BaseProfile = 'Default Modified',
+    # Another test profile to run on (a copy of "Crime Empire Test"), and the mods that are
+    # switched on and off in it, whatever the normal profile says: to test beside other mods.
+    [string]$TestProfile = 'Crime Empire Test',
+    [string[]]$Enable = @(),
+    [string[]]$Disable = @(),
     [string]$Saves = (Join-Path $env:USERPROFILE 'Saved Games\CD Projekt Red\Cyberpunk 2077'),
     [string]$BackupRoot = 'D:\Backups\Modding'
 )
 
 $ErrorActionPreference = 'Stop'
 if ($Playtest -and -not $PSBoundParameters.ContainsKey('Tests')) { $Tests = @('power.blank') }
-$testProfile = 'Crime Empire Test'
 $runnerMod = 'Crime Empire Test Runner'
 $cet = 'bin\x64\plugins\cyber_engine_tweaks\mods\CrimeEmpire'
 
+# From a command line a list arrives as one text with commas.
+$Enable = @($Enable | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$Disable = @($Disable | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $profiles = Join-Path $Instance 'profiles'
 $baseDir = Join-Path $profiles $BaseProfile
 $testDir = Join-Path $profiles $testProfile
@@ -82,7 +89,14 @@ function Update-TestModList {
     $head = @($lines | Where-Object { $_ -like '#*' })
     $rest = @($lines | Where-Object { $_ -notlike '#*' } | ForEach-Object {
         if ($_ -match '^[+-]Crime Empire \(dev\)$') { '+Crime Empire (dev)' } elseif ($_ -match '^[+-]Crime Empire$') { '-Crime Empire' } else { $_ }
+    } | ForEach-Object {
+        $name = $_.Substring(1)
+        if ($name -in $Enable) { "+$name" } elseif ($name -in $Disable) { "-$name" } else { $_ }
     })
+    # One the normal profile has never heard of goes on top, above everything it could clash with.
+    $new = @($Enable | Where-Object { "+$_" -notin $rest })
+    foreach ($name in $new) { if (-not (Test-Path -LiteralPath (Join-Path $Instance "mods\$name"))) { Stop-WithMessage "No such mod: $name" } }
+    $rest = @($new | ForEach-Object { "+$_" }) + $rest
     if ($rest -notcontains '+Crime Empire (dev)') { Stop-WithMessage 'The profile has no mod "Crime Empire (dev)": deploy it first.' }
     Set-Content -LiteralPath (Join-Path $testDir 'modlist.txt') -Value ($head + "+$runnerMod" + $rest)
 }

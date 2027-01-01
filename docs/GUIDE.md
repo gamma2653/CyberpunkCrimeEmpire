@@ -173,6 +173,8 @@ At a racket V can simply turn up: it is on the map until V leaves it to somebody
 ## Territory
 
 - **Spots.** Eighteen of the 24 rackets have an address of their own, marked at the door in a walk round the city, with six places where their people stand: V's guards, and a gang that holds the racket. The three in Dogtown and the three in the Badlands get a place by themselves: a shop or service of the right kind in the neighbourhood, from the game's own map pins, or failing that a fast-travel point there (metro stations are skipped). The overlay's **Debug > Spots** tab goes through every racket to move one (**The racket is HERE**) and to mark where its people stand (**A guard stands HERE**); what is marked there is written to `spots.txt`. V hears when one of V's own rackets moves, and the Rackets page shows how far each one is. **Mark it where I stand** overrides it; **Use the default spot** goes back. Either one, and a racket moving by itself, clears the guard places marked by hand, since those belong to the old spot. Only places within 500 m of a fast-travel point V has found count, so spots improve as V explores. If the neighbourhood has no known point, one elsewhere in the district stands in until there is.
+- **On the map.** Every racket with a place has a pin: blue-edged for yours, grey for a gang's, and red where something is going on (an attack, one to take back, a gang's lieutenant, a war's fight). A racket gets its place once V knows a fast-travel point in its neighbourhood, so those in parts of the city V has never been to have no pin yet. On the map, under the **Custom** filter, the list has a Crime Empire row: each click goes on to the next of all rackets, yours, the gangs', hidden. The red ones and a stronghold stay whatever it says. "Rackets on the map" in the settings turns the quiet pins and the row off. Tests: `rackets.pins.rules`, `rackets.pins.world`.
+- **Switching a racket off.** The settings have a **Rackets** category with a switch for each one, all on as it comes. Off, a racket is out of the game: it is not listed on the Endersité or anywhere else, has no pin, earns nothing, is neither attacked nor fought over, and its district counts one racket fewer (so two of two lock a district down). What V had there, level and upgrades, stays in the save and is V's again when the switch goes back on. A crew member posted there, or a base there, is without a place while it is off. The job board is drawn from the rackets in the game, so it changes when one is switched. Test: `rackets.switches.rules`.
 - **Control.** Each of the eight districts has three rackets (the Badlands are the eighth). Two make it **yours**: +10% income there, half the gang pressure from it, and the local gangs' people on the street are neutral to V: they leave V alone until V starts something. All three **lock it down**: +20% income. That ends while one of them holds or attacks a racket of yours there. It never covers the people of a quest or a gig, or anyone guarding a place with security of its own (a gig's building, a gang's compound): those are as the game made them, since V may be there to rob them. Nobody of the game's own is made friendly, because the game does not let V attack a friend.
 - **Turf wars.** If a gang attacks a racket in a district you control while V is in it, the fight breaks out at the fast-travel point nearest V instead of at the racket.
 - **Strongholds.** Lock a district down and (from chapter 5) storm its gang's stronghold, at the point farthest from your rackets: three waves, the last with a boss, with any hired crew who are free beside you. Win and that gang is **broken**: no pressure, demands, hits or wars from it again.
@@ -705,6 +707,19 @@ The basics:
 - **Expand** a business (up to level 3) for more income and more heat.
 
 State is stored in quest facts (`crimeempire_*`), which are written into the save, so each playthrough has its own empire and loading an older save rolls it back with everything else. Days missed while sleeping or skipping time are caught up, up to 14 at once.
+
+## With Night City Remembers and EDO
+
+[Night City Remembers](https://www.nexusmods.com/cyberpunk2077/mods/29008) keeps count of who V killed, turns a gang hostile once it knows it was V, and can thin out a gang V has bled. [Emergent Dystopian Oppression](https://www.nexusmods.com/cyberpunk2077/mods/27898) (EDO) adds gang heat, favour, responders and roadblocks. Crime Empire runs beside both, together with CyberBane: its tests pass with all of them installed (Night City Remembers 3.10.0, Street Sense 7.0.1, EDO 1.2.7, CyberBane 3.2.1).
+
+The three do not share a score. Crime Empire's standing with a gang, Night City Remembers' memory of V's kills and EDO's heat are each kept by the mod they belong to, so a gang can be an ally here and out for V's blood there. Two things are settled with Night City Remembers:
+
+- **The people of a fight stay.** With its spawn culling on (it is off as it comes), Night City Remembers deletes some of a thinned-out gang's people as they appear. Not the ones Crime Empire puts there for an attack, a war, an alliance or a guard post: a gang that comes for your racket comes with everybody.
+- **Its grudge counts for more on the street.** Where V runs a district, Crime Empire calms the local gang's people. Not a gang Night City Remembers has hostile: they stay as it made them.
+
+The kills of a fight at a racket count in Night City Remembers like any others. Nothing is arranged with EDO: it has no way in for other mods. Its responders may join a fight at a racket on their turf.
+
+**Tests:** `ground.remembers.rules`, and `ground.spared.world`, an attack by a gang Night City Remembers has wiped out, with its culling on.
 
 ## Settings
 

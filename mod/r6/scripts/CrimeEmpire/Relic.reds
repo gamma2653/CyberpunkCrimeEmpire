@@ -115,7 +115,7 @@ public abstract class CERelic {
     }
 
     public static func DisputedRacket(sys: ref<CrimeEmpireSystem>) -> String {
-        let list = sys.GetBusinesses();
+        let list = sys.AllBusinesses();
         let i = sys.GetFact("disp_at") - 1;
         return StrLen(CERelic.Disputing(sys)) > 0 && i >= 0 && i < ArraySize(list) ? list[i].id : "";
     }

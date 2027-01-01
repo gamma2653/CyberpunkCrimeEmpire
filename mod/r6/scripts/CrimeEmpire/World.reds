@@ -114,6 +114,11 @@ public class CEHostileTurfCheck extends DelayCallback {
             system.Debug("turf: made hostile: " + who);
             return;
         }
+        // Night City Remembers has this gang hostile for what V did to it: that stands.
+        if CERemembers.Street(hostile, respect, CERemembers.Hostile(game, gang)) == 0 {
+            system.Debug("turf: left hostile, as Night City Remembers has them: " + who);
+            return;
+        }
         // Never friendly: the game lets nobody raise a hand against a friend, whatever comes of it.
         CEWorldUtil.SetStance(npc, player, EAIAttitude.AIA_Neutral);
         system.Debug("turf: made neutral: " + who);
@@ -132,12 +137,37 @@ public static func CEIsPreGame() -> Bool { return false; }
 
 @wrapMethod(NPCPuppet)
 protected cb func OnGameAttached() -> Bool {
+    // Night City Remembers looks at whoever appears once this returns, whichever of the two
+    // wraps the other, and leaves quest people be: one of ours is one for that moment.
+    let spared = !CEIsPreGame() && CERemembers.Spares(this);
+    if spared { this.CEMarkQuest(true); }
     let result = wrappedMethod();
     if CEIsPreGame() { return result; }
+    if spared {
+        let over = new CESparedCheck();
+        over.npc = this;
+        GameInstance.GetDelaySystem(this.GetGame()).DelayCallback(over, 1.0, false);
+    }
     let check = new CEHostileTurfCheck();
     check.npc = this;
     GameInstance.GetDelaySystem(this.GetGame()).DelayCallback(check, 1.5, false);
     return result;
+}
+
+// The quest mark on somebody, which the game keeps to the object itself.
+@addMethod(NPCPuppet)
+public func CEMarkQuest(on: Bool) -> Void {
+    this.MarkAsQuest(on);
+    if !on { this.RequestHUDRefresh(); }
+}
+
+// Takes the quest mark off one of ours again, once Night City Remembers has looked.
+public class CESparedCheck extends DelayCallback {
+    public let npc: wref<NPCPuppet>;
+
+    public func Call() -> Void {
+        if IsDefined(this.npc) { this.npc.CEMarkQuest(false); }
+    }
 }
 
 // ---- fights at a racket ----------------------------------------------------
@@ -421,6 +451,12 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         return n;
     }
 
+    // At once, for the map's own row: nothing ticks while the map is open.
+    public func RefreshPins() -> Void {
+        let empire = CrimeEmpireSystem.GetInstance(this.GetGameInstance());
+        if IsDefined(empire) { this.UpdatePins(empire); }
+    }
+
     private func UpdatePins(empire: ref<CrimeEmpireSystem>) -> Void {
         let wanted: array<String>;
         let sieges = empire.GetSieges();
@@ -439,13 +475,15 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if empire.HasMyJob() { ArrayPush(wanted, "job"); }
         if empire.HasFightLocation("trouble") { ArrayPush(wanted, "trouble"); }
         if empire.HasFightLocation("errand") { ArrayPush(wanted, "errand"); }
+        let quiet = CEPins.Quiet(empire, wanted);
+        for id in quiet { ArrayPush(wanted, id); }
         // What each pin says and where it is, so that a racket's new spot, or the next
         // trouble under the same name, moves it. A job's goes to the drop once V has the ride.
         let key = "";
         for id in wanted {
             let at = empire.GetFightLocation(id);
             if Equals(id, "job") && this.m_driving { at = empire.GetMyJobDrop(); }
-            key += id + " (" + CEPins.Title(empire, id) + ") " + IntToString(RoundF(at.X)) + "," + IntToString(RoundF(at.Y)) + "," + IntToString(RoundF(at.Z)) + ";";
+            key += id + " (" + (ArrayContains(quiet, id) ? CEPins.QuietNote(empire, id) : CEPins.Title(empire, id)) + ") " + IntToString(RoundF(at.X)) + "," + IntToString(RoundF(at.Y)) + "," + IntToString(RoundF(at.Z)) + ";";
         }
         // Put back a pin something else took away. Only one that was there to
         // begin with, so a pin the game never lists is not made over and over.
@@ -469,7 +507,12 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             data.active = true;
             data.visibleThroughWalls = true;
             let drop = Equals(id, "job") && this.m_driving;
-            data.debugCaption = CEPins.Caption(CEPins.Title(empire, id), CEPins.Note(empire, id), CEPins.Picture(empire, id));
+            if ArrayContains(quiet, id) {
+                data.visibleThroughWalls = false;
+                data.debugCaption = CEPins.Caption(empire.PlaceName(id), CEPins.QuietNote(empire, id), "black_market_vendor", empire.IsOwned(id) ? 1 : 2);
+            } else {
+                data.debugCaption = CEPins.Caption(CEPins.Title(empire, id), CEPins.Note(empire, id), CEPins.Picture(empire, id));
+            }
             ArrayPush(this.m_pins, mappins.RegisterMappin(data, drop ? empire.GetMyJobDrop() : CEPins.Aside(empire.GetFightLocation(id))));
         }
     }
@@ -1173,9 +1216,20 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
         for pin in this.m_pins {
             let parts = CEPins.Parts(mappins.GetMappin(pin));
-            if ArraySize(parts) == 4 && Equals(parts[1], title) { return true; }
+            if ArraySize(parts) == 5 && Equals(parts[1], title) { return true; }
         }
         return false;
+    }
+
+    // How many pins of ours the game holds with this look (0 busy, 1 V's, 2 a gang's).
+    public func TestPinsLike(look: Int32) -> Int32 {
+        let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
+        let n = 0;
+        for pin in this.m_pins {
+            let parts = CEPins.Parts(mappins.GetMappin(pin));
+            if ArraySize(parts) == 5 && Equals(parts[4], IntToString(look)) { n += 1; }
+        }
+        return n;
     }
 
     public func TestKind() -> Int32 { return this.m_kind; }
@@ -2488,4 +2542,5 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     public func TakeLog() -> array<String> { let none: array<String>; return none; }
     public func DebugShowPosts(id: String) -> String { return "Needs Codeware"; }
     public func DebugHidePosts() -> Void {}
+    public func RefreshPins() -> Void {}
 }

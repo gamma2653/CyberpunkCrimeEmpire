@@ -151,6 +151,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Story and territory")
     @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Rackets on the map")
+    @runtimeProperty("ModSettings.description", "A pin for every racket with a known place: yours, a gang's, and red where something is going on. The map's filter list has a row for them.")
+    public let racketPins: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Story and territory")
+    @runtimeProperty("ModSettings.category.order", "2")
     @runtimeProperty("ModSettings.displayName", "Guards on the street")
     @runtimeProperty("ModSettings.description", "Your lookouts, posted crew and hired guns stand at your rackets when V is near.")
     public let guardsOnStreet: Bool = true;
@@ -537,6 +544,265 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.displayName", "Mark your own people")
     @runtimeProperty("ModSettings.description", "A marker and a green outline on your own people, through walls, when V is close. For testing.")
     public let markOwnPeople: Bool = false;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Kabuki BD den")
+    @runtimeProperty("ModSettings.description", "Watson. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onKabukiBd: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Heywood chop shop")
+    @runtimeProperty("ModSettings.description", "Heywood. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onHeywoodChop: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Japantown pachinko parlour")
+    @runtimeProperty("ModSettings.description", "Westbrook. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onJptPachinko: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Arroyo back-alley clinic")
+    @runtimeProperty("ModSettings.description", "Santo Domingo. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onArroyoClinic: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Pacifica arms cache")
+    @runtimeProperty("ModSettings.description", "Pacifica. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onPacificaArms: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "City Center data broker")
+    @runtimeProperty("ModSettings.description", "City Center. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onCcDatabroker: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Dogtown black market")
+    @runtimeProperty("ModSettings.description", "Dogtown. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onDogtownMarket: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Little China chrome clinic")
+    @runtimeProperty("ModSettings.description", "Watson. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onLcClinic: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Waterfront container skim")
+    @runtimeProperty("ModSettings.description", "Watson. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onWaterfrontSkim: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Glen lowrider garage")
+    @runtimeProperty("ModSettings.description", "Heywood. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onGlenGarage: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Wellsprings card room")
+    @runtimeProperty("ModSettings.description", "Heywood. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onWellsCards: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Japantown karaoke lounge")
+    @runtimeProperty("ModSettings.description", "Westbrook. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onJptKaraoke: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Charter Hill escort service")
+    @runtimeProperty("ModSettings.description", "Westbrook. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onCharterEscort: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Arroyo scrapyard")
+    @runtimeProperty("ModSettings.description", "Santo Domingo. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onArroyoScrap: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Rancho Coronado gun table")
+    @runtimeProperty("ModSettings.description", "Santo Domingo. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onRanchoGuns: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Coastview pit fights")
+    @runtimeProperty("ModSettings.description", "Pacifica. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onCoastPit: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "West Wind stim lab")
+    @runtimeProperty("ModSettings.description", "Pacifica. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onWestwindLab: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Downtown members' club")
+    @runtimeProperty("ModSettings.description", "City Center. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onDowntownClub: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Corpo Plaza expense skim")
+    @runtimeProperty("ModSettings.description", "City Center. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onCorpoSkim: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Dogtown airdrop salvage")
+    @runtimeProperty("ModSettings.description", "Dogtown. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onDogtownSalvage: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Dogtown fight arena")
+    @runtimeProperty("ModSettings.description", "Dogtown. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onDogtownArena: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Badlands highway toll")
+    @runtimeProperty("ModSettings.description", "Badlands. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onBadToll: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Border smuggling run")
+    @runtimeProperty("ModSettings.description", "Badlands. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onBadRun: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Badlands wreck yard")
+    @runtimeProperty("ModSettings.description", "Badlands. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onBadWrecks: Bool = true;
+
+    // One switch for each racket in CEConfig.Businesses(); one without is on.
+    public func RacketOn(id: String) -> Bool {
+        switch id {
+            case "kabuki_bd": return this.onKabukiBd;
+            case "heywood_chop": return this.onHeywoodChop;
+            case "jpt_pachinko": return this.onJptPachinko;
+            case "arroyo_clinic": return this.onArroyoClinic;
+            case "pacifica_arms": return this.onPacificaArms;
+            case "cc_databroker": return this.onCcDatabroker;
+            case "dogtown_market": return this.onDogtownMarket;
+            case "lc_clinic": return this.onLcClinic;
+            case "waterfront_skim": return this.onWaterfrontSkim;
+            case "glen_garage": return this.onGlenGarage;
+            case "wells_cards": return this.onWellsCards;
+            case "jpt_karaoke": return this.onJptKaraoke;
+            case "charter_escort": return this.onCharterEscort;
+            case "arroyo_scrap": return this.onArroyoScrap;
+            case "rancho_guns": return this.onRanchoGuns;
+            case "coast_pit": return this.onCoastPit;
+            case "westwind_lab": return this.onWestwindLab;
+            case "downtown_club": return this.onDowntownClub;
+            case "corpo_skim": return this.onCorpoSkim;
+            case "dogtown_salvage": return this.onDogtownSalvage;
+            case "dogtown_arena": return this.onDogtownArena;
+            case "bad_toll": return this.onBadToll;
+            case "bad_run": return this.onBadRun;
+            case "bad_wrecks": return this.onBadWrecks;
+        }
+        return true;
+    }
+
+    public func HasRacketSwitch(id: String) -> Bool {
+        switch id {
+            case "kabuki_bd": return true;
+            case "heywood_chop": return true;
+            case "jpt_pachinko": return true;
+            case "arroyo_clinic": return true;
+            case "pacifica_arms": return true;
+            case "cc_databroker": return true;
+            case "dogtown_market": return true;
+            case "lc_clinic": return true;
+            case "waterfront_skim": return true;
+            case "glen_garage": return true;
+            case "wells_cards": return true;
+            case "jpt_karaoke": return true;
+            case "charter_escort": return true;
+            case "arroyo_scrap": return true;
+            case "rancho_guns": return true;
+            case "coast_pit": return true;
+            case "westwind_lab": return true;
+            case "downtown_club": return true;
+            case "corpo_skim": return true;
+            case "dogtown_salvage": return true;
+            case "dogtown_arena": return true;
+            case "bad_toll": return true;
+            case "bad_run": return true;
+            case "bad_wrecks": return true;
+        }
+        return false;
+    }
+
+    // For the tests.
+    public func SetRacketOn(id: String, on: Bool) -> Void {
+        switch id {
+            case "kabuki_bd": this.onKabukiBd = on; break;
+            case "heywood_chop": this.onHeywoodChop = on; break;
+            case "jpt_pachinko": this.onJptPachinko = on; break;
+            case "arroyo_clinic": this.onArroyoClinic = on; break;
+            case "pacifica_arms": this.onPacificaArms = on; break;
+            case "cc_databroker": this.onCcDatabroker = on; break;
+            case "dogtown_market": this.onDogtownMarket = on; break;
+            case "lc_clinic": this.onLcClinic = on; break;
+            case "waterfront_skim": this.onWaterfrontSkim = on; break;
+            case "glen_garage": this.onGlenGarage = on; break;
+            case "wells_cards": this.onWellsCards = on; break;
+            case "jpt_karaoke": this.onJptKaraoke = on; break;
+            case "charter_escort": this.onCharterEscort = on; break;
+            case "arroyo_scrap": this.onArroyoScrap = on; break;
+            case "rancho_guns": this.onRanchoGuns = on; break;
+            case "coast_pit": this.onCoastPit = on; break;
+            case "westwind_lab": this.onWestwindLab = on; break;
+            case "downtown_club": this.onDowntownClub = on; break;
+            case "corpo_skim": this.onCorpoSkim = on; break;
+            case "dogtown_salvage": this.onDogtownSalvage = on; break;
+            case "dogtown_arena": this.onDogtownArena = on; break;
+            case "bad_toll": this.onBadToll = on; break;
+            case "bad_run": this.onBadRun = on; break;
+            case "bad_wrecks": this.onBadWrecks = on; break;
+        }
+    }
 
     public func Register() -> Void {
         CESettings.Listen(this);

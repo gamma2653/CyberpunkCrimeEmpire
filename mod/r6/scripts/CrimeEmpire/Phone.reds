@@ -445,7 +445,7 @@ public class CEPhoneFeature extends CEFeature {
     }
 
     private func RacketAt(sys: ref<CrimeEmpireSystem>, index: Int32) -> ref<CEBusiness> {
-        let list = sys.GetBusinesses();
+        let list = sys.AllBusinesses();
         return index >= 0 && index < ArraySize(list) ? list[index] : null;
     }
 

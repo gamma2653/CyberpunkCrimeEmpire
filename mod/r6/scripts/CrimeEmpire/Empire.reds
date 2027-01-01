@@ -497,7 +497,9 @@ public class CETestListener extends CrimeEmpireListener {
 }
 
 public class CrimeEmpireSystem extends ScriptableSystem {
-    private let m_businesses: array<ref<CEBusiness>>;
+    private let m_businesses: array<ref<CEBusiness>>;   // every racket there is
+    private let m_inPlay: array<ref<CEBusiness>>;       // those switched on in the settings
+    private let m_inPlayKey: String;
     private let m_gangs: array<ref<CEGang>>;
     private let m_crew: array<ref<CECrew>>;
     private let m_settings: ref<CESettings>;
@@ -973,12 +975,32 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // ---- lists -------------------------------------------------------------
 
-    public func GetBusinesses() -> array<ref<CEBusiness>> {
+    // Every racket there is, in the order saves count on: a number kept in a save is a place
+    // in this list. For looking one up; whatever goes through the rackets uses GetBusinesses.
+    public func AllBusinesses() -> array<ref<CEBusiness>> {
         if ArraySize(this.m_businesses) == 0 {
             this.m_businesses = CEConfig.Businesses();
         }
         return this.m_businesses;
     }
+
+    // The rackets in the game: those not switched off in the settings. One that is off is
+    // listed nowhere, earns nothing, is not fought over and does not count in its district;
+    // what V had there stays in the save for when it is switched on again.
+    public func GetBusinesses() -> array<ref<CEBusiness>> {
+        let all = this.AllBusinesses();
+        let settings = this.GetSettings();
+        let key = "";
+        for b in all { key += settings.RacketOn(b.id) ? "1" : "0"; }
+        if !Equals(key, this.m_inPlayKey) {
+            this.m_inPlayKey = key;
+            ArrayClear(this.m_inPlay);
+            for b in all { if settings.RacketOn(b.id) { ArrayPush(this.m_inPlay, b); } }
+        }
+        return this.m_inPlay;
+    }
+
+    public func IsInPlay(id: String) -> Bool { return this.GetSettings().RacketOn(id); }
 
     public func GetGangs() -> array<ref<CEGang>> {
         if ArraySize(this.m_gangs) == 0 {
@@ -994,8 +1016,14 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return this.m_crew;
     }
 
+    // A racket in the game; one switched off is unknown to whoever asks.
     public func FindBusiness(id: String) -> ref<CEBusiness> {
-        for b in this.GetBusinesses() {
+        let b = this.FindAnyBusiness(id);
+        return IsDefined(b) && this.IsInPlay(id) ? b : null;
+    }
+
+    public func FindAnyBusiness(id: String) -> ref<CEBusiness> {
+        for b in this.AllBusinesses() {
             if Equals(b.id, id) { return b; }
         }
         return null;
@@ -1030,7 +1058,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     }
 
     public func BusinessIndex(id: String) -> Int32 {
-        let list = this.GetBusinesses();
+        let list = this.AllBusinesses();
         let i = 0;
         while i < ArraySize(list) {
             if Equals(list[i].id, id) { return i; }
@@ -1073,7 +1101,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // ---- read-only view ----------------------------------------------------
 
     public func GetDay() -> Int32 { return this.GetFact("eday"); }
-    public func GetLevel(id: String) -> Int32 { return this.GetFact("lvl_" + id); }
+    // 0 for one switched off: it is nobody's while it is out of the game.
+    public func GetLevel(id: String) -> Int32 { return this.IsInPlay(id) ? this.GetFact("lvl_" + id) : 0; }
     public func GetHeat() -> Int32 { return this.GetFact("heat"); }
     public func GetTakings() -> Int32 { return CrimeEmpireSystem.Small(this.GetBig("takings")); }
     public func TakingsText() -> String { return CEFormat.Big(this.GetBig("takings")); }
@@ -1197,8 +1226,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // ---- takeovers: read-only ---------------------------------------------
 
-    public func IsHeld(id: String) -> Bool { return this.GetFact("held_" + id) > 0; }
-    public func IsRetaking(id: String) -> Bool { return this.GetFact("retake_" + id) > 0; }
+    public func IsHeld(id: String) -> Bool { return this.GetFact("held_" + id) > 0 && this.IsInPlay(id); }
+    public func IsRetaking(id: String) -> Bool { return this.GetFact("retake_" + id) > 0 && this.IsInPlay(id); }
 
     // Days until a demanded attack comes (at least 1); 0 when none is pending.
     public func ThreatDays(id: String) -> Int32 {
@@ -1210,13 +1239,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func IsThreatened(id: String) -> Bool { return this.GetFact("threat_" + id) > 0; }
 
     // Under attack now: V can still get there and fight.
-    public func IsUnderSiege(id: String) -> Bool { return this.GetFact("siege_" + id) > 0; }
+    public func IsUnderSiege(id: String) -> Bool { return this.GetFact("siege_" + id) > 0 && this.IsInPlay(id); }
 
     public func IsWeak(id: String) -> Bool { return this.GetFact("weak_" + id) - 1 > this.GetDay(); }
 
     public func GetCrewPost(crewId: String) -> String {
         let index = this.GetFact("crewpost_" + crewId) - 1;
-        let list = this.GetBusinesses();
+        let list = this.AllBusinesses();
         return index >= 0 && index < ArraySize(list) ? list[index].id : "";
     }
 
@@ -1456,7 +1485,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // ---- racket locations (where fights happen) ---------------------------
 
-    public func HasLocation(id: String) -> Bool { return this.GetFact("posset_" + id) > 0; }
+    // Not one switched off. "stronghold", "job" and the like are no rackets and have no switch.
+    public func HasLocation(id: String) -> Bool { return this.GetFact("posset_" + id) > 0 && this.IsInPlay(id); }
 
     public func GetLocation(id: String) -> Vector4 {
         return new Vector4(Cast<Float>(this.GetFact("posx_" + id)) / 10.0, Cast<Float>(this.GetFact("posy_" + id)) / 10.0, Cast<Float>(this.GetFact("posz_" + id)) / 10.0, 1.0);
@@ -1849,7 +1879,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if Equals(id, "job") { return "job"; }
         if Equals(id, "trouble") { return CETrouble.Name(this); }
         if Equals(id, "errand") { return "Somebody is waiting for you"; }
-        let b = this.FindBusiness(id);
+        let b = this.FindAnyBusiness(id);
         return IsDefined(b) ? b.name : id;
     }
 
@@ -2689,7 +2719,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // benefits stop while a gang holds it, and losing it costs a step.
     public func GetBase() -> String {
         let index = this.GetFact("base_id") - 1;
-        let list = this.GetBusinesses();
+        let list = this.AllBusinesses();
         return index >= 0 && index < ArraySize(list) && this.GetLevel(list[index].id) > 0 ? list[index].id : "";
     }
 
@@ -2809,6 +2839,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let h = this.Hash(day, slot);
         let gangs = this.GetGangs();
         let businesses = this.GetBusinesses();
+        if ArraySize(businesses) == 0 { businesses = this.AllBusinesses(); }
         let gang = gangs[(h / 7) % ArraySize(gangs)];
         let place = businesses[(h / 13) % ArraySize(businesses)];
         let scale = (h / 31) % 6;
@@ -2929,7 +2960,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // Where the job's car or shipment goes, for messages.
     public func MyJobDropName() -> String {
         let index = this.GetFact("my_drop") - 1;
-        let list = this.GetBusinesses();
+        let list = this.AllBusinesses();
         return index >= 0 && index < ArraySize(list) ? "your " + list[index].name : "the drop";
     }
 
@@ -3115,7 +3146,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         o.decline = "Pass";
 
         if kind >= CEConfig.DemandKindBase() {
-            let list = this.GetBusinesses();
+            let list = this.AllBusinesses();
             let index = kind - CEConfig.DemandKindBase();
             if index >= ArraySize(list) { return null; }
             let b = list[index];
@@ -4530,6 +4561,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             CETest.Of("crew.loyalty.rules", "money"),
             CETest.Of("crew.restless.rules", "gangs"),
             CETest.Of("rackets.spots.rules", ""),
+            CETest.Of("rackets.pins.rules", ""),
+            CETest.Of("rackets.switches.rules", ""),
             CETest.Of("mods.listen.rules", ""),
             CETest.Of("money.wash.rules", ""),
             CETest.Of("money.officials.rules", "heat"),
@@ -4542,6 +4575,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             CETest.Of("core.despawn.world", ""),
             CETest.Of("rackets.guards.world", ""),
             CETest.Of("rackets.spots.world", ""),
+            CETest.Of("rackets.pins.world", ""),
             CETest.Of("takeover.attack1.world", "fight"),
             CETest.Of("takeover.attack2.world", "fight"),
             CETest.Of("takeover.attack3.world", "fight"),
@@ -4713,6 +4747,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if Equals(name, "crew.loyalty.rules") { this.TestLoyalty(); return true; }
         if Equals(name, "crew.restless.rules") { this.TestRestless(); return true; }
         if Equals(name, "rackets.spots.rules") { this.TestSpots(); return true; }
+        if Equals(name, "rackets.pins.rules") { this.TestPins(); return true; }
+        if Equals(name, "rackets.switches.rules") { this.TestSwitches(); return true; }
         if Equals(name, "mods.listen.rules") { this.TestListeners(); return true; }
         if Equals(name, "money.wash.rules") { this.TestWashing(); return true; }
         if Equals(name, "money.officials.rules") { this.TestOfficials(); return true; }
@@ -5448,6 +5484,86 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(Equals(CETerritory.NameOf("RanchoCoronado"), "Rancho Coronado") && Equals(CETerritory.NameOf("Kabuki"), "Kabuki") && Equals(CETerritory.NameOf("MorroRock"), "Morro Rock") && Equals(CETerritory.NameOf("LagunaBend"), "Laguna Bend") && Equals(CETerritory.NamesOf("Arroyo SantoDomingo "), "Arroyo, Santo Domingo"), "places are named the way V reads them");
         this.Check(Equals(CETerritory.NameOf("Badlands"), "the Badlands") && Equals(CETerritory.NamesOf("NorthBadlands Badlands "), "the northern Badlands") && Equals(CETerritory.NamesOf("Glen_Embers Glen Heywood "), "the Glen, Heywood"), "the Badlands once, and no single places");
         this.Check(Equals(this.FindGang("aldecaldos").One(), "An Aldecaldos") && Equals(this.FindGang("wraiths").One(), "A Wraiths"), "a gang's name gets the right a or an");
+    }
+
+    private func TestPins() -> Void {
+        this.Check(CEPins.Shown(true, 0) && CEPins.Shown(false, 0) && CEPins.Shown(true, 1) && !CEPins.Shown(false, 1), "pins: all of them, or only V's");
+        this.Check(!CEPins.Shown(true, 2) && CEPins.Shown(false, 2) && !CEPins.Shown(true, 3) && !CEPins.Shown(false, 3), "pins: or only the gangs', or none");
+        this.FindPlaces();
+        this.TestOwn("kabuki_bd");
+        let busy: array<String>;
+        let placed = 0;
+        for b in this.GetBusinesses() { if this.HasLocation(b.id) { placed += 1; } }
+        let all = CEPins.Quiet(this, busy);
+        this.Check(placed > 1 && ArraySize(all) == placed, "pins: every racket with a place has one (" + IntToString(ArraySize(all)) + " of " + IntToString(placed) + ")");
+        this.Check(CEPins.NextFilter(this) == 1, "pins: the map's row goes on to V's own");
+        let mine = CEPins.Quiet(this, busy);
+        this.Check(ArraySize(mine) == 1 && Equals(mine[0], "kabuki_bd"), "pins: which is the one V has");
+        this.Check(StrBeginsWith(CEPins.QuietNote(this, "kabuki_bd"), "Yours"), "pins: and says so");
+        CEPins.NextFilter(this);
+        let theirs = CEPins.Quiet(this, busy);
+        this.Check(ArraySize(theirs) == placed - 1 && !ArrayContains(theirs, "kabuki_bd"), "pins: then the gangs'");
+        this.Check(StrBeginsWith(CEPins.QuietNote(this, theirs[0]), this.FindGang(this.FindBusiness(theirs[0]).gang).name), "pins: under their gang's name");
+        CEPins.NextFilter(this);
+        let none = CEPins.Quiet(this, busy);
+        this.Check(ArraySize(none) == 0, "pins: then none");
+        this.Check(CEPins.NextFilter(this) == 0, "pins: and round to all again");
+        ArrayPush(busy, "kabuki_bd");
+        let rest = CEPins.Quiet(this, busy);
+        this.Check(ArraySize(rest) == placed - 1 && !ArrayContains(rest, "kabuki_bd"), "pins: one where something is going on has that pin, not a second");
+        this.GetSettings().racketPins = false;
+        let off = CEPins.Quiet(this, busy);
+        this.Check(ArraySize(off) == 0, "pins: and with the setting off there are none");
+        this.GetSettings().racketPins = true;
+    }
+
+    // What the rackets V runs earn tomorrow.
+    private func TestEarnings() -> Int32 {
+        let sum = 0;
+        for b in this.GetBusinesses() { if this.IsOwned(b.id) { sum += this.DayIncome(b); } }
+        return sum;
+    }
+
+    private func TestSwitches() -> Void {
+        let settings = this.GetSettings();
+        let all = this.AllBusinesses();
+        let without = "";
+        for b in all { if !settings.HasRacketSwitch(b.id) { without += " " + b.id; } }
+        this.Check(Equals(without, ""), "switches: every racket has one in the settings" + without);
+        let before = this.GetBusinesses();
+        this.Check(ArraySize(before) == ArraySize(all), "switches: and as it comes they are all on");
+        this.TestOwn("kabuki_bd");
+        this.TestOwn("lc_clinic");
+        this.SetFact("lvl_kabuki_bd", 2);
+        let index = this.BusinessIndex("heywood_chop");
+        let total = this.DistrictTotal("Watson");
+        let owned = this.DistrictOwned("Watson");
+        let income = this.TestEarnings();
+        settings.SetRacketOn("kabuki_bd", false);
+        let list = this.GetBusinesses();
+        let there = false;
+        for b in list { if Equals(b.id, "kabuki_bd") { there = true; } }
+        this.Check(!there && ArraySize(list) == ArraySize(all) - 1, "switches: one switched off is not among the rackets");
+        this.Check(!IsDefined(this.FindBusiness("kabuki_bd")) && !this.IsOwned("kabuki_bd") && this.GetLevel("kabuki_bd") == 0 && !this.HasLocation("kabuki_bd"), "switches: nobody's, nowhere, unknown to whoever asks");
+        this.Check(this.BusinessIndex("heywood_chop") == index, "switches: the others keep the number saves know them by");
+        this.Check(this.DistrictTotal("Watson") == total - 1 && this.DistrictOwned("Watson") == owned - 1, "switches: its district counts one fewer");
+        this.Check(this.TestEarnings() < income && this.TestEarnings() > 0, "switches: it earns nothing, the others still do");
+        let busy: array<String>;
+        let pins = CEPins.Quiet(this, busy);
+        this.Check(!ArrayContains(pins, "kabuki_bd") && ArrayContains(pins, "lc_clinic"), "switches: and it has no pin");
+        this.Check(!Equals(this.DebugSet("level", "kabuki_bd", 3), ""), "switches: nor can anything be done with it");
+        this.SetFact("siege_kabuki_bd", 1);
+        this.Check(!this.IsUnderSiege("kabuki_bd"), "switches: or to it");
+        this.SetFact("siege_kabuki_bd", 0);
+        settings.SetRacketOn("kabuki_bd", true);
+        this.Check(this.IsOwned("kabuki_bd") && this.GetLevel("kabuki_bd") == 2 && this.TestEarnings() == income, "switches: switched on again it is V's as it was");
+        for b in all { settings.SetRacketOn(b.id, false); }
+        let none = this.GetBusinesses();
+        this.RunDays(2);
+        this.Check(ArraySize(none) == 0 && this.TestEarnings() == 0 && this.GetControl("Watson") == 0, "switches: with all of them off the days still go by");
+        for b in all { settings.SetRacketOn(b.id, true); }
+        let after = this.GetBusinesses();
+        this.Check(ArraySize(after) == ArraySize(all), "switches: and they all come back");
     }
 
     private func TestWashing() -> Void {

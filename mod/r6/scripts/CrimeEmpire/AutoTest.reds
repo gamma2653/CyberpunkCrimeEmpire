@@ -184,7 +184,17 @@ public class CrimeEmpireTest extends ScriptableSystem {
         }
         if Equals(test, "core.despawn.world") { this.RunDespawn(player); }
         else if Equals(test, "rackets.guards.world") { this.RunGuards(player); }
+        else if Equals(test, "ground.spared.world") {
+            // Beside Night City Remembers: an attack by a gang it has wiped out, with its culling
+            // on. It would delete every one of them as they appear; they all come all the same.
+            if this.m_phase == 0 {
+                let tier = CERemembers.TestBleed(this.Empire(), "tyger", true);
+                this.Say("INFO  spared: " + (tier < 0 ? "Night City Remembers is not installed, an attack as ever" : "Night City Remembers has the Tyger Claws at " + IntToString(tier) + " of 7, and culls"));
+            }
+            this.RunAttack(player, 1);
+        }
         else if Equals(test, "rackets.spots.world") { this.RunSpots(); }
+        else if Equals(test, "rackets.pins.world") { this.RunPins(); }
         else if Equals(test, "takeover.attack1.world") { this.RunAttack(player, 1); }
         else if Equals(test, "takeover.attack2.world") { this.RunAttack(player, 2); }
         else if Equals(test, "takeover.attack3.world") { this.RunAttack(player, 3); }
@@ -216,6 +226,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
 
     public func Next() -> Void {
         this.World().Abort();
+        CERemembers.TestBleed(this.Empire(), "tyger", false);
         this.m_moving = false;
         // Back to the gang: V's rackets keep their posts away, and later tests need those.
         if !Equals(this.m_racket, "kabuki_bd") { this.Empire().SetFact("lvl_" + this.m_racket, 0); }
@@ -437,6 +448,32 @@ public class CrimeEmpireTest extends ScriptableSystem {
             }
         }
         this.Expect(placed > 0, IntToString(placed) + " of " + IntToString(ArraySize(businesses)) + " rackets have a spot, " + IntToString(real) + " at a real place");
+        this.Next();
+    }
+
+    // The game itself holds a pin for every racket with a place, and the map's row changes which.
+    private func RunPins() -> Void {
+        let empire = this.Empire();
+        let world = this.World();
+        empire.TestOwn(this.m_racket);
+        let placed = 0;
+        let businesses = empire.GetBusinesses();
+        for b in businesses { if empire.HasLocation(b.id) { placed += 1; } }
+        empire.SetFact("pin_filter", 0);
+        world.RefreshPins();
+        let mine = world.TestPinsLike(1);
+        let theirs = world.TestPinsLike(2);
+        this.Expect(mine >= 1 && mine + theirs + world.TestPinsLike(0) >= placed, "pins: the game holds " + IntToString(mine) + " of V's and " + IntToString(theirs) + " of the gangs', for " + IntToString(placed) + " rackets with a place");
+        this.Expect(world.TestPinned(empire.PlaceName(this.m_racket)), "pins: V's own under its name");
+        CEPins.NextFilter(empire);
+        world.RefreshPins();
+        this.Expect(world.TestPinsLike(1) == mine && world.TestPinsLike(2) == 0, "pins: the map's row leaves only V's");
+        empire.SetFact("pin_filter", 3);
+        world.RefreshPins();
+        this.Expect(world.TestPinsLike(1) == 0 && world.TestPinsLike(2) == 0, "pins: or none");
+        empire.SetFact("pin_filter", 0);
+        world.RefreshPins();
+        this.Expect(world.TestPinsLike(1) == mine && world.TestPinsLike(2) == theirs, "pins: and all of them again");
         this.Next();
     }
 
