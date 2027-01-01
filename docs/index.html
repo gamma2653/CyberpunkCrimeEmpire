@@ -144,7 +144,7 @@ footer p { margin: 0; max-width: 70ch; }
         <div><b id="s">--</b><span>SEC</span></div>
       </div>
       <p class="open-now">Accounts are open.</p>
-      <p class="opens" id="opens"><strong>01.01.2027</strong>, 00:00 US Eastern<span id="local"></span>. One moment, everywhere.</p>
+      <p class="opens" id="opens"><strong>01.01.2027</strong>, 01:00 US Eastern<span id="local"></span>. One moment, everywhere.</p>
       <p class="echo">20<i>2</i>7 <span>//</span> 20<i>7</i>7<br><small>Fifty years early.</small></p>
     </div>
   </section>
@@ -174,7 +174,7 @@ footer p { margin: 0; max-width: 70ch; }
     <p><strong>In the game:</strong> finish The Heist. After Konpeki, a fixer named Ines Varga vouches for you and texts the key over a secure wire.</p>
     <p><strong>On your machine:</strong> Cyberpunk 2077 2.51 with redscript and Cyber Engine Tweaks. Codeware, Browser Extension, Mod Settings and Audioware are recommended. It is an early release: keep a save from before you install it.</p>
     <p><strong>What it costs:</strong> nothing. No paywall, no paid early access, no version held back for supporters. Not now, not later. Everything its author releases as free stays free.</p>
-    <p><strong>Where:</strong> the file will be on Nexus Mods and on <a href="https://github.com/gamma2653/CyberpunkCrimeEmpire">GitHub</a>, where the manual already is.</p>
+    <p><strong>Where:</strong> the file is on <a href="https://www.nexusmods.com/cyberpunk2077/mods/43060">Nexus Mods</a> and on <a href="https://github.com/gamma2653/CyberpunkCrimeEmpire/releases/latest">GitHub</a>, where the manual is too.</p>
   </section>
 
   <footer>
@@ -199,9 +199,9 @@ footer p { margin: 0; max-width: 70ch; }
   add('rect', { x: 0, y: 4, width: 1000, height: 6, fill: '#e9ecf5' });
 })();
 
-// One moment for everybody: midnight US Eastern on 1 January 2027 (05:00 UTC), shown in the reader's own time too.
+// One moment for everybody: 1:00 AM US Eastern on 1 January 2027 (06:00 UTC), shown in the reader's own time too.
 (function () {
-  var open = Date.UTC(2027, 0, 1, 5, 0, 0), notice = document.getElementById('notice');
+  var open = Date.UTC(2027, 0, 1, 6, 0, 0), notice = document.getElementById('notice');
   try {
     var here = new Date(open).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     document.getElementById('local').textContent = ' (' + here + ' your time)';
@@ -212,7 +212,7 @@ footer p { margin: 0; max-width: 70ch; }
     if (left <= 0) {
       notice.className = 'notice is-open';
       notice.querySelectorAll('h2')[1].textContent = 'AS OF 01.01.2027';
-      document.getElementById('opens').innerHTML = 'Somebody vouched. <a href="https://github.com/gamma2653/CyberpunkCrimeEmpire/releases">Get the file</a>.';
+      document.getElementById('opens').innerHTML = 'Somebody vouched. <a href="https://www.nexusmods.com/cyberpunk2077/mods/43060">Get the file on Nexus Mods</a>, or <a href="https://github.com/gamma2653/CyberpunkCrimeEmpire/releases/latest">from GitHub</a>.';
       return;
     }
     document.getElementById('d').textContent = two(Math.floor(left / 86400));

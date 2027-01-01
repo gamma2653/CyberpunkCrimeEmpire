@@ -81,6 +81,49 @@ function E.drawClean() return result(system():WithdrawClean()) end
 -- Testing: changes one number (CrimeEmpireSystem.DebugSet says which there are).
 function E.set(what, id, value) return result(system():DebugSet(what, id, value)) end
 function E.go(id) return result(system():DebugGo(id)) end
+-- The marking pass: where a racket is, and where its people stand. Every change is
+-- written to spots.txt in the mod folder, one racket a line, so nothing marked is lost.
+function E.exportSpots()
+    local s = system()
+    local f = io.open("spots.txt", "w")
+    if not f then return false, "spots.txt could not be written" end
+    for _, b in ipairs(s:GetBusinesses()) do f:write(s:DebugSpotLine(b.id) .. "\n") end
+    f:close()
+    return true
+end
+-- The look round afterwards: somebody at every post, and what V made of the place.
+-- The verdicts are in spots-review.txt in the mod folder, the latest line for a racket counts.
+function E.showPosts(id)
+    local w = world()
+    if not w then return false, "Needs Codeware" end
+    return false, w:DebugShowPosts(id)
+end
+function E.hidePosts()
+    local w = world()
+    if w then w:DebugHidePosts() end
+    return true
+end
+function E.verdicts()
+    local out = {}
+    local f = io.open("spots-review.txt", "r")
+    if not f then return out end
+    for l in f:lines() do
+        local id, what = l:match("^([%w_]+)|(%a+)")
+        if id then out[id] = what end
+    end
+    f:close()
+    return out
+end
+function E.verdict(id, what)
+    local f = io.open("spots-review.txt", "a")
+    if not f then return false, "spots-review.txt could not be written" end
+    f:write(id .. "|" .. what .. "|" .. system():DebugSpotLine(id) .. "\n")
+    f:close()
+    return true
+end
+function E.anchor(id) local ok, why = result(system():DebugAnchor(id)); E.exportSpots(); return ok, why end
+function E.post(id) local ok, why = result(system():DebugAddPost(id)); E.exportSpots(); return ok, why end
+function E.clearPosts(id) local ok, why = result(system():DebugClearPosts(id)); E.exportSpots(); return ok, why end
 function E.facts() return system():DebugFacts() or {} end
 function E.lastMessage() return system():GetLastMessage() end
 function E.giveMoney(amount) system():DebugGiveMoney(amount) end
@@ -235,6 +278,8 @@ function E.view(reading)
             held = s:IsHeld(b.id),
             state = state,
             marked = s:HasLocation(b.id),
+            posts = s:GuardPostCount(b.id),
+            byHand = s:IsMarkedByHand(b.id),
             -- As on the site: V's own with boosts, fit-outs and the district, the others as they come.
             income = owned and s:DayIncome(b) or s:IncomeFor(b, math.max(level, 1)),
             upgradeCost = upgrade >= 0 and upgrade or nil,

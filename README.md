@@ -2,9 +2,9 @@
 
 <p align="center"><a href="https://gamma2653.github.io/CyberpunkCrimeEmpire/"><img src="art/logo/endersite.png" alt="The Endersité mark" width="96"></a></p>
 
-<h3 align="center">ACCOUNT HOLDERS ONLY // accounts open 01.01.2027</h3>
+<h3 align="center">ACCOUNTS ARE OPEN // since 01.01.2027</h3>
 
-<p align="center"><i>2027 // 2077. Fifty years early.</i><br><a href="https://gamma2653.github.io/CyberpunkCrimeEmpire/">See the countdown</a></p>
+<p align="center"><i>2027 // 2077. Fifty years early.</i><br><a href="https://www.nexusmods.com/cyberpunk2077/mods/43060"><b>Get it on Nexus Mods</b></a> &nbsp;//&nbsp; <a href="https://github.com/gamma2653/CyberpunkCrimeEmpire/releases/latest">or from GitHub</a></p>
 
 <p align="center">
 <a href="#-the-offer">The offer</a> &nbsp;//&nbsp;
@@ -142,6 +142,10 @@ Too brutal? Too soft? **Settings > Mods > Crime Empire** turns nearly all of it 
 Crime Empire is free to download, play and read. No paywall, no paid early access, no version held back for supporters. Not now, not later.
 
 That is a standing promise from its author, and not only for this mod: **everything I release as free stays free.**
+
+## // The licence
+
+All rights reserved: play it, read it, change your own copy, show it in videos. Ask before you give out copies, publish something built from it, or feed it to a model. The whole of it is in [LICENSE](LICENSE).
 
 ## // The files
 
