@@ -433,7 +433,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             data.active = true;
             data.visibleThroughWalls = true;
             let drop = Equals(id, "job") && this.m_driving;
-            data.debugCaption = CEPins.Caption(CEPins.Title(empire, id), empire.PlaceName(id), CEPins.Picture(empire, id));
+            data.debugCaption = CEPins.Caption(CEPins.Title(empire, id), CEPins.Note(empire, id), CEPins.Picture(empire, id));
             ArrayPush(this.m_pins, mappins.RegisterMappin(data, drop ? empire.GetMyJobDrop() : CEPins.Aside(empire.GetFightLocation(id))));
         }
     }
