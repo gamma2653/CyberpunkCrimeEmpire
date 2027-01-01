@@ -6,8 +6,9 @@ module CrimeEmpire.Fights
 import CrimeEmpire.*
 
 public abstract class CrimeEmpireFights {
-    // A fight of Crime Empire's is on around V: an attack on a racket, a racket being won back, a
-    // stronghold, a job, a street fight between two gangs, trouble such as a drive-by or a rescue.
+    // A fight of Crime Empire's is on around V: an attack on a racket, a racket being won back or its
+    // gang worn down, the story's lieutenant, a stronghold, a job, a street fight between two gangs,
+    // trouble such as a drive-by or a rescue.
     // A mod that sends people after V should wait for it to end.
     public static func IsOn(game: GameInstance) -> Bool {
         let world = CrimeEmpireWorld.GetInstance(game);

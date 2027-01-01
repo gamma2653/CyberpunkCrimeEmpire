@@ -501,6 +501,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private let m_featuresReady: Bool;
     // Other mods that asked to be told (ForMods/Events.reds), and what they were last told of.
     private let m_listeners: array<ref<CrimeEmpireListener>>;
+    private let m_toldTo: array<ref<CrimeEmpireListener>>;   // those who were there at the last look
     private let m_toldReady: Bool;
     private let m_toldFight: Bool;
     private let m_toldGang: String;
@@ -534,6 +535,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     public func RemoveListener(listener: ref<CrimeEmpireListener>) -> Void {
         ArrayRemove(this.m_listeners, listener);
+        ArrayRemove(this.m_toldTo, listener);
     }
 
     private func ToldState(id: String) -> Int32 {
@@ -546,10 +548,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // listening while being told, and then hears nothing more, so each is looked up before each call.
     public func TellListeners() -> Void {
         if ArraySize(this.m_listeners) == 0 {
+            ArrayClear(this.m_toldTo);
             this.m_toldReady = false;
             return;
         }
-        let listeners = this.m_listeners;
+        // Whoever came since the last look is told from the next one on, also when others listen already.
+        let listeners = this.m_toldTo;
+        this.m_toldTo = this.m_listeners;
         let rackets = this.GetBusinesses();
         let world = CrimeEmpireWorld.GetInstance(this.GetGameInstance());
         let fight = IsDefined(world) && world.Kind() != 0;
@@ -599,6 +604,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private func OnDetach() -> Void {
         // Whoever listened did so for this save.
         ArrayClear(this.m_listeners);
+        ArrayClear(this.m_toldTo);
         this.m_toldReady = false;
         CECalls.Feature(this).Leave(this);
         if IsDefined(this.m_settings) {
@@ -4613,7 +4619,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let toldGang = this.m_toldGang;
         let toldWhere = this.m_toldWhere;
         let toldStates = this.m_toldStates;
+        let toldTo = this.m_toldTo;
         ArrayClear(this.m_listeners);
+        ArrayClear(this.m_toldTo);
         this.m_toldReady = false;
 
         this.m_quiet = true;
@@ -4641,6 +4649,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.m_toldGang = toldGang;
         this.m_toldWhere = toldWhere;
         this.m_toldStates = toldStates;
+        this.m_toldTo = toldTo;
         let moneyNow = this.GetPocket();
         if moneyNow > moneyBefore {
             this.TakePocket(moneyNow - moneyBefore);
@@ -5414,10 +5423,20 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(Equals(this.BuyBack("kabuki_bd"), ""), "listen: bought back");
         this.TellListeners();
         this.Check(ear.taken == 1 && ear.lost == 1, "and of one that is V's again");
+        // A second mod begins to listen just after a racket is lost.
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        let late = new CETestListener();
+        CrimeEmpireEvents.Listen(game, late);
+        this.TellListeners();
+        this.Check(ear.lost == 2 && late.lost == 0, "a second one is not told of what came before it, and the first still is");
+        this.BuyBack("kabuki_bd");
+        this.TellListeners();
+        this.Check(ear.taken == 2 && late.taken == 1, "from then on both are told");
+        CrimeEmpireEvents.Forget(game, late);
         CrimeEmpireEvents.Forget(game, ear);
         this.LoseRacket(this.FindBusiness("kabuki_bd"));
         this.TellListeners();
-        this.Check(ear.lost == 1 && ArraySize(this.m_listeners) == 0, "one that stopped listening hears no more");
+        this.Check(ear.lost == 2 && late.lost == 0 && ArraySize(this.m_listeners) == 0, "one that stopped listening hears no more");
         let once = new CETestListener();
         once.leaves = this;
         CrimeEmpireEvents.Listen(game, once);
