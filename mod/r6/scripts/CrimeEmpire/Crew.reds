@@ -478,7 +478,7 @@ public class CECrewFeature extends CEFeature {
 
     private func TestHire(sys: ref<CrimeEmpireSystem>) -> Void {
         sys.SetFact("crew_brick", 1);
-        for key in ["crewback_brick", "crewjob_brick", "strike_brick"] { sys.SetFact(key, 0); }
+        for key in ["crewback_brick", "crewout_brick", "crewjob_brick", "strike_brick"] { sys.SetFact(key, 0); }
     }
 
     // Loyalty 10, with the text a day old and unanswered.

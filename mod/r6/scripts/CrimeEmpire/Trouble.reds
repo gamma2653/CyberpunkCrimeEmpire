@@ -469,7 +469,10 @@ public abstract class CETrouble {
         if kind == 0 { return; }
         CEPhone.Forget(sys, CETrouble.Text(kind), -1);
         let who = CETrouble.Who(sys);
-        if IsDefined(who) { sys.SetFact("crewback_" + who.id, 0); }
+        if IsDefined(who) {
+            sys.SetFact("crewback_" + who.id, 0);
+            sys.SetFact("crewout_" + who.id, 0);   // home early: an injury later may end on that same day
+        }
         for key in ["trouble", "trouble_at", "trouble_gang", "trouble_end", "trouble_who", "trouble_amt", "trouble_go", "trouble_set", "trouble_x", "trouble_y", "trouble_z"] { sys.SetFact(key, 0); }
         sys.SetFact("trouble_next", sys.GetDay() + CETroubleConfig.QuietDays() + 1);
     }
@@ -1102,8 +1105,11 @@ public class CETroubleFeature extends CEFeature {
         loyalty = sys.GetLoyalty("brick");
         CETrouble.Reply(sys, 1);
         sys.Check(sys.HasFightLocation("trouble") && Vector4.Distance(sys.GetFightLocation("trouble"), new Vector4(900.0, 900.0, 10.0, 1.0)) < 1.0 && CETrouble.Count(sys) == CETroubleConfig.RescueSize(), "trouble: 'I'm coming' opens the rescue");
+        let due = sys.GetFact("crewback_brick");
         CETrouble.Report(sys, true);
         sys.Check(CETrouble.Kind(sys) == 0 && sys.IsFree("brick") && sys.GetLoyalty("brick") == loyalty + CETroubleConfig.RescueLoyalty() && sys.GetPressure("tyger") == 40 - CETroubleConfig.WinPressure() && this.NoTexts(sys), "trouble: rescued, they are back at once");
+        sys.SetFact("crewback_brick", due);
+        sys.Check(due > 0 && sys.IsInjured("brick"), "trouble: hurt later, they are laid up, also until the day the gang would have let go");
 
         this.StageKidnap(sys);
         CETrouble.Reply(sys, 4);

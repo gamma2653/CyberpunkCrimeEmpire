@@ -2368,7 +2368,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // True while recovering from a failed job rather than out on one. Whoever is away for
     // another reason (lent, sent, held) has the same day in crewout_ as in crewback_; a later
-    // absence has a later day, so an old crewout_ means nothing.
+    // absence has a later day, so an old crewout_ means nothing. Whoever is freed early
+    // has to have it cleared (CETrouble.Clear).
     public func IsInjured(id: String) -> Bool {
         let back = this.GetFact("crewback_" + id);
         return back > 0 && this.GetFact("crewjob_" + id) == 0 && this.GetFact("crewout_" + id) != back;
