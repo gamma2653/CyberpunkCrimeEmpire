@@ -45,6 +45,15 @@ public abstract class CESite {
         return StrContains(action, ":") && ArrayContains(kinds, StrBeforeFirst(action, ":")) && StrLen(StrAfterFirst(action, ":")) > 0;
     }
 
+    // Buttons that only name a place on today's board or in the offers: tomorrow the
+    // same place holds something else.
+    public static func IsOfTheDay(action: String) -> Bool {
+        for kind in ["job:", "myjob:", "accept:", "decline:", "f:19:jobup:", "f:19:jobdown:"] {
+            if StrBeginsWith(action, kind) { return true; }
+        }
+        return false;
+    }
+
     public static func Label(sys: ref<CrimeEmpireSystem>, id: String) -> String {
         if Equals(id, "messages") {
             let n = sys.GetOfferCount() + CEPhone.Waiting(sys);
@@ -226,6 +235,7 @@ public abstract class CESite {
         let rows = sys.GetRows(CESite.FeaturePage(sub));
         if ArraySize(rows) > 0 {
             if Equals(sub, "crew") { page.Head("ON THE STREET", ""); }
+            if Equals(sub, "books") { page.Head("YOUR CUT", "What the outfit keeps, and what is set aside for you."); }
             if Equals(sub, "story") { page.Head("WHAT THE STREETS REMEMBER", ""); }
             if Equals(sub, "gangs") { page.Head("WHO TO TALK TO", "Bosses remember what you did to them."); }
             if Equals(sub, "fixers") { page.Head("THE FIXERS", "War on their streets costs you their goodwill. Work and quiet days win it back."); }
@@ -283,17 +293,18 @@ public abstract class CESite {
         let heat = sys.GetHeat();
         page.Head("THE TILL", "");
         let upkeep = sys.GetUpkeep();
+        let watched = heat >= sys.GetRaidThreshold() && sys.GetSettings().raidsEnabled;
         page.Add(SiteBlock.Row(0)
             .Text("Income  E$" + CEFormat.Eddies(sys.GetPerDay()) + " a day", 34, 0, 560.0)
             .Text("Wages  E$" + CEFormat.Eddies(sys.GetWages()) + (upkeep > 0 ? "    Guns and turrets  E$" + CEFormat.Eddies(upkeep) : ""), 34, 0, 0.0));
         page.Add(SiteBlock.Row(takings > 0 ? 1 : 0)
-            .Text("Uncollected  E$" + CEFormat.Eddies(takings), 34, takings > 0 ? 1 : 0, 0.0)
+            .Text("Uncollected  E$" + sys.TakingsText(), 34, takings > 0 ? 1 : 0, 0.0)
             .Button("Collect for the bankroll", "collect", takings > 0, false)
-            .Button("Launder  -" + IntToString(sys.WashCut()) + "%", "wash", takings > 0 && sys.GetWashing() == 0, false));
+            .Button("Launder  -" + IntToString(sys.WashCut()) + "%", "wash", takings >= sys.WashMin() && sys.GetWashing() == 0, false));
         page.Note("The bankroll buys rackets, gear and crew, and your own pocket covers what it can't. Officials, a headquarters and city power want clean money.", 4);
-        page.Add(SiteBlock.Row(heat >= sys.GetRaidThreshold() ? 3 : 0)
+        page.Add(SiteBlock.Row(watched ? 3 : 0)
             .Bar("HEAT " + IntToString(heat) + " / " + IntToString(sys.GetHeatMax()), Cast<Float>(heat) / Cast<Float>(Max(sys.GetHeatMax(), 1)), 3, 700.0)
-            .Text(heat >= sys.GetRaidThreshold() ? "NCPD is watching. Raids possible every day." : "", 30, 3, 0.0)
+            .Text(watched ? "NCPD is watching. Raids possible every day." : "", 30, 3, 0.0)
             .Button("Pay off NCPD  -" + IntToString(sys.GetBribeHeatDrop()) + "  E$" + CEFormat.Eddies(sys.GetBribeCost()), "bribe", heat > 0, false));
     }
 
@@ -322,7 +333,7 @@ public abstract class CESite {
         }
         page.Add(SiteBlock.Row(1).Text(sys.GetStoryGoal(), 34, 1, 0.0));
         if sys.IsCrackdown() {
-            page.Add(SiteBlock.Row(3).Text("NCPD crackdown: raids are half again as likely. At heat " + IntToString(CEStory.MaxTacHeat()) + " they send MaxTac.", 32, 3, 0.0));
+            page.Add(SiteBlock.Row(3).Text(sys.GetSettings().raidsEnabled ? "NCPD crackdown: raids are half again as likely. At heat " + IntToString(CEStory.MaxTacHeat()) + " they send MaxTac." : "NCPD crackdown. Raids are turned off in Mod Settings.", 32, 3, 0.0));
         }
         let n = Min(chapter - 1, CEStory.Chapters());
         if n > 0 { page.Head("DONE", ""); }
@@ -543,8 +554,8 @@ public abstract class CESite {
             page.Add(SiteBlock.Row(2).Text("Washing  E$" + CEFormat.Eddies(sys.GetWashing()) + ", clean in " + CEFormat.Days(sys.WashDaysLeft()) + ".", 34, 2, 0.0));
         } else {
             page.Add(SiteBlock.Row(0)
-                .Text("Takings  E$" + sys.TakingsText() + ". The launderer keeps " + IntToString(sys.WashCut()) + "%, up to E$" + CEFormat.Eddies(sys.WashCap()) + " at a time.", 34, 0, 0.0)
-                .Button("Launder the takings", "wash", sys.GetTakings() > 0, false));
+                .Text("Takings  E$" + sys.TakingsText() + ". The launderer keeps " + IntToString(sys.WashCut()) + "%, up to E$" + CEFormat.Eddies(sys.WashCap()) + " at a time" + (sys.GetTakings() < sys.WashMin() ? ", and nothing under E$" + CEFormat.Eddies(sys.WashMin()) : "") + ".", 34, 0, 0.0)
+                .Button("Launder the takings", "wash", sys.GetTakings() >= sys.WashMin(), false));
         }
         page.Note("Each laundering front you fit takes 5% off what the launderer keeps and lets more through.", 4);
         page.Head("ON THE PAYROLL", "Clean money only: their bank asks questions.");
@@ -597,7 +608,8 @@ public abstract class CESite {
 
     private static func Crew(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
         page.Head("FOR HIRE", "Paid from the takings each day, then from the bankroll.");
-        let inPerson = sys.GetSettings().crewInPerson;
+        let inPerson = CECrewRules.IsOn(sys);
+        let taken = CETrouble.Kind(sys) == 3 ? CETrouble.Who(sys) : null;   // kidnapped
         let crew = sys.GetCrew();
         for c in crew {
             let hired = sys.IsHired(c.id);
@@ -606,7 +618,9 @@ public abstract class CESite {
             if hired {
                 let away = sys.CrewDaysLeft(c.id);
                 let post = sys.GetCrewPost(c.id);
-                if away > 0 {
+                if IsDefined(taken) && Equals(taken.id, c.id) {
+                    b.Text("Held by a gang", 32, 3, 0.0);
+                } else if away > 0 {
                     b.Text((sys.IsStriking(c.id) ? "Striking a gang, " : (sys.IsInjured(c.id) ? "Laid up, " : "Away, ")) + CEFormat.Days(away), 32, 2, 0.0);
                 } else if StrLen(post) > 0 {
                     b.Text("At the " + sys.FindBusiness(post).name, 30, 1, 0.0).Button("Recall", "recall:" + c.id, true, false);
@@ -628,7 +642,7 @@ public abstract class CESite {
             }
             page.Add(under);
         }
-        page.Note("Wins, pay and bonuses build loyalty; injuries and missed paydays cost it. Above 80 they get better. Under 30 they steal, or sell you out.", 4);
+        page.Note("Wins, pay and bonuses build loyalty; injuries and missed paydays cost it. At 80 and up they get better. Under 30 they steal, or sell you out.", 4);
     }
 
     private static func Jobs(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
@@ -769,6 +783,14 @@ public abstract class CESite {
         if !any { page.Note("None you can storm yet.", 4); }
     }
 
+    // Who an offer is from, as it reads after "from": "the Tyger Claws", "your runners".
+    public static func Sender(name: String) -> String {
+        for word in ["A ", "An ", "The ", "Your "] {
+            if StrBeginsWith(name, word) { return StrLower(StrLeft(name, 1)) + StrMid(name, 1); }
+        }
+        return name;
+    }
+
     private static func Offers(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
         let offers = sys.GetOffers();
         if ArraySize(offers) == 0 {
@@ -776,7 +798,7 @@ public abstract class CESite {
             return;
         }
         for o in offers {
-            page.Head(StrUpper(o.title), "from " + (StrBeginsWith(o.from, "A ") || StrBeginsWith(o.from, "An ") ? "a" + StrMid(o.from, 1) : o.from));
+            page.Head(StrUpper(o.title), "from " + CESite.Sender(o.from));
             page.Add(SiteBlock.Row(2).Text(o.body, 32, 0, 0.0));
             let labels: array<String> = [o.cost > 0 ? CESite.Price(o.accept, o.cost) : o.accept, o.decline];
             let actions: array<String> = ["accept:" + IntToString(o.slot), "decline:" + IntToString(o.slot)];
