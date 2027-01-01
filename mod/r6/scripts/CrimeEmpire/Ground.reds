@@ -31,7 +31,7 @@ public abstract class CEGroundConfig {
         let list: array<ref<CEHold>>;
         ArrayPush(list, CEHold.Make("Kabuki", "Kabuki", "Watson", "tyger", 2));
         ArrayPush(list, CEHold.Make("LittleChina", "Little China", "Watson", "tyger", 1));
-        ArrayPush(list, CEHold.Make("ArasakaWaterfront", "Arasaka Waterfront", "Watson", "tyger", 1));
+        ArrayPush(list, CEHold.Make("ArasakaWaterfront", "Arasaka Waterfront", "Watson", "maelstrom", 1));
         ArrayPush(list, CEHold.Make("JapanTown", "Japantown", "Westbrook", "tyger", 3));
         ArrayPush(list, CEHold.Make("CharterHill", "Charter Hill", "Westbrook", "tyger", 1));
         ArrayPush(list, CEHold.Make("VistaDelRey", "Vista del Rey", "Heywood", "valentinos", 3));

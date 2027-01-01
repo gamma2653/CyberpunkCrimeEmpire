@@ -26,10 +26,10 @@
 
 | | |
 |---|---|
-| **21 rackets, 7 districts** | BD dens, chrome clinics, gun tables. Own two of a district's three and it is yours. Own all three and it is locked down. |
+| **24 rackets, 8 districts** | BD dens, chrome clinics, gun tables. Own two of a district's three and it is yours. Own all three and it is locked down. |
 | **Crew with a pulse** | Four lieutenants stand at your doors, ride along to your fights and remember what you pay them. Under 30 loyalty, sleep lightly. |
 | **Gangs that come for you** | First hotheads, then a crew, then all of them. Lose the racket and you take it back in person, or buy it back and swallow it. |
-| **Bosses with grudges** | Six of them, one phone: yours. Taunts, truces, vendettas and blood money. |
+| **Bosses with grudges** | Twelve of them, one phone: yours. Taunts, truces, vendettas and blood money. |
 | **Friends, for a price** | Gangs stand with you anywhere from -100 to 100. Win a gang over and its boss will sign, and their people fight beside you. |
 | **Turf with teeth** | Gangs post guards on their own ground. Whether they nod or shoot is up to your reputation. |
 | **Your past, on record** | Seventeen things V can do in the game's own quests change who loves you and who doesn't. |
