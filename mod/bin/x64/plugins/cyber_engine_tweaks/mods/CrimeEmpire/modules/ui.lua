@@ -304,7 +304,7 @@ local function debugChecks(v)
         if button(group) then action = { kind = "selfTest", id = group } end
     end
     ImGui.Separator()
-    say("Start over: wipes the empire in this save. Eddies stay.")
+    say("Start over: wipes the empire in this save, bankroll included. V's own eddies stay.")
     button = line()
     if not UI.wipe then
         if button("Wipe the empire") then UI.wipe = true end
@@ -348,14 +348,16 @@ local function debugTab(v)
     return tabs("crimeempire.debug", DEBUG, v)
 end
 
+-- problem: why there is no snapshot although a save is loaded.
 -- Returns nil or { kind = "buy"|"upgrade"|"collect"|"bribe"|..., id = ... }
-function UI.draw(v, status)
+function UI.draw(v, status, problem)
     local action = nil
     UI.reading = false
     ImGui.SetNextWindowSize(620, 640, ImGuiCond.FirstUseEver)
     if ImGui.Begin("Crime Empire") then
         if v == nil then
-            ImGui.Text("Load a save to run your empire.")
+            UI.wipe = false   -- the next save is asked about again
+            say(problem or "Load a save to run your empire.", problem and BAD or WHITE)
         else
             say(string.format("Bankroll E$%s    Pocket E$%s    Clean E$%s    Heat %d    Street Cred %d    %s", v.bankText, fmt(v.pocket), v.cleanText, v.heat, v.cred, v.rank))
             if status then say(status, WARN) end

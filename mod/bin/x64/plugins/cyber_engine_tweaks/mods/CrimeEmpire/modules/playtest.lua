@@ -75,6 +75,7 @@ local DEFAULTS = {
     guardsOnStreet = true, gangGuards = true, driveIn = true, crewInPerson = true, notices = true,
     phonePopups = true, phoneCalls = true, spokenTexts = false, phoneAnywhere = true, policeLookAway = true, shopDiscounts = true,
     crewErrands = true, friendsOfV = true, lifepathStart = true, ignoreStreetCred = false, markOwnPeople = false,
+    baneLink = true,
 }
 
 local function say(text, ...)

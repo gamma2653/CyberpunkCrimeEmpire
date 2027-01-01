@@ -664,12 +664,14 @@ Pick where your operation is run from, for example the desk in V's apartment:
 1. Stand on the spot, open the CET overlay and press **Make this spot a terminal** in the "Crime Empire" window (or run `GetMod("CrimeEmpire").placeTerminal()` in the CET console).
 2. Close the overlay. Whenever V stands within 1.5 m of the spot, the empire's choices appear like any other interaction: scroll to pick, use key to confirm.
 
-- **Operations** shows income per day and heat, with Collect takings, Pay off NCPD, Rackets and Close.
-- **Rackets** lists every business: take it over, expand it, or see what Street Cred it needs.
-- **Close** hides the menu until V steps away and comes back.
+- **Operations** shows income per day and heat, with Collect takings, Pay off NCPD, Rackets and Close. **Messages**, **Crew**, **Turf** and **Money** are there too while they have something to show.
+- **Rackets** lists every business: take it over, expand it, or see what Street Cred it needs. One that a gang holds is only listed.
+- **Close** hides the menu until V steps away and comes back, or a save is loaded.
+- The menu keeps up with the empire while V stands there, for example after skipping time.
+- Nothing is offered while you play as somebody other than V.
 - The menu steps aside whenever the game shows its own prompt (looking at a door, a computer or a person), so the two never fight over the scroll wheel. Place the spot where nothing else is in reach, a step back from the desk rather than right at the computer.
 
-Terminal spots are saved in `terminals.json` in the mod folder and shared by all saves. Remove them from the overlay window.
+Terminal spots are saved in `terminals.json` in the mod folder and shared by all saves. Remove them from the overlay window. If that file is ever damaged, it is kept as `terminals.json.bad` and the CET console says so.
 
 ## In the CET overlay
 
