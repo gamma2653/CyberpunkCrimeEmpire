@@ -35,8 +35,10 @@ if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw "Source n
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 
-# Skip runtime files the mod writes next to itself.
-$exclude = @('terminals.json', 'terminals.json.bad', '*.log')
+# Skip runtime files: what the mod and Cyber Engine Tweaks (db.sqlite3) write next to it, and
+# what the automated test uses. With autotest.json a player's game would run the test and quit.
+$exclude = @('terminals.json', 'terminals.json.bad', '*.log', 'db.sqlite3',
+    'autotest.json', 'autotest-result.txt', 'autotest-shot.txt')
 
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $separator = [System.IO.Path]::DirectorySeparatorChar

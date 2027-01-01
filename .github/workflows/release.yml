@@ -5,8 +5,8 @@ name: Release
 # it is released with the mod's zip. See docs/DEVELOPMENT.md; the steps are in
 # gamma2653/workflows.
 #
-# Every push to main also replaces the pre-release "Development build" (tag
-# dev) with a zip of what is on main, for whoever wants to try it early.
+# Every push to main also makes a numbered pre-release (v0.2.0-dev.3) with a
+# zip of what is on main, for whoever wants to try it early.
 on:
   push:
     branches: [main]

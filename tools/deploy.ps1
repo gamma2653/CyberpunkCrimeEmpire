@@ -9,6 +9,7 @@
 
     Refuses a destination that does not look like an earlier copy of the source: one with
     anything but the game's folders at its top, or with files of which none are the source's.
+    Refuses one that is a link, or holds one: what is behind it is not the mod folder's.
 
     -Source and -Destination deploy another folder as another MO2 mod: the Shifting Wars add-on.
 
@@ -78,6 +79,13 @@ if ($prefix.StartsWith($srcFull, [StringComparison]::OrdinalIgnoreCase) -or $src
     exit 1
 }
 if (Test-Path -LiteralPath $destFull) {
+    # A junction to the repo's own mod\ has another path, so the check above does not see it.
+    $links = @(@(Get-Item -LiteralPath $destFull -Force) + @(Get-ChildItem -LiteralPath $destFull -Recurse -Directory -Force) |
+        Where-Object { $_.LinkType })
+    if ($links.Count) {
+        Write-Host "Refusing to deploy: $($links[0].FullName) is a link to another folder." -ForegroundColor Red
+        exit 1
+    }
     $gameFolders = 'archive', 'bin', 'engine', 'r6', 'red4ext'
     $foreign = @(Get-ChildItem -LiteralPath $destFull -Force |
         Where-Object { $_.Name -ne 'meta.ini' -and (-not $_.PSIsContainer -or $_.Name -notin $gameFolders) })
