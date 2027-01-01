@@ -222,7 +222,7 @@ public class CEErrandsFeature extends CEFeature {
             m.days = CEErrandsConfig.AnswerDays();
             m.Reply("Got your six", 0);
             m.Reply("Not now", 0);
-            m.hint = "Got your six: a place goes on your map, and what they need is waiting there. Not now: they may ask again in " + CEFormat.Days(CEErrandsConfig.AskAgain()) + ".";
+            m.hint = "Got your six: " + (CEHasWorld() ? "a place goes on your map, and what they need is waiting there." : "you go with them, and decide what happens there.") + " Not now: they may ask again in " + CEFormat.Days(CEErrandsConfig.AskAgain()) + ".";
             return true;
         }
         if m.kind == CEErrandsFeature.There() {

@@ -616,7 +616,7 @@ public class CEFixersFeature extends CEFeature {
             m.Reply("Let me make it right", CEFixers.AmendsCost(sys, f.id));
             m.Reply("I'll keep it quiet", 0);
             m.Reply("Not your business", 0);
-            m.hint = "Make it right: you are on good terms again, or closer to it. Keep it quiet: the same, slowly, if you make no trouble in " + f.area + " for " + CEFormat.Days(CEFixersConfig.EaseDays()) + ". Not your business: they like you less, and may shut you out.";
+            m.hint = "Make it right: you are on good terms again, or closer to it. Keep it quiet: the same, slowly, if you make no trouble in " + f.area + " for " + CEFormat.Days(CEFixersConfig.EaseDays()) + ". Not your business: they like you less, and " + (CEFixers.Mode(sys) >= 2 ? "may shut you out." : "their gigs pay less.");
             return true;
         }
         if m.kind == CEFixersFeature.Shut() { m.text = f.shut; return true; }
@@ -898,6 +898,9 @@ public class CEFixersFeature extends CEFeature {
         sys.SetFact("fx_shut_wakako", 1);
         this.RunDay(sys, 3);
         sys.Check(sys.GetFact("fx_shut_wakako") == 1 && CEFixers.PayOf(sys, f) == CEFixersConfig.PayMin() + 1, "fixers: pay only, and nobody shuts a door");
+        CEPhone.SendSilently(sys, CEFixersFeature.Warning(), this.IndexOf("wakako"), 0);
+        let m = CEPhone.Find(sys, CEFixersFeature.Warning(), this.IndexOf("wakako"));
+        sys.Check(IsDefined(m) && StrContains(m.hint, "gigs pay less") && !StrContains(m.hint, "shut you out"), "fixers: nor does the warning threaten to");
         s.fixerMode = CEFixerMode.Gigs;
         this.RunDay(sys, 4);
         sys.Check(CEFixers.IsShut(sys, "wakako"), "fixers: gigs, and one does");
