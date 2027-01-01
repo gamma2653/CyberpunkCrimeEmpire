@@ -144,7 +144,7 @@ footer p { margin: 0; max-width: 70ch; }
         <div><b id="s">--</b><span>SEC</span></div>
       </div>
       <p class="open-now">Accounts are open.</p>
-      <p class="opens" id="opens"><strong>01.01.2027</strong>, 00:00 US Eastern<span id="local"></span>. One moment, everywhere.</p>
+      <p class="opens" id="opens"><strong>01.01.2027</strong>, 01:00 US Eastern<span id="local"></span>. One moment, everywhere.</p>
       <p class="echo">20<i>2</i>7 <span>//</span> 20<i>7</i>7<br><small>Fifty years early.</small></p>
     </div>
   </section>
@@ -199,9 +199,9 @@ footer p { margin: 0; max-width: 70ch; }
   add('rect', { x: 0, y: 4, width: 1000, height: 6, fill: '#e9ecf5' });
 })();
 
-// One moment for everybody: midnight US Eastern on 1 January 2027 (05:00 UTC), shown in the reader's own time too.
+// One moment for everybody: 1:00 AM US Eastern on 1 January 2027 (06:00 UTC), shown in the reader's own time too.
 (function () {
-  var open = Date.UTC(2027, 0, 1, 5, 0, 0), notice = document.getElementById('notice');
+  var open = Date.UTC(2027, 0, 1, 6, 0, 0), notice = document.getElementById('notice');
   try {
     var here = new Date(open).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     document.getElementById('local').textContent = ' (' + here + ' your time)';
