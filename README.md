@@ -137,6 +137,12 @@ Checking that it works, updating and removing it: [**Getting in**](docs/INSTALL.
 
 Too brutal? Too soft? **Settings > Mods > Crime Empire** turns nearly all of it up, down or off.
 
+## // Free, and it stays free
+
+Crime Empire is free to download, play and read. No paywall, no paid early access, no version held back for supporters. Not now, not later.
+
+That is a standing promise from its author, and not only for this mod: **everything I release as free stays free.**
+
 ## // The files
 
 | | |
