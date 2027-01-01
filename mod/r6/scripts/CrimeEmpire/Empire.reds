@@ -8,6 +8,10 @@
 
 module CrimeEmpire
 
+import CrimeEmpire.Events.*
+import CrimeEmpire.Fights.*
+import CrimeEmpire.Api.*
+
 public class CEBusiness extends IScriptable {
     public let id: String;
     public let name: String;
@@ -458,6 +462,16 @@ public abstract class CEFormat {
     }
 }
 
+// Self-test only: another mod, listening.
+public class CETestListener extends CrimeEmpireListener {
+    public let taken: Int32;
+    public let lost: Int32;
+    public let last: String;
+    public let gang: String;
+    public func OnRacketTaken(racket: String) -> Void { this.taken += 1; this.last = racket; }
+    public func OnRacketLost(racket: String, gang: String) -> Void { this.lost += 1; this.last = racket; this.gang = gang; }
+}
+
 public class CrimeEmpireSystem extends ScriptableSystem {
     private let m_businesses: array<ref<CEBusiness>>;
     private let m_gangs: array<ref<CEGang>>;
@@ -479,6 +493,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private let m_testFight: String;   // self-test only: the racket V is defending in person
     private let m_features: array<ref<CEFeature>>;
     private let m_featuresReady: Bool;
+    // Other mods that asked to be told (ForMods/Events.reds), and what they were last told of.
+    private let m_listeners: array<ref<CrimeEmpireListener>>;
+    private let m_toldReady: Bool;
+    private let m_toldFight: Bool;
+    private let m_toldGang: String;
+    private let m_toldWhere: String;
+    private let m_toldStates: array<Int32>;   // by racket: 0 not V's, 1 V's and running, 2 held by a gang
 
     // True with the given chance (0..1), unless the self-test forces the outcome.
     public func Roll(chance: Float) -> Bool {
@@ -497,6 +518,63 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     private func OnAttach() -> Void {
         this.GetSettings();
+    }
+
+    // ---- other mods that listen (ForMods/Events.reds) -----------------------
+
+    public func AddListener(listener: ref<CrimeEmpireListener>) -> Void {
+        if !ArrayContains(this.m_listeners, listener) { ArrayPush(this.m_listeners, listener); }
+    }
+
+    public func RemoveListener(listener: ref<CrimeEmpireListener>) -> Void {
+        ArrayRemove(this.m_listeners, listener);
+    }
+
+    private func ToldState(id: String) -> Int32 {
+        if this.IsHeld(id) { return 2; }
+        return this.IsOwned(id) ? 1 : 0;
+    }
+
+    // Looks at what has changed since the last look and tells them. The first look after somebody
+    // starts listening only takes note: nobody is told of what was already so.
+    public func TellListeners() -> Void {
+        if ArraySize(this.m_listeners) == 0 {
+            this.m_toldReady = false;
+            return;
+        }
+        let listeners = this.m_listeners;
+        let rackets = this.GetBusinesses();
+        let world = CrimeEmpireWorld.GetInstance(this.GetGameInstance());
+        let fight = IsDefined(world) && world.Kind() != 0;
+        if !this.m_toldReady {
+            ArrayClear(this.m_toldStates);
+            for b in rackets { ArrayPush(this.m_toldStates, this.ToldState(b.id)); }
+            this.m_toldFight = fight;
+            this.m_toldGang = fight ? CrimeEmpireFights.Gang(this.GetGameInstance()) : "";
+            this.m_toldWhere = fight ? CrimeEmpireFights.Racket(this.GetGameInstance()) : "";
+            this.m_toldReady = true;
+            return;
+        }
+        if !Equals(fight, this.m_toldFight) {
+            if fight {
+                this.m_toldGang = CrimeEmpireFights.Gang(this.GetGameInstance());
+                this.m_toldWhere = CrimeEmpireFights.Racket(this.GetGameInstance());
+                for l in listeners { l.OnFightStarted(this.m_toldGang, this.m_toldWhere); }
+            } else {
+                for l in listeners { l.OnFightEnded(this.m_toldGang, this.m_toldWhere); }
+            }
+            this.m_toldFight = fight;
+        }
+        let i = 0;
+        for b in rackets {
+            let now = this.ToldState(b.id);
+            if i < ArraySize(this.m_toldStates) && now != this.m_toldStates[i] {
+                this.m_toldStates[i] = now;
+                if now == 1 { for l in listeners { l.OnRacketTaken(b.id); } }
+                if now == 2 { for l in listeners { l.OnRacketLost(b.id, this.GangAt(b.id)); } }
+            }
+            i += 1;
+        }
     }
 
     private func OnDetach() -> Void {
@@ -1446,8 +1524,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Debug(IntToString(ArraySize(places)) + " shops and services near known fast-travel points");
         for b in this.GetBusinesses() {
             let set = this.GetFact("posset_" + b.id);
-            if set != 1 && set != 4 && !this.IsUnderSiege(b.id) && !this.IsHeld(b.id) {
-                let known = CETerritory.KnownPlace(b.id);
+            let known = CETerritory.KnownPlace(b.id);
+            let astray = set == 4 && !Vector4.IsZero(known) && Vector4.Distance(known, this.GetLocation(b.id)) > 3.0;
+            if set != 1 && (set != 4 || astray) && !this.IsUnderSiege(b.id) && !this.IsHeld(b.id) {
                 if !Vector4.IsZero(known) {
                     this.PlaceRacket(b, known, 4);
                     this.Debug(b.id + " is at its own address");
@@ -1517,6 +1596,88 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     }
 
     public func IsMarkedByHand(id: String) -> Bool { return this.GetFact("posset_" + id) == 1; }
+
+    // ---- where its people stand ---------------------------------------------
+
+    public static func MaxGuardPosts() -> Int32 { return 6; }
+
+    public func GuardPostCount(id: String) -> Int32 {
+        let posts = this.GuardPosts(id);
+        return ArraySize(posts);
+    }
+
+    // Places marked for the people who stand at a racket: V's own marks, or at a racket
+    // that is at its known address the ones that came with it. None: they stand around the spot.
+    public func GuardPosts(id: String) -> array<Vector4> {
+        let out: array<Vector4>;
+        let n = Min(this.GetFact("gpn_" + id), CrimeEmpireSystem.MaxGuardPosts());
+        let i = 0;
+        while i < n {
+            let k = IntToString(i);
+            ArrayPush(out, new Vector4(Cast<Float>(this.GetFact("gp" + k + "x_" + id)) / 10.0, Cast<Float>(this.GetFact("gp" + k + "y_" + id)) / 10.0, Cast<Float>(this.GetFact("gp" + k + "z_" + id)) / 10.0, 1.0));
+            i += 1;
+        }
+        if n == 0 && this.HasLocation(id) {
+            let known = CETerritory.KnownPlace(id);
+            if !Vector4.IsZero(known) && Vector4.Distance(known, this.GetLocation(id)) < 3.0 { out = CETerritory.KnownPosts(id); }
+        }
+        return out;
+    }
+
+    // Testing: the racket is where V stands, wherever that is.
+    public func DebugAnchor(id: String) -> String {
+        let b = this.FindBusiness(id);
+        let player = this.Player();
+        if !IsDefined(b) || !IsDefined(player) { return this.Fail("Unknown business"); }
+        this.SetSpot(id, player.GetWorldPosition(), 1);
+        this.SetFact("gpn_" + id, 0);
+        this.Notify("The " + b.name + " is here now. Its guard posts are cleared");
+        return "";
+    }
+
+    // Testing: one of its people stands where V stands.
+    public func DebugAddPost(id: String) -> String {
+        let b = this.FindBusiness(id);
+        let player = this.Player();
+        if !IsDefined(b) || !IsDefined(player) { return this.Fail("Unknown business"); }
+        if !this.HasLocation(id) { return this.Fail("Anchor the racket first"); }
+        let n = this.GetFact("gpn_" + id);
+        if n >= CrimeEmpireSystem.MaxGuardPosts() { return this.Fail("That is all the posts a racket has"); }
+        let pos = player.GetWorldPosition();
+        if Vector4.Distance(pos, this.GetLocation(id)) > 40.0 { return this.Fail("Too far from the racket's spot"); }
+        let k = IntToString(n);
+        this.SetFact("gp" + k + "x_" + id, RoundF(pos.X * 10.0));
+        this.SetFact("gp" + k + "y_" + id, RoundF(pos.Y * 10.0));
+        this.SetFact("gp" + k + "z_" + id, RoundF(pos.Z * 10.0));
+        this.SetFact("gpn_" + id, n + 1);
+        this.Notify("Guard post " + IntToString(n + 1) + " of the " + b.name);
+        return "";
+    }
+
+    public func DebugClearPosts(id: String) -> String {
+        this.SetFact("gpn_" + id, 0);
+        return "";
+    }
+
+    // Testing: a racket's spot and posts on one line, "id|how|x,y,z|x,y,z;x,y,z", for the marking pass.
+    public func DebugSpotLine(id: String) -> String {
+        if !this.HasLocation(id) { return id + "|0||"; }
+        let at = this.GetLocation(id);
+        let text = id + "|" + IntToString(this.GetFact("posset_" + id)) + "|" + this.DebugPoint(at) + "|";
+        let n = Min(this.GetFact("gpn_" + id), CrimeEmpireSystem.MaxGuardPosts());
+        let i = 0;
+        while i < n {
+            let k = IntToString(i);
+            text += (i > 0 ? ";" : "") + IntToString(this.GetFact("gp" + k + "x_" + id)) + "," + IntToString(this.GetFact("gp" + k + "y_" + id)) + "," + IntToString(this.GetFact("gp" + k + "z_" + id));
+            i += 1;
+        }
+        return text;
+    }
+
+    // In tenths of a metre, as the facts hold it.
+    private func DebugPoint(at: Vector4) -> String {
+        return IntToString(RoundF(at.X * 10.0)) + "," + IntToString(RoundF(at.Y * 10.0)) + "," + IntToString(RoundF(at.Z * 10.0));
+    }
 
     // Drops V's own mark and goes back to a fast-travel point.
     public func UseAutoSpot(id: String) -> String {
@@ -3183,6 +3344,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // Called every few seconds (from CET). The last processed game day is stored as day + 1, so 0 means never.
     public func Tick() -> Void {
         if !this.InSession() { return; }
+        this.TellListeners();
         // Rackets without a spot get one soon after loading, then every half minute.
         if this.m_spotTicks % 15 == 2 { this.AutoLocate(); }
         this.m_spotTicks += 1;
@@ -3961,7 +4123,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             warSlot += 1;
         }
         for b in this.GetBusinesses() {
-            for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "force_", "weak_", "worn_", "posx_", "posy_", "posz_", "posset_", "turf_", "turfx_", "turfy_", "turfz_"] {
+            for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "force_", "weak_", "worn_", "posx_", "posy_", "posz_", "posset_", "turf_", "turfx_", "turfy_", "turfz_", "gpn_", "gp0x_", "gp0y_", "gp0z_", "gp1x_", "gp1y_", "gp1z_", "gp2x_", "gp2y_", "gp2z_", "gp3x_", "gp3y_", "gp3z_", "gp4x_", "gp4y_", "gp4z_", "gp5x_", "gp5y_", "gp5z_"] {
                 ArrayPush(keys, prefix + b.id);
             }
         }
@@ -4329,6 +4491,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             CETest.Of("crew.loyalty.rules", "money"),
             CETest.Of("crew.restless.rules", "gangs"),
             CETest.Of("rackets.spots.rules", ""),
+            CETest.Of("mods.listen.rules", ""),
             CETest.Of("money.wash.rules", ""),
             CETest.Of("money.officials.rules", "heat"),
             CETest.Of("money.base.rules", "rackets"),
@@ -4511,6 +4674,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if Equals(name, "crew.loyalty.rules") { this.TestLoyalty(); return true; }
         if Equals(name, "crew.restless.rules") { this.TestRestless(); return true; }
         if Equals(name, "rackets.spots.rules") { this.TestSpots(); return true; }
+        if Equals(name, "mods.listen.rules") { this.TestListeners(); return true; }
         if Equals(name, "money.wash.rules") { this.TestWashing(); return true; }
         if Equals(name, "money.officials.rules") { this.TestOfficials(); return true; }
         if Equals(name, "money.base.rules") { this.TestBase(); return true; }
@@ -5190,9 +5354,38 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(!this.IsHired("static") && this.GetPressure("tyger") == 65 && this.IsWeak("kabuki_bd"), "or sell you out to the gang leaning hardest");
     }
 
+    // What another mod is told (ForMods/Events.reds), and what it can ask (ForMods/).
+    private func TestListeners() -> Void {
+        this.StageTakeovers();
+        let game = this.GetGameInstance();
+        let ear = new CETestListener();
+        this.Check(CrimeEmpireEvents.Listen(game, ear) && CrimeEmpireEvents.Listen(game, ear) && ArraySize(this.m_listeners) == 1, "another mod can listen, once");
+        this.TellListeners();
+        this.Check(ear.taken == 0 && ear.lost == 0, "it is not told of what was already so");
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        this.TellListeners();
+        this.TellListeners();
+        this.Check(ear.lost == 1 && Equals(ear.last, "kabuki_bd") && Equals(ear.gang, this.GangAt("kabuki_bd")) && ear.taken == 0, "it hears of a racket lost, once, and to whom");
+        this.Check(Equals(this.BuyBack("kabuki_bd"), ""), "listen: bought back");
+        this.TellListeners();
+        this.Check(ear.taken == 1 && ear.lost == 1, "and of one that is V's again");
+        CrimeEmpireEvents.Forget(game, ear);
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        this.TellListeners();
+        this.Check(ear.lost == 1 && ArraySize(this.m_listeners) == 0, "one that stopped listening hears no more");
+        this.Check(CrimeEmpireAPI.IsRunning(game) && !CrimeEmpireAPI.FightOn(game) && Equals(CrimeEmpireAPI.FightGang(game), "") && CrimeEmpireAPI.Standing(game, "nobody") == 0, "what mods asked in 0.2.1 is still answered");
+    }
+
     private func TestSpots() -> Void {
         this.FindPlaces();
         this.Check(this.IsRealPlace("kabuki_bd") && Vector4.Distance(this.GetLocation("kabuki_bd"), CETerritory.KnownPlace("kabuki_bd")) < 1.0, "the BD den is at its own address");
+        let stood = this.GuardPosts("kabuki_bd");
+        this.Check(ArraySize(stood) == 6 && Vector4.Distance(stood[0], this.GetLocation("kabuki_bd")) < 40.0, "and its people have their places there");
+        this.SetFact("gpn_kabuki_bd", 1);
+        this.SetFact("gp0x_kabuki_bd", 10);
+        stood = this.GuardPosts("kabuki_bd");
+        this.Check(ArraySize(stood) == 1, "places V marks count before those it came with");
+        this.SetFact("gpn_kabuki_bd", 0);
         this.SetSpot("kabuki_bd", new Vector4(10.0, 10.0, 10.0, 1.0), 1);
         this.FindPlaces();
         this.Check(this.IsMarkedByHand("kabuki_bd") && this.GetFact("posx_kabuki_bd") == 100, "V's own mark is never moved");

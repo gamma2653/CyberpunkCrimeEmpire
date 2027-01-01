@@ -63,6 +63,15 @@ public abstract class CEPins {
         return sys.IsHeld(id) ? "Take it back" : "Racket under attack";
     }
 
+    // The line under the title: where it is, or for V's own job what the job is.
+    public static func Note(sys: ref<CrimeEmpireSystem>, id: String) -> String {
+        if Equals(id, "job") {
+            let job = sys.GetMyJob();
+            return IsDefined(job) ? job.title : "";
+        }
+        return sys.PlaceName(id);
+    }
+
     // Beside the spot, not on it: it is a fast-travel point, or a racket behind a
     // shop's icon, and both should be there to point at.
     public static func Aside(pos: Vector4) -> Vector4 { return pos + new Vector4(0.0, 10.0, 0.0, 0.0); }

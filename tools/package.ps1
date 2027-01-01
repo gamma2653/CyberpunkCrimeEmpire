@@ -54,6 +54,13 @@ try {
             $archive, $f.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal)
         $entries++
     }
+    # The licence goes with the mod, beside its own files, and not into the game's folder itself.
+    $licence = Join-Path $repoRoot 'LICENSE'
+    if ($Name -eq 'CrimeEmpire' -and (Test-Path -LiteralPath $licence)) {
+        [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $archive, $licence, 'bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/LICENSE.txt', [System.IO.Compression.CompressionLevel]::Optimal)
+        $entries++
+    }
 } finally { $archive.Dispose() }
 
 Write-Host ("Wrote {0} ({1} entries, {2:N0} bytes)" -f $zip, $entries, (Get-Item $zip).Length)
