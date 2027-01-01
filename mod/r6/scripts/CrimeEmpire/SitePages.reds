@@ -378,16 +378,19 @@ public abstract class CESite {
         page.Buttons(labels, actions, on, "district:" + district);
     }
 
-    private static func ControlEffect(control: Int32) -> String {
+    // total: the district's rackets in the game. Those switched off in the settings do not count.
+    private static func ControlEffect(control: Int32, total: Int32) -> String {
         if control >= 3 { return "+20% income, half the pressure. The local gangs leave you alone."; }
         if control == 2 { return "+10% income, half the pressure. The local gangs leave you alone."; }
-        return "Two of its rackets make it yours, all three lock it down.";
+        if total == 0 { return "Its rackets are switched off in the settings."; }
+        if total == 1 { return "Its one racket locks it down."; }
+        return total == 2 ? "Its two rackets lock it down together." : "Two of its rackets make it yours, all three lock it down.";
     }
 
     private static func Rackets(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>, district: String) -> Void {
         CESite.Picker(sys, page, district);
         let control = sys.GetControl(district);
-        page.Head(StrUpper(district) + "  [" + CETerritory.ControlName(control) + "]", CESite.ControlEffect(control));
+        page.Head(StrUpper(district) + "  [" + CETerritory.ControlName(control) + "]", CESite.ControlEffect(control, sys.DistrictTotal(district)));
         let list = sys.GetBusinesses();
         for b in list {
             if Equals(b.district, district) { CESite.Racket(sys, page, b); }
@@ -622,7 +625,7 @@ public abstract class CESite {
                 } else if away > 0 {
                     b.Text((sys.IsStriking(c.id) ? "Striking a gang, " : (sys.IsInjured(c.id) ? "Laid up, " : "Away, ")) + CEFormat.Days(away), 32, 2, 0.0);
                 } else if StrLen(post) > 0 {
-                    b.Text("At the " + sys.FindBusiness(post).name, 30, 1, 0.0).Button("Recall", "recall:" + c.id, true, false);
+                    b.Text("At the " + sys.PlaceName(post) + (sys.IsInPlay(post) ? "" : ", switched off"), 30, 1, 0.0).Button("Recall", "recall:" + c.id, true, false);
                 } else {
                     b.Text("Free", 30, 1, 0.0).Button("Let go", "fire:" + c.id, true, false);
                 }
@@ -675,7 +678,7 @@ public abstract class CESite {
     }
 
     private static func Districts(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
-        page.Head("WHO RUNS WHAT", "Two of a district's rackets make it yours, all three lock it down.");
+        page.Head("WHO RUNS WHAT", "Two of a district's rackets make it yours, all of them lock it down.");
         let list = sys.GetDistricts();
         for d in list {
             let control = sys.GetControl(d);

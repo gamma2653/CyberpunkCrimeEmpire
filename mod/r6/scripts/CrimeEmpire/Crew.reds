@@ -420,6 +420,8 @@ public class CECrewFeature extends CEFeature {
             else if sys.IsInjured(id) { doing = "laid up, "; }
             return doing + CEFormat.Days(sys.CrewDaysLeft(id)) + " left";
         }
+        let post = sys.GetCrewPost(id);
+        if StrLen(post) > 0 && !sys.IsInPlay(post) { return "posted at the " + sys.PlaceName(post) + ", which is switched off"; }
         let b = sys.FindBusiness(CECrewRules.PlaceOf(sys, id));
         if !IsDefined(b) { return "around, but none of your rackets has a spot yet"; }
         let metres = sys.SpotDistance(b.id);

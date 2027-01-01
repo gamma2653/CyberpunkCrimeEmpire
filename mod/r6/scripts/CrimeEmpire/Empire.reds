@@ -3014,15 +3014,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if job.kind == 3 {
             // A boosted car goes to the nearest racket of V's in the district.
             let best = 100000.0;
-            let index = 0;
             for b in this.GetBusinesses() {
-                index += 1;
                 if this.IsOwned(b.id) && this.HasLocation(b.id) && Equals(b.district, job.district) {
                     let d = Vector4.Distance(this.GetLocation(b.id), start.pos);
                     if d > 150.0 && d < best {
                         best = d;
                         drop = this.GetLocation(b.id);
-                        dropAt = index;
+                        dropAt = this.BusinessIndex(b.id) + 1;
                     }
                 }
             }
@@ -4189,7 +4187,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             for name in ["a", "b", "end", "score", "side"] { ArrayPush(keys, this.WarKey(name, warSlot)); }
             warSlot += 1;
         }
-        for b in this.GetBusinesses() {
+        // Those switched off too: what V had there is in the save.
+        for b in this.AllBusinesses() {
             for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "force_", "weak_", "worn_", "posx_", "posy_", "posz_", "posset_", "turf_", "turfx_", "turfy_", "turfz_", "gpn_", "gp0x_", "gp0y_", "gp0z_", "gp1x_", "gp1y_", "gp1z_", "gp2x_", "gp2y_", "gp2z_", "gp3x_", "gp3y_", "gp3z_", "gp4x_", "gp4y_", "gp4z_", "gp5x_", "gp5y_", "gp5z_"] {
                 ArrayPush(keys, prefix + b.id);
             }
@@ -5552,6 +5551,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let pins = CEPins.Quiet(this, busy);
         this.Check(!ArrayContains(pins, "kabuki_bd") && ArrayContains(pins, "lc_clinic"), "switches: and it has no pin");
         this.Check(!Equals(this.DebugSet("level", "kabuki_bd", 3), ""), "switches: nor can anything be done with it");
+        let keys = this.AllFactKeys();
+        this.Check(ArrayContains(keys, "lvl_kabuki_bd") && ArrayContains(keys, "posset_kabuki_bd") && ArrayContains(keys, "gpn_kabuki_bd"), "switches: a wipe still reaches what the save holds of it");
         this.SetFact("siege_kabuki_bd", 1);
         this.Check(!this.IsUnderSiege("kabuki_bd"), "switches: or to it");
         this.SetFact("siege_kabuki_bd", 0);

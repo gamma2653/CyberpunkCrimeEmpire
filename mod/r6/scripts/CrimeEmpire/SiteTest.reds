@@ -207,6 +207,18 @@ public class CESiteFeature extends CEFeature {
         sys.SetFact("crewout_brick", sys.GetFact("crewback_brick"));
         let lent = CESite.Page(sys, "crew", "Watson", "", CESiteConfig.Width());
         sys.Check(this.Says(lent, "Away, ") && this.Says(lent, "away, ") && !this.Says(lent, "aid up"), "site: one lent to a fixer is away");
+        // Posted at a racket that is then switched off in the settings.
+        sys.SetFact("crewback_brick", 0);
+        sys.SetFact("crewout_brick", 0);
+        sys.SetFact("crewpost_brick", sys.BusinessIndex("kabuki_bd") + 1);
+        let was = s.RacketOn("kabuki_bd");
+        s.SetRacketOn("kabuki_bd", false);
+        let post = CESite.Page(sys, "crew", "Watson", "", CESiteConfig.Width());
+        let fewer = CESite.Page(sys, "rackets", "Watson", "", CESiteConfig.Width());
+        s.SetRacketOn("kabuki_bd", was);
+        let den = sys.PlaceName("kabuki_bd");
+        sys.Check(this.Says(post, "At the " + den + ", switched off") && this.Says(post, "posted at the " + den + ", which is switched off"), "site: one posted at a racket that is switched off is said to be there");
+        sys.Check(this.Says(fewer, "Its two rackets lock it down together.") && !this.Says(fewer, "all three"), "site: with one switched off, two lock the district down");
         this.Wipe(sys);
         s.crewInPerson = person;
     }
