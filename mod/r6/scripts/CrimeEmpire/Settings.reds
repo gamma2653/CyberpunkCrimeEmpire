@@ -151,6 +151,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Story and territory")
     @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Rackets on the map")
+    @runtimeProperty("ModSettings.description", "A pin for every racket with a known place: yours, a gang's, and red where something is going on. The map's filter list has a row for them.")
+    public let racketPins: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Story and territory")
+    @runtimeProperty("ModSettings.category.order", "2")
     @runtimeProperty("ModSettings.displayName", "Guards on the street")
     @runtimeProperty("ModSettings.description", "Your lookouts, posted crew and hired guns stand at your rackets when V is near.")
     public let guardsOnStreet: Bool = true;

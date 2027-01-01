@@ -4512,6 +4512,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             CETest.Of("crew.loyalty.rules", "money"),
             CETest.Of("crew.restless.rules", "gangs"),
             CETest.Of("rackets.spots.rules", ""),
+            CETest.Of("rackets.pins.rules", ""),
             CETest.Of("mods.listen.rules", ""),
             CETest.Of("money.wash.rules", ""),
             CETest.Of("money.officials.rules", "heat"),
@@ -4524,6 +4525,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             CETest.Of("core.despawn.world", ""),
             CETest.Of("rackets.guards.world", ""),
             CETest.Of("rackets.spots.world", ""),
+            CETest.Of("rackets.pins.world", ""),
             CETest.Of("takeover.attack1.world", "fight"),
             CETest.Of("takeover.attack2.world", "fight"),
             CETest.Of("takeover.attack3.world", "fight"),
@@ -4695,6 +4697,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if Equals(name, "crew.loyalty.rules") { this.TestLoyalty(); return true; }
         if Equals(name, "crew.restless.rules") { this.TestRestless(); return true; }
         if Equals(name, "rackets.spots.rules") { this.TestSpots(); return true; }
+        if Equals(name, "rackets.pins.rules") { this.TestPins(); return true; }
         if Equals(name, "mods.listen.rules") { this.TestListeners(); return true; }
         if Equals(name, "money.wash.rules") { this.TestWashing(); return true; }
         if Equals(name, "money.officials.rules") { this.TestOfficials(); return true; }
@@ -5410,6 +5413,37 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetSpot("kabuki_bd", new Vector4(10.0, 10.0, 10.0, 1.0), 1);
         this.FindPlaces();
         this.Check(this.IsMarkedByHand("kabuki_bd") && this.GetFact("posx_kabuki_bd") == 100, "V's own mark is never moved");
+    }
+
+    private func TestPins() -> Void {
+        this.Check(CEPins.Shown(true, 0) && CEPins.Shown(false, 0) && CEPins.Shown(true, 1) && !CEPins.Shown(false, 1), "pins: all of them, or only V's");
+        this.Check(!CEPins.Shown(true, 2) && CEPins.Shown(false, 2) && !CEPins.Shown(true, 3) && !CEPins.Shown(false, 3), "pins: or only the gangs', or none");
+        this.FindPlaces();
+        this.TestOwn("kabuki_bd");
+        let busy: array<String>;
+        let placed = 0;
+        for b in this.GetBusinesses() { if this.HasLocation(b.id) { placed += 1; } }
+        let all = CEPins.Quiet(this, busy);
+        this.Check(placed > 1 && ArraySize(all) == placed, "pins: every racket with a place has one (" + IntToString(ArraySize(all)) + " of " + IntToString(placed) + ")");
+        this.Check(CEPins.NextFilter(this) == 1, "pins: the map's row goes on to V's own");
+        let mine = CEPins.Quiet(this, busy);
+        this.Check(ArraySize(mine) == 1 && Equals(mine[0], "kabuki_bd"), "pins: which is the one V has");
+        this.Check(StrBeginsWith(CEPins.QuietNote(this, "kabuki_bd"), "Yours"), "pins: and says so");
+        CEPins.NextFilter(this);
+        let theirs = CEPins.Quiet(this, busy);
+        this.Check(ArraySize(theirs) == placed - 1 && !ArrayContains(theirs, "kabuki_bd"), "pins: then the gangs'");
+        this.Check(StrBeginsWith(CEPins.QuietNote(this, theirs[0]), this.FindGang(this.FindBusiness(theirs[0]).gang).name), "pins: under their gang's name");
+        CEPins.NextFilter(this);
+        let none = CEPins.Quiet(this, busy);
+        this.Check(ArraySize(none) == 0, "pins: then none");
+        this.Check(CEPins.NextFilter(this) == 0, "pins: and round to all again");
+        ArrayPush(busy, "kabuki_bd");
+        let rest = CEPins.Quiet(this, busy);
+        this.Check(ArraySize(rest) == placed - 1 && !ArrayContains(rest, "kabuki_bd"), "pins: one where something is going on has that pin, not a second");
+        this.GetSettings().racketPins = false;
+        let off = CEPins.Quiet(this, busy);
+        this.Check(ArraySize(off) == 0, "pins: and with the setting off there are none");
+        this.GetSettings().racketPins = true;
     }
 
     private func TestWashing() -> Void {
