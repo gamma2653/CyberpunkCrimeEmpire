@@ -4,7 +4,7 @@
 
 <h3 align="center">ACCOUNT HOLDERS ONLY // accounts open 01.01.2027</h3>
 
-<p align="center"><i>2027 // 2077. One digit off. Fifty years early.</i><br><a href="https://gamma2653.github.io/CyberpunkCrimeEmpire/">See the countdown</a></p>
+<p align="center"><i>2027 // 2077. Fifty years early.</i><br><a href="https://gamma2653.github.io/CyberpunkCrimeEmpire/">See the countdown</a></p>
 
 <p align="center">
 <a href="#-the-offer">The offer</a> &nbsp;//&nbsp;
