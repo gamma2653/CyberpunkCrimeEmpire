@@ -721,12 +721,36 @@ public class CEGroundFeature extends CEFeature {
             CETest.Of("ground.betray.rules", "gangs"),
             CETest.Of("ground.off.rules", ""),
             CETest.Of("ground.blank.rules", ""),
+            CETest.Of("ground.remembers.rules", "gangs"),
+            CETest.Of("ground.spared.world", "gangs"),
             CETest.Of("ground.passive.world", "gangs"),
             CETest.Of("ground.enemy.world", "gangs fight"),
             CETest.Of("ground.linger.world", "gangs fight"),
             CETest.Of("ground.friend.world", "gangs"),
             CETest.Of("ground.ally.world", "gangs fight")
         ];
+    }
+
+    // Beside Night City Remembers: whose word counts on the street.
+    private func TestRemembers(sys: ref<CrimeEmpireSystem>) -> Void {
+        sys.Check(CERemembers.Street(false, 1, false) == 2, "remembers: where V runs the district the local gang is calmed");
+        sys.Check(CERemembers.Street(false, 1, true) == 0, "remembers: but not a gang Night City Remembers has hostile");
+        sys.Check(CERemembers.Street(true, 1, true) == 1 && CERemembers.Street(true, 0, false) == 1, "remembers: a gang hostile here is hostile either way");
+        sys.Check(CERemembers.Street(false, 0, false) == 0 && CERemembers.Street(false, 0, true) == 0, "remembers: and anyone else is left as they are");
+        let gangs = sys.GetGangs();
+        let seen: array<Int32>;
+        let kept = 0;
+        let twice = false;
+        for g in gangs {
+            let faction = CERemembers.Faction(g.id);
+            if faction >= 0 {
+                kept += 1;
+                if ArrayContains(seen, faction) { twice = true; }
+                ArrayPush(seen, faction);
+            }
+        }
+        sys.Check(kept == 11 && !twice && CERemembers.Faction("scrappers") < 0 && CERemembers.Faction("") < 0, "remembers: every gang but the Scrappers has a number of its own there");
+        sys.Check(!CERemembers.Hostile(sys.GetGameInstance(), "scrappers") && !CERemembers.Hostile(sys.GetGameInstance(), ""), "remembers: a gang it does not keep is never hostile there");
     }
 
     public func SelfTest(sys: ref<CrimeEmpireSystem>, name: String) -> Void {
@@ -743,6 +767,7 @@ public class CEGroundFeature extends CEFeature {
         else if Equals(name, "ground.betray.rules") { this.TestBetray(sys); }
         else if Equals(name, "ground.off.rules") { this.TestOff(sys); }
         else if Equals(name, "ground.blank.rules") { this.CheckBlank(sys, "ground"); }
+        else if Equals(name, "ground.remembers.rules") { this.TestRemembers(sys); }
         s.gangGuards = guards;
     }
 

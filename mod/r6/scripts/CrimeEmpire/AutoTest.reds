@@ -184,6 +184,15 @@ public class CrimeEmpireTest extends ScriptableSystem {
         }
         if Equals(test, "core.despawn.world") { this.RunDespawn(player); }
         else if Equals(test, "rackets.guards.world") { this.RunGuards(player); }
+        else if Equals(test, "ground.spared.world") {
+            // Beside Night City Remembers: an attack by a gang it has wiped out, with its culling
+            // on. It would delete every one of them as they appear; they all come all the same.
+            if this.m_phase == 0 {
+                let tier = CERemembers.TestBleed(this.Empire(), "tyger", true);
+                this.Say("INFO  spared: " + (tier < 0 ? "Night City Remembers is not installed, an attack as ever" : "Night City Remembers has the Tyger Claws at " + IntToString(tier) + " of 7, and culls"));
+            }
+            this.RunAttack(player, 1);
+        }
         else if Equals(test, "rackets.spots.world") { this.RunSpots(); }
         else if Equals(test, "takeover.attack1.world") { this.RunAttack(player, 1); }
         else if Equals(test, "takeover.attack2.world") { this.RunAttack(player, 2); }
@@ -216,6 +225,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
 
     public func Next() -> Void {
         this.World().Abort();
+        CERemembers.TestBleed(this.Empire(), "tyger", false);
         this.m_moving = false;
         // Back to the gang: V's rackets keep their posts away, and later tests need those.
         if !Equals(this.m_racket, "kabuki_bd") { this.Empire().SetFact("lvl_" + this.m_racket, 0); }
