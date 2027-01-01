@@ -75,7 +75,7 @@ A page too long for the screen scrolls: mouse wheel, W and S, the arrows, or **P
 - **Books**, **Headquarters** and **City power**: launder takings, pay officials, build a headquarters and buy power over the city. See [Clean money](#clean-money).
 - **Ledger**: your rank, lifetime earnings and totals for jobs, raids, gang hits, bribes and tribute. Rank rises with lifetime earnings (Street hustler, Corner boss at E$25,000, Block boss at E$1,000,000, District kingpin at E$60,000,000, Kingpin of Night City at E$1,000,000,000); Block boss and Kingpin of Night City each add a job to the daily board.
 
-The rest of this text calls some pages by their older names, which the overlay and the terminals still use: Operations is Overview, Upgrades is Fit-out and Network, Inbox is Texts and Offers, and Money is Books, Headquarters and City power. The Gangs page (CITY > Gangs) is the Turf tab there, which also holds the War page.
+The rest of this text calls some pages by their older names, some of which the overlay and the terminals still use: Operations is Overview (**Home** in the overlay), Upgrades is Fit-out and Network, Inbox is Texts and Offers, and Money is Books, Headquarters and City power. The Gangs page (CITY > Gangs) is **Turf** at a terminal and **City** in the overlay. The War page is only on the site.
 
 ## Money
 
@@ -487,7 +487,7 @@ Late in the game clean money buys power over the city, on the Money page. Each p
 - **Friends at the precinct** (E$150,000, then E$4,000 a day): NCPD does not react to what V does while V stands in a district V controls, and your rackets there draw 20% less heat. The overlay and every site page say so while it applies where V is. It does not call off a chase: while V is wanted, crimes count as usual, there too.
 - **A crew on call** (E$120,000, then E$2,500 a day; needs Codeware, and is not sold without it): three hired guns.
   - They join V at the start of every Crime Empire fight, except a street fight between two gangs.
-  - **Call the crew** (Operations page, overlay): three come to where V stands, anywhere in the city, once a day. V's friends and enemies are theirs, and with **Mark your own people** on (a testing setting, off unless you turn it on) they are outlined in green within 40 m. They don't follow V around. They go home after 5 minutes, or once V is more than 150 m away, but see a fight through first. If a Crime Empire fight starts within 60 m of them they join it, and only the missing ones are sent for. Called during one, they fight in it as guards and leave when it ends.
+  - **Call the crew** (Overview page, or **Home** in the overlay): three come to where V stands, anywhere in the city, once a day. V's friends and enemies are theirs, and with **Mark your own people** on (a testing setting, off unless you turn it on) they are outlined in green within 40 m. They don't follow V around. They go home after 5 minutes, or once V is more than 150 m away, but see a fight through first. If a Crime Empire fight starts within 60 m of them they join it, and only the missing ones are sent for. Called during one, they fight in it as guards and leave when it ends.
 - **The neighbourhood discount** (E$80,000, then E$1,200 a day): shops and vending machines charge V 15% less in a district V controls, 25% less in one V has locked down. What V gets for selling is unchanged.
 
 Two settings under **Story and territory**, both on by default: **NCPD looks away** and **Shop discounts**. Switched off, that power does nothing (the first also stops the 20% less heat), but you keep it and go on paying for it.
@@ -664,16 +664,18 @@ Pick where your operation is run from, for example the desk in V's apartment:
 1. Stand on the spot, open the CET overlay and press **Make this spot a terminal** in the "Crime Empire" window (or run `GetMod("CrimeEmpire").placeTerminal()` in the CET console).
 2. Close the overlay. Whenever V stands within 1.5 m of the spot, the empire's choices appear like any other interaction: scroll to pick, use key to confirm.
 
-- **Operations** shows income per day and heat, with Collect takings, Pay off NCPD, Rackets and Close.
-- **Rackets** lists every business: take it over, expand it, or see what Street Cred it needs.
-- **Close** hides the menu until V steps away and comes back.
+- **Operations** shows income per day and heat, with Collect takings, Pay off NCPD, Rackets and Close. **Messages**, **Crew**, **Turf** and **Money** are there too while they have something to show.
+- **Rackets** lists every business: take it over, expand it, or see what Street Cred it needs. One that a gang holds is only listed.
+- **Close** hides the menu until V steps away and comes back, or a save is loaded.
+- The menu keeps up with the empire while V stands there, for example after skipping time.
+- Nothing is offered while you play as somebody other than V.
 - The menu steps aside whenever the game shows its own prompt (looking at a door, a computer or a person), so the two never fight over the scroll wheel. Place the spot where nothing else is in reach, a step back from the desk rather than right at the computer.
 
-Terminal spots are saved in `terminals.json` in the mod folder and shared by all saves. Remove them from the overlay window.
+Terminal spots are saved in `terminals.json` in the mod folder and shared by all saves. Remove them from the overlay window. If that file is ever damaged, it is kept as `terminals.json.bad` and the CET console says so.
 
 ## In the CET overlay
 
-Open the CET overlay with a save loaded and the "Crime Empire" window appears, with a tab for each part of the empire:
+Open the CET overlay with a save loaded and the "Crime Empire" window appears, with a tab for each part of the empire (while you play as somebody other than V it only says so):
 
 - **Home**: what needs you, income and takings, heat, the story and the latest events.
 - **Rackets**, **People**, **City**, **Money** and **Messages**: what the site has under the same names, shorter.

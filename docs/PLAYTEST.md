@@ -13,7 +13,7 @@ The automated tests check the rules and the simulation checks the economy. Neith
 
 ## Before each slice
 
-1. Load the save. **The setups wipe that save's empire and change V's eddies**, so keep the original. Autosaves made from here on hold the new empire too.
+1. Load the save. **The setups wipe that save's empire, bankroll included** (V's own eddies stay), so keep the original. Autosaves made from here on hold the new empire too.
 2. In the CET console, run the slice's setup:
    ```lua
    GetMod("CrimeEmpire").playtest("pressure")

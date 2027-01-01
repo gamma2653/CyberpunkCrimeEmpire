@@ -7,43 +7,69 @@ local Config = require("modules/config")
 local T = { spots = {} }
 
 local FILE = "terminals.json"
+local BAD = "terminals.json.bad"   -- a file that could not be read, kept before it is written over
 
+-- Writes a whole file. True when all of it went in.
+local function write(path, text)
+    local f = io.open(path, "w")
+    if not f then return false end
+    local written = f:write(text)
+    local closed = f:close()
+    return (written and closed) and true or false
+end
+
+-- Takes the spots out of the file's text. False when any of it could not be read.
+local function read(text)
+    local ok, data = pcall(json.decode, text)
+    if not ok then return false end
+    -- No spots at all: an encoder may write an empty list as null.
+    if data == nil then return text:match("^%s*null%s*$") ~= nil end
+    if type(data) ~= "table" then return false end
+    local whole = #data > 0 or next(data) == nil
+    for _, s in ipairs(data) do
+        if type(s) == "table" and type(s.x) == "number" and type(s.y) == "number" and type(s.z) == "number" then
+            table.insert(T.spots, { x = s.x, y = s.y, z = s.z, name = type(s.name) == "string" and s.name or nil })
+        else
+            whole = false
+        end
+    end
+    return whole
+end
+
+-- Returns nothing when all went well, otherwise what to tell V.
 function T.load()
     T.spots = {}
     local f = io.open(FILE, "r")
     if not f then return end
-    local text = f:read("*a")
+    local text = f:read("*a") or ""
     f:close()
-    local ok, data = pcall(json.decode, text)
-    if ok and type(data) == "table" then
-        for _, s in ipairs(data) do
-            if type(s.x) == "number" and type(s.y) == "number" and type(s.z) == "number" then
-                table.insert(T.spots, { x = s.x, y = s.y, z = s.z, name = s.name })
-            end
-        end
-    end
+    if not text:match("%S") or read(text) then return end
+    -- The next spot placed or removed writes the file again, so keep what is in it now.
+    local kept = write(BAD, text)
+    return string.format("%s is damaged; %d terminal spot(s) could be read. %s", FILE, #T.spots,
+        kept and ("The file as it was is kept as " .. BAD .. ".") or "No copy of it could be made: save one before placing a terminal.")
 end
 
+-- True when the spots are in the file.
 function T.save()
-    local f = io.open(FILE, "w")
-    if not f then return false end
-    f:write(json.encode(T.spots))
-    f:close()
-    return true
+    -- Encoded first: opening the file for writing empties it.
+    local ok, text = pcall(json.encode, T.spots)
+    if not ok or type(text) ~= "string" then return false end
+    return write(FILE, text)
 end
 
--- Adds the given world position as a terminal. Returns its index.
+-- Adds the given world position as a terminal. Returns its index, and whether it was saved.
 function T.add(pos, name)
     table.insert(T.spots, { x = pos.x, y = pos.y, z = pos.z, name = name or ("Terminal " .. (#T.spots + 1)) })
-    T.save()
-    return #T.spots
+    local saved = T.save()
+    return #T.spots, saved
 end
 
+-- Returns whether the file is up to date.
 function T.remove(i)
-    if T.spots[i] then
-        table.remove(T.spots, i)
-        T.save()
-    end
+    if not T.spots[i] then return true end
+    table.remove(T.spots, i)
+    return T.save()
 end
 
 -- Index of the terminal V is standing at, or nil.

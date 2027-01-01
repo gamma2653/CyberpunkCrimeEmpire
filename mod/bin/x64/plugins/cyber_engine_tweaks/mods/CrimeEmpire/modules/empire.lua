@@ -9,8 +9,11 @@ local Config = require("modules/config")
 
 local E = {}
 
+local NOT_FOUND = "Crime Empire system not found (are the redscript files installed?)"
+
 local function system()
-    return Game.GetScriptableSystemsContainer():Get("CrimeEmpire.CrimeEmpireSystem")
+    local container = Game.GetScriptableSystemsContainer()
+    return container and container:Get("CrimeEmpire.CrimeEmpireSystem")
 end
 
 local function world()
@@ -18,6 +21,19 @@ local function world()
 end
 
 E.system = system   -- for playtest.lua, which writes facts itself
+
+-- True when there is an empire to act on, otherwise false and why not.
+function E.ready()
+    if not G.inSession() then return false, "Load a save first" end
+    if not system() then return false, NOT_FOUND end
+    return true
+end
+
+-- Somebody else than V is being played, as in Johnny's flashbacks: nothing of the empire is shown then.
+function E.isSomebodyElse()
+    local s = system()
+    return s ~= nil and s:IsSomebodyElse()
+end
 
 -- Actions return "" on success, otherwise the reason. Turn that into ok, reason.
 local function result(reason)
@@ -141,7 +157,7 @@ end
 -- Runs the redscript self-test, or one group of it, and returns its lines (summary first).
 function E.selfTest(group)
     local s = system()
-    if not s then return { "FAIL  Crime Empire system not found (are the redscript files installed?)" } end
+    if not s then return { "FAIL  " .. NOT_FOUND } end
     return (group and s:SelfTestGroup(group) or s:SelfTest()) or {}
 end
 
@@ -202,7 +218,7 @@ function E.view(reading)
         alerts = {},
         rows = {},
     }
-    for _, line in ipairs(s:GetAlerts() or {}) do table.insert(v.alerts, tostring(line)) end
+    local threats = {}   -- listed after the attacks, as on the site
     for _, page in ipairs({ "ops", "crew", "turf", "jobs", "fixers", "inbox", "money", "testing" }) do
         v.rows[page] = E.rows((page == "inbox" and not reading) and "inbox_glance" or page)
     end
@@ -217,7 +233,7 @@ function E.view(reading)
             s:FindGang(s:GetWarA(war)).name, s:FindGang(s:GetWarB(war)).name, s:GetWarDays(war)))
     end
     if #wars > 0 then
-        v.war = (#wars > 1 and "Gang wars: " or "Gang war: ") .. table.concat(wars, "; ") .. " (pick a side on the Turf page)"
+        v.war = (#wars > 1 and "Gang wars: " or "Gang war: ") .. table.concat(wars, "; ") .. " (pick a side at Endersité, under City > War)"
     end
     for _, g in ipairs(s:GetGangs() or {}) do
         table.insert(v.gangs, { id = g.id, name = g.name, pressure = s:GetPressure(g.id), broken = s:IsBroken(g.id) })
@@ -243,20 +259,35 @@ function E.view(reading)
         elseif s:IsThreatened(b.id) then
             state = string.format("attack in %d day(s)", s:ThreatDays(b.id))
         end
+        local owned, closed = s:IsOwned(b.id), s:ClosedDays(b.id)
+        if owned and s:IsUnderSiege(b.id) then
+            local alert = string.format(s:GetForce(b.id) >= 3 and "Under attack: the %s are storming the %s. Get there today."
+                or "Trouble: the %s are at the %s. Run them off today, or they trash it.", s:FindGang(b.gang).name, b.name)
+            if not s:HasFightLocation(b.id) then alert = alert .. " No spot marked: your guards are on their own." end
+            table.insert(v.alerts, alert)
+        elseif owned and s:IsThreatened(b.id) then
+            table.insert(threats, string.format("The %s want the %s. They attack in %d day(s).", s:FindGang(b.gang).name, b.name, s:ThreatDays(b.id)))
+        end
+        if owned and closed > 0 then
+            state = (state and state .. ", " or "") .. string.format("closed for %d day(s)", closed)
+        end
         table.insert(v.businesses, {
             def = { id = b.id, name = b.name, district = b.district, zone = b.zone, cost = s:PriceOf(b), cred = b.cred },
             level = level,
-            owned = s:IsOwned(b.id),
+            owned = owned,
             held = s:IsHeld(b.id),
             state = state,
             marked = s:HasLocation(b.id),
             posts = s:GuardPostCount(b.id),
             byHand = s:IsMarkedByHand(b.id),
-            income = s:IncomeFor(b, math.max(level, 1)),
+            -- As on the site: V's own with boosts, fit-outs and the district, the others as they come.
+            income = owned and s:DayIncome(b) or s:IncomeFor(b, math.max(level, 1)),
             upgradeCost = upgrade >= 0 and upgrade or nil,
             locked = not s:MeetsCred(b.cred),
         })
     end
+    for _, line in ipairs(threats) do table.insert(v.alerts, line) end
+    for _, line in ipairs(s:GetAlerts() or {}) do table.insert(v.alerts, tostring(line)) end
     return v
 end
 
