@@ -626,9 +626,25 @@ public class CEPhoneFeature extends CEFeature {
         m.Reply(this.JobLabel(1), 0);
         m.Reply(this.JobLabel(2), 0);
         if m.answered == 0 {
-            m.hint = (IsDefined(free) ? "Do it: " + free.name + " goes and is away " + CEFormat.Days(job.days) + ". " : "") + "Myself: it goes on your map, for E$" + CEFormat.Eddies(sys.MyJobPay(job)) + ". Pass: nothing lost.";
+            m.hint = (IsDefined(free) ? "Do it: " + free.name + " goes and is away " + CEFormat.Days(job.days) + ". " : "") + "Myself: it goes on your map, for E$" + CEFormat.Eddies(sys.MyJobPay(job)) + ". Pass: nothing lost."
+                + (this.JobOnBoard(sys, m) && job.payout > 0 ? " " + CECut.SplitLine(sys, job.slot) : "");
         }
         return true;
+    }
+
+    // The job a text is about is still on today's board, with its own cut to set.
+    private func JobOnBoard(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
+        return m.kind == CEPhoneFeature.Job() && m.answered == 0 && m.a / 10 == sys.GetDay() && !sys.IsJobTaken(m.a % 10);
+    }
+
+    // On the Messages page a job's cut is set as on the Jobs page, by the same command.
+    private func AddCutButtons(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>, row: ref<CERow>) -> Void {
+        if !this.JobOnBoard(sys, m) || !m.IsWaiting() { return; }
+        let slot = m.a % 10;
+        let job = sys.MakeJob(m.a / 10, slot);
+        if job.payout <= 0 { return; }
+        row.Button(CECut.StepLabel(false), "cut:" + CECut.StepCommand(slot, false), CECut.CanShift(sys, slot, false));
+        row.Button(CECut.StepLabel(true), "cut:" + CECut.StepCommand(slot, true), CECut.CanShift(sys, slot, true));
     }
 
     private func WriteJobResult(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>) -> Bool {
@@ -765,7 +781,9 @@ public class CEPhoneFeature extends CEFeature {
                 while i < ArraySize(left) {
                     let m = left[i];
                     if Equals(m.sender, sender) {
-                        ArrayPush(rows, this.MakeRow(sys, m));
+                        let line = this.MakeRow(sys, m);
+                        this.AddCutButtons(sys, m, line);
+                        ArrayPush(rows, line);
                         if shown { CEPhone.MarkRead(sys, m); }
                         ArrayErase(left, i);
                     } else {
@@ -824,6 +842,11 @@ public class CEPhoneFeature extends CEFeature {
         }
         if Equals(command, "clear") {
             CEPhone.ClearAll(sys);
+            return "";
+        }
+        // A job's cut, from its text: the cut's own command does it.
+        if StrBeginsWith(command, "cut:") {
+            sys.RunCommand(CECutFeature.OwnerId(), StrAfterFirst(command, "cut:"));
             return "";
         }
         let parts = StrSplit(command, ":");
@@ -1093,6 +1116,18 @@ public class CEPhoneFeature extends CEFeature {
         sys.Check(IsDefined(pay) && Equals(pay.sender, "crew:brick") && ArraySize(pay.replies) == 0, "phone: a lieutenant reports the takings");
         sys.Check(IsDefined(job) && Equals(job.sender, "crew:brick") && ArraySize(job.replies) == 3, "phone: and offers a job");
         if !IsDefined(job) { return; }
+        // Its cut is set from the text as from the Jobs page, and both say the same.
+        let before = CECut.ForJob(sys, job.a % 10);
+        let lines = sys.GetRows("inbox_glance");
+        let cutRow: ref<CERow>;
+        for line in lines { if ArrayContains(line.buttons, CECut.StepLabel(true)) { cutRow = line; } }
+        sys.Check(IsDefined(cutRow) && ArrayContains(cutRow.buttons, CECut.StepLabel(false)) && StrFindFirst(cutRow.note, CECut.SplitLine(sys, job.a % 10)) >= 0, "phone: a job's text has its split and the two cut buttons");
+        this.Command(sys, "cut:" + CECut.StepCommand(job.a % 10, true));
+        lines = sys.GetRows("inbox_glance");
+        let moved = false;
+        for line in lines { if StrFindFirst(line.note, CECut.SplitLine(sys, job.a % 10)) >= 0 { moved = true; } }
+        sys.Check(CECut.ForJob(sys, job.a % 10) == before + CECutConfig.JobStep() && moved, "phone: pressing one moves that job's cut, and the text says the new split");
+        CECut.SetJob(sys, job.a % 10, 0);
         // Nobody free to send: V can still go, or pass.
         sys.SetFact("crewback_brick", sys.GetDay() + 3);
         let other = CEPhone.SendSilently(sys, CEPhoneFeature.Job(), job.a, job.b);
