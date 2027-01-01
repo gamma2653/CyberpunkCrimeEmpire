@@ -115,6 +115,7 @@ local actions = {
     showPosts = Empire.showPosts,
     hidePosts = Empire.hidePosts,
     verdict = function(a) return Empire.verdict(a[1], a[2]) end,
+    review = function(a) return Empire.review(a[1], a[2], a[3]) end,
     anchor = Empire.anchor,
     post = Empire.post,
     clearPosts = Empire.clearPosts,

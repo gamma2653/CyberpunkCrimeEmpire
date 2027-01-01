@@ -121,6 +121,26 @@ function E.verdict(id, what)
     f:close()
     return true
 end
+-- The walk-through (modules/walk.lua): what V made of each thing to look at. In review.txt in
+-- the mod folder, one press a line, the latest line for a check counts.
+function E.reviews()
+    local out = {}
+    local f = io.open("review.txt", "r")
+    if not f then return out end
+    for l in f:lines() do
+        local id, what, note = l:match("^([%w_-]+)|(%a+)|(.*)$")
+        if id then out[id] = { what = what, note = note } end
+    end
+    f:close()
+    return out
+end
+function E.review(id, what, note)
+    local f = io.open("review.txt", "a")
+    if not f then return false, "review.txt could not be written" end
+    f:write(id .. "|" .. what .. "|" .. tostring(note or ""):gsub("[\r\n|]", " ") .. "\n")
+    f:close()
+    return true
+end
 function E.anchor(id) local ok, why = result(system():DebugAnchor(id)); E.exportSpots(); return ok, why end
 function E.post(id) local ok, why = result(system():DebugAddPost(id)); E.exportSpots(); return ok, why end
 function E.clearPosts(id) local ok, why = result(system():DebugClearPosts(id)); E.exportSpots(); return ok, why end

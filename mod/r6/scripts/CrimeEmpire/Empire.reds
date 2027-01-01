@@ -4232,6 +4232,19 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // Testing: change one number. id: a racket, gang or crew member, where it takes one.
     public func DebugSet(what: String, id: String, value: Int32) -> String {
         if Equals(what, "heat") { this.AddHeat(value); return ""; }
+        // A racket's switch, as the settings would: for this session, the settings page does not show it.
+        if Equals(what, "switch") {
+            let b = this.FindAnyBusiness(id);
+            if !IsDefined(b) { return this.Fail("No such racket"); }
+            this.GetSettings().SetRacketOn(id, value > 0);
+            this.Notify("The " + b.name + " is switched " + (value > 0 ? "on" : "off") + " (test, until the game is closed)");
+            return "";
+        }
+        // A job of this kind (0 stash hit, 1 shipment, 2 witness, 3 car), taken by V.
+        if Equals(what, "job") {
+            let why = this.TestJob(value);
+            return Equals(why, "") ? "" : this.Fail(why);
+        }
         if Equals(what, "takings") { this.AddBig("takings", value); return ""; }
         if Equals(what, "clean") { this.AddBig("clean", value); return ""; }
         if Equals(what, "washed") {

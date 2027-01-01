@@ -305,6 +305,59 @@ local function debugSpots(v)
     return action
 end
 
+-- The walk-through: what is new, one thing to look at after the other, each with the buttons
+-- that set it up and a verdict. Every press is saved to review.txt.
+local function debugWalk(v)
+    local action = nil
+    local list = require("modules/walk")
+    if not UI.reviews then
+        local ok, read = pcall(function() return require("modules/empire").reviews() end)
+        UI.reviews = ok and read or {}
+    end
+    UI.walk = math.max(1, math.min(UI.walk or 1, #list))
+    local c = list[UI.walk]
+    local good, off = 0, 0
+    for _, each in ipairs(list) do
+        local r = UI.reviews[each.id]
+        if r then if r.what == "good" then good = good + 1 else off = off + 1 end end
+    end
+    local mine = UI.reviews[c.id]
+    if UI.walkNoteFor ~= c.id then
+        UI.walkNoteFor = c.id
+        UI.walkNote = mine and mine.note or ""
+    end
+    say(string.format("%d of %d    %s", UI.walk, #list, c.title))
+    say(string.format("%s    So far: %d right, %d off, %d to see.", c.part, good, off, #list - good - off), QUIET)
+    say(mine == nil and "Not seen yet" or (mine.what == "good" and "Your verdict: looks right" or "Your verdict: something is off"), mine == nil and QUIET or (mine.what == "good" and GOOD or BAD))
+    ImGui.Separator()
+    for i, step in ipairs(c.steps) do say(string.format("%d. %s", i, step)) end
+    if c.expect then say("Right when: " .. c.expect, WARN) end
+    local button = line()
+    for _, b in ipairs(c.buttons or {}) do
+        if button(b[1]) then action = b[2] end
+    end
+    ImGui.Separator()
+    say("A note, if you like (what is off, or what you saw):", QUIET)
+    ImGui.PushItemWidth(-1)
+    UI.walkNote = ImGui.InputText("##walknote", UI.walkNote or "", 400)
+    ImGui.PopItemWidth()
+    button = line()
+    local function verdict(what)
+        UI.reviews[c.id] = { what = what, note = UI.walkNote }
+        action = { kind = "review", id = { c.id, what, UI.walkNote } }
+        if UI.walk < #list then UI.walk = UI.walk + 1 end
+    end
+    if button("Looks right, next") then verdict("good") end
+    if button("Something is off, next") then verdict("off") end
+    if button("Previous", UI.walk > 1) then UI.walk = UI.walk - 1 end
+    if button("Skip", UI.walk < #list) then UI.walk = UI.walk + 1 end
+    if button("First not seen") then
+        for i, each in ipairs(list) do if not UI.reviews[each.id] then UI.walk = i; break end end
+    end
+    say("Every verdict is saved to review.txt in the mod's CET folder as you press it; the latest for a check counts.", QUIET)
+    return action
+end
+
 local function debugPeople(v)
     local action = nil
     say(string.format("Gang pressure. From %d hotheads may come, from 65 a crew, from 75 they come to take a racket.", v.hitThreshold))
@@ -394,6 +447,7 @@ local DEBUG = {
     { "Time and money", "time", debugTime },
     { "Rackets and fights", "rackets", debugRackets },
     { "Spots", "spots", debugSpots },
+    { "Walk-through", "walk", debugWalk },
     { "Gangs and crew", "people", debugPeople },
     { "Events", "events", function(v) return drawRows(v.rows.testing) end },
     { "Checks", "checks", debugChecks },
