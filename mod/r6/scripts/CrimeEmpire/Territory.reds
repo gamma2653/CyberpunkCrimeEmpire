@@ -327,16 +327,19 @@ public abstract class CETerritory {
             case "NorthOaks": return "North Oaks";
             case "NorthBadlands": return "the northern Badlands";
             case "SouthBadlands": return "the southern Badlands";
+            case "Badlands": return "the Badlands";
         }
         return zone;
     }
 
-    // "Arroyo SantoDomingo " -> "Arroyo, Santo Domingo".
+    // "Arroyo SantoDomingo " -> "Arroyo, Santo Domingo". Without single places ("Glen_Embers"),
+    // and without the Badlands once it has said which.
     public static func NamesOf(chain: String) -> String {
         let zones = StrSplit(chain, " ");
         let names = "";
         for zone in zones {
-            if StrLen(zone) > 0 { names += (StrLen(names) > 0 ? ", " : "") + CETerritory.NameOf(zone); }
+            let said = Equals(zone, "Badlands") && StrContains(names, "Badlands");
+            if StrLen(zone) > 0 && !StrContains(zone, "_") && !said { names += (StrLen(names) > 0 ? ", " : "") + CETerritory.NameOf(zone); }
         }
         return names;
     }

@@ -555,7 +555,9 @@ public class CEPhoneFeature extends CEFeature {
         if m.b >= 3 {
             m.text = g.name + " all over the " + b.name + ", and they came to stay. Get here today, or it's on whoever's holding the door.";
         } else {
-            m.text = (m.b == 2 ? "A " + g.name + " crew just rolled up" : "Couple of " + g.name + " gonks kicking off") + " at the " + b.name + (Equals(from, "brick") ? ". They'll trash the place if nobody flatlines them soon." : ". They'll trash the place if nobody flatlines them today.");
+            m.text = (m.b == 2 ? g.One() + " crew just rolled up" : "Couple of " + g.name + " gonks kicking off") + " at the " + b.name + (Equals(from, "brick") ? ". They'll trash the place if nobody flatlines them soon." : ". They'll trash the place if nobody flatlines them today.");
+            // The recordings know it as "A {gang} crew", whichever gang it is.
+            if m.b == 2 { m.spoken = CEVoices.Plain(sys, "A " + StrAfterFirst(m.text, " ")); }
         }
         return true;
     }

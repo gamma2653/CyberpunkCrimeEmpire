@@ -56,6 +56,11 @@ public class CEGang extends IScriptable {
         g.strength = strength;
         return g;
     }
+
+    // "A Wraiths", "An Aldecaldos": before "crew", "lieutenant" and the like.
+    public func One() -> String {
+        return (Equals(this.id, "animals") || Equals(this.id, "aldecaldos") ? "An " : "A ") + this.name;
+    }
 }
 
 // Something to buy: for one racket (stored as a bit in upg_<racket>) or for the
@@ -1885,7 +1890,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func StartStronghold(district: String) -> String {
         if this.IsStrongholdOpen() { return this.Fail("One house at a time"); }
         let gang = this.StrongholdTarget(district);
-        if StrLen(gang) == 0 { return this.Fail("Lock " + district + " down first"); }
+        if StrLen(gang) == 0 { return this.Fail("Lock " + CETerritory.NameOf(district) + " down first"); }
         return this.OpenStronghold(gang, district);
     }
 
@@ -1907,7 +1912,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 }
             }
         }
-        if !IsDefined(best) { return this.Fail("No fast-travel point known in " + district + " yet"); }
+        if !IsDefined(best) { return this.Fail("No fast-travel point known in " + CETerritory.NameOf(district) + " yet"); }
         this.SetFact("holdx", RoundF(best.pos.X * 10.0));
         this.SetFact("holdy", RoundF(best.pos.Y * 10.0));
         this.SetFact("holdz", RoundF(best.pos.Z * 10.0));
@@ -2815,7 +2820,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             j.turf = place.gang;
         }
         if j.kind == 0 {
-            j.title = (Equals(gang.id, "animals") || Equals(gang.id, "aldecaldos") ? "Hit an " : "Hit a ") + gang.name + " stash";
+            j.title = "Hit " + CESite.Sender(gang.One()) + " stash";
             j.turf = gang.id;
             for b in businesses {
                 if StrLen(j.district) == 0 && Equals(b.gang, gang.id) { j.district = b.district; }
@@ -2828,7 +2833,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             j.risk = 45;
             j.days = 1;
         } else if j.kind == 1 {
-            j.title = "Run a shipment through " + place.district;
+            j.title = "Run a shipment through " + CETerritory.NameOf(place.district);
             j.payout = 4000 + scale * 1200;
             j.heat = 8;
             j.risk = 35;
@@ -2840,7 +2845,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             j.risk = 30;
             j.days = 1;
         } else {
-            j.title = "Boost a corpo car in " + place.district;
+            j.title = "Boost a corpo car in " + CETerritory.NameOf(place.district);
             j.payout = 5000 + scale * 1400;
             j.heat = 10;
             j.risk = 50;
@@ -2991,7 +2996,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         }
         if (job.kind == 1 || job.kind == 3) && dropAt == 0 {
             let other = this.JobSpot(zone, start.pos, 250.0, pick / 7);
-            if !IsDefined(other) { return this.Fail("Nowhere to take it in " + job.district); }
+            if !IsDefined(other) { return this.Fail("Nowhere to take it in " + CETerritory.NameOf(job.district)); }
             drop = other.pos;
         }
         this.StartMyJob(slot, start.pos, drop, dropAt);
@@ -3132,7 +3137,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             let g = this.HottestGang();
             let pressure = this.GetPressure(g.id);
             if pressure < 20 { return null; }
-            o.from = "A " + g.name + " lieutenant";
+            o.from = g.One() + " lieutenant";
             o.title = "Truce with the " + g.name;
             o.body = "Pay up and they call off their soldiers: pressure drops to 0. Refuse and they take it personally (+10).";
             o.cost = this.PriceOn(g.id, 4000 + pressure * 100);
@@ -3649,7 +3654,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                     } else if settings.takeoversEnabled {
                         // V and the guards get a day to stop them.
                         this.StartSiege(target, day, Max(anger, 1));
-                        this.Notify((anger >= 2 ? "A " + g.name + " crew is" : "A few " + g.name + " hotheads are") + " making trouble at your " + target.name + ". Run them off within a day, or they trash it.");
+                        this.Notify((anger >= 2 ? g.One() + " crew is" : "A few " + g.name + " hotheads are") + " making trouble at your " + target.name + ". Run them off within a day, or they trash it.");
                     } else {
                         pressure = Max(pressure - CEConfig.GangHitPressureDrop(), 0);
                         takings -= this.Trash(target, day, takings);
@@ -5429,6 +5434,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.ClearLocation("kabuki_bd");
         this.Check(!this.HasLocation("kabuki_bd") && this.GuardPostCount("kabuki_bd") == 0, "and dropping it drops its places too");
         this.Check(Equals(CETerritory.NameOf("RanchoCoronado"), "Rancho Coronado") && Equals(CETerritory.NameOf("Kabuki"), "Kabuki") && Equals(CETerritory.NamesOf("Arroyo SantoDomingo "), "Arroyo, Santo Domingo"), "places are named the way V reads them");
+        this.Check(Equals(CETerritory.NameOf("Badlands"), "the Badlands") && Equals(CETerritory.NamesOf("NorthBadlands Badlands "), "the northern Badlands") && Equals(CETerritory.NamesOf("Glen_Embers Glen Heywood "), "the Glen, Heywood"), "the Badlands once, and no single places");
+        this.Check(Equals(this.FindGang("aldecaldos").One(), "An Aldecaldos") && Equals(this.FindGang("wraiths").One(), "A Wraiths"), "a gang's name gets the right a or an");
     }
 
     private func TestWashing() -> Void {

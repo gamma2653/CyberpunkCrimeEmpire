@@ -610,7 +610,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             enemies = empire.AttackerCount(id);
             this.Log("attack level " + IntToString(force) + ": " + IntToString(enemies) + " attackers, pressure " + IntToString(empire.GetPressure(this.m_gang)));
             this.CallGuards(empire, id, center);
-            this.Say(empire.IsTurfWar(id) ? "Turf war! Drive the " + g.name + " off your streets, or they take the " + place + "." : (force == 1 ? "A few " + g.name + " hotheads are" : (force == 2 ? "A " + g.name + " crew is" : "The " + g.name + " are")) + (this.ComeByCar(empire, kind) ? " driving up to the " : " at the ") + place + ". Drive them off!");
+            this.Say(empire.IsTurfWar(id) ? "Turf war! Drive the " + g.name + " off your streets, or they take the " + place + "." : (force == 1 ? "A few " + g.name + " hotheads are" : (force == 2 ? g.One() + " crew is" : "The " + g.name + " are")) + (this.ComeByCar(empire, kind) ? " driving up to the " : " at the ") + place + ". Drive them off!");
         } else if kind == 4 {
             enemies = this.WearCap(empire);
             this.Say("The " + g.name + " hold the " + place + ". Take out enough of them and they'll give it up (" + IntToString(empire.GetWear(id)) + "/" + IntToString(empire.WearTarget(id)) + ").");
