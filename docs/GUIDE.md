@@ -571,7 +571,7 @@ Lieutenants and gangs text V, and V can answer from the text:
 | Trouble at the door | whoever is posted there, else a lieutenant who is around, else your lookout | none |
 | An NCPD raid and what they seized | Kenji if hired, else your lookout | none |
 | What came in: the rackets, job pay and arms sold in a war | Juniper if hired, else your best crew member | **Bring it over** (collects the takings) |
-| The best-paying job left on the day's board, with the odds | the free crew member who would go | **Do it** (while somebody is free), **I'll do it myself**, **Pass**; it waits a day |
+| The best-paying job left on the day's board, with the odds | the free crew member who would go | **Do it** (while somebody is free), **I'll do it myself**, **Pass**; on the Messages page also **Cut -5** and **Cut +5**, as on the Jobs page; it waits a day |
 | How a job went | whoever did it | none |
 | A gang took a racket | the gang | **Buy it back (E$x)**, **I'm coming for it** (opens the retake) |
 
