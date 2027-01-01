@@ -639,8 +639,8 @@ public class CEBossFeature extends CEFeature {
             m.days = CEBossConfig.TruceWait();
             m.Reply("Agreed", m.b);
             m.Reply("No", 0);
-            // Trouble.reds does not ask about a truce.
-            m.hint = "Agreed: for " + CEFormat.Days(CEBossConfig.TruceDays()) + " they make no demands and don't come to trash or take a racket, unless you hit them or back their enemy in a war. A drive-by, sabotage, a kidnapping or a raid on the takings can still come. No, or no answer: they hold it against you.";
+            // Trouble.reds does not ask about a truce. With the setting at 0 there is none to warn of.
+            m.hint = "Agreed: for " + CEFormat.Days(CEBossConfig.TruceDays()) + " they make no demands and don't come to trash or take a racket, unless you hit them or back their enemy in a war." + (sys.GetSettings().troublePercent > 0 ? " A drive-by, sabotage, a kidnapping or a raid on the takings can still come." : "") + " No, or no answer: they hold it against you.";
             return true;
         }
         if m.kind == CEBossFeature.Vendetta() {
@@ -1050,7 +1050,13 @@ public class CEBossFeature extends CEFeature {
 
         let m = CEPhone.Find(sys, truce, tyger);
         if !IsDefined(m) { return; }
-        sys.Check(StrContains(m.hint, "can still come"), "bosses: the offer says what a truce does not cover");
+        let percent = s.troublePercent;
+        s.troublePercent = 100;
+        let told = CEPhone.Find(sys, truce, tyger);
+        s.troublePercent = 0;
+        let calm = CEPhone.Find(sys, truce, tyger);
+        s.troublePercent = percent;
+        sys.Check(IsDefined(told) && IsDefined(calm) && StrContains(told.hint, "can still come") && !StrContains(calm.hint, "can still come"), "bosses: the offer says what a truce does not cover, unless trouble is turned off");
         sys.SetFact("crew_brick", 1);
         sys.SetFact("strike_brick", tyger + 1);
         let money = sys.GetMoney();

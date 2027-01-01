@@ -17,7 +17,7 @@ What you are told now matches what happens:
 - Winning back a racket with a bolt-hole no longer says that cleaning up takes a day: it opens at once.
 - Offers state the heat you really get with your Heat gain setting, and the text about a job without pay no longer says "for E$0".
 - Padre's warning about holding too many districts says whose pressure goes up if you refuse: the gangs you share streets with, not every gang.
-- A truce offer says what it does not cover (drive-bys, sabotage, kidnappings and raids on the takings), and blood money says how much of the grudge it settles.
-- An alliance offer names the least an ally takes a day, which fights they help in, and that their enemies like you less for it.
+- A truce offer says what it does not cover (drive-bys, sabotage, kidnappings and raids on the takings, unless Trouble is at 0), and blood money says how much of the grudge it settles.
+- An alliance offer names the least an ally takes a day, which fights they help in (none without Codeware), and that their enemies like you less for it.
 - With the fixers set to Affects pay, a fixer's warning no longer says they may shut you out. With The Relic on Flavor only, texts no longer speak of trust gained or lost.
 - Without Codeware, a lieutenant's personal request no longer promises a place on your map.
