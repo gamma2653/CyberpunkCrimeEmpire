@@ -403,7 +403,13 @@ public class CECrewFeature extends CEFeature {
         if Equals(CECrewRules.With(sys), id) {
             return this.IsNear(sys, id, CECrewConfig.LeftBehind()) ? "with you" : "will meet you at the next fight";
         }
-        if !CECrewRules.IsAround(sys, id) { return (sys.IsInjured(id) && !sys.IsStriking(id) ? "laid up, " : "out on a job, ") + CEFormat.Days(sys.CrewDaysLeft(id)) + " left"; }
+        if CETrouble.IsHeld(sys, id) { return "held by a gang"; }
+        if !CECrewRules.IsAround(sys, id) {
+            let doing = "away, ";   // lent to a fixer, or on the way home
+            if sys.IsStriking(id) || sys.GetFact("crewjob_" + id) > 0 { doing = "out on a job, "; }
+            else if sys.IsInjured(id) { doing = "laid up, "; }
+            return doing + CEFormat.Days(sys.CrewDaysLeft(id)) + " left";
+        }
         let b = sys.FindBusiness(CECrewRules.PlaceOf(sys, id));
         if !IsDefined(b) { return "around, but none of your rackets has a spot yet"; }
         let metres = sys.SpotDistance(b.id);
@@ -472,7 +478,7 @@ public class CECrewFeature extends CEFeature {
 
     private func TestHire(sys: ref<CrimeEmpireSystem>) -> Void {
         sys.SetFact("crew_brick", 1);
-        for key in ["crewback_brick", "crewjob_brick", "strike_brick"] { sys.SetFact(key, 0); }
+        for key in ["crewback_brick", "crewout_brick", "crewjob_brick", "strike_brick"] { sys.SetFact(key, 0); }
     }
 
     // Loyalty 10, with the text a day old and unanswered.

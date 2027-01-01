@@ -35,6 +35,7 @@ public class CESiteFeature extends CEFeature {
             CETest.Of("site.tabs.rules", "format"),
             CETest.Of("site.fit.rules", "format"),
             CETest.Of("site.front.rules", "format"),
+            CETest.Of("site.says.rules", "format money heat"),
             CETest.Of("site.look.world", "format"),
             CETest.Of("site.computer.world", "format")
         ];
@@ -48,6 +49,10 @@ public class CESiteFeature extends CEFeature {
         else if Equals(name, "site.tabs.rules") { this.TestTabs(sys); }
         else if Equals(name, "site.fit.rules") { this.TestFit(sys); }
         else if Equals(name, "site.front.rules") { this.TestFront(sys); }
+        else if Equals(name, "site.says.rules") {
+            this.TestSays(sys);
+            this.TestAway(sys);
+        }
     }
 
     private func TestMeasure(sys: ref<CrimeEmpireSystem>) -> Void {
@@ -143,6 +148,80 @@ public class CESiteFeature extends CEFeature {
         }
         this.ShowBack(sys);
         sys.Check(Equals(odd, ""), "site: every button does something" + odd);
+    }
+
+    // What the pages say and offer is what the rules do.
+    private func TestSays(sys: ref<CrimeEmpireSystem>) -> Void {
+        let s = sys.GetSettings();
+        let raids = s.raidsEnabled;
+        this.Wipe(sys);
+        sys.SetFact("lvl_kabuki_bd", 1);
+        sys.SetFact("heat", 100);
+        s.raidsEnabled = true;
+        let on = CESite.Page(sys, "ops", "Watson", "", CESiteConfig.Width());
+        s.raidsEnabled = false;
+        let off = CESite.Page(sys, "ops", "Watson", "", CESiteConfig.Width());
+        s.raidsEnabled = raids;
+        sys.Check(this.Says(on, "Raids possible") && !this.Says(off, "Raids possible"), "site: no word of raids when they are turned off");
+        let ok = true;
+        for sub in ["ops", "books"] {
+            sys.SetTakings(sys.WashMin() - 1);
+            let few = CESite.Page(sys, sub, "Watson", "", CESiteConfig.Width());
+            sys.SetTakings(sys.WashMin());
+            let enough = CESite.Page(sys, sub, "Watson", "", CESiteConfig.Width());
+            if this.Offers(few, "wash") || !this.Offers(enough, "wash") { ok = false; }
+        }
+        sys.Check(ok, "site: laundering is offered from the least the launderer takes");
+        sys.Check(Equals(CESite.Sender("The Animals"), "the Animals") && Equals(CESite.Sender("Your runners"), "your runners") && Equals(CESite.Sender("An NCPD sergeant"), "an NCPD sergeant") && Equals(CESite.Sender("Ines Varga"), "Ines Varga"), "site: an offer's sender reads well after 'from'");
+        sys.Check(CESite.IsOfTheDay("job:0") && CESite.IsOfTheDay("myjob:1") && CESite.IsOfTheDay("accept:0") && CESite.IsOfTheDay("decline:0") && CESite.IsOfTheDay("f:19:jobup:0") && !CESite.IsOfTheDay("sub:jobs") && !CESite.IsOfTheDay("collect"), "site: jobs and offers are only good for the day they were shown");
+        this.Wipe(sys);
+    }
+
+    // Why a lieutenant is away, on the Crew page and in their own row below it.
+    private func TestAway(sys: ref<CrimeEmpireSystem>) -> Void {
+        let s = sys.GetSettings();
+        let person = s.crewInPerson;
+        s.crewInPerson = true;
+        this.Wipe(sys);
+        sys.SetFact("lvl_kabuki_bd", 1);
+        sys.SetFact("crew_brick", 1);
+        sys.SetFact("crewback_brick", sys.GetDay() + 3);
+        let hurt = CESite.Page(sys, "crew", "Watson", "", CESiteConfig.Width());
+        sys.Check(this.Says(hurt, "Laid up") && this.Says(hurt, "laid up"), "site: a hurt lieutenant is laid up");
+        sys.SetFact("trouble", 3);
+        sys.SetFact("trouble_who", CETrouble.CrewIndex(sys, "brick") + 1);
+        let held = CESite.Page(sys, "crew", "Watson", "", CESiteConfig.Width());
+        sys.SetFact("trouble", 0);
+        sys.SetFact("trouble_who", 0);
+        sys.SetFact("trouble_sour_brick", 1);
+        let left = CESite.Page(sys, "crew", "Watson", "", CESiteConfig.Width());
+        sys.Check(this.Says(held, "Held by a gang") && this.Says(held, "held by a gang") && !this.Says(held, "aid up"), "site: a kidnapped one is held");
+        sys.Check(this.Says(left, "Held by a gang") && this.Says(left, "held by a gang") && !this.Says(left, "aid up"), "site: also once V has given up on them");
+        sys.SetFact("trouble_sour_brick", 0);
+        sys.SetFact("crewout_brick", sys.GetFact("crewback_brick"));
+        let lent = CESite.Page(sys, "crew", "Watson", "", CESiteConfig.Width());
+        sys.Check(this.Says(lent, "Away, ") && this.Says(lent, "away, ") && !this.Says(lent, "aid up"), "site: one lent to a fixer is away");
+        this.Wipe(sys);
+        s.crewInPerson = person;
+    }
+
+    private func Says(page: ref<SiteLayout>, text: String) -> Bool {
+        for b in page.blocks {
+            for c in b.cells {
+                if StrContains(c.text, text) { return true; }
+            }
+        }
+        return false;
+    }
+
+    // The page has this button, and it can be pressed.
+    private func Offers(page: ref<SiteLayout>, action: String) -> Bool {
+        for b in page.blocks {
+            for c in b.cells {
+                if c.kind == 1 && c.enabled && Equals(c.action, action) { return true; }
+            }
+        }
+        return false;
     }
 
     // Without an account the site shows nothing, and the fixer's word opens it.

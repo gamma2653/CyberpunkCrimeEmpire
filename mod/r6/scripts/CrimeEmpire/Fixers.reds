@@ -543,6 +543,7 @@ public class CEFixersFeature extends CEFeature {
             sys.SetFact("crewpost_" + c.id, 0);
             sys.SetFact("crewjob_" + c.id, 0);
             sys.SetFact("crewback_" + c.id, sys.GetDay() + CEFixersConfig.LendDays() + 1);
+            sys.SetFact("crewout_" + c.id, sys.GetFact("crewback_" + c.id));   // away, not hurt
             CEFixers.Move(sys, f.id, CEFixersConfig.LendGain());
             this.Look(sys, f, sys.GetDay());
             sys.Notify(c.name + " is working for " + f.name + " for " + CEFormat.Days(CEFixersConfig.LendDays()) + ".");
@@ -868,7 +869,7 @@ public class CEFixersFeature extends CEFeature {
         sys.SetFact("fx_shut_dakota", 2);
         sys.Check(StrLen(this.Command(sys, "lend:dakota")) > 0, "fixers: nobody to lend without a crew");
         sys.SetFact("crew_brick", 1);
-        sys.Check(Equals(this.Command(sys, "lend:dakota"), "") && !sys.IsFree("brick") && CEFixers.Get(sys, "dakota") == -25, "fixers: a lieutenant on loan is a favour");
+        sys.Check(Equals(this.Command(sys, "lend:dakota"), "") && !sys.IsFree("brick") && !sys.IsInjured("brick") && CEFixers.Get(sys, "dakota") == -25, "fixers: a lieutenant on loan is a favour");
         sys.TakeMoney(sys.GetMoney());
         sys.SetFact("broken_valentinos", 1);
         sys.SetFact("fx_padre", -60);

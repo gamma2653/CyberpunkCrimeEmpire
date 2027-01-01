@@ -86,6 +86,7 @@ public class CrimeEmpirePage extends SiteView {
     private let m_sub: String = "ops";
     private let m_district: String = "Watson";   // picked on the pages with a district picker
     private let m_selected: String;              // racket picked on the fit-out page
+    private let m_day: Int32;                    // the empire's day when the page was drawn
 
     public static func Address() -> String { return "NETdir://endersite.net"; }
 
@@ -117,6 +118,7 @@ public class CrimeEmpirePage extends SiteView {
 
     public func Body() -> ref<SiteLayout> {
         let system = this.System();
+        if IsDefined(system) { this.m_day = system.GetDay(); }
         if IsDefined(system) { return CESite.IsMember(system) ? CESite.Page(system, this.m_sub, this.m_district, this.m_selected, this.m_width) : CESite.Front(system, this.m_width); }
         let lost = SiteLayout.Of(this.m_width);
         lost.Note("Connection refused.", 4);
@@ -143,6 +145,11 @@ public class CrimeEmpirePage extends SiteView {
         if !IsDefined(system) { return; }
         // Not signed in: the front page, and nothing behind it.
         if !CESite.IsMember(system) { return; }
+        // Drawn yesterday: the button would act on a job or an offer V has not seen.
+        if CESite.IsOfTheDay(action) && system.GetDay() != this.m_day {
+            system.Fail("A new day began while this page was open. Look again before you pick.");
+            return;
+        }
 
         if StrBeginsWith(action, "tab:") {
             let subs = CESite.Subs(StrAfterFirst(action, "tab:"));

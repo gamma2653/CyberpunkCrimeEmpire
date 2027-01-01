@@ -2527,9 +2527,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return Max(back - 1 - this.GetDay(), 1);
     }
 
-    // True while recovering from a failed job rather than out on one.
+    // True while recovering from a failed job rather than out on one. Whoever is away for
+    // another reason (lent, sent, held) has the same day in crewout_ as in crewback_; a later
+    // absence has a later day, so an old crewout_ means nothing. Whoever is freed early
+    // has to have it cleared (CETrouble.Clear).
     public func IsInjured(id: String) -> Bool {
-        return this.GetFact("crewback_" + id) > 0 && this.GetFact("crewjob_" + id) == 0;
+        let back = this.GetFact("crewback_" + id);
+        return back > 0 && this.GetFact("crewjob_" + id) == 0 && this.GetFact("crewout_" + id) != back;
     }
 
     // Free for jobs: hired, at home and not posted as a guard.
@@ -3843,6 +3847,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("crewpost_" + id, 0);
         this.SetFact("strike_" + id, 0);
         this.SetFact("crewback_" + id, 0);
+        this.SetFact("crewout_" + id, 0);
         this.SetFact("crewjob_" + id, 0);
         this.SetFact("crewbonus_" + id, 0);
         this.SetFact("loyal_" + id, 0);
@@ -4130,6 +4135,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         for c in this.GetCrew() {
             ArrayPush(keys, "crew_" + c.id);
             ArrayPush(keys, "crewback_" + c.id);
+            ArrayPush(keys, "crewout_" + c.id);
             ArrayPush(keys, "crewjob_" + c.id);
             ArrayPush(keys, "crewbonus_" + c.id);
             ArrayPush(keys, "crewpost_" + c.id);
