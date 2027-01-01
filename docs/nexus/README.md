@@ -35,5 +35,5 @@ A draft. The page goes live once the released version has been played.
 - [ ] The mouse wheel scrolls Endersité on a real computer
 - [ ] Gang guards stand on the pavement
 - [ ] site-districts.jpg replaced with a picture from a real playthrough: it is cut off at the top and shows a line from the automated test
-- [ ] Permissions chosen, those for AI training and forks included. They must fit the promise in the README and the description: free, and it stays free (so no donation points gating, no paid or early-access files)
+- [ ] Permissions chosen to match [LICENSE](../../LICENSE): no uploads elsewhere, no modified versions, no use of its assets and no AI training without permission; no donation points gating. They must fit the promise in the README and the description: free, and it stays free (so no donation points gating, no paid or early-access files)
 - [ ] Known issues in the description brought up to date
