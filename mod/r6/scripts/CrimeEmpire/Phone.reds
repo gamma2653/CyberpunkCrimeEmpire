@@ -628,7 +628,7 @@ public class CEPhoneFeature extends CEFeature {
         m.Reply(this.JobLabel(1), 0);
         m.Reply(this.JobLabel(2), 0);
         if m.answered == 0 {
-            m.hint = (IsDefined(free) ? "Do it: " + free.name + " goes and is away " + CEFormat.Days(job.days) + ". " : "") + "Myself: it goes on your map, for E$" + CEFormat.Eddies(sys.MyJobPay(job)) + ". Pass: nothing lost."
+            m.hint = (IsDefined(free) ? "Do it: " + free.name + " goes and is away " + CEFormat.Days(job.days) + ". " : "") + "Myself: it goes on your map" + (job.payout > 0 ? ", for E$" + CEFormat.Eddies(sys.MyJobPay(job)) : "") + ". Pass: nothing lost."
                 + (this.JobOnBoard(sys, m) && job.payout > 0 ? " " + CECut.SplitLine(sys, job.slot) : "");
         }
         return true;
@@ -1147,6 +1147,11 @@ public class CEPhoneFeature extends CEFeature {
         sys.SetFact("crewback_brick", 0);
         said = CEPhone.Read(sys, other);
         sys.Check(IsDefined(said) && said.answered == 2 && Equals(said.replies[1], "Pass") && Equals(said.sender, "crew:brick") && !sys.IsJobTaken(job.a % 10), "phone: and passing is remembered as that");
+        // Day 3's first job is the witness, who pays nothing.
+        let unpaid = new CEMessage();
+        unpaid.kind = CEPhoneFeature.Job();
+        unpaid.a = 30;
+        sys.Check(sys.MakeJob(3, 0).payout == 0 && this.WriteJob(sys, unpaid) && StrContains(unpaid.hint, "it goes on your map. Pass") && !StrContains(unpaid.hint, "E$"), "phone: a job without pay names no amount");
         let why = CEPhone.Answer(sys, job.slot, 0);
         sys.Check(Equals(why, "") && sys.CrewDaysLeft("brick") > 0 && sys.IsJobTaken(job.a % 10), "phone: 'Do it' sends them on it");
         let board = sys.MakeJob(job.a / 10, job.a % 10);

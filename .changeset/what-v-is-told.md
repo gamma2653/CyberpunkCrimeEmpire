@@ -15,3 +15,4 @@ What you are told now matches what happens:
 - Losing a racket names the neighbourhood that turns hostile, and no longer warns of it with Hostile turf off.
 - A strike only says the gang called off its move if it had one.
 - Winning back a racket with a bolt-hole no longer says that cleaning up takes a day: it opens at once.
+- Offers state the heat you really get with your Heat gain setting, and the text about a job without pay no longer says "for E$0".

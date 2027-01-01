@@ -854,6 +854,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func WageOf(c: ref<CECrew>) -> Int32 { return this.Modify("wage", c.id, this.Waged(this.Grow(c.wage))); }
     public func HireCost(c: ref<CECrew>) -> Int32 { return this.Price(c.hire); }
     public func HeatScale() -> Float { return Cast<Float>(this.GetSettings().heatPercent) / 100.0; }
+    // What an offer adds, for its text and for its effect.
+    private func ScaledHeat(heat: Int32) -> Int32 { return Cast<Int32>(Cast<Float>(heat) * this.HeatScale()); }
 
     // ---- features (Features.reds) -------------------------------------------
 
@@ -3174,7 +3176,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             if ArraySize(owned) == 0 { return null; }
             o.from = "Your runners";
             o.title = "One of your runners is talking";
-            o.body = "Someone has been chatting with NCPD. Pay them to leave town (heat -10), or let it ride (heat +20).";
+            o.body = "Someone has been chatting with NCPD. Pay them to leave town (heat -10), or let it ride (heat +" + IntToString(this.ScaledHeat(20)) + ").";
             o.cost = this.Price(2500);
             o.accept = "Pay them to leave";
             o.decline = "Let it ride";
@@ -3200,7 +3202,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             o.from = "A trucker with a problem";
             o.title = "Hot Militech cargo";
             o.amount = this.Grow(6000 + (h % 6) * 1000);
-            o.body = "A truck of stolen gear needs moving tonight: E$" + CEFormat.Eddies(o.amount) + " to the takings, heat +15.";
+            o.body = "A truck of stolen gear needs moving tonight: E$" + CEFormat.Eddies(o.amount) + " to the takings, heat +" + IntToString(this.ScaledHeat(15)) + ".";
             o.accept = "Move it";
         }
         return o;
@@ -3347,7 +3349,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         } else {
             this.SetTakings(this.GetTakings() + o.amount);
             this.AddBig("stat_earned", o.amount);
-            this.SetFact("heat", Min(this.GetHeat() + Cast<Int32>(15.0 * this.HeatScale()), CEConfig.HeatMax()));
+            this.SetFact("heat", Min(this.GetHeat() + this.ScaledHeat(15), CEConfig.HeatMax()));
             this.Notify("The cargo moved: E$" + CEFormat.Eddies(o.amount) + " to the takings");
         }
         this.CheckRank();
@@ -3363,7 +3365,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.Emit("truce", o.target, 0);
             this.Notify("You refused the " + this.FindGang(o.target).name + ". They took it personally.");
         } else if o.kind == 4 {
-            this.SetFact("heat", Min(this.GetHeat() + Cast<Int32>(20.0 * this.HeatScale()), CEConfig.HeatMax()));
+            this.SetFact("heat", Min(this.GetHeat() + this.ScaledHeat(20), CEConfig.HeatMax()));
             this.Notify("The runner kept talking");
         }
         return "";
@@ -4886,6 +4888,16 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.PutOffer(2, 2, this.GetDay());
         this.Check(Equals(this.AcceptOffer(2), "") && this.BoostDays("kabuki_bd") == 3, "cheap product boosts the racket for 3 days");
         this.Check(this.GetPerDay() == lvl2 + lvl2 / 2, "boosted income is +50%");
+        let s = this.GetSettings();
+        s.heatPercent = 50;
+        this.PutOffer(0, 4, this.GetDay());
+        let runner = this.MakeOffer(0);
+        this.Check(IsDefined(runner) && StrContains(runner.body, "(heat +10)") && Equals(this.DeclineOffer(0), "") && this.GetHeat() == 40, "at half heat a talking runner says and brings half");
+        this.PutOffer(0, 7, this.GetDay());
+        cargo = this.MakeOffer(0);
+        this.Check(IsDefined(cargo) && StrContains(cargo.body, "heat +7.") && Equals(this.AcceptOffer(0), "") && this.GetHeat() == 47, "and so does hot cargo");
+        s.heatPercent = 100;
+        this.SetFact("heat", 30);
         this.SetTakings(0);
         this.m_forceRoll = 1;
         this.RunDays(4);
