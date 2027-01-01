@@ -190,7 +190,7 @@ function E.view(reading)
             s:FindGang(s:GetWarA(war)).name, s:FindGang(s:GetWarB(war)).name, s:GetWarDays(war)))
     end
     if #wars > 0 then
-        v.war = (#wars > 1 and "Gang wars: " or "Gang war: ") .. table.concat(wars, "; ") .. " (pick a side on the Turf page)"
+        v.war = (#wars > 1 and "Gang wars: " or "Gang war: ") .. table.concat(wars, "; ") .. " (pick a side at Endersité, under City > War)"
     end
     for _, g in ipairs(s:GetGangs() or {}) do
         table.insert(v.gangs, { id = g.id, name = g.name, pressure = s:GetPressure(g.id), broken = s:IsBroken(g.id) })

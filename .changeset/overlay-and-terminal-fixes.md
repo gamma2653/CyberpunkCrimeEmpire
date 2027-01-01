@@ -12,3 +12,4 @@ Fixes to the CET window and the terminals:
 - A damaged list of terminal spots is kept as `terminals.json.bad` instead of being overwritten, and you are told when a spot can't be saved.
 - With a save loaded, the CET window says what is wrong instead of asking you to load one.
 - "Yes, wipe it" no longer stays armed after the window is closed.
+- The CET window says where to pick a side in a gang war: on the site's War page.

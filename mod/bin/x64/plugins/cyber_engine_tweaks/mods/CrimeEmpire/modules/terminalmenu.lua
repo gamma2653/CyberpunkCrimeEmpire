@@ -41,11 +41,12 @@ local function result(ok, reason)
 end
 
 -- A page before it is drawn: plain texts, so that two can be compared. Returns it and
--- a function that adds a choice.
+-- a function that adds a choice. id: what the choice does, where its text may not tell.
 local function newList()
-    local list = { title = "", texts = {}, off = {}, cbs = {} }
-    return list, function(text, inactive, cb)
+    local list = { title = "", texts = {}, ids = {}, off = {}, cbs = {} }
+    return list, function(text, inactive, cb, id)
         table.insert(list.texts, text)
+        table.insert(list.ids, id or text)
         table.insert(list.off, inactive and true or false)
         table.insert(list.cbs, cb or function() end)
     end
@@ -54,9 +55,22 @@ end
 local function sameList(a, b)
     if a.title ~= b.title or #a.texts ~= #b.texts then return false end
     for i, text in ipairs(a.texts) do
-        if text ~= b.texts[i] or a.off[i] ~= b.off[i] then return false end
+        if text ~= b.texts[i] or a.ids[i] ~= b.ids[i] or a.off[i] ~= b.off[i] then return false end
     end
     return true
+end
+
+-- Where the choice at a place in the old list is in the new one: the one that does the
+-- same, else the one that reads the same, else whatever is at that place now.
+local function follow(old, new, at)
+    for _, field in ipairs({ "ids", "texts" }) do
+        local on = old[field][at]
+        if on == nil or new[field][at] == on then return at end
+        for i, other in ipairs(new[field]) do
+            if other == on then return i end
+        end
+    end
+    return at
 end
 
 local function buildMain(v)
@@ -115,12 +129,14 @@ local function buildRows(rows, title)
         if #row.buttons == 0 then add(cut(row.text, 90), true) end
         for _, b in ipairs(row.buttons) do
             local text = cut(b.label .. ": " .. row.text, 90)
+            -- Two messages can read the same once cut; their commands differ.
+            local id = row.owner .. ":" .. tostring(b.command)
             if b.enabled then
                 add(text, false, function()
                     result(Empire.command(row.owner, b.command)); TM.render(true)
-                end)
+                end, id)
             else
-                add(text, true)
+                add(text, true, nil, id)
             end
         end
     end
@@ -162,16 +178,10 @@ local function refresh()
     TM.age = 0
     local list = build()
     if not list then Menu.hide(); return end
-    if TM.list and sameList(TM.list, list) then return end
-    -- Stay on the choice V was on when others came or went above it.
-    local on = TM.list and TM.list.texts[Menu.index + 1]
-    if on and list.texts[Menu.index + 1] ~= on then
-        for i, text in ipairs(list.texts) do
-            if text == on then
-                Menu.index = i - 1
-                break
-            end
-        end
+    if TM.list then
+        if sameList(TM.list, list) then return end
+        -- Stay on the choice V was on when others came or went above it.
+        Menu.index = follow(TM.list, list, Menu.index + 1) - 1
     end
     show(list, true)
 end
