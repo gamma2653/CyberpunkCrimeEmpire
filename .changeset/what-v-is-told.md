@@ -16,3 +16,4 @@ What you are told now matches what happens:
 - A strike only says the gang called off its move if it had one.
 - Winning back a racket with a bolt-hole no longer says that cleaning up takes a day: it opens at once.
 - Offers state the heat you really get with your Heat gain setting, and the text about a job without pay no longer says "for E$0".
+- Padre's warning about holding too many districts says whose pressure goes up if you refuse: the gangs you share streets with, not every gang.

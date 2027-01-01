@@ -599,7 +599,7 @@ public class CEFixersFeature extends CEFeature {
             m.days = CEFixersConfig.AnswerDays();
             m.Reply("For the parish", sys.Price(CEFixersConfig.BalanceCost()));
             m.Reply("Let them be frightened", 0);
-            m.hint = "For the parish: Padre stays your friend. Frightened, or no answer: he turns on you, and every gang's pressure goes up by " + IntToString(CEFixersConfig.BalancePressure()) + ".";
+            m.hint = "For the parish: Padre stays your friend. Frightened, or no answer: he turns on you, and the pressure of every gang you share streets with goes up by " + IntToString(CEFixersConfig.BalancePressure()) + ".";
             return true;
         }
         let table = this.Table();
@@ -968,6 +968,7 @@ public class CEFixersFeature extends CEFeature {
         m = null;
         let all = CEPhone.Messages(sys);
         for one in all { if one.kind == CEFixersFeature.Balance() { m = one; } }
+        sys.Check(IsDefined(m) && StrContains(m.hint, "every gang you share streets with"), "fixers: Padre's warning says whose pressure goes up");
         let before = CEFixers.Get(sys, "padre");
         sys.Check(IsDefined(m) && Equals(CEPhone.Answer(sys, m.slot, 1), "") && CEFixers.Get(sys, "padre") == before - CEFixersConfig.BalanceLoss() && sys.GetPressure("barghest") == 10 + CEFixersConfig.BalancePressure(), "fixers: with too much of the city in one hand, he turns the others on V");
         sys.SetFact("fx_padre", 40);
