@@ -139,7 +139,7 @@ The rules for changing them:
 - They only answer and tell. Nothing in them changes the empire.
 - A file's functions keep their names and arguments. Do not add a function to a file that has been released: a mod calling it would stop every script from compiling for a player with the older Crime Empire. Something new to ask gets a new file and module, named for what it is about.
 - `CrimeEmpireListener` is the exception: a new `On...` with an empty body may be added, because a mod that writes one the installed version lacks still compiles and is simply not told.
-- Listeners are told from `CrimeEmpireSystem.TellListeners`, which compares with what it last saw every tick (about two seconds). So whatever way a racket becomes V's or a gang takes it, they hear of it, a little late. One that V sells is not told. The first tick after a listener is added only takes note, so it is not told of what came before it. During the self-test they are put aside and hear nothing.
+- Listeners are told from `CrimeEmpireSystem.TellListeners`, which compares with what it last saw every tick (about two seconds). So whatever way a racket becomes V's or a gang takes it, they hear of it, a little late. One that V sells is not told. What it last saw is kept by racket id, never by a place in `GetBusinesses()`: a racket that comes into that list is only noted, and one that leaves it is forgotten, without telling anybody. The first tick after a listener is added only takes note, so it is not told of what came before it. During the self-test they are put aside and hear nothing.
 
 `Api.reds` (`CrimeEmpire.Api`, `CrimeEmpireAPI`) is what 0.2.0 and 0.2.1 offered. It stays as it is and passes every question on to the files above.
 
