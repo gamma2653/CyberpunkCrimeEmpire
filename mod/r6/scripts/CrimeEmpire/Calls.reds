@@ -470,7 +470,7 @@ public class CECallsFeature extends CEFeature {
         }
         let now = this.Now(sys);
         if now.somebodyElse { return; }   // it rings when V is back
-        c.waited += CECallsConfig.Beat();
+        for waiting in this.m_waiting { waiting.waited += CECallsConfig.Beat(); }   // those behind it wait as well
         // Too late, or whoever would call no longer can.
         if c.waited > CECallsConfig.Patience() || !CECalls.IsCall(sys, m) || !Equals(m.sender, "crew:" + c.who) {
             ArrayErase(this.m_waiting, 0);

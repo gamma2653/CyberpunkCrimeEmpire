@@ -200,13 +200,18 @@ public class CEDialogueFeature extends CEFeature {
         if ArrayContains(this.m_queue, key) { return; }
         if aloud && !ArrayContains(this.m_aloud, key) { ArrayPush(this.m_aloud, key); }
         if !CEDialogue.IsPerson(m.sender) || !this.CanSpeak(sys, key) || ArraySize(this.m_queue) >= CEDialogueConfig.Queue() {
-            CEPhone.Notice(sys, m, false);
+            this.Notice(sys, m, aloud);
             this.Heard(key);
             return;
         }
         ArrayPush(this.m_queue, key);
         ArrayPush(this.m_slots, m.slot);
         this.Beat(sys);
+    }
+
+    // With the notices turned off, only one V asked for.
+    private func Notice(sys: ref<CrimeEmpireSystem>, m: ref<CEMessage>, asked: Bool) -> Void {
+        if asked || sys.GetSettings().phonePopups { CEPhone.Notice(sys, m, false); }
     }
 
     public func MarkHeard(m: ref<CEMessage>) -> Void { this.Heard(CEDialogue.KeyOf(m)); }
@@ -260,7 +265,12 @@ public class CEDialogueFeature extends CEFeature {
             if this.m_left > 0.0 { return; }
             CEDialogue.Hide(sys.GetGameInstance(), this.m_showing);
             this.m_showing = null;
-            if this.m_next >= ArraySize(this.m_lines) { this.Done(); }
+            if this.m_next >= ArraySize(this.m_lines) {
+                // V has heard it out, as after a call.
+                let told = CEPhone.Read(sys, this.m_slots[0]);
+                if IsDefined(told) && Equals(CEDialogue.KeyOf(told), this.m_queue[0]) { CEPhone.MarkRead(sys, told); }
+                this.Done();
+            }
             return;
         }
         if sys.IsSomebodyElse() { return; }   // said when V is back
@@ -274,7 +284,7 @@ public class CEDialogueFeature extends CEFeature {
             let busy = this.IsBusy(sys);
             if busy { this.m_waited += CEDialogueConfig.Beat(); }
             if this.m_waited >= CEDialogueConfig.Patience() || !this.CanSpeak(sys, this.m_queue[0]) {
-                CEPhone.Notice(sys, m, false);
+                this.Notice(sys, m, ArrayContains(this.m_aloud, this.m_queue[0]));
                 this.Done();
                 return;
             }

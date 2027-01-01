@@ -35,7 +35,8 @@ public abstract class CrimeEmpireAPI {
         let sys = CrimeEmpireSystem.GetInstance(game);
         let world = CrimeEmpireWorld.GetInstance(game);
         if !IsDefined(sys) || !IsDefined(world) || world.Kind() == 0 { return ""; }
-        let gang = sys.GangAt(world.FightId());
+        // In a street fight between two gangs, the one whose turf it is.
+        let gang = world.Kind() == 5 ? sys.GangAt(world.FightId()) : world.Gang();
         return IsDefined(sys.FindGang(gang)) ? gang : "";
     }
 

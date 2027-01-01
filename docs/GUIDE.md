@@ -55,15 +55,15 @@ A page too long for the screen scrolls: mouse wheel, W and S, the arrows, or **P
 - **Overview**: eddies, Street Cred, income per day, uncollected takings, a heat bar, and buttons to collect takings and pay off NCPD.
 - **Rackets**: pick a district (each shows how many of its three rackets are yours), then every business there with its income, district and gang, and a button to take it over or expand it, or the Street Cred it needs. A business hit by a gang shows as closed. For each of yours: its defense against its gang, who guards it, a button to post your best free crew member there, and **Mark it where I stand** (where fights happen). A racket a gang took shows as held, with **Buy back** and **Take it back**.
 - **Fit-out** and **Network**: fit out each racket (cameras, reinforced doors, lookouts, hired guns, an auto-turret, a vault, a laundering front, better stock, a neon fit-out, a bolt-hole) and, on the second page, buy empire-wide upgrades (safehouse, police scanner, armory, ripperdoc on call, getaway fleet, netrunner den, war chest, informants). A gang that takes a racket tears out its security (the first six).
-- **Crew**: four lieutenants to hire, each with a daily wage, a Street Cred requirement and a perk. Wages come out of the takings, then out of V's eddies. See [Loyalty](#loyalty) for what happens when they don't.
+- **Crew**: four lieutenants to hire, each with a daily wage, a Street Cred requirement and a perk. Wages come out of the takings, then out of the bankroll. See [Loyalty](#loyalty) for what happens when they don't.
   - Dex "Brick" Alvarez, Muscle: gangs ease off faster, and he may fight off a gang hit while he is free.
   - Kenji Mori, Wheelman: NCPD raids seize 10% instead of 25%.
   - Mara "Static" Okafor, Netrunner: heat falls 2 a day faster.
   - Juniper Hale, Fixer: rackets earn 15% more.
 - **Gangs**: each gang's pressure on you. Running rackets on a gang's turf raises it every day (more for expanded rackets; a single one that was never expanded is beneath their notice). From 50 on, the gang may come for one of them (see [How angry they are](#how-angry-they-are)). Pay tribute to cut pressure by 30, or **Strike first**: send your best free crew member after them (back the next day; success cuts pressure by 40 and calls off any move they are making, but draws heat). What each gang is doing to you (demands, attacks, rackets they hold) is listed under it. A gang war under way and strongholds you can storm are on **War**; **Districts** shows who runs what.
-- **Jobs**: three contracts a day (stash hits on a gang, shipments, leaning on a witness, car boosts). **Do it yourself** (see [Jobs in person](#jobs-in-person)), or send the free crew member with the best odds; they come back in a day or two with the payout added to the takings, or botch it, which adds heat and puts them out for 2 days (1 with a ripperdoc on call). A stash hit also cuts that gang's pressure by 30.
+- **Jobs**: three contracts a day (stash hits on a gang, shipments, leaning on a witness, car boosts). **Do it yourself** (see [Jobs in person](#jobs-in-person)), or send the free crew member with the best odds; they come back in a day or two with the payout, which goes to the bankroll less V's cut, or botch it, which adds heat and puts them out for 2 days (1 with a ripperdoc on call). A stash hit also cuts that gang's pressure by 30.
 - **Offers**: what turns up as the days go by (35% a day by default, up to three waiting, each expires after 3 days). Accept, often for a price, or pass:
-  - a gang offers a truce (pressure to 0; refusing adds 10)
+  - a gang offers a truce (pressure to 0, and a demand or an attack of theirs is called off; refusing adds 10)
   - an NCPD sergeant loses your file (heat -40)
   - a supplier sells cheap product (one racket earns 50% more for 3 days)
   - a kid wants in (+20% odds on your next job)
@@ -118,7 +118,7 @@ A gang's pressure decides whether it comes at all, and how hard:
 | 65-74 | a crew of 3 or 4 | the same |
 | 75 and up | in force: 4 or more, growing with pressure, the gang's strength and rackets it holds | the gang takes the racket |
 
-The lighter two come without a demand (chance per day: pressure minus 40, in percent, halved where V controls the district) and leave a day to run them off, in person or with the racket's guards. They are easier on the guards (40% and 70% of the gang's attack), settle less pressure when beaten, and don't turn the neighbourhood hostile. With Gang takeovers off, the place is simply trashed.
+The lighter two come without a demand (chance per day: pressure minus 40, in percent, halved where V controls the district) and leave a day to run them off, in person or with the racket's guards. They are easier on the guards (40% and 70% of the gang's attack), settle less pressure when beaten, and don't turn the neighbourhood hostile. With Gang takeovers off, the place is simply trashed. A demand or an attack that is open when you turn them off is called off the next day, without harm.
 
 After a demand they come as angry as they are *when time runs out*: pay tribute or hit a stash first and fewer turn up, or nobody.
 
@@ -128,15 +128,15 @@ From 75 pressure a gang comes to take one of your rackets on its turf (the worst
 
 1. **Demand.** It is a text, under Messages, and stands at the top of every page: pay (pressure -50), or they attack in 2 days (3 with lookouts at that racket, one more with informants).
 2. **Attack.** When time runs out they storm it. You have one in-game day to get there. If you marked the racket's spot, it is a red diamond on your map, 10 m beside the spot so a shop's icon doesn't hide it; click it there for a route. Within 120 m the fight is on: the attackers set out by car once you are within 80 m (or after 30 seconds), and meet your posted guards (and two hired guns, if you bought them) beside you. Kill them all and the racket holds (pressure -50, a little heat). Walk away (300 m) and it is called off.
-3. **The dice.** If nobody fights it out by the end of that day, the racket's defense (base, level, upgrades, guards, Brick +20, armory +10 a guard; -25 while weak after a raid) is rolled against the gang's strength (their base, half their pressure, +10 per racket they already hold). Holding cuts pressure by 30.
+3. **The dice.** While you are fighting them there, the deadline waits. If nobody fights it out by the end of that day, the racket's defense (base, level, upgrades, guards, Brick +20, armory +10 a guard; -25 while weak after a raid) is rolled against the gang's strength (their base, half their pressure, +10 per racket they already hold). Holding cuts pressure by 30.
 4. **Lost.** The gang holds it: no income, its security torn out, guards posted there laid up, the gang's pressure rising faster, and **every member of that gang in that district shoots on sight**. Buy it back at a markup, or **Take it back**: a mission at the marked spot. Most places: clear out every gang member inside (6 to 12 of them). The Arroyo clinic, the City Center data broker and the Dogtown market: stand at the access point (within 6 m) for 90 seconds while the upload runs (54 with a netrunner den) and they keep coming.
 5. **Wear them down.** The long way back, for a strong V. While a gang holds a marked racket and no retake is open, its soldiers come at V whenever V is within 60 m of the spot, a few at a time (3 + strength/20 + one per racket they hold, at most 8), topped up every 25 seconds. Each one killed there counts: 30 + half the gang's strength + 10 for each other racket it holds (45 for the Tyger Claws holding one). Reach it and they walk away from the place (it reopens after a day). The tally carries over between visits but fades by 3 a day. The overlay and the Rackets page show it. Leave (150 m) to stop.
 
 **They drive in.** Attackers, a drive-by crew and a stash raid come in up to three cars, their gang's own where it has any, from 110 to 230 m down the road. They make for the racket, or for V once V is within 45 m of it. They stop within about 32 m of V or the racket, or wherever traffic holds them up, get out and come for V. The fight is not won while a car is still on its way. If the game finds no road (it is asked twice, the second time closer by) a car gets stuck far off or gets no nearer for 15 seconds, or nobody could walk to you from where it stopped (a flyover, a road below the street), those people come on foot, from about 24 m off and out of V's sight where there is such ground. Called off, the cars turn away. Their cars stay until V is 70 m off. **Attackers drive in** in the settings turns it off. Gangs already dug in somewhere, sabotage and rescues have no cars.
 
-Where fighters on foot appear: fights wait until the walkable ground (navmesh) around the mark has loaded. Each spawn point must sit on that ground within 4 m of the mark's height and have a walking route to the mark (`CalculatePathOnlyHumanNavmesh`), which keeps them out of sealed rooms. Anyone who still has not come within 30 m of V after 60 seconds (those V spends more than 60 m from the fight don't count) is assumed stuck and replaced; a replaced one does not count as a kill.
+Where fighters on foot appear: fights wait until the walkable ground (navmesh) around the mark has loaded. Each spawn point must sit on that ground within 4 m of the mark's height and have a walking route to the mark (`CalculatePathOnlyHumanNavmesh`), which keeps them out of sealed rooms. Anyone who still has not come within 30 m of V after 60 seconds (those V spends more than 60 m from the fight don't count) is assumed stuck and replaced; a replaced one does not count as a kill. The story's lieutenant and a stronghold's boss come back as themselves, not as a common soldier.
 
-When a gang comes to a racket of V's, all of them get a marker and a red outline that shows through walls (not in plain view) from the start; in other fights that end when nobody is left, the last two do. The last two are also set on V again every 15 seconds. At a racket, one that is still more than 20 m from V after 90 seconds without a kill is replaced.
+When a gang comes to a racket of V's, all of them get a marker and a red outline that shows through walls (not in plain view) from the start; in other fights that end when nobody is left (a stash hit and the ambush on a shipment among them), the last two do. The last two are also set on V again every 15 seconds. At a racket, one that is still more than 20 m from V after 90 seconds without a kill is replaced.
 
 NCPD feeds into it: a raid leaves the racket weak for 3 days (rivals need 15 less pressure to come for it), and above 80 heat a raid also closes the place for 2 days.
 
@@ -277,7 +277,7 @@ When V beats, strikes or robs a gang, or takes a racket back, each gang whose tu
 
 **Friendly** is a standing of 40 or more, unless they are angry (pressure at 75, a grudge of 50, or holding or storming a racket). Their pressure grows at half rate and tribute costs a quarter less.
 
-**An alliance** is a deal with a friendly gang's boss, whose grudge must be under 20. After three friendly days in a row the boss may offer it by text (25% a day, at most once every ten days), or V proposes it with the button on the gang's row. It costs E$20,000, then 8% of a day's racket income every day (at least E$500), out of the takings and then V's own eddies. Turning an offer down costs nothing. At most two allies at once, never two whose turf borders, and not while that gang is attacking, at war or about to be hit by V's crew.
+**An alliance** is a deal with a friendly gang's boss, whose grudge must be under 20. After three friendly days in a row the boss may offer it by text (25% a day, at most once every ten days), or V proposes it with the button on the gang's row. It costs E$20,000, then 8% of a day's racket income every day (at least E$500), out of the takings and then the bankroll. Turning an offer down costs nothing. At most two allies at once, never two whose turf borders, and not while that gang is attacking, at war or about to be hit by V's crew.
 
 While it lasts:
 
@@ -468,17 +468,17 @@ Every eddie is street money until it has been through the books. That goes for V
 
 | | Where it comes from | What it buys |
 |---|---|---|
-| **Street money** (V's eddies) | collecting takings, and everything else V earns | rackets, gear, crew, bribes, tribute: anything the street sells |
+| **Street money** (the bankroll and V's eddies) | collecting takings, and everything else V earns | rackets, gear, crew, bribes, tribute: anything the street sells |
 | **Clean money** | takings you launder instead of collecting | officials, a headquarters, city power. They take nothing else |
 
 So takings go one way or the other. Income is never locked: collect it and spend it at once. Laundering is the slow, lossy way, for the few people whose bank asks questions. What is already in V's pocket can't be laundered, so eddies from the rest of the game don't buy the mayor's office on day one.
 
-- **Laundering**: up to E$40,000 of takings per batch, one batch at a time, clean after 2 days, for a 25% cut. Each laundering front you own (a racket upgrade) takes 5% off the cut (10% at least) and adds E$30,000 to the batch. Money in the books is out of reach of raids and gangs. Clean money can be drawn as eddies.
+- **Laundering**: up to E$40,000 of takings per batch, one batch at a time, clean after 2 days, for a 25% cut. Each laundering front you own (a racket upgrade) takes 5% off the cut (10% at least) and adds E$30,000 to the batch. Money in the books is out of reach of raids and gangs. Clean money can be drawn into the bankroll.
 - **Officials**, paid from clean money, a first envelope and then daily. Miss a day and they leave and talk (heat +15).
   - Desk sergeant (E$10,000, then E$1,500): heat falls 3 a day faster.
   - Judge (E$25,000, then E$2,500): raids seize half as much.
   - Councilwoman (E$60,000, then E$5,000): raids 40% less likely, controlled districts earn 5% more.
-- **Headquarters**: one racket in a district you control, in three steps (E$75,000, E$150,000, E$300,000 clean). Each step gives every racket 5% more income and the place 15 more defense; two more people stand outside. Step 2 lets steady pay alone bring crew loyalty to 80; step 3 halves what raids seize. A gang that takes the place wrecks a step, and nothing works until it is yours again.
+- **Headquarters**: one racket in a district you control, in three steps (E$75,000, E$150,000, E$300,000 clean). Each step gives every racket 5% more income and the place 15 more defense; two more people stand outside. Step 2 lets steady pay alone bring crew loyalty to 80; step 3 halves what raids seize. A gang that takes the place wrecks a step, and nothing works until it is yours again. Sell the racket it is in and the headquarters is gone with it.
 
 ## City power
 
@@ -516,7 +516,7 @@ Each crew member has loyalty from 0 to 100, starting at 50.
 
 ## Your people on the street
 
-Come within 70 m of a racket you run and its people are outside: a lookout, whoever is posted there, and its hired guns (five at most). They are on V's side. With **Mark your own people** on (a testing setting, off unless you turn it on) they have a green outline when they are behind something and V is within 40 m. If the place is attacked, or the lieutenant turns up, while they are there, they fight; anyone killed is not replaced until V has been 120 m away. Turn it off with **Guards on the street** in the settings.
+Come within 70 m of a racket you run and its people are outside: a lookout, whoever is posted there, and its hired guns (five at most). They are on V's side. With **Mark your own people** on (a testing setting, off unless you turn it on) they have a green outline when they are behind something and V is within 40 m. If the place is attacked, or the lieutenant turns up, while they are there, they fight; anyone killed is not replaced until V has been 120 m away. Those in a fight stay in it until it is over, also when V steps back further than that. Turn it off with **Guards on the street** in the settings.
 
 ## Crew in person
 
@@ -553,7 +553,7 @@ Turn all of it off with **Lieutenants in person** in the settings (Story and ter
 
 ## Jobs in person
 
-Any job on the board can be done by V: 1.5 times the pay, straight into V's pocket, one job at a time, 2 days to finish. It is pinned on the map at a fast-travel point and starts when V is within 80 m.
+Any job on the board can be done by V: 1.5 times the pay, into the bankroll less V's cut, one job at a time, 2 days to finish. It is pinned on the map at a fast-travel point and starts when V is within 80 m.
 - **Stash hit**: clear out the gang's guards. The gang's pressure still drops by 30.
 - **Shipment**: get in the truck and drive it to the drop. The local gang ambushes you there.
 - **Witness**: three hired guards. Stay within 5 m of the witness for 8 seconds (or knock them out) and heat drops 15. Kill them and it rises 20 instead.
@@ -570,8 +570,8 @@ Lieutenants and gangs text V, and V can answer from the text:
 | A gang demands a racket | the gang | **Pay E$x**, **Post (best free guard) there**, **Send (best free crew) to hit them first** (not once the attack is on: they would be back too late), **Don't pay** |
 | Trouble at the door | whoever is posted there, else a lieutenant who is around, else your lookout | none |
 | An NCPD raid and what they seized | Kenji if hired, else your lookout | none |
-| What the rackets brought in | Juniper if hired, else your best crew member | **Bring it over** (collects the takings) |
-| The best-paying job left on the day's board, with the odds | the free crew member who would go | **Do it**, **I'll do it myself**, **Pass**; it waits a day |
+| What came in: the rackets, job pay and arms sold in a war | Juniper if hired, else your best crew member | **Bring it over** (collects the takings) |
+| The best-paying job left on the day's board, with the odds | the free crew member who would go | **Do it** (while somebody is free), **I'll do it myself**, **Pass**; it waits a day |
 | How a job went | whoever did it | none |
 | A gang took a racket | the gang | **Buy it back (E$x)**, **I'm coming for it** (opens the retake) |
 
@@ -579,7 +579,7 @@ The replies do exactly what the buttons on the site do, at the same price. A dem
 
 Under a text that waits, the page says in plain words what each reply does, with the odds. Every text also starts with a word for what it is about: **THREAT**, **OFFER**, **JOB**, **MONEY**, **CREW**, **FIXER** or **NEWS**. **What the labels mean**, at the end of the page, explains them. A feature that sends texts sets `CEMessage.hint` for the first and adds its kinds to `CEPhone.Topic()` for the second.
 
-**Where:** the Inbox page (its tab counts offers and texts waiting for an answer), **Messages** at a terminal, and the overlay. With one lieutenant hired, the newest text that waits for an answer is also offered as a choice prompt wherever V stands (**Answer texts from anywhere** in the settings, and **Phone messages on screen** for the notice when one arrives). Events the rules already announce on screen arrive without a second notice.
+**Where:** the Inbox page (its tab counts offers and texts waiting for an answer), **Messages** at a terminal, and the overlay. With one lieutenant hired, the newest text that waits for an answer is also offered as a choice prompt wherever V stands (**Answer texts from anywhere** in the settings, and **Phone messages on screen** for the notice when one arrives). Events the rules already announce on screen arrive without a second notice, except that one waiting for an answer gets it when its replies are offered. With **Phone messages on screen** off no text gives a notice, unless you ask for it with **Say that again**.
 
 ### Calls
 
@@ -610,7 +610,7 @@ Texts arrive silently, as a notice; the full text is always under Messages. **Sa
 
 With **Read texts aloud** on in the settings (it is off by default), every text from a person is read aloud: spoken, and shown as subtitles, with the sender's name, split into short lines that stay as long as they take to read. It waits until V is out of a fight and nobody else is talking, and stops while a menu is open. The replies then appear after the last line. After two minutes without a quiet moment it becomes a notice instead. NCPD messages are always notices, and so is everything when cinematic subtitles are off in the game's own settings.
 
-**Voices.** With [Audioware](https://www.nexusmods.com/cyberpunk2077/mods/12001) installed, everybody who texts or calls V has a voice: the lieutenants, the gangs' bosses, the fixers, V's friends, Johnny and the lookout. The subtitles always stay, and last as long as the recording. Names, places and amounts that change are only in the subtitles: the voice says "one of your rackets" where the subtitles name it. NCPD and Endersité have no voice.
+**Voices.** With [Audioware](https://www.nexusmods.com/cyberpunk2077/mods/12001) installed, everybody who texts or calls V has a voice: the lieutenants, the gangs' bosses, the fixers, V's friends, Johnny and the lookout. The subtitles always stay, and last as long as the recording. Names, places and amounts that change are only in the subtitles: the voice says "one of your rackets" where the subtitles name it. NCPD, Endersité and Ines Varga have no voice.
 
 The settings have a **Voices** page. **Attack calls** silences reports of an attack, whoever makes them, and each person has a switch of their own; a silenced one still has subtitles. Brick and Akemi Kurosu speak with **Voice A**, recorded by a person; **AI A**, **AI B** and **AI C** are generated. **Silent** turns either of them off. **Your own recordings** plays lines you recorded yourself, for anybody, where there are any. A choice counts from the next text on. The voices follow the game's dialogue volume. **Hear their voices** in the overlay's **Debug > Events** tab plays a line of anybody's at once.
 
@@ -634,7 +634,7 @@ There is room for twelve texts. A new one pushes out the oldest that needs no an
 - *The phone's own message pop-up* (`NewHudPhoneGameController.PushSMSNotification`) wants a `JournalPhoneMessage` from the journal, so it is no use here.
 - *Phone Extension Framework* (r457 & gh057) gets around that by adding its own entries to the phone's lists and drawing its own messages in the thread window. `PhoneApp.reds` uses it when it is there. It does texts only; calls are ours. It has no public repository that we know of: the adapter was written and compiled against a copy of its scripts found in somebody else's repository, which may differ from the version on Nexus.
 
-**Sending texts from a feature:** call `CEPhone.Send(sys, kind, a, b)` (`SendSilently` without the notice), with `kind` = `Owner() * 100` + a number of your own from 0 to 99. Only numbers are stored, so your `Write(sys, m)` fills in the sender, text, days and replies (`m.Reply(label, cost)`) again on every read, and returns false once the matter is over. `Answered(sys, m, choice)` acts on a reply; return a reason to refuse it and its cost is paid back. `Ignored(sys, m)` is called when it runs out of days or is pushed out. `SenderName` gives a sender another name. `CEPhone` also has `Find`, `Drop`, `Forget`, `Messages`, `Waiting`, `Answer`, `SenderName` and `Reach`. Things to know:
+**Sending texts from a feature:** call `CEPhone.Send(sys, kind, a, b)` (`SendSilently` without the notice), with `kind` = `Owner() * 100` + a number of your own from 0 to 99. Only numbers are stored, so your `Write(sys, m)` fills in the sender, text, days and replies (`m.Reply(label, cost)`) again on every read, and returns false once the matter is over. `Answered(sys, m, choice)` acts on a reply; return a reason to refuse it and its cost is paid back, to the bankroll and V's pocket as it was taken. `Ignored(sys, m)` is called when it runs out of days or is pushed out. `SenderName` gives a sender another name. `CEPhone` also has `Find`, `Drop`, `Forget`, `Messages`, `Waiting`, `Answer`, `SenderName` and `Reach`. Things to know:
 
 - A reply that calls an action which charges by itself (`AcceptOffer`, `BuyBack`) has cost 0 and its price in the label.
 - Once `m.answered` is above 0, the reply V chose must still be at its place in the list to be shown; `m.Chosen(label)` puts it there. `Answered` may keep what it needs for that in the message's `b`: `sys.SetFact(CEPhone.Key("b", m.slot), ...)`.
@@ -648,7 +648,7 @@ There is room for twelve texts. A new one pushes out the oldest that needs no an
 [CyberBane](https://www.nexusmods.com/cyberpunk2077/mods/35847) is another mod about the gangs: your name on the street, rivals who come back, a crew that fights beside you and wars for the streets. Crime Empire is the business: rackets, money and the people who run them. Installed together (CyberBane 2.9.0 or newer) they share what they know. Nothing here changes without CyberBane, and **Work with CyberBane** in the settings (The city and V) turns it off.
 
 - **One fight at a time.** While a gang attacks a racket, or you take one back, CyberBane sends none of that gang's crews at you. While you are in a street fight you took a side in over there (CyberBane 3.1.1 or newer), no attack on a racket begins.
-- **A runner is beaten.** CyberBane can break an enemy's nerve so that they run or give up, in Crime Empire's fights too (CyberBane 3.1.0 or newer). That one counts as beaten: the fight is won when everyone else is down, they are not marked or replaced, and V is told one lost their nerve. CyberBane may bring them back as a Rival.
+- **A runner is beaten.** CyberBane can break an enemy's nerve so that they run or give up, in Crime Empire's fights too (CyberBane 3.1.0 or newer). That one counts as beaten: the fight is won when everyone else is down, they are not marked or replaced, and V is told one lost their nerve. They also count when V wears a gang down, and towards the score in a street fight between two gangs. CyberBane may bring them back as a Rival.
 - **Deals count on the street.** Tribute, a demand paid, a racket bought back, blood money, a truce made, refused or broken, backing a gang's war, and an alliance signed, ended or betrayed move that gang's standing in CyberBane by about what they move here. So do your lieutenants' strikes and stash raids. What V does with a gun CyberBane sees for itself, so a defence or a retake is filed in its History without moving anything twice.
 - **Their grudge reaches your rackets.** How a gang stands to you in CyberBane changes how fast its pressure grows here: at vendetta 50% faster, hostile 25% faster, friendly 25% slower, allied 50% slower. The Gangs page says so for each gang.
 - **Your district is yours.** Where you own every racket of a district, CyberBane's Streets page names your rackets as its holder and no gang's war there can take it. Lose one racket and the street is open again.
@@ -684,7 +684,7 @@ The basics:
 
 - **Take over** a business for a one-off price. Each needs some Street Cred.
 - Every in-game day, each business adds its income to your **uncollected takings** and adds **heat**.
-- **Collect takings** to turn them into eddies. Moving cash adds a little heat.
+- **Collect takings** to move them into the bankroll, less V's cut. Moving cash adds a little heat.
 - Heat falls by 4 a day on its own. Above 40, NCPD may **raid** you: they seize a quarter of the uncollected takings, and heat drops.
 - **Bribe NCPD** to cut heat by 25. It costs more the hotter you are.
 - **Expand** a business (up to level 3) for more income and more heat.

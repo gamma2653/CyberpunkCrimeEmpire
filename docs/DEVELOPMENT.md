@@ -32,7 +32,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 
 | Method | For |
 |---|---|
-| `Owner()` | its number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing and alliances, 7 gang ground, 8 story ties, 10 the site, 11 fixers, 12 the Relic, 13 errands, 14 friends of V, 15 the endgame, 16 what people say, 17 calls, 18 CyberBane, 9 the self-test's double |
+| `Owner()` | its number: 1 phone, 2 crew, 3 bosses, 4 city power, 5 trouble, 6 standing and alliances, 7 gang ground, 8 story ties, 10 the site, 11 fixers, 12 the Relic, 13 errands, 14 friends of V, 15 the endgame, 16 what people say, 17 calls, 18 CyberBane, 19 V's cut, 9 the self-test's double |
 | `FactKeys(sys)` | every fact it uses, without the prefix. 0 must mean "nothing yet" |
 | `RunDay(sys, day)` | once per simulated day, near its end |
 | `Heard(sys, event, id, amount)` | the events below |
@@ -48,7 +48,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 | `FightBegan`, `FightEnded(world, sys, kind, id, ...)` | a fight at a racket, `"stronghold"` or `"job"`; `kind` as in `CrimeEmpireWorld.m_kind` |
 | `AutoTest(t, name, player)` | its world tests for `tools/autotest.ps1`, one step per call |
 
-**Pages** for `Rows`: the site's tabs `ops`, `rackets`, `upgrades`, `crew`, `turf`, `jobs`, `fixers`, `inbox`, `story`, `money`, `ledger`; `testing` (the overlay's **Debug > Events** tab); and `prompt` (offered as a choice prompt wherever V stands, with "Later" to put it off until its text changes). The overlay also shows `ops`, `crew`, `turf`, `jobs`, `fixers`, `inbox` and `money`; a terminal shows `inbox`, `crew`, `turf` and `money`. Build a row with `CERow.Make(text, note, tone).Button(label, command, enabled)`.
+**Pages** for `Rows`: the site's tabs `ops`, `rackets`, `upgrades`, `crew`, `turf`, `jobs`, `fixers`, `inbox`, `story`, `money`, `ledger`; `testing` (the overlay's **Debug > Events** tab); `inbox_glance` (the rows of `inbox` for whoever collects them without showing them: asking for `inbox` marks every text read); and `prompt` (offered as a choice prompt wherever V stands, with "Later" to put it off until its text changes). The overlay also shows `ops`, `crew`, `turf`, `jobs`, `fixers`, `inbox` and `money`; a terminal shows `inbox`, `crew`, `turf` and `money`. Build a row with `CERow.Make(text, note, tone).Button(label, command, enabled)`.
 
 **Events** (`Heard`):
 
@@ -116,7 +116,7 @@ Things to know:
 - The self-test puts back the settings it knows. A feature with settings of its own puts those back itself.
 - Without Codeware, `CrimeEmpireWorld` is a stub and `CrimeEmpireTest` does not exist. Put `@if(ModuleExists("Codeware"))` on an override of `WorldTick`, `FightBegan` or `FightEnded` that uses more of the world than the stub has, and on every override of `AutoTest`. Check with `-Without Codeware`.
 - Spawn with `world.Spawn` or `world.SpawnLook` under a tag of your own and remove with `world.Despawn`. `world.AddGuard(id)` puts someone on V's side in the fight under way (not in a street fight between gangs); `world.AddEnemy(id)` on the other.
-- `FightEnded` reports `won` for a fight won or played out, including a street fight between gangs, whoever won it. It is false when V left or died, the fight was called off or could not be staged, or the job's vehicle was wrecked. It only comes after a `FightBegan`.
+- `FightEnded` reports `won` for a fight won or played out, including a street fight between gangs, whoever won it. It is false when V left or died, the fight was called off or could not be staged, the charges of a sabotage went off, or the job's vehicle was wrecked. `world.Gang()` is the gang V is up against, which for the story's lieutenant need not be the one whose turf the racket is on. It only comes after a `FightBegan`.
 - Automated-test names must not start with `attack` or `job`, or hold a comma.
 
 CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks Lua syntax with `luac5.1 -p`, runs luacheck (settings in `.luacheckrc`) and checks that `.reds` files are non-empty UTF-8. It cannot compile redscript, because that needs the game's copyrighted scripts; run `tools/check-redscript.ps1` before pushing.
@@ -155,7 +155,9 @@ mod/r6/scripts/CrimeEmpire/
   SitePages.reds       what each page of the site says, as blocks
   SiteTest.reds        the site's formatting tests
   Features.reds        plug-in points: the base class for a feature in a file of its own
+  Cut.reds             V's cut of what comes in, and who notices
   Phone.reds           texts with replies, and the prompt to answer from anywhere
+  Dialogue.reds        what people say, as subtitles, one text after another
   Calls.reds           lieutenants as contacts: when they ring, the call itself, and V calling them
   PhoneApp.reds        their texts as threads in the phone's Messages, with Phone Extension Framework
   Voices.reds          the recordings of what people say, played by Audioware

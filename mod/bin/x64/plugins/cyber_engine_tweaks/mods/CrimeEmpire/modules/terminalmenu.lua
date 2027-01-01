@@ -119,7 +119,7 @@ end
 
 -- Rebuild the current page. keepIndex keeps the selected row (after an action).
 function TM.render(keepIndex)
-    local v = Empire.view()
+    local v = Empire.view(TM.page == "inbox")
     if not v then Menu.hide(); return end
     local hub, cbs
     if TM.page == "rackets" then
