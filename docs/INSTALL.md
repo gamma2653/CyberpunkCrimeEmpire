@@ -49,7 +49,7 @@ If the game shows a redscript error at the start, something in the first table i
 - **MO2:** install the new zip under the same name and choose **Replace**. Merge would leave files behind that the new version no longer has.
 - **By hand:** delete the three folders below, then extract the new zip.
 
-Terminal spots you placed yourself are in `terminals.json`, in the mod's `CrimeEmpire` folder or in MO2's *Overwrite*. Copy it first and put it back after. The empire itself is in your saves.
+Terminal spots you placed yourself are in `terminals.json`, in the mod's `CrimeEmpire` folder or in MO2's *Overwrite*. Copy it first and put it back after. If there is a `terminals.json.bad` beside it, that is a damaged list the mod kept: copy it too if you still want to rescue spots from it. The empire itself is in your saves.
 
 ## Remove
 
