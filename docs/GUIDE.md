@@ -706,6 +706,19 @@ The basics:
 
 State is stored in quest facts (`crimeempire_*`), which are written into the save, so each playthrough has its own empire and loading an older save rolls it back with everything else. Days missed while sleeping or skipping time are caught up, up to 14 at once.
 
+## With Night City Remembers and EDO
+
+[Night City Remembers](https://www.nexusmods.com/cyberpunk2077/mods/29008) keeps count of who V killed, turns a gang hostile once it knows it was V, and can thin out a gang V has bled. [Emergent Dystopian Oppression](https://www.nexusmods.com/cyberpunk2077/mods/27898) (EDO) adds gang heat, favour, responders and roadblocks. Crime Empire runs beside both, together with CyberBane: its tests pass with all of them installed (Night City Remembers 3.10.0, Street Sense 7.0.1, EDO 1.2.7, CyberBane 3.2.1).
+
+The three do not share a score. Crime Empire's standing with a gang, Night City Remembers' memory of V's kills and EDO's heat are each kept by the mod they belong to, so a gang can be an ally here and out for V's blood there. Two things are settled with Night City Remembers:
+
+- **The people of a fight stay.** With its spawn culling on (it is off as it comes), Night City Remembers deletes some of a thinned-out gang's people as they appear. Not the ones Crime Empire puts there for an attack, a war, an alliance or a guard post: a gang that comes for your racket comes with everybody.
+- **Its grudge counts for more on the street.** Where V runs a district, Crime Empire calms the local gang's people. Not a gang Night City Remembers has hostile: they stay as it made them.
+
+The kills of a fight at a racket count in Night City Remembers like any others. Nothing is arranged with EDO: it has no way in for other mods. Its responders may join a fight at a racket on their turf.
+
+**Tests:** `ground.remembers.rules`, and `ground.spared.world`, an attack by a gang Night City Remembers has wiped out, with its culling on.
+
 ## Settings
 
 With Mod Settings installed, **Settings > Mods > Crime Empire** has:

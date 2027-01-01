@@ -114,6 +114,11 @@ public class CEHostileTurfCheck extends DelayCallback {
             system.Debug("turf: made hostile: " + who);
             return;
         }
+        // Night City Remembers has this gang hostile for what V did to it: that stands.
+        if CERemembers.Street(hostile, respect, CERemembers.Hostile(game, gang)) == 0 {
+            system.Debug("turf: left hostile, as Night City Remembers has them: " + who);
+            return;
+        }
         // Never friendly: the game lets nobody raise a hand against a friend, whatever comes of it.
         CEWorldUtil.SetStance(npc, player, EAIAttitude.AIA_Neutral);
         system.Debug("turf: made neutral: " + who);
@@ -132,12 +137,37 @@ public static func CEIsPreGame() -> Bool { return false; }
 
 @wrapMethod(NPCPuppet)
 protected cb func OnGameAttached() -> Bool {
+    // Night City Remembers looks at whoever appears once this returns, whichever of the two
+    // wraps the other, and leaves quest people be: one of ours is one for that moment.
+    let spared = !CEIsPreGame() && CERemembers.Spares(this);
+    if spared { this.CEMarkQuest(true); }
     let result = wrappedMethod();
     if CEIsPreGame() { return result; }
+    if spared {
+        let over = new CESparedCheck();
+        over.npc = this;
+        GameInstance.GetDelaySystem(this.GetGame()).DelayCallback(over, 1.0, false);
+    }
     let check = new CEHostileTurfCheck();
     check.npc = this;
     GameInstance.GetDelaySystem(this.GetGame()).DelayCallback(check, 1.5, false);
     return result;
+}
+
+// The quest mark on somebody, which the game keeps to the object itself.
+@addMethod(NPCPuppet)
+public func CEMarkQuest(on: Bool) -> Void {
+    this.MarkAsQuest(on);
+    if !on { this.RequestHUDRefresh(); }
+}
+
+// Takes the quest mark off one of ours again, once Night City Remembers has looked.
+public class CESparedCheck extends DelayCallback {
+    public let npc: wref<NPCPuppet>;
+
+    public func Call() -> Void {
+        if IsDefined(this.npc) { this.npc.CEMarkQuest(false); }
+    }
 }
 
 // ---- fights at a racket ----------------------------------------------------
