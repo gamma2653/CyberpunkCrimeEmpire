@@ -75,6 +75,36 @@ function E.exportSpots()
     f:close()
     return true
 end
+-- The look round afterwards: somebody at every post, and what V made of the place.
+-- The verdicts are in spots-review.txt in the mod folder, the latest line for a racket counts.
+function E.showPosts(id)
+    local w = world()
+    if not w then return false, "Needs Codeware" end
+    return false, w:DebugShowPosts(id)
+end
+function E.hidePosts()
+    local w = world()
+    if w then w:DebugHidePosts() end
+    return true
+end
+function E.verdicts()
+    local out = {}
+    local f = io.open("spots-review.txt", "r")
+    if not f then return out end
+    for l in f:lines() do
+        local id, what = l:match("^([%w_]+)|(%a+)")
+        if id then out[id] = what end
+    end
+    f:close()
+    return out
+end
+function E.verdict(id, what)
+    local f = io.open("spots-review.txt", "a")
+    if not f then return false, "spots-review.txt could not be written" end
+    f:write(id .. "|" .. what .. "|" .. system():DebugSpotLine(id) .. "\n")
+    f:close()
+    return true
+end
 function E.anchor(id) local ok, why = result(system():DebugAnchor(id)); E.exportSpots(); return ok, why end
 function E.post(id) local ok, why = result(system():DebugAddPost(id)); E.exportSpots(); return ok, why end
 function E.clearPosts(id) local ok, why = result(system():DebugClearPosts(id)); E.exportSpots(); return ok, why end

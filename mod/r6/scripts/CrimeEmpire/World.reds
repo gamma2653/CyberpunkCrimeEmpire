@@ -1909,6 +1909,37 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.AddEnemy(this.SpawnGangster(this.m_gang, center, n, of, radius));
     }
 
+    // Testing: somebody at every place marked for a racket's people, to look at, and which of
+    // those places nobody can walk from to the door.
+    public func DebugShowPosts(id: String) -> String {
+        this.DespawnTagged(n"CrimeEmpire.Preview");
+        let empire = this.Empire();
+        if !empire.HasLocation(id) { return "No spot on the map yet"; }
+        if this.m_kind != 0 { return "A fight is on: end it first"; }
+        let posts = empire.GuardPosts(id);
+        let count = ArraySize(posts);
+        if count == 0 { return "No guard posts here: its people stand around the spot"; }
+        let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+        let keep = this.m_centerNav;
+        let center = this.SnapCenter(nav, empire.GetLocation(id));
+        this.m_centerNav = center;
+        let records = CEWorldConfig.GuardRecords();
+        let bad = "";
+        let i = 0;
+        while i < count {
+            this.Spawn(records[i % ArraySize(records)], posts[i], center, n"CrimeEmpire.Preview");
+            if !this.Reachable(nav, posts[i]) { bad += " " + IntToString(i + 1); }
+            i += 1;
+        }
+        this.m_centerNav = keep;
+        if StrLen(bad) > 0 { return IntToString(count) + " posted. No way on foot to the door from post" + bad; }
+        return IntToString(count) + " posted. All of them can walk to the door";
+    }
+
+    public func DebugHidePosts() -> Void {
+        this.DespawnTagged(n"CrimeEmpire.Preview");
+    }
+
     // Where the n-th of those who stand at a racket goes: a place marked for them, or failing
     // that somewhere around the spot. Past the last mark they stand a step beside the earlier ones.
     private func StandAt(id: String, center: Vector4, n: Int32, of: Int32, radius: Float) -> Vector4 {
@@ -2419,4 +2450,6 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     public func FightId() -> String { return ""; }
     public func Gang() -> String { return ""; }
     public func TakeLog() -> array<String> { let none: array<String>; return none; }
+    public func DebugShowPosts(id: String) -> String { return "Needs Codeware"; }
+    public func DebugHidePosts() -> Void {}
 }

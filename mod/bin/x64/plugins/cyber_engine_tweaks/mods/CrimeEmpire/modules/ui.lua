@@ -277,6 +277,25 @@ local function debugSpots(v)
         if list[UI.spot].marked then action = { kind = "go", id = list[UI.spot].def.id } end
     end
     ImGui.Separator()
+    -- The look round: is it right, now that it is marked?
+    if not UI.verdicts then
+        local ok, read = pcall(function() return require("modules/empire").verdicts() end)
+        UI.verdicts = ok and read or {}
+    end
+    local good, off = 0, 0
+    for _, what in pairs(UI.verdicts) do if what == "good" then good = good + 1 else off = off + 1 end end
+    local mine = UI.verdicts[id]
+    say(string.format("THE LOOK ROUND    %s.    So far: %d right, %d off, %d to see.", mine == "good" and "This one: looks right" or (mine and "This one: something is off" or "This one: not seen yet"), good, off, #list - good - off), mine == "good" and GOOD or (mine and BAD or WHITE))
+    button = line()
+    if button("A. Show its people at their posts", (r.posts or 0) > 0) then action = { kind = "showPosts", id = id } end
+    if button("Take them away") then action = { kind = "hidePosts" } end
+    if button("B. The gang takes it (for a retake)", r.owned) then action = { kind = "lose", id = id } end
+    if button("The gang gives it back", r.held) then action = { kind = "restore", id = id } end
+    button = line()
+    if button("C. Looks right") then UI.verdicts[id] = "good"; action = { kind = "verdict", id = { id, "good" } } end
+    if button("C. Something is off") then UI.verdicts[id] = "off"; action = { kind = "verdict", id = { id, "off" } } end
+    say("A puts somebody on every post and says which posts nobody can walk from to the door. To fix one: Clear its guard posts and mark them again, above.", QUIET)
+    ImGui.Separator()
     say("Anchoring clears that racket's posts, so anchor first. Every press is saved to spots.txt.", QUIET)
     button = line()
     if button("Write spots.txt again") then action = { kind = "exportSpots" } end
