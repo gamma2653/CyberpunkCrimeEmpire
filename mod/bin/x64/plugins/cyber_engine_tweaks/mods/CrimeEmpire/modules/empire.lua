@@ -175,7 +175,7 @@ function E.view(reading)
         alerts = {},
         rows = {},
     }
-    for _, line in ipairs(s:GetAlerts() or {}) do table.insert(v.alerts, tostring(line)) end
+    local threats = {}   -- listed after the attacks, as on the site
     for _, page in ipairs({ "ops", "crew", "turf", "jobs", "fixers", "inbox", "money", "testing" }) do
         v.rows[page] = E.rows((page == "inbox" and not reading) and "inbox_glance" or page)
     end
@@ -217,6 +217,12 @@ function E.view(reading)
             state = string.format("attack in %d day(s)", s:ThreatDays(b.id))
         end
         local owned, closed = s:IsOwned(b.id), s:ClosedDays(b.id)
+        if owned and s:IsUnderSiege(b.id) then
+            table.insert(v.alerts, string.format(s:GetForce(b.id) >= 3 and "Under attack: the %s are storming the %s. Get there today."
+                or "Trouble: the %s are at the %s. Run them off today, or they trash it.", s:FindGang(b.gang).name, b.name))
+        elseif owned and s:IsThreatened(b.id) then
+            table.insert(threats, string.format("The %s want the %s. They attack in %d day(s).", s:FindGang(b.gang).name, b.name, s:ThreatDays(b.id)))
+        end
         if owned and closed > 0 then
             state = (state and state .. ", " or "") .. string.format("closed for %d day(s)", closed)
         end
@@ -233,6 +239,8 @@ function E.view(reading)
             locked = not s:MeetsCred(b.cred),
         })
     end
+    for _, line in ipairs(threats) do table.insert(v.alerts, line) end
+    for _, line in ipairs(s:GetAlerts() or {}) do table.insert(v.alerts, tostring(line)) end
     return v
 end
 

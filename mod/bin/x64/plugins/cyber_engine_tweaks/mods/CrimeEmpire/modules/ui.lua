@@ -139,7 +139,10 @@ end
 local function people(v)
     local action = rowsOr(v.rows.crew, "Nobody on the crew. Hire at Endersité, under People.")
     ImGui.Separator()
-    return rowsOr(v.rows.jobs, "Jobs are on the board at Endersité, under People.") or action
+    action = rowsOr(v.rows.jobs, "Jobs are on the board at Endersité, under People.") or action
+    ImGui.Separator()
+    say("Fixers")
+    return drawRows(v.rows.fixers) or action
 end
 
 local function money(v)

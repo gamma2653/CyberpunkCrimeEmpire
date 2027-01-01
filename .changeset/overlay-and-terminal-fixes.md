@@ -13,3 +13,5 @@ Fixes to the CET window and the terminals:
 - With a save loaded, the CET window says what is wrong instead of asking you to load one.
 - "Yes, wipe it" no longer stays armed after the window is closed.
 - The CET window says where to pick a side in a gang war: on the site's War page.
+- The CET window's Home tab names the rackets that are under attack or about to be.
+- The CET window's People tab shows the fixers, with the ways to make amends.
