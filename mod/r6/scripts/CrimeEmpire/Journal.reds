@@ -13,7 +13,8 @@
 //   job       succeeded when done (even with the witness dead), failed when blown or dropped.
 //   trouble   on until it is settled, also when V leaves it to others. Failed when it is lost, succeeded when
 //             it is not; gone without a word when it just ends (the racket lost or off, the setting at 0).
-//   errand    succeeded when V went and gave an answer, failed when V never came.
+//   errand    succeeded when V went and gave an answer, or got them out of a kidnapping meanwhile,
+//             which counts as much. Failed when V never came.
 //
 // An entry is never tracked for V: what V follows is V's own choice.
 
@@ -295,6 +296,12 @@ public class CEJournalFeature extends CEFeature {
             sys.Check(Equals(going, "errand") && Equals(CEJournal.ErrandKey(sys), "errand"), "journal: an errand is on until V has answered there");
             CEErrands.Clear(sys);
             sys.Check(Equals(CEJournal.ErrandKey(sys), ""), "journal: and then it is over");
+            sys.SetFact("err_who", 1);
+            sys.SetFact("err_step", 2);
+            sys.SetFact("err_set", 1);
+            sys.SetFact("jr_errand", 0);
+            sys.Emit("rescued", "brick", 0);
+            sys.Check(Equals(CEJournal.ErrandKey(sys), "") && sys.GetFact("jr_errand") == 1, "journal: getting them out of a gang's hands settles their errand as won");
         }
     }
 }

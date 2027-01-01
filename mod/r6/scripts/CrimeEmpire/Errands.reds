@@ -204,7 +204,10 @@ public class CEErrandsFeature extends CEFeature {
         } else if Equals(event, "rescued") {
             sys.SetFact("err_done_" + id, 1);
             let who = CEErrands.Who(sys);
-            if IsDefined(who) && Equals(who.id, id) { CEErrands.Clear(sys); }
+            if IsDefined(who) && Equals(who.id, id) {
+                CEJournal.Say(sys, "errand", true);   // it counts as done, so it has not failed
+                CEErrands.Clear(sys);
+            }
         }
     }
 
