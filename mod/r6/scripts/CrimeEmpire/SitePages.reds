@@ -776,7 +776,7 @@ public abstract class CESite {
             let target = sys.StrongholdTarget(d);
             if StrLen(target) > 0 {
                 any = true;
-                page.Add(SiteBlock.Row(2).Text("The " + sys.FindGang(target).name + " in " + d, 34, 2, 0.0).Button("Storm it", "storm:" + d, true, false));
+                page.Add(SiteBlock.Row(2).Text("The " + sys.FindGang(target).name + " in " + CETerritory.NameOf(d), 34, 2, 0.0).Button("Storm it", "storm:" + d, true, false));
             }
         }
         if !any { page.Note("None you can storm yet.", 4); }

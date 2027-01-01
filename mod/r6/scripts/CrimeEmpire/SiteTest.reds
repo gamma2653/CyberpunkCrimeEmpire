@@ -173,6 +173,12 @@ public class CESiteFeature extends CEFeature {
         }
         sys.Check(ok, "site: laundering is offered from the least the launderer takes");
         sys.Check(Equals(CESite.Sender("The Animals"), "the Animals") && Equals(CESite.Sender("Your runners"), "your runners") && Equals(CESite.Sender("An NCPD sergeant"), "an NCPD sergeant") && Equals(CESite.Sender("Ines Varga"), "Ines Varga"), "site: an offer's sender reads well after 'from'");
+        let story = s.storyEnabled;
+        s.storyEnabled = false;
+        for id in ["bad_toll", "bad_run", "bad_wrecks"] { sys.SetFact("lvl_" + id, 1); }
+        let war = CESite.Page(sys, "war", "Watson", "", CESiteConfig.Width());
+        s.storyEnabled = story;
+        sys.Check(this.Says(war, "The Wraiths in the Badlands") && this.Offers(war, "storm:Badlands"), "site: a stronghold is in the Badlands, not in Badlands");
         sys.Check(CESite.IsOfTheDay("job:0") && CESite.IsOfTheDay("myjob:1") && CESite.IsOfTheDay("accept:0") && CESite.IsOfTheDay("decline:0") && CESite.IsOfTheDay("f:19:jobup:0") && !CESite.IsOfTheDay("sub:jobs") && !CESite.IsOfTheDay("collect"), "site: jobs and offers are only good for the day they were shown");
         this.Wipe(sys);
     }

@@ -5433,7 +5433,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("gpn_kabuki_bd", 1);
         this.ClearLocation("kabuki_bd");
         this.Check(!this.HasLocation("kabuki_bd") && this.GuardPostCount("kabuki_bd") == 0, "and dropping it drops its places too");
-        this.Check(Equals(CETerritory.NameOf("RanchoCoronado"), "Rancho Coronado") && Equals(CETerritory.NameOf("Kabuki"), "Kabuki") && Equals(CETerritory.NamesOf("Arroyo SantoDomingo "), "Arroyo, Santo Domingo"), "places are named the way V reads them");
+        this.Check(Equals(CETerritory.NameOf("RanchoCoronado"), "Rancho Coronado") && Equals(CETerritory.NameOf("Kabuki"), "Kabuki") && Equals(CETerritory.NameOf("MorroRock"), "Morro Rock") && Equals(CETerritory.NameOf("LagunaBend"), "Laguna Bend") && Equals(CETerritory.NamesOf("Arroyo SantoDomingo "), "Arroyo, Santo Domingo"), "places are named the way V reads them");
         this.Check(Equals(CETerritory.NameOf("Badlands"), "the Badlands") && Equals(CETerritory.NamesOf("NorthBadlands Badlands "), "the northern Badlands") && Equals(CETerritory.NamesOf("Glen_Embers Glen Heywood "), "the Glen, Heywood"), "the Badlands once, and no single places");
         this.Check(Equals(this.FindGang("aldecaldos").One(), "An Aldecaldos") && Equals(this.FindGang("wraiths").One(), "A Wraiths"), "a gang's name gets the right a or an");
     }
