@@ -158,6 +158,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Story and territory")
     @runtimeProperty("ModSettings.category.order", "2")
+    @runtimeProperty("ModSettings.displayName", "Journal entries")
+    @runtimeProperty("ModSettings.description", "An attack on a racket, one to take back, your own job, trouble and errands appear in the journal, and end there as succeeded or failed. Needs ArchiveXL; without it nothing changes.")
+    public let journalEntries: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Story and territory")
+    @runtimeProperty("ModSettings.category.order", "2")
     @runtimeProperty("ModSettings.displayName", "Guards on the street")
     @runtimeProperty("ModSettings.description", "Your lookouts, posted crew and hired guns stand at your rackets when V is near.")
     public let guardsOnStreet: Bool = true;

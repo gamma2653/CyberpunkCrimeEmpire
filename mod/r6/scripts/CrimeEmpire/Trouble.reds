@@ -531,6 +531,7 @@ public abstract class CETrouble {
     }
 
     private static func Lose(sys: ref<CrimeEmpireSystem>) -> Void {
+        CEJournal.Say(sys, "trouble", false);
         let kind = CETrouble.Kind(sys);
         let day = sys.GetDay();
         let gang = CETrouble.GangName(sys);
