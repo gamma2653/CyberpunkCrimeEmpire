@@ -4007,7 +4007,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let u = upgrades[bit];
         if !this.TakeMoney(this.EmpireUpgradePrice(u)) { return this.Fail("Not enough eddies"); }
         this.SetFact("hq", this.GetFact("hq") | CEConfig.Bit(bit));
-        this.Notify("The empire now has a " + StrLower(u.name));
+        this.Notify("Yours, for the whole empire: " + u.name);
         return "";
     }
 

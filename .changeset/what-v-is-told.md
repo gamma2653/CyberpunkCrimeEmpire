@@ -7,6 +7,7 @@ What you are told now matches what happens:
 - Marking a racket where you stand, or going back to its default spot, clears the guard places marked at the old spot. Guards no longer stay behind there.
 - Marking a racket in the wrong place names the neighbourhoods properly, and a retake without a spot tells you which button sets one.
 - Jobs, notices and the site's pages say "in the Badlands" and "in the Glen", and "an Aldecaldos crew" instead of "a Aldecaldos crew".
+- Buying an upgrade for the whole empire no longer says you have "a armory" or "a informants".
 - While you play somebody else than V, no replies to V's texts are offered. They wait until V is back.
 - Notices about takings and jobs say that your cut comes out of the amount, and a lieutenant back from a job says the pay is in the bankroll.
 - The daily notice no longer credits job pay to your rackets.
