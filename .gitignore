@@ -3,6 +3,7 @@
 *.7z
 dist/
 terminals.json
+terminals.json.bad
 test-results/
 voice/takes/
 mod/r6/audioware/CrimeEmpire/*/r/

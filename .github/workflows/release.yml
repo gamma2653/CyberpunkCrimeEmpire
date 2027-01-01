@@ -5,8 +5,8 @@ name: Release
 # it is released with the mod's zip. See docs/DEVELOPMENT.md; the steps are in
 # gamma2653/workflows.
 #
-# Every push to main also replaces the pre-release "Development build" (tag
-# dev) with a zip of what is on main, for whoever wants to try it early.
+# Every push to main also makes a numbered pre-release (v0.2.0-dev.3) with a
+# zip of what is on main, for whoever wants to try it early.
 on:
   push:
     branches: [main]
@@ -74,7 +74,7 @@ jobs:
             echo "- **Mod Organizer 2:** *Install a new mod from an archive*, pick the zip, OK, tick it, and start the game from MO2."
             echo "- **By hand:** extract it into the game folder."
             echo
-            echo "It needs redscript and Cyber Engine Tweaks; Codeware, Browser Extension and Mod Settings are recommended. [The full guide]($guide) has the links, updating and removing."
+            echo "It needs redscript and Cyber Engine Tweaks; Codeware, Browser Extension, Mod Settings and Audioware are recommended. [The full guide]($guide) has the links, updating and removing."
           } > notes.md
           gh release edit "$TAG" --notes-file notes.md
 

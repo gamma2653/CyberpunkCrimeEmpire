@@ -9,7 +9,7 @@ levelled and with the phone effect. Neither is in git. In the game, turn on "You
 Wordings changed on the page wait in voice/takes/edits.json until they are put in the scripts.
 Needs ffmpeg.
 """
-import argparse, concurrent.futures, http.server, json, pathlib, subprocess, sys, threading, urllib.parse, webbrowser
+import argparse, concurrent.futures, http.server, json, pathlib, shutil, subprocess, sys, threading, urllib.parse, webbrowser
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import voices
@@ -222,6 +222,9 @@ if __name__ == '__main__':
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--ship', metavar='WHO', help='put their takes in the mod for everybody, all of them anew, and stop: ask whoever recorded them first')
     args = parser.parse_args()
+    missing = [tool for tool in ('ffmpeg', 'ffprobe') if not shutil.which(tool)]
+    if missing:
+        sys.exit(f"Not found: {' and '.join(missing)}. No take can be saved without ffmpeg: install it and put it on the PATH.")
     if args.ship:
         if set(args.ship.split(',')) - set(voices.DATA['characters']):
             parser.error('--ship: some of ' + ', '.join(voices.DATA['characters']))

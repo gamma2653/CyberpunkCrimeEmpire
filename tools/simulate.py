@@ -13,7 +13,9 @@ and troubles, and the dice settle the rest. Crew do one job a day (the one offer
 guard. Laundering starts once V controls a district and 20 days of it would pay for the first headquarters step; clean money
 is then spent in the fixed order of CLEAN. Every racket has a spot. A greedy V wins a lost racket back in person after RETAKE days.
 Left out: the story and its rewards, gang wars, strongholds, ordinary inbox offers, strikes, buying loyalty past the
-warning, lieutenants in fights, check-ins (one line in the report), what shop discounts save.
+warning, lieutenants in fights, check-ins (one line in the report), what shop discounts save, how each gang stands with V
+(a friendly one gains pressure at half the pace) and alliances, V's lifepath and friends, the Relic, and lieutenants who
+notice a heavy cut.
 """
 import argparse, random, re, statistics, sys
 from pathlib import Path
@@ -56,7 +58,8 @@ INLINE = ["income += base * 15 / 100;", "income += base / 10;", "income += base 
           "(day * 7919 + salt * 6271 + 13) % 100003", "job.payout + job.payout / 2", "this.PriceOf(b) * (2 + this.GetLevel(b.id)) / 2",
           "Clamp(100 * defense / Max(defense + attack, 1), 5, 95)", "Clamp(100 - job.risk + this.SkillOf(crew) + bonus, 10, 95)",
           "this.GetPressure(worst.id) + 25", "if owned == total { return 3; }", "return owned * 3 >= total * 2 ? 2 : 1;",
-          "Max(job.heat, CEConfig.FailedJobHeat())"]
+          "Max(job.heat, CEConfig.FailedJobHeat())", "this.GiveBack(b, 8,", "this.GetPressure(b.gang) - 20", "Cast<Int32>(5.0 * this.HeatScale())",
+          "~(CEConfig.Bit(3) | CEConfig.Bit(4))"]
 
 
 def load():
@@ -313,10 +316,8 @@ def run_trouble(s, rng):                                                     # C
             if k == 3: away(s, at, 99)
         return
     if s.day < t.end and t.kind in (1, 4): return
-    if t.kind != 3 and t.at not in mine or t.kind == 3 and t.at not in s.crew:
-        s.trouble = None
-        return
-    s.trouble, s.quiet = None, s.day + X.QuietDays + 1
+    s.trouble, s.quiet = None, s.day + X.QuietDays + 1                       # Clear: every ending is followed by quiet days
+    if t.kind != 3 and t.at not in mine or t.kind == 3 and t.at not in s.crew: return                   # IsMoot
     if rng.random() * 100 < s.args.fights:                                   # V goes and wins
         if t.kind != 2: press(s, t.gang, -X.WinPressure)
         if t.kind == 3: s.crew[t.at].back = 0; feel(s, t.at, X.RescueLoyalty)
@@ -406,7 +407,9 @@ def run_day(s, rng):                                                         # R
     s.income.append(paid); s.count.append(len(owned(s)))
     run_crew(s, rng)
     upkeep = sum(grow(u.upkeep, earn_of(r)) for r in owned(s) for u in T.racket_up if u.bit in s.own[r].up and u.upkeep)
-    s.money -= max(upkeep - s.takings, 0); s.takings = max(s.takings - upkeep, 0)
+    if s.takings + s.money >= upkeep: s.money -= max(upkeep - s.takings, 0); s.takings = max(s.takings - upkeep, 0)
+    else:                                                                    # unpaid: the hired guns and turrets are gone
+        for r in owned(s): s.own[r].up -= {3, 4}
     s.pocket += outside(s)                                                   # V's own, and what V puts into the outfit
     s.money += outside(s) * s.args.invest // 100; s.pocket -= outside(s) * s.args.invest // 100
     if s.wash and s.day >= s.wash_end: s.clean += s.wash; s.wash = 0; s.when.setdefault("First clean eddie", s.day)       # RunMoney
@@ -500,6 +503,7 @@ def act(s, rng):
         if s.steady and s.money >= cost: s.money -= cost; lose(s, "buyback", cost); s.own[r].held = 0; press(s, R[r].gang, -20)
         elif not s.steady and s.day - s.own[r].held >= RETAKE:               # GiveBack
             s.own[r].held = 0; close(s, r, 1, "takeover"); press(s, R[r].gang, -C.RetakePressureDrop); move(s, R[r].gang, B.Retaken)
+            s.heat = min(s.heat + 8, C.HeatMax)                              # ReportRetake
         elif s.steady: saving = True
     for c in s.crew:
         if s.steady and s.crew[c].loyalty < NUM["CECrewConfig"].WarnUnder and s.money >= wage(s, c) * C.BonusWages: s.money -= wage(s, c) * C.BonusWages; feel(s, c, C.LoyaltyBonus)

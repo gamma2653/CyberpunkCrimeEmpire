@@ -142,6 +142,8 @@ if (Get-Process -Name 'Cyberpunk2077', 'ModOrganizer' -ErrorAction SilentlyConti
 foreach ($p in $Instance, $baseDir, $Saves) {
     if (-not (Test-Path -LiteralPath $p)) { Stop-WithMessage "Not found: $p" }
 }
+# The names of the saves are cut out of their full paths, so this has to be exact.
+$Saves = (Get-Item -LiteralPath $Saves).FullName.TrimEnd('\')
 
 # ---- setup -------------------------------------------------------------------
 
@@ -149,7 +151,7 @@ if ($Setup) {
     if (-not $FromSave) { Stop-WithMessage 'Say which save to copy, e.g. -FromSave ManualSave-12' }
     $from = Join-Path $Saves $FromSave
     if (-not (Test-Path -LiteralPath (Join-Path $from 'sav.dat'))) { Stop-WithMessage "No such save: $from" }
-    if (Test-Path -LiteralPath (Join-Path $Saves $testSave)) { Stop-WithMessage "$testSave exists among the real saves; pick another name in this script." }
+    if (Test-Path -LiteralPath (Join-Path $Saves $testSave)) { Stop-WithMessage "$testSave exists among the real saves; pick another with -TestSave, ManualSave-900 to ManualSave-999." }
 
     if (-not (Test-Path -LiteralPath $testDir)) {
         New-Item -ItemType Directory -Path $testDir | Out-Null
@@ -194,7 +196,6 @@ Write-Host "Saves backed up to $backup ($($before.Count) files)"
 Update-TestModList
 Write-Host $summary
 $config = @{ save = $testSave; tests = ($chosen.Name -join ','); maxSeconds = $MaxSeconds; playtest = [bool]$Playtest }
-Set-Content -LiteralPath (Join-Path $runnerDir "$cet\autotest.json") -Value ($config | ConvertTo-Json)
 
 # Files the mod writes can land in any of these.
 $places = @("$Instance\overwrite", "$Instance\overwrite\Root", $runnerDir, "$Instance\mods\Crime Empire (dev)") | ForEach-Object { Join-Path $_ $cet }
@@ -267,11 +268,14 @@ function Save-Screen([string]$Name, [int]$GameId) {
 
 $iniBefore = Get-Content -LiteralPath $mo2Ini | Where-Object { $_ -like 'selected_profile=*' }
 $launched = Get-Date
-$mo2 = Start-Process -FilePath (Join-Path $Instance 'ModOrganizer.exe') -WorkingDirectory $Instance -PassThru `
-    -ArgumentList '-p', "`"$testProfile`"", 'run', '-e', '"Cyberpunk 2077"'
+$mo2 = $null
 $game = $null
 $timedOut = $false
 try {
+    # Written in here, so that it is gone again whatever goes wrong from now on.
+    Set-Content -LiteralPath (Join-Path $runnerDir "$cet\autotest.json") -Value ($config | ConvertTo-Json)
+    $mo2 = Start-Process -FilePath (Join-Path $Instance 'ModOrganizer.exe') -WorkingDirectory $Instance -PassThru `
+        -ArgumentList '-p', "`"$testProfile`"", 'run', '-e', '"Cyberpunk 2077"'
     $deadline = $launched.AddSeconds(240)
     while (-not $game -and (Get-Date) -lt $deadline -and -not $mo2.HasExited) {
         Start-Sleep -Milliseconds 1000
