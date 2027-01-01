@@ -675,7 +675,7 @@ Terminal spots are saved in `terminals.json` in the mod folder and shared by all
 
 ## In the CET overlay
 
-Open the CET overlay with a save loaded and the "Crime Empire" window appears, with a tab for each part of the empire:
+Open the CET overlay with a save loaded and the "Crime Empire" window appears, with a tab for each part of the empire (while you play as somebody other than V it only says so):
 
 - **Home**: what needs you, income and takings, heat, the story and the latest events.
 - **Rackets**, **People**, **City**, **Money** and **Messages**: what the site has under the same names, shorter.

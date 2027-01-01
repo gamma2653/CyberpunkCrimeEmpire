@@ -218,8 +218,10 @@ function E.view(reading)
         end
         local owned, closed = s:IsOwned(b.id), s:ClosedDays(b.id)
         if owned and s:IsUnderSiege(b.id) then
-            table.insert(v.alerts, string.format(s:GetForce(b.id) >= 3 and "Under attack: the %s are storming the %s. Get there today."
-                or "Trouble: the %s are at the %s. Run them off today, or they trash it.", s:FindGang(b.gang).name, b.name))
+            local alert = string.format(s:GetForce(b.id) >= 3 and "Under attack: the %s are storming the %s. Get there today."
+                or "Trouble: the %s are at the %s. Run them off today, or they trash it.", s:FindGang(b.gang).name, b.name)
+            if not s:HasFightLocation(b.id) then alert = alert .. " No spot marked: your guards are on their own." end
+            table.insert(v.alerts, alert)
         elseif owned and s:IsThreatened(b.id) then
             table.insert(threats, string.format("The %s want the %s. They attack in %d day(s).", s:FindGang(b.gang).name, b.name, s:ThreatDays(b.id)))
         end

@@ -186,6 +186,10 @@ end)
 
 -- What the window draws, or nil and why there is nothing (no reason: no save is loaded).
 local function snapshot()
+    -- The empire is V's, and so is the pocket it is paid from.
+    if G.inSession() and Empire.isSomebodyElse() then
+        return nil, "You are not playing as V. The empire waits until you are."
+    end
     local view = Empire.view(UI.reading)
     if view then return view end
     if not G.inSession() then return nil end
