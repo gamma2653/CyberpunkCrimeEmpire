@@ -2,9 +2,9 @@
 
 <p align="center"><a href="https://gamma2653.github.io/CyberpunkCrimeEmpire/"><img src="art/logo/endersite.png" alt="The Endersité mark" width="96"></a></p>
 
-<h3 align="center">ACCOUNT HOLDERS ONLY // accounts open 01.01.2027</h3>
+<h3 align="center">ACCOUNTS ARE OPEN // since 01.01.2027</h3>
 
-<p align="center"><i>2027 // 2077. Fifty years early.</i><br><a href="https://gamma2653.github.io/CyberpunkCrimeEmpire/">See the countdown</a></p>
+<p align="center"><i>2027 // 2077. Fifty years early.</i><br><a href="https://www.nexusmods.com/cyberpunk2077/mods/43060"><b>Get it on Nexus Mods</b></a> &nbsp;//&nbsp; <a href="https://github.com/gamma2653/CyberpunkCrimeEmpire/releases/latest">or from GitHub</a></p>
 
 <p align="center">
 <a href="#-the-offer">The offer</a> &nbsp;//&nbsp;
