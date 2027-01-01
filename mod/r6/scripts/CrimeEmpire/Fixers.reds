@@ -94,7 +94,7 @@ public abstract class CEFixers {
     // Append only: texts in the inbox store the index.
     public static func Table() -> array<ref<CEFixer>> {
         let list: array<ref<CEFixer>>;
-        ArrayPush(list, CEFixer.Make("regina", "Regina Jones", "Regina", "regina_jones", "Watson").In("Watson").With("tyger").Pays("sts_wat_")
+        ArrayPush(list, CEFixer.Make("regina", "Regina Jones", "Regina", "regina_jones", "Watson").In("Watson").With("tyger").With("maelstrom").With("mox").With("scavengers").Pays("sts_wat_")
             .Says("V, my inbox is wall-to-wall flatlines from Watson, and your name's on half of them. Slow down, or I find another merc.",
                 "I warned you. I'm not handing gigs to a merc who's burning my district down. Fix it, then we talk.",
                 "Watson's sleeping again, more or less. All right, V. You're back on my list. Don't go gonk on me.",
@@ -114,7 +114,7 @@ public abstract class CEFixers {
                 "That's it, V. My people can't get to work, so no gigs for you either. Make it right and hit my holo.",
                 "Factories are running, nobody's shooting. See? Easy. Swing by, I got gigs, I got eddies.",
                 "Half of Santo Domingo clocks in for you now. That makes you management, V. Management rate on my gigs from here on."));
-        ArrayPush(list, CEFixer.Make("hands", "Mr. Hands", "Hands", "mr_hands", "Pacifica and Dogtown").In("Pacifica").In("Dogtown").With("voodoo").With("animals").With("barghest").Pays("sts_pac_").Pays("sts_ep1_")
+        ArrayPush(list, CEFixer.Make("hands", "Mr. Hands", "Hands", "mr_hands", "Pacifica and Dogtown").In("Pacifica").In("Dogtown").With("voodoo").With("animals").With("barghest").With("scrappers").Pays("sts_pac_").Pays("sts_ep1_")
             .Says("Pacifica runs on a balance most people never see. You are leaning on it. I would like you to stop.",
                 "I deal in certainty, and you have stopped providing it. There will be no more gigs. The remedy is in your hands, not mine.",
                 "The balance is restored, and I do not hold grudges. They are bad for biz. We may resume.",
@@ -124,7 +124,7 @@ public abstract class CEFixers {
                 "They asked. I picked. No gigs downtown for you till the corpos quit blowing up my holo.",
                 "Holo stopped ringing. You did that? Preem. Then we're good, choom. Let's make some noise, the paid kind.",
                 "Half of City Center answers to you now. You're a headliner, V. Headliners get the bigger cut."));
-        ArrayPush(list, CEFixer.Make("dakota", "Dakota Smith", "Dakota", "dakota_smith", "the Badlands").In("Badlands").Pays("sts_bls_")
+        ArrayPush(list, CEFixer.Make("dakota", "Dakota Smith", "Dakota", "dakota_smith", "the Badlands").In("Badlands").With("wraiths").With("aldecaldos").Pays("sts_bls_")
             .Says("City wars drift out here with the dust, V. My people breathe it too. Mind which way you kick it.",
                 "I look after clans out here. Right now you're a danger to them. No gigs until that has changed.",
                 "The wind has turned, and so have you. The Badlands have work for you again.",

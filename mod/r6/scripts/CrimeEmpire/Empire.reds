@@ -150,7 +150,7 @@ public abstract class CEConfig {
         ArrayPush(list, CEBusiness.Make("dogtown_market", "Dogtown black market", "Dogtown", "barghest", 150000, 6500, 9, 45, "Dogtown", true));
         // Added with territory. Append only: crew posts and inbox demands store the index.
         ArrayPush(list, CEBusiness.Make("lc_clinic", "Little China chrome clinic", "Watson", "tyger", 18000, 950, 4, 8, "LittleChina", false));
-        ArrayPush(list, CEBusiness.Make("waterfront_skim", "Waterfront container skim", "Watson", "tyger", 30000, 1550, 5, 12, "ArasakaWaterfront", false));
+        ArrayPush(list, CEBusiness.Make("waterfront_skim", "Waterfront container skim", "Watson", "maelstrom", 30000, 1550, 5, 12, "ArasakaWaterfront", false));
         ArrayPush(list, CEBusiness.Make("glen_garage", "Glen lowrider garage", "Heywood", "valentinos", 28000, 1500, 4, 12, "Glen", false));
         ArrayPush(list, CEBusiness.Make("wells_cards", "Wellsprings card room", "Heywood", "valentinos", 32000, 1700, 5, 14, "Wellsprings", false));
         ArrayPush(list, CEBusiness.Make("jpt_karaoke", "Japantown karaoke lounge", "Westbrook", "tyger", 45000, 2200, 4, 18, "JapanTown", false));
@@ -159,11 +159,23 @@ public abstract class CEConfig {
         ArrayPush(list, CEBusiness.Make("rancho_guns", "Rancho Coronado gun table", "Santo Domingo", "sixth", 62000, 3000, 6, 24, "RanchoCoronado", false));
         ArrayPush(list, CEBusiness.Make("coast_pit", "Coastview pit fights", "Pacifica", "animals", 85000, 4000, 7, 32, "Coastview", false));
         ArrayPush(list, CEBusiness.Make("westwind_lab", "West Wind stim lab", "Pacifica", "voodoo", 95000, 4300, 8, 34, "WestWindEstate", false));
-        ArrayPush(list, CEBusiness.Make("downtown_club", "Downtown members' club", "City Center", "tyger", 110000, 5000, 6, 38, "Downtown", false));
+        ArrayPush(list, CEBusiness.Make("downtown_club", "Downtown members' club", "City Center", "animals", 110000, 5000, 6, 38, "Downtown", false));
         ArrayPush(list, CEBusiness.Make("corpo_skim", "Corpo Plaza expense skim", "City Center", "voodoo", 130000, 5600, 5, 42, "CorpoPlaza", true));
-        ArrayPush(list, CEBusiness.Make("dogtown_salvage", "Dogtown airdrop salvage", "Dogtown", "barghest", 140000, 6200, 8, 44, "Dogtown", false));
+        ArrayPush(list, CEBusiness.Make("dogtown_salvage", "Dogtown airdrop salvage", "Dogtown", "scrappers", 140000, 6200, 8, 44, "Dogtown", false));
         ArrayPush(list, CEBusiness.Make("dogtown_arena", "Dogtown fight arena", "Dogtown", "barghest", 160000, 6900, 9, 48, "Dogtown", false));
+        // Added with the other six gangs: the Badlands, a district of their own. Their zone is the whole of
+        // them: "NorthBadlands" and "SouthBadlands" both hold the word.
+        ArrayPush(list, CEBusiness.Make("bad_toll", "Badlands highway toll", "Badlands", "wraiths", 36000, 1800, 6, 13, "Badlands", false));
+        ArrayPush(list, CEBusiness.Make("bad_run", "Border smuggling run", "Badlands", "aldecaldos", 50000, 2450, 5, 19, "Badlands", false));
+        ArrayPush(list, CEBusiness.Make("bad_wrecks", "Badlands wreck yard", "Badlands", "wraiths", 58000, 2800, 6, 22, "Badlands", false));
         return list;
+    }
+
+    // Where a gang lives that has no racket on the list: the Mox in Kabuki, the Scavengers all over Watson.
+    public static func HomeOf(gang: String) -> String {
+        if Equals(gang, "scrappers") { return "Dogtown"; }
+        if Equals(gang, "wraiths") || Equals(gang, "aldecaldos") { return "Badlands"; }
+        return "Watson";
     }
 
     public static func Gangs() -> array<ref<CEGang>> {
@@ -174,6 +186,13 @@ public abstract class CEConfig {
         ArrayPush(list, CEGang.Make("animals", "Animals", 45));
         ArrayPush(list, CEGang.Make("voodoo", "Voodoo Boys", 40));
         ArrayPush(list, CEGang.Make("barghest", "Barghest", 55));
+        // Append only: wars and texts store the index.
+        ArrayPush(list, CEGang.Make("maelstrom", "Maelstrom", 40));
+        ArrayPush(list, CEGang.Make("mox", "Mox", 25));
+        ArrayPush(list, CEGang.Make("scavengers", "Scavengers", 30));
+        ArrayPush(list, CEGang.Make("wraiths", "Wraiths", 40));
+        ArrayPush(list, CEGang.Make("aldecaldos", "Aldecaldos", 45));
+        ArrayPush(list, CEGang.Make("scrappers", "Scrappers", 35));
         return list;
     }
 
@@ -2792,11 +2811,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             j.turf = place.gang;
         }
         if j.kind == 0 {
-            j.title = (Equals(gang.id, "animals") ? "Hit an " : "Hit a ") + gang.name + " stash";
+            j.title = (Equals(gang.id, "animals") || Equals(gang.id, "aldecaldos") ? "Hit an " : "Hit a ") + gang.name + " stash";
             j.turf = gang.id;
             for b in businesses {
                 if StrLen(j.district) == 0 && Equals(b.gang, gang.id) { j.district = b.district; }
             }
+            // A gang without a racket of its own keeps its stashes where it lives.
+            if StrLen(j.district) == 0 { j.district = CEConfig.HomeOf(gang.id); }
             j.gang = gang.id;
             j.payout = 3000 + scale * 1000;
             j.heat = 6;
@@ -5123,7 +5144,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPush(ids, b.id);
         }
         let districts = this.GetDistricts();
-        this.Check(ArraySize(districts) == 7 && this.DistrictTotal("Watson") == 3, "three rackets in each of seven districts");
+        this.Check(ArraySize(districts) == 8 && this.DistrictTotal("Watson") == 3 && this.DistrictTotal("Badlands") == 3, "three rackets in each of eight districts");
     }
 
     private func TestControl() -> Void {

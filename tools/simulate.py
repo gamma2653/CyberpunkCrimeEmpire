@@ -108,8 +108,8 @@ def load():
     if len(jobs) != 4:
         bad.append(f"table MakeJob: {len(jobs)} of 4 kinds parse")
         jobs = [(0, 0, 0, 0, 1)] * 4
-    tables = NS(jobs=jobs, rackets=rows("Businesses", "CEBusiness", "id name district gang cost income heat cred zone hack".split(), 21),
-                gangs=rows("Gangs", "CEGang", "id name strength".split(), 6), racket_up=rows("RacketUpgrades", "CEUpgrade", upgrade, 10),
+    tables = NS(jobs=jobs, rackets=rows("Businesses", "CEBusiness", "id name district gang cost income heat cred zone hack".split(), 24),
+                gangs=rows("Gangs", "CEGang", "id name strength".split(), 12), racket_up=rows("RacketUpgrades", "CEUpgrade", upgrade, 10),
                 empire_up=rows("EmpireUpgrades", "CEUpgrade", upgrade, 8), officials=rows("Officials", "CEUpgrade", upgrade, 3),
                 crew=rows("Crew", "CECrew", "id name role perk hire wage cred skill".split(), 4),
                 income=by_level("IncomeMult"), heat=by_level("HeatMult"), ranks=[int(x) for x in m[1].split(",")] if m else [0] * 5,
@@ -225,7 +225,7 @@ def make_job(day, slot, fleet, k=1):                                         # H
     h = (day * 7919 + slot * 6271 + 13) % 100003
     pay, step, heat, risk, days = T.jobs[h % 4]
     pay = grow(pay + h // 31 % 6 * step, k)
-    return NS(kind=h % 4, gang=T.gangs[h // 7 % 6].id if h % 4 == 0 else "", pay=pay + (pay // 4 if fleet and h % 4 in (1, 3) else 0), heat=heat, risk=risk, days=days)
+    return NS(kind=h % 4, gang=T.gangs[h // 7 % len(T.gangs)].id if h % 4 == 0 else "", pay=pay + (pay // 4 if fleet and h % 4 in (1, 3) else 0), heat=heat, risk=risk, days=days)
 def board(s):
     jobs = [make_job(s.day, n, 4 in s.hq, scale(s)) for n in range(C.BaseJobsPerDay + (rank(s) >= 2) + (rank(s) >= 4))]
     return sorted((j for j in jobs if not (j.gang and in_truce(s, j.gang))), key=lambda j: -j.pay)
