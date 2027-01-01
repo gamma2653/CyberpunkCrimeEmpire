@@ -64,3 +64,26 @@ jobs:
       # unchanged. When one changed on purpose, change its copy in tools/simulate.py too.
       - name: The simulator matches the rules
         run: python3 tools/simulate.py --check
+
+  # package.ps1 runs on Linux in release.yml and on Windows by hand. deploy.ps1 is for Windows only,
+  # and its tests are skipped on Linux.
+  tools:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Packaging and deploy scripts
+        shell: pwsh
+        # The Windows runner's own temporary folder has a short name in its path (RUNNER~1). The
+        # scripts cut paths by their length, so the tests use one that is written only one way.
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: |
+          Import-Module Pester -MinimumVersion 5.0
+          Invoke-Pester -Path tools/tests -Output Detailed -CI

@@ -19,6 +19,7 @@ Scripts in `tools/` run in PowerShell 7 (`pwsh`) on the modding PC. Paths defaul
 - `tools/deploy.ps1` mirrors `mod/` into the MO2 mod folder `Crime Empire (dev)`. It refuses to run while the game or MO2 is open. It keeps `meta.ini`, `terminals.json` and a damaged one set aside as `terminals.json.bad`, and replaces everything else. `-DryRun` shows what it would do. Since it empties the folder first, it refuses a whole drive, a folder that is a link or holds one, and any folder that does not look like an earlier copy of what it deploys.
 - `tools/simulate.py` (Python 3, standard library only) calculates how the economy plays out. `python tools/simulate.py --check` lists every number it reads from the `.reds` files and exits 1 when one is missing or a formula it copies has changed. CI runs that too; run it before committing a change to a number or a rule. When a formula changes on purpose, change its copy in the script too.
 - `tools/package.ps1` writes `dist/CrimeEmpire-<version>.zip` with `archive/`, `bin/` and `r6/` at the root. The version is the one in `release.json`; `-Version dev` gives another name. It leaves out what is written while playing or testing (terminal spots, logs, the automated test's files) and your own voice takes.
+- `tools/tests/` holds the tests of `package.ps1` and `deploy.ps1`. Run them after changing either: `Invoke-Pester tools/tests` in PowerShell 7, from the top of the repository. They need [Pester](https://pester.dev) 5 (`Install-Module Pester -MinimumVersion 5.0 -Scope CurrentUser`), but not the game. They work on small made-up mods in a temporary folder, so the game and MO2 may be open. Those of `deploy.ps1` are skipped anywhere but on Windows.
 
 ### Adding a feature
 
@@ -119,7 +120,7 @@ Things to know:
 - `FightEnded` reports `won` for a fight won or played out, including a street fight between gangs, whoever won it. It is false when V left or died, the fight was called off or could not be staged, the charges of a sabotage went off, or the job's vehicle was wrecked. `world.Gang()` is the gang V is up against, which for the story's lieutenant need not be the one whose turf the racket is on. It only comes after a `FightBegan`.
 - A test's name is `feature.thing.rules` or `feature.thing.world`, in lowercase letters and digits, and no two are the same. `tools/autotest.ps1` stops at one that is not.
 
-CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks the changesets and versions, Lua syntax with `luac5.1 -p`, luacheck (settings in `.luacheckrc`), that the recordings match the lines (`voices.py check`), that `.reds` files are non-empty UTF-8, what compiles and then goes wrong (`lint-redscript.py`), and that the simulator still matches the rules (`simulate.py --check`). It cannot compile redscript, because that needs the game's copyrighted scripts; run `tools/check-redscript.ps1` before pushing.
+CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks the changesets and versions, Lua syntax with `luac5.1 -p`, luacheck (settings in `.luacheckrc`), that the recordings match the lines (`voices.py check`), that `.reds` files are non-empty UTF-8, what compiles and then goes wrong (`lint-redscript.py`), that the simulator still matches the rules (`simulate.py --check`), and that the packaging and deploy scripts do what they should (`tools/tests/`, on Linux and Windows). It cannot compile redscript, because that needs the game's copyrighted scripts; run `tools/check-redscript.ps1` before pushing.
 
 ## Other mods
 
@@ -218,6 +219,7 @@ tools/
   lint-redscript.py    finds redscript that compiles and then goes wrong
   deploy.ps1           copies the mod into Mod Organizer
   package.ps1          makes the zip
+  tests/               tests of those two (see Development)
   autotest.ps1         plays the tests in the game (see Automated test)
   simulate.py          plays the economy offline with the numbers in the .reds files (see Balance)
   voices.py            checks, lists and makes the recordings (see Voices)
