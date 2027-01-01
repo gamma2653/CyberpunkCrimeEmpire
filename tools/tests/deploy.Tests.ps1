@@ -128,13 +128,14 @@ Describe 'deploy.ps1' -Skip:(-not $IsWindows) {
     }
 
     Context 'refusing, with everything left as it was' {
-        It 'while <Running> is open' -ForEach @{ Running = 'Cyberpunk2077' }, @{ Running = 'ModOrganizer' } {
-            Mock Get-Process { if ($Name -contains $Running) { [pscustomobject]@{ ProcessName = $Running } } }
+        # Not $Running: the mock runs inside the script, which has a variable of that name.
+        It 'while <Open> is open' -ForEach @{ Open = 'Cyberpunk2077' }, @{ Open = 'ModOrganizer' } {
+            Mock Get-Process { if ($Name -contains $Open) { [pscustomobject]@{ ProcessName = $Open } } }
             Add-EarlierCopy $dest
             $before = Get-Tree $dest
             $run = Invoke-Deploy $dest
             $run.Code | Should -Be 1
-            $run.Text | Should -BeLike "*close $Running first*"
+            $run.Text | Should -BeLike "*close $Open first*"
             Get-Tree $dest | Should -Be $before
         }
 
