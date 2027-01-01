@@ -1,7 +1,7 @@
 // For other mods: the rackets, whose they are and where. docs/DEVELOPMENT.md, "For other mods".
 // Guard a call with @if(ModuleExists("CrimeEmpire.Rackets")). What is in this file stays as it is.
-// A racket goes by a name such as "kabuki_bd": All() lists them. A name it does not know gets
-// false, "" or nothing.
+// A racket goes by a name such as "kabuki_bd": All() lists those in the game now. That can change,
+// so ask again rather than keep the list. Any other name gets false, "" or nothing.
 
 module CrimeEmpire.Rackets
 

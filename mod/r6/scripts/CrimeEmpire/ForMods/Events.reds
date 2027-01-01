@@ -6,6 +6,7 @@
 // It is forgotten when the save is left. You are told within a few seconds of the thing, not in
 // the same instant, and not of what happened while you were not listening. Listening starts with the
 // next look, about two seconds later: ask CrimeEmpireFights and CrimeEmpireRackets how things stand.
+// A racket that comes into CrimeEmpireRackets.All() or leaves it is not told as taken or lost.
 // You may call Forget from any of these functions; nothing more is told after it.
 //
 // The functions below stay as they are. One added later has an empty body here, so a listener
