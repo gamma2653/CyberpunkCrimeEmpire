@@ -87,17 +87,16 @@ try {
 
     if ($Extra) {
         if (-not (Test-Path -LiteralPath $Extra -PathType Container)) { Write-Error "Not a folder: $Extra"; exit 1 }
+        if (-not (Get-ChildItem -LiteralPath $Extra -Recurse -Filter '*.reds' -File)) { Write-Error "No .reds files in $Extra"; exit 1 }
         $dest = Join-Path $scriptsDir 'Extra'
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
         Copy-Item -Path (Join-Path $Extra '*') -Destination $dest -Recurse -Force
         Write-Host "Added: $Extra"
     }
 
-    $ours = @()
-    if (Test-Path -LiteralPath $modScripts) {
-        Copy-Item -Path (Join-Path $modScripts '*') -Destination $scriptsDir -Recurse -Force
-        $ours = @(Get-ChildItem -LiteralPath $modScripts -Recurse -Filter '*.reds' -File)
-    }
+    $ours = @(Get-ChildItem -LiteralPath $modScripts -Recurse -Filter '*.reds' -File)
+    if (-not $ours.Count) { Write-Error "No .reds files in $modScripts"; exit 1 }
+    Copy-Item -Path (Join-Path $modScripts '*') -Destination $scriptsDir -Recurse -Force
     Write-Host ("Compiling {0} mod .reds file(s) with {1} dependency set(s)" -f $ours.Count, $Dependencies.Count)
 
     $stdout = Join-Path $layout 'scc.stdout.txt'

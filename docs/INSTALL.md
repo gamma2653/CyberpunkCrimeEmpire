@@ -13,6 +13,7 @@ Cyberpunk 2077 **2.51** and these mods, each with whatever its own page asks for
 | [Codeware](https://www.nexusmods.com/cyberpunk2077/mods/7780) | Recommended | everything that happens in the street. It needs [RED4ext](https://www.nexusmods.com/cyberpunk2077/mods/2380). |
 | [Browser Extension](https://www.nexusmods.com/cyberpunk2077/mods/10038) | Recommended | Endersité, the site on the computers |
 | [Mod Settings](https://www.nexusmods.com/cyberpunk2077/mods/4885) | With Browser Extension | the settings page |
+| [Audioware](https://www.nexusmods.com/cyberpunk2077/mods/12001) | Optional | the voices of everybody who calls or texts V. Without it there are subtitles only. It needs Codeware. |
 
 Take the versions made for your version of the game. Start the game once with only these, to see that they work, before adding Crime Empire.
 
@@ -25,7 +26,7 @@ To try what is not in a version yet, there are the development builds: on the [r
 ## Mod Organizer 2
 
 1. Click **Install a new mod from an archive** (the first button of the toolbar, or Ctrl+M) and pick the zip.
-2. Keep the name "Crime Empire" and click **OK**. There is nothing to choose or move: `bin` and `r6` are already where MO2 wants them.
+2. Keep the name "Crime Empire" and click **OK**. There is nothing to choose or move: `archive`, `bin` and `r6` are already where MO2 wants them.
 3. Tick **Crime Empire** in the list on the left. Its place in the order does not matter.
 4. Start the game from MO2.
 
@@ -47,7 +48,7 @@ If the game shows a redscript error at the start, something in the first table i
 ## Update
 
 - **MO2:** install the new zip under the same name and choose **Replace**. Merge would leave files behind that the new version no longer has.
-- **By hand:** delete the three folders below, then extract the new zip.
+- **By hand:** delete everything listed under [Remove](#remove), then extract the new zip.
 
 Terminal spots you placed yourself are in `terminals.json`, in the mod's `CrimeEmpire` folder or in MO2's *Overwrite*. Copy it first and put it back after. The empire itself is in your saves.
 
@@ -59,6 +60,8 @@ Untick or remove the mod in MO2, or delete these from the game folder:
 bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire
 r6/scripts/CrimeEmpire
 r6/scripts/SiteKit
+r6/audioware/CrimeEmpire
+archive/pc/mod/CrimeEmpire.archive
 ```
 
 Do it outside a fight. The empire's numbers stay in the save, where nothing reads them any more. Keep a save from before the mod in any case.

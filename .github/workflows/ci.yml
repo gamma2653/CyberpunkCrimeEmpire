@@ -59,3 +59,8 @@ jobs:
         run: |
           python3 tools/lint-redscript.py --self-test
           python3 tools/lint-redscript.py
+
+      # Every number the simulator reads is still in the scripts, and every formula it copies is
+      # unchanged. When one changed on purpose, change its copy in tools/simulate.py too.
+      - name: The simulator matches the rules
+        run: python3 tools/simulate.py --check

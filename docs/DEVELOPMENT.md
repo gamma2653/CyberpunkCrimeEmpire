@@ -14,11 +14,11 @@
 
 Scripts in `tools/` run in PowerShell 7 (`pwsh`) on the modding PC. Paths default to this PC's setup; each takes parameters to override them.
 
-- `tools/check-redscript.ps1` compiles `mod/r6/scripts` offline with redscript's `scc.exe`, against the game's own script bundle plus the dependency mods' scripts (Browser Extension, Mod Settings, Codeware). It prints errors and warnings and exits 1 on failure. On an error scc opens a message box and waits; the script closes its own scc about a second later. Add dependencies to the `$Dependencies` list at the top. `-KeepTemp` keeps the build folder. `-Without Codeware` or `-Without BrowserExtension,ModSettings` leaves dependencies out, to compile the `@if(!ModuleExists(...))` paths (Browser Extension needs Mod Settings, so those two go together).
+- `tools/check-redscript.ps1` compiles `mod/r6/scripts` offline with redscript's `scc.exe`, against the game's own script bundle plus the dependency mods' scripts (Browser Extension, Mod Settings, Codeware, Audioware). It prints errors and warnings and exits 1 on failure. On an error scc opens a message box and waits; the script closes its own scc about a second later. Add dependencies to the `$Dependencies` list at the top. `-KeepTemp` keeps the build folder. `-Without Codeware,Audioware` or `-Without BrowserExtension,ModSettings` leaves dependencies out, to compile the `@if(!ModuleExists(...))` paths (Audioware needs Codeware and Browser Extension needs Mod Settings, so each pair goes together).
 - Redscript quirk, found in game: indexing or counting a function's result directly (`ArraySize(this.GetJobs())`, `this.GetList()[0]`) gives wrong values at runtime even though it compiles. So does reading a field off one (`w.GetScale().Y`). Put the result in a local first. `python tools/lint-redscript.py` finds these (arrays always; a struct's field only for `X`, `Y`, `Z`, `W`, since it cannot tell a struct from an object) and CI runs it. A line that is right as it stands ends with `// lint: ok`.
-- `tools/deploy.ps1` mirrors `mod/` into the MO2 mod folder `Crime Empire (dev)`. It refuses to run while the game or MO2 is open. It keeps `meta.ini` and `terminals.json` and replaces everything else. `-DryRun` shows what it would do.
-- `tools/simulate.py` (Python 3, standard library only) calculates how the economy plays out. `python tools/simulate.py --check` lists every number it reads from the `.reds` files and exits 1 when one is missing or a formula it copies has changed; run it before committing a change to a number or a rule. When a formula changes on purpose, change its copy in the script too.
-- `tools/package.ps1` writes `dist/CrimeEmpire-<version>.zip` with `bin/` and `r6/` at the root. The version is the one in `release.json`; `-Version dev` gives another name.
+- `tools/deploy.ps1` mirrors `mod/` into the MO2 mod folder `Crime Empire (dev)`. It refuses to run while the game or MO2 is open. It keeps `meta.ini` and `terminals.json` and replaces everything else. `-DryRun` shows what it would do. Since it empties the folder first, it refuses one that does not look like an earlier copy of what it deploys.
+- `tools/simulate.py` (Python 3, standard library only) calculates how the economy plays out. `python tools/simulate.py --check` lists every number it reads from the `.reds` files and exits 1 when one is missing or a formula it copies has changed. CI runs that too; run it before committing a change to a number or a rule. When a formula changes on purpose, change its copy in the script too.
+- `tools/package.ps1` writes `dist/CrimeEmpire-<version>.zip` with `archive/`, `bin/` and `r6/` at the root. The version is the one in `release.json`; `-Version dev` gives another name.
 
 ### Adding a feature
 
@@ -48,7 +48,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 | `FightBegan`, `FightEnded(world, sys, kind, id, ...)` | a fight at a racket, `"stronghold"` or `"job"`; `kind` as in `CrimeEmpireWorld.m_kind` |
 | `AutoTest(t, name, player)` | its world tests for `tools/autotest.ps1`, one step per call |
 
-**Pages** for `Rows`: the site's tabs `ops`, `rackets`, `upgrades`, `crew`, `turf`, `jobs`, `fixers`, `inbox`, `story`, `money`, `ledger`; `testing` (the overlay's **Debug > Events** tab); `inbox_glance` (the rows of `inbox` for whoever collects them without showing them: asking for `inbox` marks every text read); and `prompt` (offered as a choice prompt wherever V stands, with "Later" to put it off until its text changes). The overlay also shows `ops`, `crew`, `turf`, `jobs`, `fixers`, `inbox` and `money`; a terminal shows `inbox`, `crew`, `turf` and `money`. Build a row with `CERow.Make(text, note, tone).Button(label, command, enabled)`.
+**Pages** for `Rows`: the site's tabs `ops`, `rackets`, `upgrades`, `crew`, `turf`, `jobs`, `fixers`, `inbox`, `story`, `money`, `ledger`; `books` (V's cut: on the site's Books page, and on the Money page of the overlay and the terminals); `testing` (the overlay's **Debug > Events** tab); `inbox_glance` (the rows of `inbox` for whoever collects them without showing them: asking for `inbox` marks every text read); and `prompt` (offered as a choice prompt wherever V stands, with "Later" to put it off until its text changes). The overlay also shows `ops`, `crew`, `turf`, `jobs`, `fixers`, `inbox` and `money`; a terminal shows `inbox`, `crew`, `turf` and `money`. Build a row with `CERow.Make(text, note, tone).Button(label, command, enabled)`.
 
 **Events** (`Heard`):
 
@@ -114,12 +114,12 @@ Things to know:
 
 - With its facts at 0 a feature must change nothing, or the rules' own self-test checks fail.
 - The self-test puts back the settings it knows. A feature with settings of its own puts those back itself.
-- Without Codeware, `CrimeEmpireWorld` is a stub and `CrimeEmpireTest` does not exist. Put `@if(ModuleExists("Codeware"))` on an override of `WorldTick`, `FightBegan` or `FightEnded` that uses more of the world than the stub has, and on every override of `AutoTest`. Check with `-Without Codeware`.
+- Without Codeware, `CrimeEmpireWorld` is a stub and `CrimeEmpireTest` does not exist. Put `@if(ModuleExists("Codeware"))` on an override of `WorldTick`, `FightBegan` or `FightEnded` that uses more of the world than the stub has, and on every override of `AutoTest`. Check with `-Without Codeware,Audioware`.
 - Spawn with `world.Spawn` or `world.SpawnLook` under a tag of your own and remove with `world.Despawn`. `world.AddGuard(id)` puts someone on V's side in the fight under way (not in a street fight between gangs); `world.AddEnemy(id)` on the other.
 - `FightEnded` reports `won` for a fight won or played out, including a street fight between gangs, whoever won it. It is false when V left or died, the fight was called off or could not be staged, the charges of a sabotage went off, or the job's vehicle was wrecked. `world.Gang()` is the gang V is up against, which for the story's lieutenant need not be the one whose turf the racket is on. It only comes after a `FightBegan`.
-- Automated-test names must not start with `attack` or `job`, or hold a comma.
+- A test's name is `feature.thing.rules` or `feature.thing.world`, in lowercase letters and digits, and no two are the same. `tools/autotest.ps1` stops at one that is not.
 
-CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks Lua syntax with `luac5.1 -p`, runs luacheck (settings in `.luacheckrc`) and checks that `.reds` files are non-empty UTF-8. It cannot compile redscript, because that needs the game's copyrighted scripts; run `tools/check-redscript.ps1` before pushing.
+CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks the changesets and versions, Lua syntax with `luac5.1 -p`, luacheck (settings in `.luacheckrc`), that the recordings match the lines (`voices.py check`), that `.reds` files are non-empty UTF-8, what compiles and then goes wrong (`lint-redscript.py`), and that the simulator still matches the rules (`simulate.py --check`). It cannot compile redscript, because that needs the game's copyrighted scripts; run `tools/check-redscript.ps1` before pushing.
 
 ## Other mods
 
@@ -135,7 +135,7 @@ Versions and the changelog come from small files in `.changeset/`, in the format
 
 1. A pull request that players would notice adds a file to `.changeset/`. [Its README](../.changeset/README.md) shows how and says which step to take. CI fails on one that is not well formed.
 2. Once that is on `main`, `.github/workflows/release.yml` opens the pull request **Version Crime Empire**, or updates it. It uses up the files, raises the version in `release.json` and `config.lua` and writes `CHANGELOG.md`. Do not edit any of those by hand.
-3. Merging it runs CI, tags `v<version>` and makes a GitHub release with `CrimeEmpire-<version>.zip` attached and how to install it in the notes.
+3. Merging it runs CI, tags `v<version>` and makes a GitHub release with `CrimeEmpire-<version>.zip` and the add-on's `ShiftingWars-<version>.zip` attached, and how to install the mod in the notes.
 
 **Development builds:** every push to `main` also makes a numbered pre-release of what is on `main`, such as `v0.2.0-dev.3` with `CrimeEmpire-0.2.0-dev.3.zip`: the version is the one the waiting changesets will make, and their texts are its notes. The ten newest are kept, and *latest* stays the last version. It is the `dev-version` and `dev` actions of [workflows](https://github.com/gamma2653/workflows#development-builds). Versions are what goes to Nexus; the development build stays on GitHub.
 
@@ -180,17 +180,26 @@ mod/r6/scripts/CrimeEmpire/
   Territory.reds       fast-travel spots, war and story data and text
   Arrivals.reds        attackers in cars: whose, how many to one, when they get out
   World.reds           hostile turf, and every street fight (Codeware spawning, map pins)
+  AutoTest.reds        the automated test, game side (see Automated test)
+mod/r6/scripts/SiteKit/  the page builder (see SiteKit)
 mod/bin/x64/plugins/cyber_engine_tweaks/mods/CrimeEmpire/
   init.lua             CET events, day clock, overlay
   modules/config.lua   Lua-side settings (tick interval, terminal range)
   modules/gameapi.lua  player, session check, on-screen messages
   modules/empire.lua   thin layer over CrimeEmpireSystem for the overlay and terminal
   modules/playtest.lua      setups for playtesting, part of the way up (see docs/PLAYTEST.md)
+  modules/autotest.lua      the automated test, Lua side: loads the test save, writes the results, quits
   modules/ui.lua       ImGui window; draws a snapshot and returns the clicked action
   modules/terminals.lua     terminal spots, saved to terminals.json
   modules/terminalmenu.lua  the Operations and Rackets pages shown at a terminal
   modules/choicemenu.lua    native-looking choice list driven from Lua
+addons/ShiftingWars/   a small mod of its own for CyberBane, packed beside this one
 tools/
+  check-redscript.ps1  compiles the scripts offline (see Development)
+  lint-redscript.py    finds redscript that compiles and then goes wrong
+  deploy.ps1           copies the mod into Mod Organizer
+  package.ps1          makes the zip
+  autotest.ps1         plays the tests in the game (see Automated test)
   simulate.py          plays the economy offline with the numbers in the .reds files (see Balance)
   voices.py            checks, lists and makes the recordings (see Voices)
   record.py            a page for recording the lines yourself (record.html)

@@ -67,12 +67,15 @@ def shipped():
 
 
 def ship(who):
-    """Only the finished takes go in, never the raw ones."""
+    """Only the finished takes go in, never the raw ones. Returns how many there were."""
+    copied = 0
     for line, _, _, path in shipped():
         take = own(line)[1]
         if line['who'] in who and take.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(take, path)
+            copied += 1
+    return copied
 
 
 def own(line):
@@ -87,8 +90,14 @@ def mine():
 
 
 def convert(source, target, filters):
+    """Into a file beside it first: whatever has the final name counts as made, so half of one must not have it."""
     target.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(source), '-af', filters, '-ar', '48000', '-ac', '1', '-c:a', 'libvorbis', '-q:a', '4', str(target)], check=True)
+    part = target.with_suffix('.part.ogg')
+    try:
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(source), '-af', filters, '-ar', '48000', '-ac', '1', '-c:a', 'libvorbis', '-q:a', '4', str(part)], check=True)
+        part.replace(target)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def write_manifest():
@@ -193,11 +202,16 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.what == 'own' and not args.who:
         parser.error('own needs --who')
+    if args.what in ('make', 'own') and not args.models:
+        parser.error(f'{args.what} needs --models')
+    if args.who and set(args.who.split(',')) - set(DATA['characters']):
+        parser.error('--who: some of ' + ', '.join(DATA['characters']))
     if args.what == 'ship':
         people = [w for w, c in DATA['characters'].items() if c.get('recorded')]
         if not args.who or set(args.who.split(',')) - set(people):
             parser.error("ship needs --who, with 'recorded' in lines.json: " + ', '.join(people))
-        ship(args.who.split(','))
+        if not ship(args.who.split(',')):
+            sys.exit(f'No finished takes of {args.who} in {OWN_OUT}: tools/record.py makes them')
     if args.what == 'make':
         code = make(args)
     if args.what == 'own':

@@ -18,7 +18,8 @@ a field of an object, which is fine (sys.FindGang(id).name), so only X, Y, Z and
 looked for: the vectors and quaternions it was found with.
 
 A line that is right as it stands can end with  // lint: ok  and is left alone.
-Python 3, standard library only. Exit code 1 when something is found.
+Python 3, standard library only. Exit code 1 when something is found, or when there is no
+file to look at.
 """
 import re
 import sys
@@ -160,6 +161,9 @@ def main(arguments):
             shown = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
             print(f"{shown}:{line}: {why}")
             count += 1
+    if not checked:
+        print("No .reds file to check")
+        return 1
     print(f"{checked} files, {count} to fix" if count else f"{checked} files, nothing found")
     return 1 if count else 0
 

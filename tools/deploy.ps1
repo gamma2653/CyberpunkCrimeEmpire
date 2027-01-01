@@ -7,6 +7,9 @@
     in the destination except the preserved files (meta.ini and the mod's runtime
     data), then copies mod\ in. Touches nothing outside the destination folder.
 
+    Refuses a destination that does not look like an earlier copy of the source: one with
+    anything but the game's folders at its top, or with files of which none are the source's.
+
     -Source and -Destination deploy another folder as another MO2 mod: the Shifting Wars add-on.
 
 .EXAMPLE
@@ -46,10 +49,42 @@ if (-not (Test-Path -LiteralPath $source -PathType Container)) {
     exit 1
 }
 
-$destFull = [System.IO.Path]::GetFullPath($Destination).TrimEnd('\')
+$destFull = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination).TrimEnd('\')
 $prefix = $destFull + '\'
 $preserveSet = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($p in $Preserve) { [void]$preserveSet.Add($p) }
+
+# What goes in. A preserved file is the destination's own and never comes from here.
+$srcFull = [System.IO.Path]::GetFullPath($source).TrimEnd('\') + '\'
+$new = @(Get-ChildItem -LiteralPath $srcFull -Recurse -File -Force |
+    ForEach-Object { $_.FullName.Substring($srcFull.Length) } |
+    Where-Object { -not $preserveSet.Contains($_) })
+if (-not $new.Count) {
+    Write-Host "Nothing to deploy in $source" -ForegroundColor Red
+    exit 1
+}
+
+# Everything in the destination is about to be deleted: make sure it is the right folder.
+if ($prefix.StartsWith($srcFull, [StringComparison]::OrdinalIgnoreCase) -or $srcFull.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
+    Write-Host "Refusing to deploy: $destFull and the source $source overlap." -ForegroundColor Red
+    exit 1
+}
+if (Test-Path -LiteralPath $destFull) {
+    $gameFolders = 'archive', 'bin', 'engine', 'r6', 'red4ext'
+    $foreign = @(Get-ChildItem -LiteralPath $destFull -Force |
+        Where-Object { $_.Name -ne 'meta.ini' -and (-not $_.PSIsContainer -or $_.Name -notin $gameFolders) })
+    if ($foreign.Count) {
+        Write-Host "Refusing to deploy: $destFull is not a folder of this mod, it holds $($foreign[0].Name)." -ForegroundColor Red
+        exit 1
+    }
+    $old = @(Get-ChildItem -LiteralPath $destFull -Recurse -File -Force |
+        Where-Object { -not $preserveSet.Contains($_.FullName.Substring($prefix.Length)) })
+    $same = @($new | Where-Object { Test-Path -LiteralPath (Join-Path $destFull $_) })
+    if ($old.Count -and -not $same.Count) {
+        Write-Host "Refusing to deploy: $destFull holds another mod, none of its files are in $source. If it is the right folder, empty it yourself first." -ForegroundColor Red
+        exit 1
+    }
+}
 
 $tag = if ($DryRun) { '[dry run] ' } else { '' }
 
@@ -77,18 +112,14 @@ if (Test-Path -LiteralPath $destFull) {
 }
 
 # 2. Copy mod\ in.
-$srcFull = [System.IO.Path]::GetFullPath($source).TrimEnd('\') + '\'
-$count = 0
-foreach ($f in Get-ChildItem -LiteralPath $source -Recurse -File -Force) {
-    $rel = $f.FullName.Substring($srcFull.Length)
+foreach ($rel in $new) {
     $target = Join-Path $destFull $rel
     Write-Host "${tag}copy    $rel"
     if (-not $DryRun) {
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
-        Copy-Item -LiteralPath $f.FullName -Destination $target -Force
+        Copy-Item -LiteralPath (Join-Path $srcFull $rel) -Destination $target -Force
     }
-    $count++
 }
 
-Write-Host "${tag}$count file(s) deployed to $destFull"
+Write-Host "${tag}$($new.Count) file(s) deployed to $destFull"
 exit 0
