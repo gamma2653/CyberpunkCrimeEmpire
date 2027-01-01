@@ -143,6 +143,10 @@ Crime Empire is free to download, play and read. No paywall, no paid early acces
 
 That is a standing promise from its author, and not only for this mod: **everything I release as free stays free.**
 
+## // The licence
+
+All rights reserved: play it, read it, change your own copy, show it in videos. Ask before you give out copies, publish something built from it, or feed it to a model. The whole of it is in [LICENSE](LICENSE).
+
 ## // The files
 
 | | |
