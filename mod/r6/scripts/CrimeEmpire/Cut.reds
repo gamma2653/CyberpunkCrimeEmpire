@@ -126,6 +126,16 @@ public abstract class CECut {
         return shift >= -CECutConfig.JobReach() && shift <= CECutConfig.JobReach() && percent >= 0 && percent <= 100;
     }
 
+    // How a job on today's board is split, in words, and the two buttons that move it. The Jobs
+    // page and the text about a job both say it with these, so they cannot come to differ.
+    public static func SplitLine(sys: ref<CrimeEmpireSystem>, slot: Int32) -> String {
+        return "The outfit keeps " + IntToString(CECut.Keeps(CECut.ForJob(sys, slot))) + "%, you take " + IntToString(CECut.ForJob(sys, slot)) + "%" + (CECut.HasOwn(sys, slot) ? " of this one." : ", as usual.");
+    }
+
+    public static func StepLabel(up: Bool) -> String { return "Cut " + (up ? "+" : "-") + IntToString(CECutConfig.JobStep()); }
+
+    public static func StepCommand(slot: Int32, up: Bool) -> String { return (up ? "jobup:" : "jobdown:") + IntToString(slot); }
+
     // The outfit's part: what the buttons and the pages name. V's cut is the rest.
     public static func Keeps(percent: Int32) -> Int32 { return 100 - percent; }
 
@@ -216,7 +226,8 @@ public class CECutFeature extends CEFeature {
     public static func Job() -> Int32 { return 1900; }      // a = crew index, b = what V pocketed
     public static func Racket() -> Int32 { return 1901; }
 
-    public func Owner() -> Int32 { return 19; }
+    public static func OwnerId() -> Int32 { return 19; }
+    public func Owner() -> Int32 { return CECutFeature.OwnerId(); }
 
     public func FactKeys(sys: ref<CrimeEmpireSystem>) -> array<String> {
         let keys: array<String> = ["cut", "mycut", "due", "due_hi"];

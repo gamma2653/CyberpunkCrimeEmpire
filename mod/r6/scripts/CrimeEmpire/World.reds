@@ -433,7 +433,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             data.active = true;
             data.visibleThroughWalls = true;
             let drop = Equals(id, "job") && this.m_driving;
-            data.debugCaption = CEPins.Caption(CEPins.Title(empire, id), empire.PlaceName(id), CEPins.Picture(empire, id));
+            data.debugCaption = CEPins.Caption(CEPins.Title(empire, id), CEPins.Note(empire, id), CEPins.Picture(empire, id));
             ArrayPush(this.m_pins, mappins.RegisterMappin(data, drop ? empire.GetMyJobDrop() : CEPins.Aside(empire.GetFightLocation(id))));
         }
     }
@@ -964,7 +964,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         this.m_centerNav = center;   // no fight is on; Reachable measures to this
         let n = ArraySize(this.m_standing);
         let records = CEWorldConfig.GuardRecords();
-        let pos = this.Around(center, n, 5, 3.0);
+        let pos = this.StandAt(this.m_standAt, center, n, 5, 3.0);
         let outward = new Vector4(2.0 * pos.X - center.X, 2.0 * pos.Y - center.Y, pos.Z, 1.0);
         let id = this.Spawn(records[n % ArraySize(records)], pos, outward, n"CrimeEmpire.Standing");
         // Counted even if refused, so a bad record is not retried every tick.
@@ -1900,7 +1900,55 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     }
 
     private func SpawnEnemy(center: Vector4, n: Int32, of: Int32, radius: Float) -> Void {
+        // A gang holding a racket stands where its people stand.
+        if (this.m_kind == 2 || this.m_kind == 3) && this.Empire().GuardPostCount(this.m_racket) > 0 {
+            let records = CEWorldConfig.GangRecords(this.m_gang);
+            this.AddEnemy(this.Spawn(records[RandRange(0, ArraySize(records))], this.StandAt(this.m_racket, center, n, of, radius), center, n"CrimeEmpire.Enemy"));
+            return;
+        }
         this.AddEnemy(this.SpawnGangster(this.m_gang, center, n, of, radius));
+    }
+
+    // Testing: somebody at every place marked for a racket's people, to look at, and which of
+    // those places nobody can walk from to the door.
+    public func DebugShowPosts(id: String) -> String {
+        this.DespawnTagged(n"CrimeEmpire.Preview");
+        let empire = this.Empire();
+        if !empire.HasLocation(id) { return "No spot on the map yet"; }
+        if this.m_kind != 0 { return "A fight is on: end it first"; }
+        let posts = empire.GuardPosts(id);
+        let count = ArraySize(posts);
+        if count == 0 { return "No guard posts here: its people stand around the spot"; }
+        let nav = GameInstance.GetNavigationSystem(this.GetGameInstance());
+        let keep = this.m_centerNav;
+        let center = this.SnapCenter(nav, empire.GetLocation(id));
+        this.m_centerNav = center;
+        let records = CEWorldConfig.GuardRecords();
+        let bad = "";
+        let i = 0;
+        while i < count {
+            this.Spawn(records[i % ArraySize(records)], posts[i], center, n"CrimeEmpire.Preview");
+            if !this.Reachable(nav, posts[i]) { bad += " " + IntToString(i + 1); }
+            i += 1;
+        }
+        this.m_centerNav = keep;
+        if StrLen(bad) > 0 { return IntToString(count) + " posted. No way on foot to the door from post" + bad; }
+        return IntToString(count) + " posted. All of them can walk to the door";
+    }
+
+    public func DebugHidePosts() -> Void {
+        this.DespawnTagged(n"CrimeEmpire.Preview");
+    }
+
+    // Where the n-th of those who stand at a racket goes: a place marked for them, or failing
+    // that somewhere around the spot. Past the last mark they stand a step beside the earlier ones.
+    private func StandAt(id: String, center: Vector4, n: Int32, of: Int32, radius: Float) -> Vector4 {
+        let posts = this.Empire().GuardPosts(id);
+        let count = ArraySize(posts);
+        if count == 0 { return this.Around(center, n, of, radius); }
+        let post = posts[n % count];
+        let lap = Cast<Float>(n / count);
+        return new Vector4(post.X + 0.9 * lap, post.Y + 0.7 * lap, post.Z, 1.0);
     }
 
     private func SpawnBoss(center: Vector4) -> Void {
@@ -1924,7 +1972,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     private func SpawnGuard(center: Vector4, n: Int32, of: Int32) -> Void {
         let records = CEWorldConfig.GuardRecords();
-        let id = this.Spawn(records[n % ArraySize(records)], this.Around(center, n, of, 3.0), center, n"CrimeEmpire.Guard");
+        let id = this.Spawn(records[n % ArraySize(records)], this.StandAt(this.m_racket, center, n, of, 3.0), center, n"CrimeEmpire.Guard");
         if EntityID.IsDefined(id) {
             ArrayPush(this.m_guards, id);
         }
@@ -2402,4 +2450,6 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     public func FightId() -> String { return ""; }
     public func Gang() -> String { return ""; }
     public func TakeLog() -> array<String> { let none: array<String>; return none; }
+    public func DebugShowPosts(id: String) -> String { return "Needs Codeware"; }
+    public func DebugHidePosts() -> Void {}
 }

@@ -647,18 +647,18 @@ public abstract class CESite {
                 .Text(job.title, 34, tone, 0.0)
                 .Text(taken ? "Taken" : (job.payout > 0 ? "E$" + CEFormat.Eddies(job.payout) : "No pay"), 34, tone, 300.0));
             let detail = SiteBlock.Bare().Text(CEFormat.Days(job.days) + " for crew, heat " + (job.heat < 0 ? "" : "+") + IntToString(job.heat) + (StrLen(job.gang) > 0 ? ", gang pressure -30" : "") + "."
-                + (!taken && job.payout > 0 ? " The outfit keeps " + IntToString(100 - CECut.ForJob(sys, job.slot)) + "%, you take " + IntToString(CECut.ForJob(sys, job.slot)) + "%" + (CECut.HasOwn(sys, job.slot) ? " of this one." : ", as usual.") : ""), 28, 4, 0.0);
+                + (!taken && job.payout > 0 ? " " + CECut.SplitLine(sys, job.slot) : ""), 28, 4, 0.0);
             if !taken {
                 if job.payout > 0 {
-                    detail.Button("Cut -5", "f:19:jobdown:" + IntToString(job.slot), CECut.CanShift(sys, job.slot, false), false);
-                    detail.Button("Cut +5", "f:19:jobup:" + IntToString(job.slot), CECut.CanShift(sys, job.slot, true), false);
+                    detail.Button(CECut.StepLabel(false), "f:19:" + CECut.StepCommand(job.slot, false), CECut.CanShift(sys, job.slot, false), false);
+                    detail.Button(CECut.StepLabel(true), "f:19:" + CECut.StepCommand(job.slot, true), CECut.CanShift(sys, job.slot, true), false);
                 }
                 if IsDefined(crew) { detail.Button("Send " + crew.name + " (" + IntToString(sys.SuccessChance(job, crew)) + "% chance to pull off)", "job:" + IntToString(job.slot), true, false); }
                 detail.Button(job.payout > 0 ? CESite.Price("Do it yourself", sys.MyJobPay(job)) : "Do it yourself", "myjob:" + IntToString(job.slot), !IsDefined(mine), false);
             }
             page.Add(detail);
         }
-        page.Note("A botched job adds heat and lays the crew member up for " + CEFormat.Days(sys.InjuryDays()) + ". A job's pay is split as it comes in: the outfit's part to the bankroll, yours set aside on Books. Cut -5 and Cut +5 change it for that one job, up to 25 either way, whoever does it.", 4);
+        page.Note("A botched job adds heat and lays the crew member up for " + CEFormat.Days(sys.InjuryDays()) + ". A job's pay is split as it comes in: the outfit's part to the bankroll, yours set aside on Books. " + CECut.StepLabel(false) + " and " + CECut.StepLabel(true) + " change it for that one job, up to 25 either way, whoever does it.", 4);
     }
 
     private static func Districts(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {

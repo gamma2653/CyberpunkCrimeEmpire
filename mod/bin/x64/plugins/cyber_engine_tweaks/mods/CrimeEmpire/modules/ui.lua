@@ -250,6 +250,58 @@ local function debugRackets(v)
     return action
 end
 
+-- The marking pass, one racket after the other: go there, put the racket at its door,
+-- then stand where each of its people should stand.
+local function debugSpots(v)
+    local action = nil
+    local list = v.businesses
+    if #list == 0 then return nil end
+    UI.spot = math.max(1, math.min(UI.spot or 1, #list))
+    local r = list[UI.spot]
+    local id = r.def.id
+    local done = 0
+    for _, b in ipairs(list) do if b.byHand and (b.posts or 0) > 0 then done = done + 1 end end
+    say(string.format("%d of %d    %s", UI.spot, #list, r.def.name))
+    say(string.format("%s (%s). %s. Guard posts: %d of 6.", r.def.district, r.def.zone or "?", r.byHand and "Anchored by hand" or (r.marked and "At its automatic spot" or "No spot yet"), r.posts or 0), QUIET)
+    say(string.format("Done so far: %d of %d (anchored by hand, with at least one post).", done, #list), QUIET)
+    local button = line()
+    if button("1. Take V there", r.marked) then action = { kind = "go", id = id } end
+    if button("2. The racket is HERE (its door)") then action = { kind = "anchor", id = id } end
+    if button("3. A guard stands HERE", r.marked and (r.posts or 0) < 6) then action = { kind = "post", id = id } end
+    button = line()
+    if button("Clear its guard posts", (r.posts or 0) > 0) then action = { kind = "clearPosts", id = id } end
+    if button("Previous", UI.spot > 1) then UI.spot = UI.spot - 1 end
+    if button("Next", UI.spot < #list) then UI.spot = UI.spot + 1 end
+    if button("4. Next, and take V there", UI.spot < #list) then
+        UI.spot = UI.spot + 1
+        if list[UI.spot].marked then action = { kind = "go", id = list[UI.spot].def.id } end
+    end
+    ImGui.Separator()
+    -- The look round: is it right, now that it is marked?
+    if not UI.verdicts then
+        local ok, read = pcall(function() return require("modules/empire").verdicts() end)
+        UI.verdicts = ok and read or {}
+    end
+    local good, off = 0, 0
+    for _, what in pairs(UI.verdicts) do if what == "good" then good = good + 1 else off = off + 1 end end
+    local mine = UI.verdicts[id]
+    say(string.format("THE LOOK ROUND    %s.    So far: %d right, %d off, %d to see.", mine == "good" and "This one: looks right" or (mine and "This one: something is off" or "This one: not seen yet"), good, off, #list - good - off), mine == "good" and GOOD or (mine and BAD or WHITE))
+    button = line()
+    if button("A. Show its people at their posts", (r.posts or 0) > 0) then action = { kind = "showPosts", id = id } end
+    if button("Take them away") then action = { kind = "hidePosts" } end
+    if button("B. The gang takes it (for a retake)", r.owned) then action = { kind = "lose", id = id } end
+    if button("The gang gives it back", r.held) then action = { kind = "restore", id = id } end
+    button = line()
+    if button("C. Looks right") then UI.verdicts[id] = "good"; action = { kind = "verdict", id = { id, "good" } } end
+    if button("C. Something is off") then UI.verdicts[id] = "off"; action = { kind = "verdict", id = { id, "off" } } end
+    say("A puts somebody on every post and says which posts nobody can walk from to the door. To fix one: Clear its guard posts and mark them again, above.", QUIET)
+    ImGui.Separator()
+    say("Anchoring clears that racket's posts, so anchor first. Every press is saved to spots.txt.", QUIET)
+    button = line()
+    if button("Write spots.txt again") then action = { kind = "exportSpots" } end
+    return action
+end
+
 local function debugPeople(v)
     local action = nil
     say(string.format("Gang pressure. From %d hotheads may come, from 65 a crew, from 75 they come to take a racket.", v.hitThreshold))
@@ -338,6 +390,7 @@ end
 local DEBUG = {
     { "Time and money", "time", debugTime },
     { "Rackets and fights", "rackets", debugRackets },
+    { "Spots", "spots", debugSpots },
     { "Gangs and crew", "people", debugPeople },
     { "Events", "events", function(v) return drawRows(v.rows.testing) end },
     { "Checks", "checks", debugChecks },

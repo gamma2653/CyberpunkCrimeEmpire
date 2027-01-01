@@ -123,7 +123,25 @@ CI (`.github/workflows/ci.yml`) runs on every push and pull request. It checks t
 
 ## Other mods
 
-**For other mods:** `Api.reds` is what another mod may ask of this one. While the module `CrimeEmpire.Api` exists, the functions of `CrimeEmpireAPI` exist with the same names and arguments, so a mod guards a call with `@if(ModuleExists("CrimeEmpire.Api"))` and compiles to nothing without Crime Empire. They only answer: `IsRunning`, `FightOn` and `FightGang` (a fight of ours is on around V, so send nobody else), `Standing`, `IsAlly`, `IsBroken`, `Control`, `RacketsOwned`, `IsHired`. Never remove or rename one; a later set gets its own marker module (`CrimeEmpire.Api2`).
+**For other mods:** the files in `ForMods/` are what another mod may use. Each is a module of its own, named for what it is about, so a mod guards what it uses with `@if(ModuleExists("CrimeEmpire.Fights"))` and compiles to nothing without Crime Empire. redscript compiles all mods together and can only check for a module's name, which is why they are separate.
+
+| Module | Class | What it answers |
+|---|---|---|
+| `CrimeEmpire.Fights` | `CrimeEmpireFights` | `IsOn`, `Gang`, `Racket`: a fight of ours is on around V, so send nobody else |
+| `CrimeEmpire.Gangs` | `CrimeEmpireGangs` | `Standing` (-100 to 100), `IsAlly`, `IsBroken` |
+| `CrimeEmpire.Districts` | `CrimeEmpireDistricts` | `Control` (0 to 3), `RacketsOwned` |
+| `CrimeEmpire.Rackets` | `CrimeEmpireRackets` | `HasAny`, `All`, `District`, `Gang`, `IsOwned`, `IsHeld`, `IsUnderAttack`, `HasPlace`, `Place`, `GuardPosts` |
+| `CrimeEmpire.Crew` | `CrimeEmpireCrew` | `IsHired` |
+| `CrimeEmpire.Events` | `CrimeEmpireListener`, `CrimeEmpireEvents` | being told: `OnFightStarted`, `OnFightEnded`, `OnRacketTaken`, `OnRacketLost` |
+
+The rules for changing them:
+
+- They only answer and tell. Nothing in them changes the empire.
+- A file's functions keep their names and arguments. Do not add a function to a file that has been released: a mod calling it would stop every script from compiling for a player with the older Crime Empire. Something new to ask gets a new file and module, named for what it is about.
+- `CrimeEmpireListener` is the exception: a new `On...` with an empty body may be added, because a mod that writes one the installed version lacks still compiles and is simply not told.
+- Listeners are told from `CrimeEmpireSystem.TellListeners`, which compares with what it last saw every tick (about two seconds). So whatever way a racket changes hands, they hear of it, a little late.
+
+`Api.reds` (`CrimeEmpire.Api`, `CrimeEmpireAPI`) is what 0.2.0 and 0.2.1 offered. It stays as it is and passes every question on to the files above.
 
 **CyberBane:** `Bane.reds` is the feature that works with [CyberBane](https://github.com/tfthushaar/CyberBane), through its extension API alone (`CyberbaneAPI`, its README's "For mod authors"). Every call sits in a function of `CEBane` that exists twice, with `@if(ModuleExists("Cyberbane.Api6"))` and without, so the rest of the feature is plain code. `BaneTexts.reds` holds the lines CyberBane shows (keys `CrimeEmpire-...`, with a dash, as it asks). What is shared is listed at the top of `Bane.reds` and in the guide. Each event the feature hears is also sent on as the signal `CrimeEmpire/<event>` (CyberBane's faction id, the event's amount) for whoever listens there. Nothing of CyberBane's is copied into this repository.
 
@@ -161,7 +179,8 @@ mod/r6/scripts/CrimeEmpire/
   Calls.reds           lieutenants as contacts: when they ring, the call itself, and V calling them
   PhoneApp.reds        their texts as threads in the phone's Messages, with Phone Extension Framework
   Voices.reds          the recordings of what people say, played by Audioware
-  Api.reds             what other mods may ask (CrimeEmpire.Api)
+  ForMods/             what other mods may ask and be told, a module for each subject
+  Api.reds             the same as 0.2.1 had it (CrimeEmpire.Api); kept, and nothing is added
   Bane.reds            working with CyberBane, through its API
   BaneTexts.reds       the lines CyberBane shows for us
   Crew.reds            lieutenants in person: standing, coming along, turning on V
