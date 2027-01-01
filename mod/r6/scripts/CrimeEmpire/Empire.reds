@@ -1446,8 +1446,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Debug(IntToString(ArraySize(places)) + " shops and services near known fast-travel points");
         for b in this.GetBusinesses() {
             let set = this.GetFact("posset_" + b.id);
-            if set != 1 && set != 4 && !this.IsUnderSiege(b.id) && !this.IsHeld(b.id) {
-                let known = CETerritory.KnownPlace(b.id);
+            let known = CETerritory.KnownPlace(b.id);
+            let astray = set == 4 && !Vector4.IsZero(known) && Vector4.Distance(known, this.GetLocation(b.id)) > 3.0;
+            if set != 1 && (set != 4 || astray) && !this.IsUnderSiege(b.id) && !this.IsHeld(b.id) {
                 if !Vector4.IsZero(known) {
                     this.PlaceRacket(b, known, 4);
                     this.Debug(b.id + " is at its own address");
@@ -1517,6 +1518,88 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     }
 
     public func IsMarkedByHand(id: String) -> Bool { return this.GetFact("posset_" + id) == 1; }
+
+    // ---- where its people stand ---------------------------------------------
+
+    public static func MaxGuardPosts() -> Int32 { return 6; }
+
+    public func GuardPostCount(id: String) -> Int32 {
+        let posts = this.GuardPosts(id);
+        return ArraySize(posts);
+    }
+
+    // Places marked for the people who stand at a racket: V's own marks, or at a racket
+    // that is at its known address the ones that came with it. None: they stand around the spot.
+    public func GuardPosts(id: String) -> array<Vector4> {
+        let out: array<Vector4>;
+        let n = Min(this.GetFact("gpn_" + id), CrimeEmpireSystem.MaxGuardPosts());
+        let i = 0;
+        while i < n {
+            let k = IntToString(i);
+            ArrayPush(out, new Vector4(Cast<Float>(this.GetFact("gp" + k + "x_" + id)) / 10.0, Cast<Float>(this.GetFact("gp" + k + "y_" + id)) / 10.0, Cast<Float>(this.GetFact("gp" + k + "z_" + id)) / 10.0, 1.0));
+            i += 1;
+        }
+        if n == 0 && this.HasLocation(id) {
+            let known = CETerritory.KnownPlace(id);
+            if !Vector4.IsZero(known) && Vector4.Distance(known, this.GetLocation(id)) < 3.0 { out = CETerritory.KnownPosts(id); }
+        }
+        return out;
+    }
+
+    // Testing: the racket is where V stands, wherever that is.
+    public func DebugAnchor(id: String) -> String {
+        let b = this.FindBusiness(id);
+        let player = this.Player();
+        if !IsDefined(b) || !IsDefined(player) { return this.Fail("Unknown business"); }
+        this.SetSpot(id, player.GetWorldPosition(), 1);
+        this.SetFact("gpn_" + id, 0);
+        this.Notify("The " + b.name + " is here now. Its guard posts are cleared");
+        return "";
+    }
+
+    // Testing: one of its people stands where V stands.
+    public func DebugAddPost(id: String) -> String {
+        let b = this.FindBusiness(id);
+        let player = this.Player();
+        if !IsDefined(b) || !IsDefined(player) { return this.Fail("Unknown business"); }
+        if !this.HasLocation(id) { return this.Fail("Anchor the racket first"); }
+        let n = this.GetFact("gpn_" + id);
+        if n >= CrimeEmpireSystem.MaxGuardPosts() { return this.Fail("That is all the posts a racket has"); }
+        let pos = player.GetWorldPosition();
+        if Vector4.Distance(pos, this.GetLocation(id)) > 40.0 { return this.Fail("Too far from the racket's spot"); }
+        let k = IntToString(n);
+        this.SetFact("gp" + k + "x_" + id, RoundF(pos.X * 10.0));
+        this.SetFact("gp" + k + "y_" + id, RoundF(pos.Y * 10.0));
+        this.SetFact("gp" + k + "z_" + id, RoundF(pos.Z * 10.0));
+        this.SetFact("gpn_" + id, n + 1);
+        this.Notify("Guard post " + IntToString(n + 1) + " of the " + b.name);
+        return "";
+    }
+
+    public func DebugClearPosts(id: String) -> String {
+        this.SetFact("gpn_" + id, 0);
+        return "";
+    }
+
+    // Testing: a racket's spot and posts on one line, "id|how|x,y,z|x,y,z;x,y,z", for the marking pass.
+    public func DebugSpotLine(id: String) -> String {
+        if !this.HasLocation(id) { return id + "|0||"; }
+        let at = this.GetLocation(id);
+        let text = id + "|" + IntToString(this.GetFact("posset_" + id)) + "|" + this.DebugPoint(at) + "|";
+        let n = Min(this.GetFact("gpn_" + id), CrimeEmpireSystem.MaxGuardPosts());
+        let i = 0;
+        while i < n {
+            let k = IntToString(i);
+            text += (i > 0 ? ";" : "") + IntToString(this.GetFact("gp" + k + "x_" + id)) + "," + IntToString(this.GetFact("gp" + k + "y_" + id)) + "," + IntToString(this.GetFact("gp" + k + "z_" + id));
+            i += 1;
+        }
+        return text;
+    }
+
+    // In tenths of a metre, as the facts hold it.
+    private func DebugPoint(at: Vector4) -> String {
+        return IntToString(RoundF(at.X * 10.0)) + "," + IntToString(RoundF(at.Y * 10.0)) + "," + IntToString(RoundF(at.Z * 10.0));
+    }
 
     // Drops V's own mark and goes back to a fast-travel point.
     public func UseAutoSpot(id: String) -> String {
@@ -3956,7 +4039,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             warSlot += 1;
         }
         for b in this.GetBusinesses() {
-            for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "force_", "weak_", "worn_", "posx_", "posy_", "posz_", "posset_", "turf_", "turfx_", "turfy_", "turfz_"] {
+            for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "force_", "weak_", "worn_", "posx_", "posy_", "posz_", "posset_", "turf_", "turfx_", "turfy_", "turfz_", "gpn_", "gp0x_", "gp0y_", "gp0z_", "gp1x_", "gp1y_", "gp1z_", "gp2x_", "gp2y_", "gp2z_", "gp3x_", "gp3y_", "gp3z_", "gp4x_", "gp4y_", "gp4z_", "gp5x_", "gp5y_", "gp5z_"] {
                 ArrayPush(keys, prefix + b.id);
             }
         }
@@ -5187,6 +5270,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private func TestSpots() -> Void {
         this.FindPlaces();
         this.Check(this.IsRealPlace("kabuki_bd") && Vector4.Distance(this.GetLocation("kabuki_bd"), CETerritory.KnownPlace("kabuki_bd")) < 1.0, "the BD den is at its own address");
+        let stood = this.GuardPosts("kabuki_bd");
+        this.Check(ArraySize(stood) == 6 && Vector4.Distance(stood[0], this.GetLocation("kabuki_bd")) < 40.0, "and its people have their places there");
+        this.SetFact("gpn_kabuki_bd", 1);
+        this.SetFact("gp0x_kabuki_bd", 10);
+        stood = this.GuardPosts("kabuki_bd");
+        this.Check(ArraySize(stood) == 1, "places V marks count before those it came with");
+        this.SetFact("gpn_kabuki_bd", 0);
         this.SetSpot("kabuki_bd", new Vector4(10.0, 10.0, 10.0, 1.0), 1);
         this.FindPlaces();
         this.Check(this.IsMarkedByHand("kabuki_bd") && this.GetFact("posx_kabuki_bd") == 100, "V's own mark is never moved");

@@ -65,6 +65,19 @@ function E.drawClean() return result(system():WithdrawClean()) end
 -- Testing: changes one number (CrimeEmpireSystem.DebugSet says which there are).
 function E.set(what, id, value) return result(system():DebugSet(what, id, value)) end
 function E.go(id) return result(system():DebugGo(id)) end
+-- The marking pass: where a racket is, and where its people stand. Every change is
+-- written to spots.txt in the mod folder, one racket a line, so nothing marked is lost.
+function E.exportSpots()
+    local s = system()
+    local f = io.open("spots.txt", "w")
+    if not f then return false, "spots.txt could not be written" end
+    for _, b in ipairs(s:GetBusinesses()) do f:write(s:DebugSpotLine(b.id) .. "\n") end
+    f:close()
+    return true
+end
+function E.anchor(id) local ok, why = result(system():DebugAnchor(id)); E.exportSpots(); return ok, why end
+function E.post(id) local ok, why = result(system():DebugAddPost(id)); E.exportSpots(); return ok, why end
+function E.clearPosts(id) local ok, why = result(system():DebugClearPosts(id)); E.exportSpots(); return ok, why end
 function E.facts() return system():DebugFacts() or {} end
 function E.lastMessage() return system():GetLastMessage() end
 function E.giveMoney(amount) system():DebugGiveMoney(amount) end
@@ -207,6 +220,8 @@ function E.view(reading)
             held = s:IsHeld(b.id),
             state = state,
             marked = s:HasLocation(b.id),
+            posts = s:GuardPostCount(b.id),
+            byHand = s:IsMarkedByHand(b.id),
             income = s:IncomeFor(b, math.max(level, 1)),
             upgradeCost = upgrade >= 0 and upgrade or nil,
             locked = not s:MeetsCred(b.cred),
