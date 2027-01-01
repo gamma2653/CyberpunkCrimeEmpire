@@ -881,6 +881,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPush(this.m_features, new CEFriendsFeature());
             ArrayPush(this.m_features, new CECutFeature());
             ArrayPush(this.m_features, new CEEndgameFeature());
+            ArrayPush(this.m_features, new CEJournalFeature());
             ArrayPush(this.m_features, new CEDialogueFeature());
             ArrayPush(this.m_features, new CECallsFeature());
             ArrayPush(this.m_features, new CEBaneFeature());
@@ -3055,6 +3056,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let job = this.GetMyJob();
         if !IsDefined(job) { return; }
         this.SetFact("my_job", 0);
+        CEJournal.Say(this, "job", true);
         let pay = this.MyJobPay(job);
         let pocket = this.BankWithCut(pay, CECut.OfMine(this));
         this.SetFact("mycut", 0);

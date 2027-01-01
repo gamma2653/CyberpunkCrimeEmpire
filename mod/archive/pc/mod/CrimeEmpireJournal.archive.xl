@@ -1,0 +1,7 @@
+journal:
+  - crimeempire\journal\crimeempire.journal
+
+localization:
+  onscreens:
+    en-us:
+      - crimeempire\localization\en-us.json

@@ -223,6 +223,7 @@ tools/
   voices.py            checks, lists and makes the recordings (see Voices)
   record.py            a page for recording the lines yourself (record.html)
   portraits.py         draws and packs the lieutenants' pictures (see Portraits)
+  journal.py           makes the mod's journal entries from the racket table (see Journal entries)
 voice/                 the lines that are spoken, and a clip of each voice
 art/portraits/         the lieutenants' pictures, one file each
 mod/archive/pc/mod/    CrimeEmpire.archive: those pictures, as the game reads them
@@ -248,6 +249,10 @@ What people say follows [How people talk](STREETSLANG.md): the glossary, and who
 - Another person: also a clip per voice in `voice/refs`, and an entry in `CEVoices.People()` (at the end), `SenderOf()` and `IsHeard()` (`Voices.reds`), with a setting.
 - Never make a voice from a recording of the game or of its actors, or describe one as sounding like them.
 - Making them needs [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) and ffmpeg. The clips were invented by its VoiceDesign model from the descriptions; the Base model then speaks every line in the clip's voice.
+
+## Journal entries
+
+The game shows only journal entries that ship in a journal file, so `tools/journal.py pack --wolvenkit <WolvenKit.CLI>` makes every one there can be: for each racket a defence and a retake, for each kind of job and trouble one, and one for an errand (`tools/journal.py list`). It writes `CrimeEmpireJournal.archive` and the `.archive.xl` that has [ArchiveXL](https://github.com/psiberx/cp2077-archive-xl) add them to the game's journal, with their English text. **After a new racket, run it again**, or that racket has no entries; `journal.entries.world` fails on one that is missing. `Journal.reds` finds them by name (`quests/minor_quest/ce_<what>`) and switches them between active, succeeded and failed. An entry has no marker of its own: a journal's marker is a fixed place in the file, and ours move.
 
 ## Portraits
 
