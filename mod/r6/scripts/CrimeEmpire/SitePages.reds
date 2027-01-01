@@ -609,7 +609,6 @@ public abstract class CESite {
     private static func Crew(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
         page.Head("FOR HIRE", "Paid from the takings each day, then from the bankroll.");
         let inPerson = CECrewRules.IsOn(sys);
-        let taken = CETrouble.Kind(sys) == 3 ? CETrouble.Who(sys) : null;   // kidnapped
         let crew = sys.GetCrew();
         for c in crew {
             let hired = sys.IsHired(c.id);
@@ -618,7 +617,7 @@ public abstract class CESite {
             if hired {
                 let away = sys.CrewDaysLeft(c.id);
                 let post = sys.GetCrewPost(c.id);
-                if IsDefined(taken) && Equals(taken.id, c.id) {
+                if CETrouble.IsHeld(sys, c.id) {
                     b.Text("Held by a gang", 32, 3, 0.0);
                 } else if away > 0 {
                     b.Text((sys.IsStriking(c.id) ? "Striking a gang, " : (sys.IsInjured(c.id) ? "Laid up, " : "Away, ")) + CEFormat.Days(away), 32, 2, 0.0);

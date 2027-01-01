@@ -84,6 +84,13 @@ public abstract class CETrouble {
         return i >= 0 && i < ArraySize(list) ? list[i] : null;
     }
 
+    // In a gang's hands: while the ransom is open, and after V gave up on them until they are home.
+    public static func IsHeld(sys: ref<CrimeEmpireSystem>, id: String) -> Bool {
+        if sys.GetFact("trouble_sour_" + id) > 0 && sys.CrewDaysLeft(id) > 0 { return true; }
+        let who = CETrouble.Who(sys);
+        return CETrouble.Kind(sys) == 3 && IsDefined(who) && Equals(who.id, id);
+    }
+
     public static func DaysLeft(sys: ref<CrimeEmpireSystem>) -> Int32 { return Max(sys.GetFact("trouble_end") - 1 - sys.GetDay(), 1); }
 
     // It no longer makes sense: the racket or the lieutenant is not V's, or the gang is finished.
@@ -445,8 +452,10 @@ public abstract class CETrouble {
         return "";
     }
 
+    // Away, not hurt (CrimeEmpireSystem.IsInjured).
     private static func SendAway(sys: ref<CrimeEmpireSystem>, id: String, days: Int32) -> Void {
         sys.SetFact("crewback_" + id, sys.GetDay() + days + 1);
+        sys.SetFact("crewout_" + id, sys.GetDay() + days + 1);
         sys.SetFact("crewjob_" + id, 0);
         sys.SetFact("crewbonus_" + id, 0);
         sys.SetFact("strike_" + id, 0);
@@ -530,6 +539,7 @@ public abstract class CETrouble {
             let guards = sys.GetGuards(id);
             for c in guards {
                 CETrouble.SendAway(sys, c.id, sys.InjuryDays());
+                sys.SetFact("crewout_" + c.id, 0);   // these are hurt
                 sys.AddLoyalty(c.id, -CETroubleConfig.DriveByLoyalty());
             }
             sys.CloseFor(id, day, CETroubleConfig.DriveByCloseDays());
@@ -949,7 +959,7 @@ public class CETroubleFeature extends CEFeature {
         let loyalty = sys.GetLoyalty("kenji");
         CETrouble.Dice(sys);
         sys.Check(sys.ClosedDays("kabuki_bd") == CETroubleConfig.DriveByCloseDays() && sys.IsOwned("kabuki_bd"), "trouble: or fail: the place is shut, but still V's");
-        sys.Check(sys.CrewDaysLeft("kenji") == sys.InjuryDays() && sys.GetLoyalty("kenji") == loyalty - CETroubleConfig.DriveByLoyalty(), "trouble: and whoever was posted there is hurt");
+        sys.Check(sys.IsInjured("kenji") && sys.CrewDaysLeft("kenji") == sys.InjuryDays() && sys.GetLoyalty("kenji") == loyalty - CETroubleConfig.DriveByLoyalty(), "trouble: and whoever was posted there is hurt");
 
         this.Setup(sys, 1);
         sys.SetFact("posset_kabuki_bd", 0);
@@ -998,7 +1008,7 @@ public class CETroubleFeature extends CEFeature {
             let loyalty = sys.GetLoyalty(best.id);
             sys.TestForce(mode);
             let why = CETrouble.Reply(sys, 3);
-            let gone = IsDefined(m) && ArraySize(m.replies) == 3 && Equals(why, "") && CETrouble.Kind(sys) == 0 && sys.CrewDaysLeft(best.id) == CETroubleConfig.SendDays();
+            let gone = IsDefined(m) && ArraySize(m.replies) == 3 && Equals(why, "") && CETrouble.Kind(sys) == 0 && sys.CrewDaysLeft(best.id) == CETroubleConfig.SendDays() && !sys.IsInjured(best.id);
             if mode == 2 {
                 sys.Check(gone && sys.HasUpgrade("kabuki_bd", 0) && sys.GetLoyalty(best.id) == loyalty, "trouble: crew sent by text can stop it, and are away a day");
             } else {
@@ -1080,11 +1090,13 @@ public class CETroubleFeature extends CEFeature {
         let m = this.Open(sys);
         sys.Check(Equals(why, "") && IsDefined(m) && Equals(m.sender, "gang:tyger") && ArraySize(m.replies) == 3 && m.costs[0] == ransom && m.days == CETroubleConfig.KidnapDays(), "trouble: the gang texts its ransom, with three replies");
         sys.Check(!sys.IsFree("brick") && sys.CrewDaysLeft("brick") > CETroubleConfig.KidnapDays() && Equals(sys.GetCrewPost("brick"), ""), "trouble: whoever is held is away and off their post");
+        sys.Check(CETrouble.IsHeld(sys, "brick") && !sys.IsInjured("brick") && !CETrouble.IsHeld(sys, "kenji"), "trouble: held, and not laid up");
         sys.Check(!sys.HasFightLocation("trouble"), "trouble: no rescue until V says so");
         let money = sys.GetMoney();
         let loyalty = sys.GetLoyalty("brick");
         why = CETrouble.Reply(sys, 5);
         sys.Check(Equals(why, "") && sys.GetMoney() == money - ransom && CETrouble.Kind(sys) == 0 && sys.CrewDaysLeft("brick") == 1 && sys.GetLoyalty("brick") == loyalty + CETroubleConfig.PaidLoyalty(), "trouble: paid, they are back the next day");
+        sys.Check(!CETrouble.IsHeld(sys, "brick") && !sys.IsInjured("brick"), "trouble: on the way home, neither held nor laid up");
 
         this.StageKidnap(sys);
         loyalty = sys.GetLoyalty("brick");
@@ -1098,7 +1110,9 @@ public class CETroubleFeature extends CEFeature {
         sys.RunDays(CETroubleConfig.RefusedDays() - 1);
         loyalty = sys.GetLoyalty("brick");
         sys.Check(CETrouble.Kind(sys) == 0 && sys.CrewDaysLeft("brick") == 1, "trouble: refused, they stay gone");
+        sys.Check(CETrouble.IsHeld(sys, "brick") && !sys.IsInjured("brick"), "trouble: still in the gang's hands");
         sys.RunDays(1);
+        sys.Check(!CETrouble.IsHeld(sys, "brick"), "trouble: until the gang lets go");
         // The day's pay is worth one.
         sys.Check(sys.IsFree("brick") && sys.GetLoyalty("brick") == loyalty + 1 - CETroubleConfig.RefusedLoyalty(), "trouble: and come back after five days, bitter");
 
