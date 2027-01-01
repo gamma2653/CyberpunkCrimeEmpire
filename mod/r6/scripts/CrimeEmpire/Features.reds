@@ -100,7 +100,7 @@ public abstract class CEFeature extends IScriptable {
     // Every tick of the world layer. Never called without Codeware.
     public func WorldTick(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>, dt: Float) -> Void {}
 
-    // kind: as CrimeEmpireWorld.m_kind. id: the racket, "stronghold" or "job".
+    // kind: as CrimeEmpireWorld.m_kind. id: the racket, "stronghold", "job" or "trouble"; sys.RacketOf(id) is the racket, if it is at one.
     public func FightBegan(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, kind: Int32, id: String, center: Vector4) -> Void {}
     public func FightEnded(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, kind: Int32, id: String, won: Bool) -> Void {}
 
