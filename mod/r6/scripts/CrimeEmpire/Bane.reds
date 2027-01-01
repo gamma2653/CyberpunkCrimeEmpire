@@ -400,7 +400,8 @@ public class CEBaneFeature extends CEFeature {
     public func FightBegan(world: ref<CrimeEmpireWorld>, sys: ref<CrimeEmpireSystem>, kind: Int32, id: String, center: Vector4) -> Void {
         if !CEBane.IsOn(sys) { return; }
         let game = sys.GetGameInstance();
-        let faction = CEBane.Faction(sys.GangAt(id));
+        // The story's lieutenant may be at a racket on another gang's turf. A street fight goes by the turf.
+        let faction = CEBane.Faction(kind == 5 ? sys.GangAt(id) : world.Gang());
         if IsNameValid(this.m_claimed) && NotEquals(this.m_claimed, faction) { CEBane.Release(game, this.m_claimed); }
         this.m_claimed = IsNameValid(faction) && CEBane.Claim(game, faction) ? faction : n"";
     }
