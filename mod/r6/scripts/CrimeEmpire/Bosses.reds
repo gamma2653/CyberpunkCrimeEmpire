@@ -844,7 +844,10 @@ public class CEBossFeature extends CEFeature {
             sys.SetFact("war_b", sys.GangIndex("valentinos") + 1);
             sys.SetFact("war_end", 10);
         }
-        if attack { sys.SetFact("threat_kabuki_bd", 10); }
+        if attack {
+            sys.GetSettings().takeoversEnabled = true;   // turned off, the day would call it off
+            sys.SetFact("threat_kabuki_bd", 10);
+        }
         sys.TestForce(2);
         sys.RunDays(1);
         return IsDefined(CEPhone.Find(sys, CEBossFeature.Truce(), sys.GangIndex("tyger")));

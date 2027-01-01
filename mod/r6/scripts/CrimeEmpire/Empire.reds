@@ -476,6 +476,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // Self-test only: 0 rolls dice, 1 makes every roll fail, 2 makes every roll succeed.
     private let m_forceRoll: Int32;
     private let m_testElse: Bool;   // self-test only: as if somebody else than V were played
+    private let m_testFight: String;   // self-test only: the racket V is defending in person
     private let m_features: array<ref<CEFeature>>;
     private let m_featuresReady: Bool;
 
@@ -1026,11 +1027,14 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return this.PriceAt(b, Cast<Int32>(Cast<Float>(b.cost) * CEConfig.UpgradeCostFactor() * Cast<Float>(level)));
     }
 
-    // What one open racket earns today, with boosts and fit-outs.
-    public func DayIncome(b: ref<CEBusiness>) -> Int32 {
+    // What one open racket brings in on the next payday, with boosts and fit-outs.
+    public func DayIncome(b: ref<CEBusiness>) -> Int32 { return this.IncomeOn(b, this.GetDay() + 1); }
+
+    // The same for a given payday: the day loop has already turned the calendar when it pays.
+    private func IncomeOn(b: ref<CEBusiness>, payday: Int32) -> Int32 {
         let base = this.IncomeFor(b, this.GetLevel(b.id));
         let income = base;
-        if this.BoostDays(b.id) > 0 { income += base / 2; }
+        if this.GetFact("boost_" + b.id) - 1 >= payday { income += base / 2; }
         if this.HasUpgrade(b.id, 7) { income += base * 15 / 100; }
         if this.HasUpgrade(b.id, 8) { income += base / 10; }
         // The locals pay up where V runs the district.
@@ -1862,7 +1866,6 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         while free < CETerritory.MaxWars() && this.IsWarSlot(free) { free += 1; }
         if free >= CETerritory.MaxWars() { return false; }
         let borders = CETerritory.Borders();
-        let rested = this.GetDay() >= this.GetFact("war_rest") - 1;
         let pairs: array<String>;
         let index = 0;
         while index < ArraySize(borders) {
@@ -1871,7 +1874,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             let involved = StrLen(mustInvolve) == 0 || Equals(a, mustInvolve) || Equals(b, mustInvolve);
             let room = this.WarCountOf(a) < CETerritory.WarsPerGang() && this.WarCountOf(b) < CETerritory.WarsPerGang();
             // The two who just stopped do not start again the day after.
-            let fresh = rested || this.GetFact("war_last") != index + 1;
+            let fresh = !this.IsPairResting(index);
             if involved && room && fresh && !this.IsBroken(a) && !this.IsBroken(b) && this.WarBetween(a, b) < 0 {
                 let weight = 1;
                 if this.AreRivals(a, b) { weight += CETerritory.WarRivalWeight(); }
@@ -1900,13 +1903,15 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return true;
     }
 
+    // Whether two neighbours (their place in Borders) stopped fighting only days ago.
+    private func IsPairResting(pair: Int32) -> Bool { return this.GetDay() < this.GetFact("war_rest_" + IntToString(pair)) - 1; }
+
     private func StopWar(slot: Int32) -> Void {
         if !this.IsWarSlot(slot) { return; }
         let borders = CETerritory.Borders();
         let pair = ArrayFindFirst(borders, this.GetWarA(slot) + ":" + this.GetWarB(slot));
         for name in ["a", "b", "end", "score", "side"] { this.SetFact(this.WarKey(name, slot), 0); }
-        this.SetFact("war_last", pair + 1);
-        this.SetFact("war_rest", this.GetDay() + CETerritory.WarCooldown() + 1);
+        if pair >= 0 { this.SetFact("war_rest_" + IntToString(pair), this.GetDay() + CETerritory.WarCooldown() + 1); }
         if !this.IsWarOn() { this.SetFact("war_skirm", 0); }
     }
 
@@ -2390,7 +2395,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // ---- clean money --------------------------------------------------------
 
-    // Takings can go through the books instead of into V's pocket: a cut is
+    // Takings can go through the books instead of into the bankroll: a cut is
     // lost, the rest comes back clean after two days. Officials and the
     // headquarters are paid for in clean money only.
     public static func NeedClean() -> String { return "Not enough clean money. Launder takings first (Empire > Books on Endersité)"; }
@@ -2710,7 +2715,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     // ---- jobs V does in person ----------------------------------------------
 
     // One at a time: a contract from the board that V does on the street. It
-    // pays V directly, half again as much as sending crew.
+    // pays half again as much as sending crew.
     // my_job is the job's day * 10 + slot + 1; my_end the day it runs out.
     public func MyJobCode() -> Int32 { return this.GetFact("my_job"); }
     public func HasMyJob() -> Bool { return this.GetFact("my_job") > 0; }
@@ -2940,7 +2945,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             o.from = "A " + g.name + " lieutenant";
             o.title = "Truce with the " + g.name;
             o.body = "Pay up and they call off their soldiers: pressure drops to 0. Refuse and they take it personally (+10).";
-            o.cost = this.Price(4000 + pressure * 100);
+            o.cost = this.PriceOn(g.id, 4000 + pressure * 100);
             o.target = g.id;
             o.accept = "Pay for the truce";
             o.decline = "Refuse";
@@ -3117,6 +3122,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.Emit("demand_paid", b.id, o.cost);
             this.Notify("Paid off the " + g.name + ". The " + b.name + " stays yours.");
         } else if o.kind == 0 {
+            this.CallOffMoves(o.target);
             this.SetPressure(o.target, 0);
             this.Emit("truce", o.target, 1);
             this.Notify("Truce with the " + this.FindGang(o.target).name + ": they back off");
@@ -3219,7 +3225,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             let income = 0;
             let heatGain = 0.0;
             for b in this.OwnedOpen() {
-                income = CEScale.Sum(income, this.DayIncome(b));
+                income = CEScale.Sum(income, this.IncomeOn(b, day));
                 heatGain += this.HeatToday(b);
             }
             if this.IsHired("june") {
@@ -3285,6 +3291,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 this.RunTakeovers(day);
                 takings = this.GetTakings();
                 had = takings;
+            } else {
+                this.CallOffTakeovers();
             }
 
             // NCPD raid. A raided racket is weak for a few days, and rivals notice.
@@ -3470,25 +3478,48 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.CloseFor(b.id, day, CEConfig.GangHitCloseDays());
         this.AddFact("stat_hits", 1);
         this.Emit("trashed", b.id, stolen);
-        this.Notify("The " + this.FindGang(b.gang).name + " trashed your " + b.name + ", took E$" + CEFormat.Eddies(stolen) + ". Closed " + CEFormat.Days(CEConfig.GangHitCloseDays()) + ".");
+        this.Notify("The " + this.FindGang(b.gang).name + " trashed your " + b.name + ", took E$" + CEFormat.Eddies(stolen) + ". Closed " + CEFormat.Days(this.ClosedDays(b.id)) + ".");
         return stolen;
     }
 
-    // One day of takeovers: attacks that ran out of time are settled by the dice,
-    // demands that ran out turn into attacks, and gangs past the line make new demands.
-    private func RunTakeovers(day: Int32) -> Void {
+    // A gang drops whatever demand or attack it has going.
+    private func CallOffMoves(gang: String) -> Void {
+        for b in this.GetBusinesses() {
+            if Equals(b.gang, gang) {
+                this.SetFact("threat_" + b.id, 0);
+                this.SetFact("siege_" + b.id, 0);
+                this.DropDemand(b.id);
+            }
+        }
+    }
+
+    // Takeovers are turned off: nobody would settle what is still open, so it goes away without harm.
+    private func CallOffTakeovers() -> Void {
+        this.FadeWear();
+        for g in this.GetGangs() { this.CallOffMoves(g.id); }
+    }
+
+    // What V wore down at a held racket recovers a little every day.
+    private func FadeWear() -> Void {
         for b in this.GetBusinesses() {
             let worn = this.GetWear(b.id);
             if worn > 0 {
                 this.SetFact("worn_" + b.id, this.IsHeld(b.id) ? Max(worn - CEConfig.WearDecayPerDay(), 0) : 0);
             }
         }
+    }
+
+    // One day of takeovers: attacks that ran out of time are settled by the dice,
+    // demands that ran out turn into attacks, and gangs past the line make new demands.
+    private func RunTakeovers(day: Int32) -> Void {
+        this.FadeWear();
         for b in this.GetBusinesses() {
             if !this.IsOwned(b.id) {
                 this.SetFact("threat_" + b.id, 0);
                 this.SetFact("siege_" + b.id, 0);
             } else if this.IsUnderSiege(b.id) {
-                if this.GetFact("siege_" + b.id) - 1 <= day {
+                // While V fights it out the deadline waits.
+                if this.GetFact("siege_" + b.id) - 1 <= day && !this.IsFoughtInPerson(b.id) {
                     let hold = Cast<Float>(this.HoldChance(b.id)) / 100.0;
                     this.SettleSiege(b, this.Roll(hold), false);
                 }
@@ -3532,6 +3563,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
                 }
             }
         }
+    }
+
+    // V is at that racket right now, fighting off the attack on it.
+    private func IsFoughtInPerson(id: String) -> Bool {
+        if this.m_quiet { return Equals(this.m_testFight, id); }
+        let world = CrimeEmpireWorld.GetInstance(this.GetGameInstance());
+        return IsDefined(world) && world.Kind() == 1 && Equals(world.FightId(), id);
     }
 
     // A gang with a demand out or an attack under way makes no other demand.
@@ -3614,12 +3652,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.AddFact("stat_strikes", 1);
         if this.Roll(Cast<Float>(this.StrikeChance(c, g.id)) / 100.0) {
             this.SetPressure(g.id, this.GetPressure(g.id) - CEConfig.StrikePressureDrop());
-            for b in this.GetBusinesses() {
-                if Equals(b.gang, g.id) {
-                    this.SetFact("threat_" + b.id, 0);
-                    this.SetFact("siege_" + b.id, 0);
-                }
-            }
+            this.CallOffMoves(g.id);
             this.AddLoyalty(c.id, CEConfig.LoyaltyWin());
             this.Emit("strike", g.id, 1);
             this.Notify(c.name + " hit the " + g.name + " where it hurts. They called off their move.");
@@ -3743,6 +3776,11 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // Wipes a racket V no longer has any claim to.
     private func ClearRacket(id: String) -> Void {
+        // A headquarters goes with the racket it was built in.
+        if this.GetFact("base_id") - 1 == this.BusinessIndex(id) {
+            this.SetFact("base_id", 0);
+            this.SetFact("base_lvl", 0);
+        }
         for key in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "weak_"] {
             this.SetFact(key + id, 0);
         }
@@ -3905,6 +3943,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             "hold_g", "holdx", "holdy", "holdz",
             "clean", "wash_amt", "wash_end", "stat_washed", "officials", "base_id", "base_lvl",
             "my_job", "my_end", "my_drop", "myax", "myay", "myaz", "mybx", "myby", "mybz"];
+        // war_last and war_rest are from before every pair of neighbours had a rest of its own.
+        let borders = CETerritory.Borders();
+        let pair = 0;
+        while pair < ArraySize(borders) {
+            ArrayPush(keys, "war_rest_" + IntToString(pair));
+            pair += 1;
+        }
         let warSlot = 0;
         while warSlot < CETerritory.MaxWars() {
             for name in ["a", "b", "end", "score", "side"] { ArrayPush(keys, this.WarKey(name, warSlot)); }
@@ -4155,6 +4200,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         }
         this.m_forceRoll = 0;
         this.m_testElse = false;
+        this.m_testFight = "";
         // The rules are tested with the tables' own numbers; what they grow into has its own test.
         this.SetFact("flat", 1);
         this.GiveMoney(1000000);
@@ -4254,6 +4300,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             CETest.Of("takeover.cars.rules", ""),
             CETest.Of("takeover.strength.rules", ""),
             CETest.Of("takeover.calm.rules", ""),
+            CETest.Of("takeover.off.rules", ""),
             CETest.Of("takeover.guard.rules", "crew"),
             CETest.Of("takeover.held.rules", "crew"),
             CETest.Of("takeover.retake.rules", ""),
@@ -4404,6 +4451,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.m_forceRoll = 0;
         this.m_testElse = false;
         this.m_quiet = false;
+        this.m_testFight = "";
         this.Check(this.GetPocket() == moneyBefore, "V's eddies restored");
 
         let out = this.m_testOut;
@@ -4434,6 +4482,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if Equals(name, "takeover.cars.rules") { this.TestCars(); return true; }
         if Equals(name, "takeover.strength.rules") { this.TestStrength(); return true; }
         if Equals(name, "takeover.calm.rules") { this.TestCalm(); return true; }
+        if Equals(name, "takeover.off.rules") { this.TestOff(); return true; }
         if Equals(name, "takeover.guard.rules") { this.TestGuarding(); return true; }
         if Equals(name, "takeover.held.rules") { this.TestHeld(); return true; }
         if Equals(name, "takeover.retake.rules") { this.TestRetake(); return true; }
@@ -4630,16 +4679,24 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.PutOffer(2, 2, this.GetDay());
         this.Check(Equals(this.AcceptOffer(2), "") && this.BoostDays("kabuki_bd") == 3, "cheap product boosts the racket for 3 days");
         this.Check(this.GetPerDay() == lvl2 + lvl2 / 2, "boosted income is +50%");
+        this.SetTakings(0);
+        this.m_forceRoll = 1;
+        this.RunDays(4);
+        this.Check(this.GetTakings() == 3 * (lvl2 + lvl2 / 2) + lvl2, "and is paid on three days, not on the fourth");
     }
 
     private func TestBuyout() -> Void {
         this.SetFact("lvl_kabuki_bd", 2);
         this.SetFact("eday", 2);
         this.PutOffer(0, 5, this.GetDay());
+        this.SetFact("base_id", this.BusinessIndex("kabuki_bd") + 1);
+        this.SetFact("base_lvl", 2);
         let buyout = this.MakeOffer(0);
         let m2 = this.GetMoney();
         this.Check(IsDefined(buyout) && Equals(this.AcceptOffer(0), "") && this.GetLevel("kabuki_bd") == 0, "sell the racket to the corpo");
         this.Check(this.GetMoney() == m2 + buyout.amount, "sale price paid to V");
+        this.SetFact("lvl_kabuki_bd", 1);
+        this.Check(Equals(this.GetBase(), "") && this.BaseLevel() == 0, "a headquarters sold with its racket does not come back with it");
     }
 
     private func TestExpiry() -> Void {
@@ -4760,6 +4817,23 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("eday", this.GetDay() + CEConfig.DemandDays());
         this.RunTakeovers(this.GetDay());
         this.Check(!this.IsThreatened("kabuki_bd") && !this.IsUnderSiege("kabuki_bd") && this.DemandSlot("kabuki_bd") < 0, "calm them down before they come and they stay home");
+        this.SetFact("press_tyger", 90);
+        this.StartSiege(this.FindBusiness("kabuki_bd"), this.GetDay(), 3);
+        this.PutOffer(0, 0, this.GetDay());
+        this.Check(Equals(this.AcceptOffer(0), "") && !this.GangIsAttacking("tyger") && this.GetPressure("tyger") == 0 && this.IsOwned("kabuki_bd"), "a truce calls off an attack under way");
+    }
+
+    // A demand and an attack are open when the setting is turned off.
+    private func TestOff() -> Void {
+        this.StageTakeovers();
+        this.SetFact("press_tyger", 90);
+        this.RunTakeovers(this.GetDay());
+        this.StartSiege(this.FindBusiness("jpt_pachinko"), this.GetDay(), 3);
+        this.Check(this.IsThreatened("kabuki_bd") && this.IsUnderSiege("jpt_pachinko"), "a demand and an attack are open");
+        this.GetSettings().takeoversEnabled = false;
+        this.RunDays(1);
+        this.Check(!this.GangIsAttacking("tyger") && this.DemandSlot("kabuki_bd") < 0, "takeovers turned off, both are called off");
+        this.Check(this.IsOwned("kabuki_bd") && this.IsOwned("jpt_pachinko"), "and nothing is lost");
     }
 
     private func TestGuarding() -> Void {
@@ -4781,6 +4855,10 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("eday", this.GetDay() + CEConfig.DemandDays());
         this.RunTakeovers(this.GetDay());
         this.SetFact("eday", this.GetDay() + CEConfig.SiegeDays());
+        this.m_testFight = "kabuki_bd";
+        this.RunTakeovers(this.GetDay());
+        this.Check(this.IsUnderSiege("kabuki_bd") && this.IsOwned("kabuki_bd"), "the deadline waits while V is fighting them there");
+        this.m_testFight = "";
         this.RunTakeovers(this.GetDay());
         this.Check(this.IsHeld("kabuki_bd") && !this.IsOwned("kabuki_bd") && this.GetPerDay() == this.IncomeFor(this.FindBusiness("jpt_pachinko"), 3), "nobody came and the dice failed: the gang takes it");
         this.Check(Equals(this.GetCrewPost("brick"), "") && this.CrewDaysLeft("brick") > 0, "the guard is hurt and loses his post");
@@ -4925,6 +5003,16 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.TestManyWars(ally, enemy);
     }
 
+    // Every pair of neighbours may fight again.
+    private func TestRested() -> Void {
+        let borders = CETerritory.Borders();
+        let pair = 0;
+        while pair < ArraySize(borders) {
+            this.SetFact("war_rest_" + IntToString(pair), 0);
+            pair += 1;
+        }
+    }
+
     // Wars beside the first: each has its own score and side, and a gang is in two at most.
     private func TestManyWars(ally: String, enemy: String) -> Void {
         let started = 1;
@@ -4945,21 +5033,25 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(Equals(this.BackGangIn(1, other), "") && this.GetWarSide(1) == 2 && this.GetWarScore(1) == -CETerritory.WarBackScore() && this.GetMoney() == money - this.GetWarBackCost(), "and V can pick one there too");
         this.Check(Equals(this.BackedAgainst(other, this.GangIndex(this.GetWarA(1)) + 1), this.GetWarA(1)) && !Equals(this.BackGangIn(1, this.GetWarA(1)), ""), "against the gang it fights there, and only once");
         this.Check(Equals(this.ArmBoth(2), "") && this.GetWarSide(2) == 3 && this.RunWar(1) == CETerritory.WarArmsPerDay(), "arming both sides of a third pays for that one");
+        let borders = CETerritory.Borders();
+        let pairA = ArrayFindFirst(borders, this.GetWarA(0) + ":" + this.GetWarB(0));
+        let pairB = ArrayFindFirst(borders, this.GetWarA(2) + ":" + this.GetWarB(2));
         this.StopWar(1);
         this.Check(this.IsWarSlot(0) && !this.IsWarSlot(1) && this.IsWarSlot(2) && this.GetWarSide(0) == 1, "one ends and the others go on");
         this.SetFact("gweak_" + enemy, 0);
         this.StopWars();
         this.Check(!this.IsWarOn() && !this.IsAtWar(ally), "until none is left");
+        this.Check(pairA != pairB && this.IsPairResting(pairA) && this.IsPairResting(pairB), "and every pair that stopped rests, not only the last");
         // Old enemies find each other far more often than strangers do.
         let old = 0;
         let n = 0;
         while n < 60 {
-            this.SetFact("war_rest", 0);
+            this.TestRested();
             if this.StartWar("") && this.AreRivals(this.GetWarA(0), this.GetWarB(0)) { old += 1; }
             this.StopWars();
             n += 1;
         }
-        this.SetFact("war_rest", 0);
+        this.TestRested();
         this.SetFact("war_cool", 0);
         this.Check(old > 36, "old enemies go to war most often (" + IntToString(old) + " of 60)");
     }

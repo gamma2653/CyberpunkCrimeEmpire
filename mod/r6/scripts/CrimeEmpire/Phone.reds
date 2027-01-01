@@ -576,7 +576,7 @@ public class CEPhoneFeature extends CEFeature {
         } else if CEPhone.Reach(sys) >= CEPhoneConfig.ReachTakings() && sys.GetTakings() > 0 {
             m.text += " E$" + CEFormat.Eddies(sys.GetTakings()) + " in the bag. Want it?";
             m.Reply("Bring it over", 0);
-            m.hint = "Bring it over: the takings are in your pocket, as street money.";
+            m.hint = "Bring it over: the takings go to the bankroll, less your cut.";
         }
         return true;
     }

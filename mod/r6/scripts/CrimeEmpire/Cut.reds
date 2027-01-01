@@ -598,6 +598,12 @@ public class CECutFeature extends CEFeature {
         sys.Check(sys.WalkOut(1000000) < 1000000 / 50 && CECut.Rate(sys) > smallRate * 50 && smallRate >= 1, "scale: an eddie out of a big outfit is worth less in V's pocket (" + IntToString(sys.WalkOut(1000000)) + " of 1,000,000)");
         let bad = "";
         let list = sys.GetBusinesses();
+        sys.SetPressure("tyger", 60);
+        sys.SetFact("offer_0", 1);   // the Inbox truce, from day 0
+        let truce = sys.MakeOffer(0);
+        sys.Check(IsDefined(truce) && truce.cost == sys.PriceOn("tyger", 10000) && truce.cost < sys.PriceOn("barghest", 10000) / 10, "scale: so does a truce from the Inbox");
+        sys.SetFact("offer_0", 0);
+        sys.SetPressure("tyger", 0);
         let racketUps = sys.GetRacketUpgrades();
         let empireUps = sys.GetEmpireUpgrades();
         for b in list {

@@ -55,15 +55,15 @@ A page too long for the screen scrolls: mouse wheel, W and S, the arrows, or **P
 - **Overview**: eddies, Street Cred, income per day, uncollected takings, a heat bar, and buttons to collect takings and pay off NCPD.
 - **Rackets**: pick a district (each shows how many of its three rackets are yours), then every business there with its income, district and gang, and a button to take it over or expand it, or the Street Cred it needs. A business hit by a gang shows as closed. For each of yours: its defense against its gang, who guards it, a button to post your best free crew member there, and **Mark it where I stand** (where fights happen). A racket a gang took shows as held, with **Buy back** and **Take it back**.
 - **Fit-out** and **Network**: fit out each racket (cameras, reinforced doors, lookouts, hired guns, an auto-turret, a vault, a laundering front, better stock, a neon fit-out, a bolt-hole) and, on the second page, buy empire-wide upgrades (safehouse, police scanner, armory, ripperdoc on call, getaway fleet, netrunner den, war chest, informants). A gang that takes a racket tears out its security (the first six).
-- **Crew**: four lieutenants to hire, each with a daily wage, a Street Cred requirement and a perk. Wages come out of the takings, then out of V's eddies. See [Loyalty](#loyalty) for what happens when they don't.
+- **Crew**: four lieutenants to hire, each with a daily wage, a Street Cred requirement and a perk. Wages come out of the takings, then out of the bankroll. See [Loyalty](#loyalty) for what happens when they don't.
   - Dex "Brick" Alvarez, Muscle: gangs ease off faster, and he may fight off a gang hit while he is free.
   - Kenji Mori, Wheelman: NCPD raids seize 10% instead of 25%.
   - Mara "Static" Okafor, Netrunner: heat falls 2 a day faster.
   - Juniper Hale, Fixer: rackets earn 15% more.
 - **Gangs**: each gang's pressure on you. Running rackets on a gang's turf raises it every day (more for expanded rackets; a single one that was never expanded is beneath their notice). From 50 on, the gang may come for one of them (see [How angry they are](#how-angry-they-are)). Pay tribute to cut pressure by 30, or **Strike first**: send your best free crew member after them (back the next day; success cuts pressure by 40 and calls off any move they are making, but draws heat). What each gang is doing to you (demands, attacks, rackets they hold) is listed under it. A gang war under way and strongholds you can storm are on **War**; **Districts** shows who runs what.
-- **Jobs**: three contracts a day (stash hits on a gang, shipments, leaning on a witness, car boosts). **Do it yourself** (see [Jobs in person](#jobs-in-person)), or send the free crew member with the best odds; they come back in a day or two with the payout added to the takings, or botch it, which adds heat and puts them out for 2 days (1 with a ripperdoc on call). A stash hit also cuts that gang's pressure by 30.
+- **Jobs**: three contracts a day (stash hits on a gang, shipments, leaning on a witness, car boosts). **Do it yourself** (see [Jobs in person](#jobs-in-person)), or send the free crew member with the best odds; they come back in a day or two with the payout, which goes to the bankroll less V's cut, or botch it, which adds heat and puts them out for 2 days (1 with a ripperdoc on call). A stash hit also cuts that gang's pressure by 30.
 - **Offers**: what turns up as the days go by (35% a day by default, up to three waiting, each expires after 3 days). Accept, often for a price, or pass:
-  - a gang offers a truce (pressure to 0; refusing adds 10)
+  - a gang offers a truce (pressure to 0, and a demand or an attack of theirs is called off; refusing adds 10)
   - an NCPD sergeant loses your file (heat -40)
   - a supplier sells cheap product (one racket earns 50% more for 3 days)
   - a kid wants in (+20% odds on your next job)
@@ -118,7 +118,7 @@ A gang's pressure decides whether it comes at all, and how hard:
 | 65-74 | a crew of 3 or 4 | the same |
 | 75 and up | in force: 4 or more, growing with pressure, the gang's strength and rackets it holds | the gang takes the racket |
 
-The lighter two come without a demand (chance per day: pressure minus 40, in percent, halved where V controls the district) and leave a day to run them off, in person or with the racket's guards. They are easier on the guards (40% and 70% of the gang's attack), settle less pressure when beaten, and don't turn the neighbourhood hostile. With Gang takeovers off, the place is simply trashed.
+The lighter two come without a demand (chance per day: pressure minus 40, in percent, halved where V controls the district) and leave a day to run them off, in person or with the racket's guards. They are easier on the guards (40% and 70% of the gang's attack), settle less pressure when beaten, and don't turn the neighbourhood hostile. With Gang takeovers off, the place is simply trashed. A demand or an attack that is open when you turn them off is called off the next day, without harm.
 
 After a demand they come as angry as they are *when time runs out*: pay tribute or hit a stash first and fewer turn up, or nobody.
 
@@ -128,7 +128,7 @@ From 75 pressure a gang comes to take one of your rackets on its turf (the worst
 
 1. **Demand.** It is a text, under Messages, and stands at the top of every page: pay (pressure -50), or they attack in 2 days (3 with lookouts at that racket, one more with informants).
 2. **Attack.** When time runs out they storm it. You have one in-game day to get there. If you marked the racket's spot, it is a red diamond on your map, 10 m beside the spot so a shop's icon doesn't hide it; click it there for a route. Within 120 m the fight is on: the attackers set out by car once you are within 80 m (or after 30 seconds), and meet your posted guards (and two hired guns, if you bought them) beside you. Kill them all and the racket holds (pressure -50, a little heat). Walk away (300 m) and it is called off.
-3. **The dice.** If nobody fights it out by the end of that day, the racket's defense (base, level, upgrades, guards, Brick +20, armory +10 a guard; -25 while weak after a raid) is rolled against the gang's strength (their base, half their pressure, +10 per racket they already hold). Holding cuts pressure by 30.
+3. **The dice.** While you are fighting them there, the deadline waits. If nobody fights it out by the end of that day, the racket's defense (base, level, upgrades, guards, Brick +20, armory +10 a guard; -25 while weak after a raid) is rolled against the gang's strength (their base, half their pressure, +10 per racket they already hold). Holding cuts pressure by 30.
 4. **Lost.** The gang holds it: no income, its security torn out, guards posted there laid up, the gang's pressure rising faster, and **every member of that gang in that district shoots on sight**. Buy it back at a markup, or **Take it back**: a mission at the marked spot. Most places: clear out every gang member inside (6 to 12 of them). The Arroyo clinic, the City Center data broker and the Dogtown market: stand at the access point (within 6 m) for 90 seconds while the upload runs (54 with a netrunner den) and they keep coming.
 5. **Wear them down.** The long way back, for a strong V. While a gang holds a marked racket and no retake is open, its soldiers come at V whenever V is within 60 m of the spot, a few at a time (3 + strength/20 + one per racket they hold, at most 8), topped up every 25 seconds. Each one killed there counts: 30 + half the gang's strength + 10 for each other racket it holds (45 for the Tyger Claws holding one). Reach it and they walk away from the place (it reopens after a day). The tally carries over between visits but fades by 3 a day. The overlay and the Rackets page show it. Leave (150 m) to stop.
 
@@ -277,7 +277,7 @@ When V beats, strikes or robs a gang, or takes a racket back, each gang whose tu
 
 **Friendly** is a standing of 40 or more, unless they are angry (pressure at 75, a grudge of 50, or holding or storming a racket). Their pressure grows at half rate and tribute costs a quarter less.
 
-**An alliance** is a deal with a friendly gang's boss, whose grudge must be under 20. After three friendly days in a row the boss may offer it by text (25% a day, at most once every ten days), or V proposes it with the button on the gang's row. It costs E$20,000, then 8% of a day's racket income every day (at least E$500), out of the takings and then V's own eddies. Turning an offer down costs nothing. At most two allies at once, never two whose turf borders, and not while that gang is attacking, at war or about to be hit by V's crew.
+**An alliance** is a deal with a friendly gang's boss, whose grudge must be under 20. After three friendly days in a row the boss may offer it by text (25% a day, at most once every ten days), or V proposes it with the button on the gang's row. It costs E$20,000, then 8% of a day's racket income every day (at least E$500), out of the takings and then the bankroll. Turning an offer down costs nothing. At most two allies at once, never two whose turf borders, and not while that gang is attacking, at war or about to be hit by V's crew.
 
 While it lasts:
 
@@ -468,17 +468,17 @@ Every eddie is street money until it has been through the books. That goes for V
 
 | | Where it comes from | What it buys |
 |---|---|---|
-| **Street money** (V's eddies) | collecting takings, and everything else V earns | rackets, gear, crew, bribes, tribute: anything the street sells |
+| **Street money** (the bankroll and V's eddies) | collecting takings, and everything else V earns | rackets, gear, crew, bribes, tribute: anything the street sells |
 | **Clean money** | takings you launder instead of collecting | officials, a headquarters, city power. They take nothing else |
 
 So takings go one way or the other. Income is never locked: collect it and spend it at once. Laundering is the slow, lossy way, for the few people whose bank asks questions. What is already in V's pocket can't be laundered, so eddies from the rest of the game don't buy the mayor's office on day one.
 
-- **Laundering**: up to E$40,000 of takings per batch, one batch at a time, clean after 2 days, for a 25% cut. Each laundering front you own (a racket upgrade) takes 5% off the cut (10% at least) and adds E$30,000 to the batch. Money in the books is out of reach of raids and gangs. Clean money can be drawn as eddies.
+- **Laundering**: up to E$40,000 of takings per batch, one batch at a time, clean after 2 days, for a 25% cut. Each laundering front you own (a racket upgrade) takes 5% off the cut (10% at least) and adds E$30,000 to the batch. Money in the books is out of reach of raids and gangs. Clean money can be drawn into the bankroll.
 - **Officials**, paid from clean money, a first envelope and then daily. Miss a day and they leave and talk (heat +15).
   - Desk sergeant (E$10,000, then E$1,500): heat falls 3 a day faster.
   - Judge (E$25,000, then E$2,500): raids seize half as much.
   - Councilwoman (E$60,000, then E$5,000): raids 40% less likely, controlled districts earn 5% more.
-- **Headquarters**: one racket in a district you control, in three steps (E$75,000, E$150,000, E$300,000 clean). Each step gives every racket 5% more income and the place 15 more defense; two more people stand outside. Step 2 lets steady pay alone bring crew loyalty to 80; step 3 halves what raids seize. A gang that takes the place wrecks a step, and nothing works until it is yours again.
+- **Headquarters**: one racket in a district you control, in three steps (E$75,000, E$150,000, E$300,000 clean). Each step gives every racket 5% more income and the place 15 more defense; two more people stand outside. Step 2 lets steady pay alone bring crew loyalty to 80; step 3 halves what raids seize. A gang that takes the place wrecks a step, and nothing works until it is yours again. Sell the racket it is in and the headquarters is gone with it.
 
 ## City power
 
@@ -553,7 +553,7 @@ Turn all of it off with **Lieutenants in person** in the settings (Story and ter
 
 ## Jobs in person
 
-Any job on the board can be done by V: 1.5 times the pay, straight into V's pocket, one job at a time, 2 days to finish. It is pinned on the map at a fast-travel point and starts when V is within 80 m.
+Any job on the board can be done by V: 1.5 times the pay, into the bankroll less V's cut, one job at a time, 2 days to finish. It is pinned on the map at a fast-travel point and starts when V is within 80 m.
 - **Stash hit**: clear out the gang's guards. The gang's pressure still drops by 30.
 - **Shipment**: get in the truck and drive it to the drop. The local gang ambushes you there.
 - **Witness**: three hired guards. Stay within 5 m of the witness for 8 seconds (or knock them out) and heat drops 15. Kill them and it rises 20 instead.
@@ -684,7 +684,7 @@ The basics:
 
 - **Take over** a business for a one-off price. Each needs some Street Cred.
 - Every in-game day, each business adds its income to your **uncollected takings** and adds **heat**.
-- **Collect takings** to turn them into eddies. Moving cash adds a little heat.
+- **Collect takings** to move them into the bankroll, less V's cut. Moving cash adds a little heat.
 - Heat falls by 4 a day on its own. Above 40, NCPD may **raid** you: they seize a quarter of the uncollected takings, and heat drops.
 - **Bribe NCPD** to cut heat by 25. It costs more the hotter you are.
 - **Expand** a business (up to level 3) for more income and more heat.
