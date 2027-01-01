@@ -1,5 +1,11 @@
 <p align="center"><img src="docs/img/banner.svg" alt="Crime Empire - Welcome to the Endersité. Night City has kings. It is short one emperor." width="100%"></p>
 
+<p align="center"><a href="https://gamma2653.github.io/CyberpunkCrimeEmpire/"><img src="art/logo/endersite.png" alt="The Endersité mark" width="96"></a></p>
+
+<h3 align="center">ACCOUNT HOLDERS ONLY // accounts open 01.01.2027</h3>
+
+<p align="center"><i>2027 // 2077. One digit off. Fifty years early.</i><br><a href="https://gamma2653.github.io/CyberpunkCrimeEmpire/">See the countdown</a></p>
+
 <p align="center">
 <a href="#-the-offer">The offer</a> &nbsp;//&nbsp;
 <a href="#-the-climb">The climb</a> &nbsp;//&nbsp;

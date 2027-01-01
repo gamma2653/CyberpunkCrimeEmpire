@@ -12,6 +12,8 @@ A draft. The page goes live once the released version has been played.
 | File | `CrimeEmpire-<version>.zip` from the GitHub release, unchanged |
 | AI tags | **AI-Generated Content** (most of the code and in-game text) and **AI Media** (the voices, the page's text and banner). See the [AI policy](https://help.nexusmods.com/article/180-ai-policy-changes-2026). The tags are the disclosure; the description does not repeat it. |
 
+**Before the release:** the page can go up without a file, with [coming-soon.bbcode](coming-soon.bbcode) as its description. Swap in description.bbcode when the file is added on 1 January 2027. The web version of the same page is [docs/index.html](../index.html), served at https://gamma2653.github.io/CyberpunkCrimeEmpire/.
+
 **Requirements** to enter: redscript (1511), Cyber Engine Tweaks (107); as optional, Codeware (7780), Browser Extension (10038), Mod Settings (4885), Audioware (12001).
 
 **Pictures**, in this order, from [docs/img](../img). `banner.png` here is the header.
