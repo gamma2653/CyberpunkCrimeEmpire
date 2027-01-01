@@ -320,6 +320,48 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Voices")
     @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Vesna Kade")
+    @runtimeProperty("ModSettings.description", "Whether the boss of Maelstrom is heard. Off: the subtitles stay, without a voice.")
+    public let voiceMaelstrom: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Roxanne Duarte")
+    @runtimeProperty("ModSettings.description", "Whether the boss of the Mox is heard. Off: the subtitles stay, without a voice.")
+    public let voiceMox: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Grigori Volkov")
+    @runtimeProperty("ModSettings.description", "Whether the boss of the Scavengers is heard. Off: the subtitles stay, without a voice.")
+    public let voiceScavengers: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Hollis Crane")
+    @runtimeProperty("ModSettings.description", "Whether the boss of the Wraiths is heard. Off: the subtitles stay, without a voice.")
+    public let voiceWraiths: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Teodora Marsh")
+    @runtimeProperty("ModSettings.description", "Whether the boss of the Aldecaldos is heard. Off: the subtitles stay, without a voice.")
+    public let voiceAldecaldos: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
+    @runtimeProperty("ModSettings.displayName", "Voice: Ferris Okoye")
+    @runtimeProperty("ModSettings.description", "Whether the boss of the Scrappers is heard. Off: the subtitles stay, without a voice.")
+    public let voiceScrappers: Bool = true;
+
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Voices")
+    @runtimeProperty("ModSettings.category.order", "4")
     @runtimeProperty("ModSettings.displayName", "Voice: Johnny")
     @runtimeProperty("ModSettings.description", "Whether Johnny is heard. The voice is an invented one, not the game's. Off: the subtitles stay, without a voice.")
     public let voiceJohnny: Bool = true;

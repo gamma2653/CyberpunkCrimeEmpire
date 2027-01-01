@@ -316,7 +316,10 @@ public abstract class CETerritory {
 
     // Gangs whose turf meets: who can go to war with whom.
     public static func Borders() -> array<String> {
-        return ["tyger:valentinos", "tyger:voodoo", "valentinos:sixth", "sixth:animals", "animals:voodoo", "voodoo:barghest", "animals:barghest"];
+        return ["tyger:valentinos", "tyger:voodoo", "valentinos:sixth", "sixth:animals", "animals:voodoo", "voodoo:barghest", "animals:barghest",
+            // Append only. Watson's three, the scavengers who work everybody's streets, the Badlands, Dogtown's ruins.
+            "tyger:maelstrom", "tyger:mox", "maelstrom:mox", "maelstrom:scavengers", "tyger:scavengers", "scavengers:animals",
+            "wraiths:aldecaldos", "sixth:wraiths", "sixth:aldecaldos", "barghest:scrappers", "scavengers:scrappers"];
     }
 
     // Control of a district: 0 none, 1 foothold, 2 yours, 3 locked down.
@@ -329,7 +332,7 @@ public abstract class CETerritory {
 
     // Old enemies, from before V's time. Each pair is in Borders too.
     public static func Rivals() -> array<String> {
-        return ["tyger:valentinos", "valentinos:sixth", "animals:voodoo", "voodoo:barghest"];
+        return ["tyger:valentinos", "valentinos:sixth", "animals:voodoo", "voodoo:barghest", "tyger:mox", "wraiths:aldecaldos", "barghest:scrappers"];
     }
 
     public static func MaxWars() -> Int32 { return 3; }           // at once
@@ -395,6 +398,12 @@ public abstract class CEStory {
         if Equals(gang, "sixth") { return "Sergeant Cole Maddox"; }
         if Equals(gang, "animals") { return "Otto \"Slab\" Brandt"; }
         if Equals(gang, "voodoo") { return "Celie Batiste"; }
+        if Equals(gang, "maelstrom") { return "Jax \"Sawtooth\" Varga"; }
+        if Equals(gang, "mox") { return "Dee Marlowe"; }
+        if Equals(gang, "scavengers") { return "Yuri \"Ledger\" Anatov"; }
+        if Equals(gang, "wraiths") { return "Cody \"Dust\" Harlan"; }
+        if Equals(gang, "aldecaldos") { return "Mara Sandoval"; }
+        if Equals(gang, "scrappers") { return "Piet \"Magpie\" Vos"; }
         return "Captain Sava Reznik";
     }
 

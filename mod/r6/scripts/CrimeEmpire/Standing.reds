@@ -112,6 +112,54 @@ public abstract class CEAllyConfig {
                 "I heard everything except this. That will not happen twice. Every door you own just lost its ICE."
             ];
         }
+        if Equals(gang, "maelstrom") {
+            return [
+                "You run clean, for meat. Link up with us: our borgs beside you, your eddies on the hour. Say yes.",
+                "You unplugged properly, and said so first. No fault logged. The port stays open a while.",
+                "No eddies came. A part that stops working gets pulled. The link is cut.",
+                "You were on our grid and you burned it from inside. No machine does that. Only meat. We are coming for the meat."
+            ];
+        }
+        if Equals(gang, "mox") {
+            return [
+                "You have been decent to my people, and that is rare. Let us make it official: we watch your doors, you chip in for the house.",
+                "Leaving, and you told me to my face. That is more than most. Door is open if you change your mind.",
+                "The eddies stopped, sweetheart. The house does not run on promises. We are done.",
+                "I let you in the back room. You know what that means to us, and you did it anyway. Run."
+            ];
+        }
+        if Equals(gang, "scavengers") {
+            return [
+                "You are good for business, friend. Let us be partners: my boys at your doors, your eddies every day. Yes?",
+                "You leave, and you say so first. Clean cut. No hard feelings. The scalpel stays in the drawer.",
+                "No payment today. A partner who does not pay is only stock. We are finished.",
+                "You were at my table, and you put a knife in it. Good. Now I know where to start on you."
+            ];
+        }
+        if Equals(gang, "wraiths") {
+            return [
+                "You're tougher than you look, city rat. Ride with us: our guns on your road, your eddies in our tank. Deal?",
+                "You're peeling off, and you said it to my face. Fair. No bad blood. Keep your tank full.",
+                "Tank's empty and so's your word. We don't carry dead weight. You're cut loose.",
+                "We shared a fire and you shot across it. Out here that's the one thing nobody walks away from."
+            ];
+        }
+        if Equals(gang, "aldecaldos") {
+            return [
+                "You've dealt straight with us, and the clan noticed. Ride as a friend of the family: our rifles with you, your share in the pot.",
+                "You're moving on, and you said so like family would. Go well. There's a place at the fire if you come back.",
+                "The pot came up short, and everybody in the camp pays in. You didn't. You're out.",
+                "You ate at our fire and then you shot at it. The clan has one answer for that, and it's on its way."
+            ];
+        }
+        if Equals(gang, "scrappers") {
+            return [
+                "You know what things are worth. Let us work the ruins together: my crew at your doors, your eddies on the scale each day.",
+                "You are pulling out, and you gave notice. Tidy. No grudge. I will keep a shelf for you.",
+                "The scale came up light today. A partner who does not pay is dead weight. We are done.",
+                "You were inside the yard and you set fire to it. I am going to take you apart and sell every piece."
+            ];
+        }
         return [
             "Your conduct meets our standard for partners, merc. Attached: one contract of alliance. The fee is not negotiable.",
             "Termination by notice received and accepted. You read the contract. Few mercs do.",
