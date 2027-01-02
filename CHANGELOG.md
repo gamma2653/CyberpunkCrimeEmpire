@@ -1,5 +1,61 @@
 # crime-empire
 
+## 0.3.0
+
+### Minor Changes
+
+- For mod authors: what another mod can ask of Crime Empire is now a module for each subject (`CrimeEmpire.Fights`, `Gangs`, `Districts`, `Rackets`, `Crew`), and a mod can be told when a fight starts or ends and when a racket is taken or lost (`CrimeEmpire.Events`). New: where a racket is, who holds it, whether it is under attack and where its people stand. `CrimeEmpireAPI` from 0.2.1 still answers as before. See "For other mods" in docs/DEVELOPMENT.md.
+
+- With ArchiveXL installed, an attack on a racket, one to take back, your own job, trouble and errands are entries in the game's journal, and end there as succeeded or failed. Without ArchiveXL nothing changes. "Journal entries" in the settings turns them off.
+
+- Every racket with a known place now has a pin on the map: blue-edged for yours, grey for a gang's, red where something is going on. The map's Custom filter list has a Crime Empire row that goes through all rackets, yours, the gangs' and hidden. "Rackets on the map" in the settings turns it off.
+
+- Every racket can be switched off in the settings (category "Rackets"). One that is off is listed nowhere, has no pin, earns nothing, is not attacked and does not count in its district. What you had there is kept and comes back when you switch it on again.
+
+- Every racket is now where the game itself puts that gang. There are 39, up from 24, and every gang has at least one: the Mox by Lizzie's, Maelstrom in Northside, the Scavengers in Pacifica. Five that stood on ground their gang is not on are replaced, and what you had at one of them moves to the racket in its place when you load an older save. A district takes two thirds of its rackets to control, whatever their number. A guard post keeps which way its guard faces.
+
+- Six more gangs, and the Badlands:
+
+  - **Maelstrom, the Mox, the Scavengers, the Wraiths, the Aldecaldos and the Scrappers** join the six there were. Each has a boss of its own with a voice (generated for now), a lieutenant, its own fighters and cars, a standing with V, wars with its neighbours, alliances and stashes. With CyberBane installed they are the same gangs over there.
+  - **The Badlands are the eighth district**, with three rackets: a highway toll and a wreck yard on the Wraiths' roads, and a smuggling run on the Aldecaldos'. Dakota Smith is their fixer.
+  - **Who holds what follows the city.** The waterfront skim in Watson is Maelstrom's, with Northside as their home ground. The Downtown members' club is the Animals', who work its door. Dogtown's airdrop salvage is the Scrappers'. The Mox and the Scavengers hold no racket yet. A save keeps its rackets; only the gang leaning on those three changes.
+  - **Fixed:** ten of the tougher fighters and three bosses named for the story's fights were not in the game, so they never appeared. The self-test now asks the game for every fighter and car.
+
+### Patch Changes
+
+- Runs beside Night City Remembers and EDO, also together with CyberBane: the tests pass with all of them installed.
+
+  - With Night City Remembers' spawn culling on, its culling went for the attackers of a gang V had bled as they appeared, and they came without their markers. The people of a Crime Empire fight are now left alone.
+  - Where V runs a district, a gang Night City Remembers has hostile is no longer calmed: its grudge stands.
+
+- Fixes to the CET window and the terminals:
+
+  - A terminal's menu keeps up while you stand there: after skipping time, takings, prices and texts are today's.
+  - A terminal you closed the menu of works again after loading a save.
+  - A racket held by a gang is no longer offered for expansion at a terminal.
+  - No prompts or terminal menus while you play as somebody other than V, and the CET window doesn't show the empire or spend that person's money.
+  - The CET window shows what each racket really brings in, as the site does, and says when one is closed.
+  - A damaged list of terminal spots is kept as `terminals.json.bad` instead of being overwritten, and you are told when a spot can't be saved.
+  - With a save loaded, the CET window says what is wrong instead of asking you to load one.
+  - "Yes, wipe it" no longer stays armed after the window is closed.
+  - The CET window says where to pick a side in a gang war: on the site's War page.
+  - The CET window's Home tab names the rackets that are under attack or about to be.
+  - The CET window's People tab shows the fixers, with the ways to make amends.
+
+- Fixes on Endersité:
+
+  - Without Codeware, the Crew page has its Bonus button again.
+  - With NCPD raids turned off, Overview and Story no longer warn of raids.
+  - Launder is only offered once there is enough to launder, and Books says how much that is.
+  - Overview shows all of your uncollected takings, also past two billion.
+  - A page left open while a new day begins no longer takes a job or an offer you haven't seen: it says so and shows the new ones.
+  - A kidnapped lieutenant is shown as held by a gang, not as laid up, also after you refuse the ransom. One you lent to a fixer or sent on an errand is shown as away. The overlay says the same.
+  - Your cut has its own heading on Books, offers read "from the Tyger Claws", and the Crew page says loyalty pays off at 80, not above it.
+
+- In Debug > Spots, the people shown on a racket's posts are on V's side and stand alone there, facing as V's own guards do.
+
+- **Debug > Spots** in the overlay can put somebody on every guard post of a racket to look at, says which posts nobody can walk from to the door, and keeps your verdict on each racket in `spots-review.txt`.
+
 ## 0.2.1
 
 ### Patch Changes
