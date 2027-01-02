@@ -1,0 +1,119 @@
+street+scanner (+gig)
+hood|TygerClaws|Valentinos|SixthStreet|Animals|VoodooBoys|Barghest|Maelstrom|TheMox|Scavengers|Wraiths|Aldecaldos|Scrappers
+Arroyo|6|22|224+31|2|.|.|.|.|11|.|.|.|265+31
+CharterHill|4+17|1|6+24|.|.|.|4|.|.|.|.|.|15+41
+Coastview|.|7|.|37|48|16+17|.|1|172|.|.|.|281+17
+CorpoPlaza|2|5|.|12|.|.|11|.|.|.|.|.|30+0
+Dogtown|6+7|0+5|2+5|11|49+37|436+57|10|.|123+76|.|4|194+4|835+191
+Downtown|46|25|.|25+23|.|.|13|.|23|.|.|.|132+23
+Glen|22|374+12|40+10|.|.|.|.|.|.|.|.|.|436+22
+JapanTown|275+52|4|.|5|.|.|.|9|12|.|1+2|.|306+54
+Kabuki|153+31|6|6|4+9|.|.|12|51|31+14|.|.|.|263+54
+LittleChina|201+29|.|.|7|.|.|39|4|21|.|3|.|275+29
+NorthBadlands|.|.|.|.|.|.|.|.|.|.|5|.|5+0
+NorthOaks|15+17|1|.|.|.|.|.|.|.|.|3|.|19+17
+Northside|59+26|1|.|.|.|.|360+49|2+2|105|7|0+3|.|534+80
+RanchoCoronado|3|28|312+18|10+9|2|.|.|.|44|19|1+1|.|419+28
+SouthBadlands|5|9|0+6|.|.|.|.|4|5|234+40|62+4|.|319+50
+VistaDelRey|4+1|218+49|7|.|.|.|.|2|.|.|.|.|231+50
+Wellsprings|4|125+32|.|22+4|.|.|.|.|10|.|.|.|161+36
+WestWindEstate|.|.|.|11+11|45|21|.|.|95+18|3|5|.|180+29
+outside all areas|.|.|.|0+2|5|4|.|1|6|4|.|.|20+2
+total Counter({'Valentinos': 826, 'TygerClaws': 805, 'Scavengers': 658, 'SixthStreet': 597, 'Barghest': 477, 'Maelstrom': 449, 'Wraiths': 267, 'Scrappers': 194, 'VoodooBoys': 149, 'Animals': 146, 'Aldecaldos': 84, 'TheMox': 74}) Counter({'TygerClaws': 180, 'Scavengers': 108, 'Valentinos': 98, 'SixthStreet': 94, 'Barghest': 74, 'Animals': 58, 'Maelstrom': 49, 'Wraiths': 40, 'VoodooBoys': 37, 'Aldecaldos': 10, 'Scrappers': 4, 'TheMox': 2})
+badlands areas
+   ('NorthBadlands', 'RockyRidge') {'Aldecaldos': 5}
+   ('SouthBadlands', 'BiotechnicaFlats') {'Aldecaldos': 2, 'Scavengers': 5, 'Wraiths': 16}
+   ('SouthBadlands', 'JacksonPlains') {'Wraiths': 69, 'Aldecaldos': 8}
+   ('SouthBadlands', 'LagunaBend') {'Wraiths': 5, 'TheMox': 2}
+   ('SouthBadlands', 'RattlesnakeCreek') {'Wraiths': 19, 'Aldecaldos': 4}
+   ('SouthBadlands', 'RedPeaks') {'Wraiths': 30, 'Aldecaldos': 11, 'Valentinos': 5, 'TheMox': 1}
+   ('SouthBadlands', 'RockyRidge') {'Wraiths': 81, 'Aldecaldos': 37, 'TygerClaws': 5, 'Valentinos': 4, 'TheMox': 1}
+   ('SouthBadlands', 'SierraSonora') {'Wraiths': 14}
+addresses (horizontal distance; street+scanner / gigs)
+kabuki_bd|TygerClaws 24 Scavengers 9 Maelstrom 3 / TygerClaws 9 Scavengers 6|TygerClaws 74 Maelstrom 49 Scavengers 30 TheMox 1 / TygerClaws 18 Scavengers 6 Animals 3 TheMox 2
+heywood_chop|Valentinos 7 SixthStreet 3 / -|Valentinos 40 SixthStreet 3 / -
+jpt_pachinko|TygerClaws 31 TheMox 6 Scavengers 1 Aldecaldos 1 / TygerClaws 7|TygerClaws 73 TheMox 6 Scavengers 3 Valentinos 3 Aldecaldos 1 / TygerClaws 9
+arroyo_clinic|SixthStreet 8 / -|Valentinos 56 SixthStreet 28 / SixthStreet 2
+pacifica_arms|VoodooBoys 15 Scavengers 3 Animals 2 / -|Scavengers 31 Barghest 23 VoodooBoys 22 Animals 10 TheMox 1 / -
+cc_databroker|Maelstrom 5 TygerClaws 2 / -|Maelstrom 11 Animals 7 TygerClaws 3 / -
+lc_clinic|TygerClaws 35 Animals 2 TheMox 1 / -|TygerClaws 108 Maelstrom 5 Animals 4 TheMox 2 / -
+waterfront_skim| / -| / -
+glen_garage|Valentinos 22 SixthStreet 9 / -|Valentinos 160 SixthStreet 22 TygerClaws 14 / Valentinos 12
+wells_cards|Valentinos 18 Animals 1 / Valentinos 9|Valentinos 71 Animals 19 / Valentinos 20
+jpt_karaoke|TygerClaws 21 TheMox 6 / TygerClaws 6|TygerClaws 71 TheMox 6 Scavengers 3 Aldecaldos 1 / TygerClaws 9
+charter_escort|Maelstrom 4 / -|TygerClaws 16 Valentinos 7 Maelstrom 4 / TygerClaws 10
+arroyo_scrap|SixthStreet 12 / Aldecaldos 1|SixthStreet 54 Valentinos 2 / Aldecaldos 1
+rancho_guns|SixthStreet 21 Valentinos 6 Animals 1 / -|SixthStreet 33 Valentinos 6 Scavengers 3 Animals 1 / -
+coast_pit|Animals 14 VoodooBoys 2 SixthStreet 1 / -|Animals 27 Valentinos 5 Barghest 5 VoodooBoys 4 SixthStreet 3 Scavengers 2 / Barghest 17 SixthStreet 5
+westwind_lab|VoodooBoys 4 Animals 3 / -|Animals 27 Scavengers 7 Barghest 7 Valentinos 5 VoodooBoys 4 SixthStreet 3 / Barghest 20 SixthStreet 5
+downtown_club|Animals 4 Scavengers 3 / -|Animals 12 TygerClaws 3 Scavengers 3 / Animals 14
+corpo_skim| / -|Valentinos 6 / Valentinos 12
+== TheMox 76
+   51 (-1194.665, 1563.541, 17.735) Kabuki  {'TheMox': 51, 'SixthStreet': 6, 'Valentinos': 6, 'TygerClaws': 7} {'street': 51} [('c_watson/kabuki/loc_q004_lizzys_nightclub/loc_q004_lizzys_nightclub_openworld', 44), ('', 4)]
+   3 (-607.56, 891.41, 19.97) JapanTown  {'TheMox': 3, 'TygerClaws': 3} {'street': 3} [('c_westbrook/japan_town/jpn_cs/cs_wbr_jpn_static_018', 3)]
+   3 (-1240.356, 2287.708, 6.97) Northside  {'TheMox': 3, 'Maelstrom': 6, 'Scavengers': 5} {'street': 1, 'gig': 2} [('c_watson/northside/loc_sts_wat_nid_01/loc_sts_wat_nid_01_openworld', 2), ('c_watson/northside/northside_openworld/northside_openworld_community', 1)]
+   3 (-718.476, 866.346, 20.291) JapanTown  {'TygerClaws': 9, 'TheMox': 3} {'street': 3} [('c_westbrook/japan_town/jpn_cs/cs_wbr_jpn_static_013', 3)]
+   2 (-1524.84, 1776.99, 18.18) LittleChina  {'Scavengers': 12, 'Maelstrom': 5, 'TheMox': 2} {'street': 2} [('c_watson/little_china/little_china_openworld/little_china_community', 2)]
+   2 (-410.309, 1619.966, 34.552) JapanTown  {'TygerClaws': 4, 'TheMox': 2} {'street': 2} [('', 2)]
+   2 (1116.673, -3474.103, 181.271) SouthBadlands LagunaBend {'TheMox': 2} {'street': 2} [('', 2)]
+   1 (-1883.626, -1843.882, 44.64) Coastview  {'TheMox': 1} {'street': 1} [('c_pacifica/coastview/coastview_quest/ep1_growl_stand_prefab', 1)]
+   1 (-632.189, 2621.71, 61.809) Northside  {'Scavengers': 3, 'TheMox': 1} {'street': 1} [('c_watson/northside/northside_chats/interesting_conversation_ws_actor_002', 1)]
+== Scavengers 766
+   51 (-2526.484, -2688.626, 27.26) Dogtown  {'Scavengers': 51} {'gig': 38, 'street': 13} [('c_pacifica/combat_zone/container_zone/sts_ep1_04', 38), ('c_pacifica/west_wind_estate_001/wwd_de/de_pac_wwd_03', 3)]
+   37 (-2542.041, -2388.159, 16.162) WestWindEstate  {'Scavengers': 37, 'Animals': 4, 'VoodooBoys': 8} {'gig': 18, 'street': 19} [('c_pacifica/west_wind_estate_001/loc_sts_ep1_03/loc_sts_ep1_03_openworld', 18), ('c_pacifica/west_wind_estate_001/wwd_ce/ce_pac_wwd_02', 6)]
+   35 (-2176.776, -3032.692, 115.09) Dogtown  {'Scrappers': 9, 'Scavengers': 35} {'street': 19, 'gig': 16} [('c_pacifica/combat_zone/high_peak/loc_sts_ep1_botanic_gardens', 16), ('c_pacifica/combat_zone/high_peak/high_peak_de', 16)]
+   26 (-2250.486, -2960.173, 111.07) Dogtown  {'Scavengers': 33, 'Scrappers': 6, 'Barghest': 1} {'street': 26} [('c_pacifica/combat_zone/high_peak/high_peak_openworld', 26)]
+   25 (-1616.137, -2507.588, 44.645) Dogtown  {'Barghest': 6, 'Scavengers': 25, 'Scrappers': 4, 'Maelstrom': 2} {'gig': 16, 'street': 9} [('c_pacifica/combat_zone/monument_av/loc_sts_ep1_01', 16), ('c_pacifica/combat_zone/monument_av/monument_av_openworld', 9)]
+   23 (-2334.051, -2255.8, 12.333) Coastview  {'Scavengers': 23} {'street': 21, 'scanner': 2} [('c_pacifica/coastview/cvi_ce/ce_pac_cvi_04_24h_range', 7), ('c_pacifica/west_wind_estate_001/wwd_de/de_pac_wwd_04', 7)]
+   21 (-2107.723, -1901.907, 7.69) Coastview  {'Scavengers': 21, 'Valentinos': 3, 'VoodooBoys': 3} {'street': 21} [('c_pacifica/coastview/cvi_ce/cs_goons_rave_party_openworld', 5), ('c_pacifica/coastview/cvi_ce/ce_pac_cvi_116', 3)]
+   20 (-1134.005, 2159.442, 13.33) Kabuki  {'Scavengers': 20} {'gig': 6, 'street': 14} [('c_watson/kabuki/kab_ce/ce_wat_kab_20', 9), ('c_watson/kabuki/loc_sts_wat_kab_05_client_signal/loc_sts_wat_kab_05_client_signal_openworld', 6)]
+   19 (-2749.573, -2718.081, 22.6) WestWindEstate  {'Scavengers': 19, 'Wraiths': 3} {'scanner': 8, 'street': 11} [('c_pacifica/west_wind_estate_001/wwd_ma/ma_pac_wwd_02', 8), ('c_pacifica/west_wind_estate_001/wwd_ce/cs_goons_car_showoff', 5)]
+== Maelstrom 498
+   23 (-1824.261, 2540.269, 26.011) Northside  {'Maelstrom': 23} {'scanner': 11, 'street': 12} [('c_watson/northside/loc_ma_wat_nid_02/loc_ma_wat_nid_02_openworld', 11), ('c_watson/northside/northside_openworld/northside_dynamic_events', 7)]
+   22 (-1362.683, 2763.24, 17.193) Northside  {'Maelstrom': 22} {'street': 12, 'gig': 10} [('c_watson/northside/loc_sts_wat_nid_06/loc_sts_wat_nid_06_openworld', 10), ('c_watson/northside/northside_openworld/northside_combat_events', 10)]
+   21 (-735.276, 1962.307, 48.631) Northside  {'Maelstrom': 21, 'TygerClaws': 3} {'street': 21} [('c_watson/northside/northside_openworld/northside_combat_events', 14), ('c_watson/northside/northside_openworld/northside_openworld_community', 7)]
+   20 (-1278.955, 2164.41, 15.769) Northside  {'Maelstrom': 20, 'TygerClaws': 3} {'scanner': 5, 'street': 15} [('c_watson/northside/northside_openworld/northside_openworld_community', 11), ('c_watson/northside/loc_ma_wat_nid_13/loc_ma_wat_nid_13_openworld', 5)]
+   19 (-875.915, 2350.818, 53.055) Northside  {'Maelstrom': 19, 'TygerClaws': 2} {'street': 13, 'gig': 6} [('c_watson/northside/northside_openworld/northside_combat_events', 7), ('c_watson/northside/northside_openworld/northside_openworld_community', 6)]
+   18 (-573.236, 1957.046, 37.077) Northside  {'Maelstrom': 18} {'street': 14, 'scanner': 4} [('c_watson/northside/northside_openworld/northside_openworld_community', 8), ('c_watson/northside/northside_openworld/northside_combat_events', 6)]
+   17 (-1744.576, 2230.075, 22.199) Northside  {'Maelstrom': 17} {'street': 16, 'scanner': 1} [('c_watson/northside/northside_openworld/northside_openworld_community', 6), ('c_watson/northside/northside_openworld/northside_dynamic_events', 5)]
+   16 (-1477.247, 2913.149, 7.25) Northside  {'Maelstrom': 16} {'gig': 12, 'street': 4} [('c_watson/northside/loc_sts_wat_nid_05/loc_sts_wat_nid_05_openworld', 12), ('c_watson/northside/northside_openworld/northside_combat_events', 4)]
+   12 (-1798.097, 2641.397, 7.208) Northside  {'Maelstrom': 12} {'gig': 12} [('c_watson/northside/loc_sts_wat_nid_04_netrunner_hideout/loc_sts_wat_nid_04_netrunner_hideout_openwor', 12)]
+== Scrappers 198
+   25 (-2107.358, -2962.476, 108.06) Dogtown  {'Scrappers': 25, 'Scavengers': 5, 'Barghest': 4} {'street': 25} [('c_pacifica/combat_zone/high_peak/high_peak_openworld', 25)]
+   23 (-1600.911, -2622.68, 78.54) Dogtown  {'Scrappers': 23, 'Scavengers': 5, 'VoodooBoys': 7} {'street': 23} [('c_pacifica/combat_zone/high_peak/high_peak_openworld', 23)]
+   18 (-1981.632, -2859.158, 97.63) Dogtown  {'Scrappers': 18, 'VoodooBoys': 3} {'street': 18} [('c_pacifica/combat_zone/high_peak/high_peak_openworld', 18)]
+   16 (-1430.54, -2396.83, 72.72) Dogtown  {'Barghest': 1, 'Aldecaldos': 4, 'Scrappers': 16, 'VoodooBoys': 12} {'street': 14, 'gig': 2} [('c_pacifica/combat_zone/high_peak/high_peak_openworld', 14), ('c_pacifica/combat_zone/hillpark/loc_sts_ep1_12', 2)]
+   15 (-1710.143, -2767.113, 83.58) Dogtown  {'Scrappers': 15, 'VoodooBoys': 2} {'street': 15} [('c_pacifica/combat_zone/high_peak/high_peak_openworld', 15)]
+   14 (-2260.694, -3025.477, 115.58) Dogtown  {'Scavengers': 18, 'Scrappers': 14} {'street': 14} [('c_pacifica/combat_zone/high_peak/high_peak_openworld', 14)]
+   13 (-1992.38, -2735.54, 63.69) Dogtown  {'Scrappers': 16} {'street': 13} [('c_pacifica/combat_zone/high_peak/high_peak_de', 8), ('c_pacifica/combat_zone/high_peak/high_peak_openworld', 5)]
+   10 (-2179.727, -2896.37, 108.24) Dogtown  {'Scrappers': 16, 'Scavengers': 4, 'Barghest': 4} {'street': 10} [('c_pacifica/combat_zone/high_peak/high_peak_openworld', 10)]
+   9 (-2120.135, -2680.676, 71.44) Dogtown  {'Scavengers': 7, 'Barghest': 8, 'Scrappers': 9} {'street': 9} [('c_pacifica/combat_zone/container_zone/container_zone_openworld', 9)]
+All Foods Counter({('Maelstrom', 'quest', '0'): 52, ('Maelstrom', 'street', '1'): 9, ('Maelstrom', 'vendor', '0'): 1})
+Lizzies Counter({('TheMox', 'quest', '0'): 60, ('TheMox', 'street', '1'): 51, ('TygerClaws', 'street', '1'): 17, ('TygerClaws', 'scanner', '1'): 6, ('SixthStreet', 'street', '1'): 6, ('Valentinos', 'street', '1'): 6, ('Scavengers', 'scanner', '1'): 4, ('TheMox', 'vendor', '0'): 1})
+Totentanz Counter({('Maelstrom', 'street', '0'): 55, ('Maelstrom', 'quest', '0'): 23, ('Maelstrom', 'street', '1'): 20, ('Maelstrom', 'courier_ambush', '0'): 16, ('Scavengers', 'street', '1'): 3, ('Maelstrom', 'vendor', '0'): 1, ('Maelstrom', 'scanner', '1'): 1, ('Aldecaldos', 'nomad_civilian', '0'): 1})
+Aldecaldos [(('street', 'SouthBadlands'), 61), (('street', 'NorthBadlands'), 5), (('street', 'WestWindEstate'), 5), (('street', 'Dogtown'), 4), (('gig', 'SouthBadlands'), 4), (('street', 'LittleChina'), 3), (('street', 'NorthOaks'), 3), (('gig', 'Northside'), 3)]
+Wraiths [(('street', 'SouthBadlands'), 148), (('scanner', 'SouthBadlands'), 86), (('gig', 'SouthBadlands'), 40), (('scanner', 'RanchoCoronado'), 19), (('scanner', 'Northside'), 7), (('scanner', 'outside all areas'), 4), (('scanner', 'WestWindEstate'), 3)]
+TheMox [(('street', 'Kabuki'), 51), (('street', 'JapanTown'), 9), (('street', 'LittleChina'), 4), (('street', 'SouthBadlands'), 4), (('street', 'Northside'), 2), (('gig', 'Northside'), 2), (('street', 'VistaDelRey'), 2), (('street', 'Coastview'), 1)]
+counted without any path 125 [(('Kabuki', 'TygerClaws'), 37), (('Glen', 'Valentinos'), 13), (('Arroyo', 'SixthStreet'), 10), (('Glen', 'TygerClaws'), 8), (('RanchoCoronado', 'SixthStreet'), 7), (('Kabuki', 'Maelstrom'), 5), (('Kabuki', 'TheMox'), 4), (('JapanTown', 'TygerClaws'), 4), (('SouthBadlands', 'TheMox'), 4), (('SouthBadlands', 'Valentinos'), 4), (('Dogtown', 'VoodooBoys'), 3), (('Kabuki', 'Scavengers'), 3)]
+counted at area centre 346
+other factions
+   ArasakaWaterfront {'Arasaka': 39, 'NCPD': 6, 'TraumaTeam': 4}
+   Arroyo {'NCPD': 103, 'Arasaka': 95, '73499247644': 58, '67404662335': 18, '67757323945': 11}
+   CharterHill {'NCPD': 55, 'Militech': 17, 'TraumaTeam': 9, 'Arasaka': 6}
+   Coastview {'NCPD': 23, 'TraumaTeam': 3, 'AfterlifeMercs': 2}
+   CorpoPlaza {'NCPD': 82, 'Arasaka': 53, 'Militech': 13, 'TraumaTeam': 13, 'KangTao': 8}
+   Dogtown {'Arasaka': 31, 'Militech': 9, 'AfterlifeMercs': 7, 'Biotechnica': 4, 'Factions.Crimson_Harvest': 1}
+   Downtown {'NCPD': 77, 'Militech': 38, 'Arasaka': 22, 'Biotechnica': 17, 'AfterlifeMercs': 10}
+   Glen {'NCPD': 145, 'TraumaTeam': 15, 'Militech': 13, 'KangTao': 7, 'Arasaka': 7}
+   JapanTown {'NCPD': 93, 'TraumaTeam': 12, 'Militech': 10, 'Arasaka': 10, 'Biotechnica': 1}
+   Kabuki {'NCPD': 61, 'Militech': 38, 'TraumaTeam': 3, 'AfterlifeMercs': 2}
+   LittleChina {'NCPD': 132, 'Militech': 21, 'TraumaTeam': 15, 'Arasaka': 8, 'AfterlifeMercs': 5}
+   NorthBadlands {'OA': 65, 'Arasaka': 2, 'NCPD': 1}
+   NorthOaks {'Arasaka': 14, 'NCPD': 10, 'TraumaTeam': 3, 'AfterlifeMercs': 1}
+   Northside {'NCPD': 48, 'Militech': 26, 'Arasaka': 18}
+   RanchoCoronado {'NCPD': 85, 'Arasaka': 12, 'Militech': 4, 'AfterlifeMercs': 1}
+   SouthBadlands {'Militech': 205, 'NCPD': 21, 'NetWatch': 5}
+   VistaDelRey {'NCPD': 41, 'Arasaka': 8, 'TraumaTeam': 6}
+   Wellsprings {'NCPD': 70, 'TraumaTeam': 6, 'Arasaka': 5}
+   WestWindEstate {'NCPD': 8, 'Arasaka': 3}
+   outside all areas {'Arasaka': 3}

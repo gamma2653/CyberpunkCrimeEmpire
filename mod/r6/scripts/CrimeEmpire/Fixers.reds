@@ -947,7 +947,7 @@ public class CEFixersFeature extends CEFeature {
         sys.SetFact("lvl_kabuki_bd", 1);
         this.RunDay(sys, 3);
         sys.Check(CEFixers.Get(sys, "regina") == -5, "fixers: a racket taken over upsets a district (" + IntToString(CEFixers.Get(sys, "regina")) + ")");
-        sys.SetFact("lvl_lc_clinic", 1);
+        sys.TestControlOf("Watson", 2);
         this.RunDay(sys, 5);
         let f = this.Find("regina");
         sys.Check(CEFixers.RunsHalf(sys, f) && CEFixers.Get(sys, "regina") == 15 && this.Texts(sys, CEFixersFeature.Colleague()) >= 1, "fixers: half of it makes V a colleague (" + IntToString(CEFixers.Get(sys, "regina")) + ")");

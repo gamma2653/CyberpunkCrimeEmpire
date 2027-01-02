@@ -108,7 +108,7 @@ def load():
     if len(jobs) != 4:
         bad.append(f"table MakeJob: {len(jobs)} of 4 kinds parse")
         jobs = [(0, 0, 0, 0, 1)] * 4
-    tables = NS(jobs=jobs, rackets=rows("Businesses", "CEBusiness", "id name district gang cost income heat cred zone hack".split(), 24),
+    tables = NS(jobs=jobs, rackets=rows("Businesses", "CEBusiness", "id name district gang cost income heat cred zone hack".split(), 39),
                 gangs=rows("Gangs", "CEGang", "id name strength".split(), 12), racket_up=rows("RacketUpgrades", "CEUpgrade", upgrade, 10),
                 empire_up=rows("EmpireUpgrades", "CEUpgrade", upgrade, 8), officials=rows("Officials", "CEUpgrade", upgrade, 3),
                 crew=rows("Crew", "CECrew", "id name role perk hire wage cred skill".split(), 4),

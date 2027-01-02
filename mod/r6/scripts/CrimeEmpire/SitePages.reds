@@ -384,7 +384,7 @@ public abstract class CESite {
         if control == 2 { return "+10% income, half the pressure. The local gangs leave you alone."; }
         if total == 0 { return "Its rackets are switched off in the settings."; }
         if total == 1 { return "Its one racket locks it down."; }
-        return total == 2 ? "Its two rackets lock it down together." : "Two of its rackets make it yours, all three lock it down.";
+        return total == 2 ? "Its two rackets lock it down together." : "Two thirds of its rackets make it yours, all of them lock it down.";
     }
 
     private static func Rackets(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>, district: String) -> Void {
@@ -678,7 +678,7 @@ public abstract class CESite {
     }
 
     private static func Districts(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>) -> Void {
-        page.Head("WHO RUNS WHAT", "Two of a district's rackets make it yours, all of them lock it down.");
+        page.Head("WHO RUNS WHAT", "Two thirds of a district's rackets make it yours, all of them lock it down.");
         let list = sys.GetDistricts();
         for d in list {
             let control = sys.GetControl(d);

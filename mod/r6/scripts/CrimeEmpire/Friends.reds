@@ -118,7 +118,7 @@ public class CEFriendsFeature extends CEFeature {
         if Equals(what, "raid_share") && CEFriends.Helps(sys, "panam") { return value - sys.Percent(value, CEFriendsConfig.RaidShare()); }
         if Equals(what, "raid_chance") && CEFriends.Helps(sys, "river") { return value - sys.Percent(value, CEFriendsConfig.RaidChance()); }
         if Equals(what, "wash_cut") && CEFriends.Helps(sys, "kerry") { return value - CEFriendsConfig.WashCut(); }
-        if Equals(what, "income") && (Equals(id, "kabuki_bd") || Equals(id, "jpt_karaoke") || Equals(id, "charter_escort")) && CEFriends.Helps(sys, "judy") {
+        if Equals(what, "income") && (Equals(id, "kabuki_bd") || Equals(id, "jpt_karaoke") || Equals(id, "kab_coop")) && CEFriends.Helps(sys, "judy") {
             return value + sys.Percent(value, CEFriendsConfig.Income());
         }
         return value;

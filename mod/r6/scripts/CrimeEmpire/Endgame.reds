@@ -180,7 +180,7 @@ public class CEEndgameFeature extends CEFeature {
     }
 
     private func TestBuy(sys: ref<CrimeEmpireSystem>) -> Void {
-        sys.SetFact("lvl_cc_databroker", 1);
+        sys.SetFact("lvl_dtn_loans", 1);
         sys.SetClean(1000000);
         let rows = this.Rows(sys, "money");
         sys.Check(ArraySize(rows) == 0 && StrLen(this.Command(sys, "buy:cure")) > 0, "endgame: nothing to arrange before it gets serious");
@@ -190,8 +190,8 @@ public class CEEndgameFeature extends CEFeature {
         sys.SetFact("officials", 3);
         sys.SetFact("crew_kenji", 1);
         sys.SetFact("crew_static", 1);
-        let heat = sys.Modify("heat", "cc_databroker", 1000);
-        sys.Check(Equals(this.Command(sys, "buy:hanako"), "") && Equals(this.Command(sys, "buy:tower"), "") && sys.Modify("heat", "cc_databroker", 1000) == heat / 2 && sys.Modify("heat", "kabuki_bd", 1000) == 1000, "endgame: with them, V gets both, and downtown cools");
+        let heat = sys.Modify("heat", "dtn_loans", 1000);
+        sys.Check(Equals(this.Command(sys, "buy:hanako"), "") && Equals(this.Command(sys, "buy:tower"), "") && sys.Modify("heat", "dtn_loans", 1000) == heat / 2 && sys.Modify("heat", "kabuki_bd", 1000) == 1000, "endgame: with them, V gets both, and downtown cools");
         let list = sys.GetBusinesses();
         sys.Check(!CEEndgame.IsKingpin(sys), "endgame: that alone makes no kingpin");
         for b in list { sys.SetFact("lvl_" + b.id, 3); }
