@@ -93,7 +93,7 @@ public abstract class CESite {
             if sys.IsUnderSiege(b.id) && sys.IsOwned(b.id) {
                 let force = sys.GetForce(b.id);
                 let what = force >= 3 ? "Under attack: the " + g.name + " are storming the " + b.name + ". Get there today."
-                    : (force == 2 ? "Trouble: a " + g.name + " crew is at the " : "Trouble: a few " + g.name + " hotheads are at the ") + b.name + ". Run them off today, or they trash it.";
+                    : (force == 2 ? "Trouble: " + CESite.Sender(g.One()) + " crew is at the " : "Trouble: a few " + g.name + " hotheads are at the ") + b.name + ". Run them off today, or they trash it.";
                 ArrayPush(now, what + (sys.HasFightLocation(b.id) ? " It is the red diamond on your map: click it there for a route." : " No spot marked: your guards are on their own."));
             } else if sys.IsThreatened(b.id) && sys.IsOwned(b.id) {
                 ArrayPush(soon, "The " + g.name + " want the " + b.name + ". They attack in " + CEFormat.Days(sys.ThreatDays(b.id)) + ".");
@@ -378,16 +378,19 @@ public abstract class CESite {
         page.Buttons(labels, actions, on, "district:" + district);
     }
 
-    private static func ControlEffect(control: Int32) -> String {
+    // total: the district's rackets in the game. Those switched off in the settings do not count.
+    private static func ControlEffect(control: Int32, total: Int32) -> String {
         if control >= 3 { return "+20% income, half the pressure. The local gangs leave you alone."; }
         if control == 2 { return "+10% income, half the pressure. The local gangs leave you alone."; }
-        return "Two thirds of its rackets make it yours, all of them lock it down.";
+        if total == 0 { return "Its rackets are switched off in the settings."; }
+        if total == 1 { return "Its one racket locks it down."; }
+        return total == 2 ? "Its two rackets lock it down together." : "Two thirds of its rackets make it yours, all of them lock it down.";
     }
 
     private static func Rackets(sys: ref<CrimeEmpireSystem>, page: ref<SiteLayout>, district: String) -> Void {
         CESite.Picker(sys, page, district);
         let control = sys.GetControl(district);
-        page.Head(StrUpper(district) + "  [" + CETerritory.ControlName(control) + "]", CESite.ControlEffect(control));
+        page.Head(StrUpper(district) + "  [" + CETerritory.ControlName(control) + "]", CESite.ControlEffect(control, sys.DistrictTotal(district)));
         let list = sys.GetBusinesses();
         for b in list {
             if Equals(b.district, district) { CESite.Racket(sys, page, b); }
@@ -622,7 +625,7 @@ public abstract class CESite {
                 } else if away > 0 {
                     b.Text((sys.IsStriking(c.id) ? "Striking a gang, " : (sys.IsInjured(c.id) ? "Laid up, " : "Away, ")) + CEFormat.Days(away), 32, 2, 0.0);
                 } else if StrLen(post) > 0 {
-                    b.Text("At the " + sys.FindBusiness(post).name, 30, 1, 0.0).Button("Recall", "recall:" + c.id, true, false);
+                    b.Text("At the " + sys.PlaceName(post) + (sys.IsInPlay(post) ? "" : ", switched off"), 30, 1, 0.0).Button("Recall", "recall:" + c.id, true, false);
                 } else {
                     b.Text("Free", 30, 1, 0.0).Button("Let go", "fire:" + c.id, true, false);
                 }
@@ -726,7 +729,7 @@ public abstract class CESite {
                 }
             }
             let held = sys.HeldCount(g.id);
-            if held > 0 { news += "Holding " + (held == 1 ? "1 of your rackets" : IntToString(held) + " of your rackets") + ": they shoot on sight there."; }
+            if held > 0 { news += "Holding " + (held == 1 ? "1 of your rackets" : IntToString(held) + " of your rackets") + (sys.GetSettings().hostileTurf ? ": they shoot on sight there." : "."); }
             let b = SiteBlock.Row(tone)
                 .Text(g.name, 34, tone, 280.0)
                 .Text(turf == 1 ? "1 racket" : IntToString(turf) + " rackets", 28, 4, 180.0)
@@ -776,7 +779,7 @@ public abstract class CESite {
             let target = sys.StrongholdTarget(d);
             if StrLen(target) > 0 {
                 any = true;
-                page.Add(SiteBlock.Row(2).Text("The " + sys.FindGang(target).name + " in " + d, 34, 2, 0.0).Button("Storm it", "storm:" + d, true, false));
+                page.Add(SiteBlock.Row(2).Text("The " + sys.FindGang(target).name + " in " + CETerritory.NameOf(d), 34, 2, 0.0).Button("Storm it", "storm:" + d, true, false));
             }
         }
         if !any { page.Note("None you can storm yet.", 4); }

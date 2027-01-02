@@ -737,7 +737,7 @@ public class CERelicFeature extends CEFeature {
             if m.answered == 0 && CERelic.Knows(sys, c.id) { return false; }
             m.text = CERelic.Notice(c.id, m.b);
             this.Answers(sys, m, ["Tell them the truth", "Change the subject", "Lie: it's the new chrome"], [0, 0, 0]);
-            m.hint = "The truth: they know, and it brings you closer. Change the subject: they let it go for now. Lie: they let it go too, until they find out.";
+            m.hint = "The truth: they know" + (this.IsFull(sys) ? ", and it brings you closer" : "") + ". Change the subject: they let it go for now. Lie: they let it go too, until they find out.";
             return true;
         }
         if m.kind == CERelicFeature.Caught() {
@@ -755,7 +755,7 @@ public class CERelicFeature extends CEFeature {
                 ? "Found a ripper who doesn't ask names and has something for the static. Won't fix it. Buys you a few clean days, though."
                 : "Found a ripper who doesn't ask names and has something for the static. Won't fix it. Buys you a few clean days.";
             this.Answers(sys, m, ["Send it over", "I'm fine"], [m.b, 0]);
-            m.hint = "Send it: no bad days for " + CEFormat.Days(CERelicConfig.MedsDays()) + ". I'm fine, or no answer: they take it a little hard.";
+            m.hint = "Send it: no bad days for " + CEFormat.Days(CERelicConfig.MedsDays()) + (this.IsFull(sys) ? ". I'm fine, or no answer: they take it a little hard." : ". I'm fine: nothing changes.");
             return true;
         }
         if m.kind == CERelicFeature.Escort() {
@@ -768,7 +768,9 @@ public class CERelicFeature extends CEFeature {
             if m.answered == 0 && sys.GetFact("succ_how") > 0 { return false; }
             m.text = "Before you delta for Embers: say you don't come back. Who sits in your chair? They're all gonna ask me.";
             this.Answers(sys, m, ["You do", "Nobody. Stop asking", "I'm coming back"], [0, 0, 0]);
-            m.hint = "You do: " + c.name + " runs it after you; the others are a little jealous. Nobody: all of them mind. Coming back: they believe you for " + CEFormat.Days(CERelicConfig.PromiseDays()) + ".";
+            m.hint = "You do: " + c.name + " runs it after you" + (this.IsFull(sys)
+                ? "; the others are a little jealous. Nobody: all of them mind. Coming back: they believe you for " + CEFormat.Days(CERelicConfig.PromiseDays()) + "."
+                : ". Nobody, or coming back: no name is given.");
             return true;
         }
         if m.kind == CERelicFeature.Dispute() {
@@ -880,7 +882,7 @@ public class CERelicFeature extends CEFeature {
             let heir = CERelic.Heir(sys);
             let how = sys.GetFact("succ_how");
             if how == 0 {
-                let row = CERow.Make("If you don't come back", "Whoever you name grows closer; the others don't like it.", 2);
+                let row = CERow.Make("If you don't come back", this.IsFull(sys) ? "Whoever you name grows closer; the others don't like it." : "", 2);
                 let i = 0;
                 while i < ArraySize(crew) {
                     if sys.IsHired(crew[i].id) { row.Button(StrBeforeFirst(crew[i].name, " "), "heir:" + IntToString(i), true); }
@@ -1278,6 +1280,9 @@ public class CERelicFeature extends CEFeature {
         sys.TestForce(0);
         sys.Check(this.Texts(sys, CERelicFeature.Notice()) == 1 && sys.GetLoyalty("static") == CEConfig.LoyaltyStart(), "relic: flavor only, they ask, and it costs nothing");
         sys.Check(!CERelic.IsBad(sys) && this.Modify(sys, "income", "kabuki_bd", 100) == 100, "relic: and no number moves");
+        CEPhone.SendSilently(sys, CERelicFeature.Meds(), 2, 3000);
+        let m = CEPhone.Find(sys, CERelicFeature.Meds(), 2);
+        sys.Check(IsDefined(m) && StrContains(m.hint, "nothing changes"), "relic: nor does a text say that one does");
     }
 
     // ---- automated test --------------------------------------------------------------------------------------------------

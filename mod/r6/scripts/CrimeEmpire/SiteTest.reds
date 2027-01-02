@@ -173,6 +173,12 @@ public class CESiteFeature extends CEFeature {
         }
         sys.Check(ok, "site: laundering is offered from the least the launderer takes");
         sys.Check(Equals(CESite.Sender("The Animals"), "the Animals") && Equals(CESite.Sender("Your runners"), "your runners") && Equals(CESite.Sender("An NCPD sergeant"), "an NCPD sergeant") && Equals(CESite.Sender("Ines Varga"), "Ines Varga"), "site: an offer's sender reads well after 'from'");
+        let story = s.storyEnabled;
+        s.storyEnabled = false;
+        sys.TestControlOf("Badlands", 3);
+        let war = CESite.Page(sys, "war", "Watson", "", CESiteConfig.Width());
+        s.storyEnabled = story;
+        sys.Check(this.Says(war, "The Wraiths in the Badlands") && this.Offers(war, "storm:Badlands"), "site: a stronghold is in the Badlands, not in Badlands");
         sys.Check(CESite.IsOfTheDay("job:0") && CESite.IsOfTheDay("myjob:1") && CESite.IsOfTheDay("accept:0") && CESite.IsOfTheDay("decline:0") && CESite.IsOfTheDay("f:19:jobup:0") && !CESite.IsOfTheDay("sub:jobs") && !CESite.IsOfTheDay("collect"), "site: jobs and offers are only good for the day they were shown");
         this.Wipe(sys);
     }
@@ -201,6 +207,24 @@ public class CESiteFeature extends CEFeature {
         sys.SetFact("crewout_brick", sys.GetFact("crewback_brick"));
         let lent = CESite.Page(sys, "crew", "Watson", "", CESiteConfig.Width());
         sys.Check(this.Says(lent, "Away, ") && this.Says(lent, "away, ") && !this.Says(lent, "aid up"), "site: one lent to a fixer is away");
+        // Posted at a racket that is then switched off in the settings.
+        sys.SetFact("crewback_brick", 0);
+        sys.SetFact("crewout_brick", 0);
+        sys.SetFact("crewpost_brick", sys.BusinessIndex("kabuki_bd") + 1);
+        let was = s.RacketOn("kabuki_bd");
+        s.SetRacketOn("kabuki_bd", false);
+        let post = CESite.Page(sys, "crew", "Watson", "", CESiteConfig.Width());
+        s.SetRacketOn("kabuki_bd", was);
+        let den = sys.PlaceName("kabuki_bd");
+        sys.Check(this.Says(post, "At the " + den + ", switched off") && this.Says(post, "posted at the " + den + ", which is switched off"), "site: one posted at a racket that is switched off is said to be there");
+        // City Center has three rackets, none of them V's here.
+        let three = CESite.Page(sys, "rackets", "City Center", "", CESiteConfig.Width());
+        was = s.RacketOn("dtn_loans");
+        s.SetRacketOn("dtn_loans", false);
+        let two = CESite.Page(sys, "rackets", "City Center", "", CESiteConfig.Width());
+        s.SetRacketOn("dtn_loans", was);
+        sys.Check(this.Says(three, "Two thirds of its rackets make it yours") && !this.Says(three, "Its two rackets"), "site: two thirds of three rackets make a district V's");
+        sys.Check(this.Says(two, "Its two rackets lock it down together.") && !this.Says(two, "Two thirds"), "site: with one of them switched off, two lock it down");
         this.Wipe(sys);
         s.crewInPerson = person;
     }

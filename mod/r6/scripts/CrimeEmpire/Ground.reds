@@ -35,7 +35,7 @@ public abstract class CEGroundConfig {
         ArrayPush(list, CEHold.Make("JapanTown", "Japantown", "Westbrook", "tyger", 3));
         ArrayPush(list, CEHold.Make("CharterHill", "Charter Hill", "Westbrook", "tyger", 1));
         ArrayPush(list, CEHold.Make("VistaDelRey", "Vista del Rey", "Heywood", "valentinos", 3));
-        ArrayPush(list, CEHold.Make("Glen", "The Glen", "Heywood", "valentinos", 2));
+        ArrayPush(list, CEHold.Make("Glen", "the Glen", "Heywood", "valentinos", 2));
         ArrayPush(list, CEHold.Make("Wellsprings", "Wellsprings", "Heywood", "valentinos", 1));
         ArrayPush(list, CEHold.Make("RanchoCoronado", "Rancho Coronado", "Santo Domingo", "sixth", 3));
         ArrayPush(list, CEHold.Make("Arroyo", "Arroyo", "Santo Domingo", "sixth", 2));
@@ -776,7 +776,9 @@ public class CEGroundFeature extends CEFeature {
         let districts = sys.GetDistricts();
         let sound = ArraySize(holds) > 0;
         let sizes = true;
+        let named = true;
         for h in holds {
+            if !Equals(h.name, CETerritory.NameOf(h.zone)) { named = false; }
             let again = CEGround.Find(h.zone + " " + CETerritory.EnumOf(h.district) + " ");
             if !IsDefined(sys.FindGang(h.gang)) || !ArrayContains(districts, h.district) || !IsDefined(again) || !Equals(again.zone, h.zone) { sound = false; }
             // A post's fallen are kept as one digit in base 6, four posts at most.
@@ -784,6 +786,7 @@ public class CEGroundFeature extends CEFeature {
         }
         sys.Check(sound, "ground: every neighbourhood on the map has a known gang and district");
         sys.Check(sizes, "ground: at most four posts in each, of at most five");
+        sys.Check(named, "ground: each has the same name here as in the notices");
         let gangs = sys.GetGangs();
         let homes = 0;
         let without = CEGroundConfig.NoStreets();

@@ -599,7 +599,7 @@ public class CEFixersFeature extends CEFeature {
             m.days = CEFixersConfig.AnswerDays();
             m.Reply("For the parish", sys.Price(CEFixersConfig.BalanceCost()));
             m.Reply("Let them be frightened", 0);
-            m.hint = "For the parish: Padre stays your friend. Frightened, or no answer: he turns on you, and every gang's pressure goes up by " + IntToString(CEFixersConfig.BalancePressure()) + ".";
+            m.hint = "For the parish: Padre stays your friend. Frightened, or no answer: he turns on you, and the pressure of every gang you share streets with goes up by " + IntToString(CEFixersConfig.BalancePressure()) + ".";
             return true;
         }
         let table = this.Table();
@@ -616,7 +616,7 @@ public class CEFixersFeature extends CEFeature {
             m.Reply("Let me make it right", CEFixers.AmendsCost(sys, f.id));
             m.Reply("I'll keep it quiet", 0);
             m.Reply("Not your business", 0);
-            m.hint = "Make it right: you are on good terms again, or closer to it. Keep it quiet: the same, slowly, if you make no trouble in " + f.area + " for " + CEFormat.Days(CEFixersConfig.EaseDays()) + ". Not your business: they like you less, and may shut you out.";
+            m.hint = "Make it right: you are on good terms again, or closer to it. Keep it quiet: the same, slowly, if you make no trouble in " + f.area + " for " + CEFormat.Days(CEFixersConfig.EaseDays()) + ". Not your business: they like you less, and " + (CEFixers.Mode(sys) >= 2 ? "may shut you out." : "their gigs pay less.");
             return true;
         }
         if m.kind == CEFixersFeature.Shut() { m.text = f.shut; return true; }
@@ -898,6 +898,9 @@ public class CEFixersFeature extends CEFeature {
         sys.SetFact("fx_shut_wakako", 1);
         this.RunDay(sys, 3);
         sys.Check(sys.GetFact("fx_shut_wakako") == 1 && CEFixers.PayOf(sys, f) == CEFixersConfig.PayMin() + 1, "fixers: pay only, and nobody shuts a door");
+        CEPhone.SendSilently(sys, CEFixersFeature.Warning(), this.IndexOf("wakako"), 0);
+        let m = CEPhone.Find(sys, CEFixersFeature.Warning(), this.IndexOf("wakako"));
+        sys.Check(IsDefined(m) && StrContains(m.hint, "gigs pay less") && !StrContains(m.hint, "shut you out"), "fixers: nor does the warning threaten to");
         s.fixerMode = CEFixerMode.Gigs;
         this.RunDay(sys, 4);
         sys.Check(CEFixers.IsShut(sys, "wakako"), "fixers: gigs, and one does");
@@ -968,6 +971,7 @@ public class CEFixersFeature extends CEFeature {
         m = null;
         let all = CEPhone.Messages(sys);
         for one in all { if one.kind == CEFixersFeature.Balance() { m = one; } }
+        sys.Check(IsDefined(m) && StrContains(m.hint, "every gang you share streets with"), "fixers: Padre's warning says whose pressure goes up");
         let before = CEFixers.Get(sys, "padre");
         sys.Check(IsDefined(m) && Equals(CEPhone.Answer(sys, m.slot, 1), "") && CEFixers.Get(sys, "padre") == before - CEFixersConfig.BalanceLoss() && sys.GetPressure("barghest") == 10 + CEFixersConfig.BalancePressure(), "fixers: with too much of the city in one hand, he turns the others on V");
         sys.SetFact("fx_padre", 40);

@@ -444,6 +444,7 @@ public abstract class CETrouble {
         if sys.Roll(Cast<Float>(chance) / 100.0) {
             let place = CETrouble.Name(sys);
             CETrouble.Clear(sys);
+            CEJournal.Say(sys, "trouble", true);
             sys.Notify(c.name + " cut the wires at the " + place + ". Back tomorrow.");
         } else {
             sys.AddLoyalty(c.id, -CETroubleConfig.SendLoyalty());
@@ -490,6 +491,7 @@ public abstract class CETrouble {
         let place = CETrouble.Name(sys);
         let who = CETrouble.Who(sys);
         CETrouble.Clear(sys);
+        CEJournal.Say(sys, "trouble", true);
         if kind != 2 { sys.SetPressure(gang, sys.GetPressure(gang) - CETroubleConfig.WinPressure()); }
         if kind == 1 {
             sys.Notify("Nobody shoots up the " + place + " while you're standing there. The " + name + " got the message.");
@@ -518,8 +520,10 @@ public abstract class CETrouble {
         CETrouble.Clear(sys);
         if kind == 3 {
             CETrouble.SendAway(sys, who.id, 1);
+            CEJournal.Say(sys, "trouble", true);
             sys.Notify(who.name + " slipped away from the " + gang + ". Back tomorrow.");
         } else {
+            CEJournal.Say(sys, "trouble", true);
             sys.Notify("Your guards saw the " + gang + " off at the " + place + ".");
         }
     }

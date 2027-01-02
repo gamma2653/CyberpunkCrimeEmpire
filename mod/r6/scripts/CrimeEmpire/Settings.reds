@@ -79,7 +79,7 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.category", "Danger")
     @runtimeProperty("ModSettings.category.order", "1")
     @runtimeProperty("ModSettings.displayName", "Hostile turf")
-    @runtimeProperty("ModSettings.description", "Gang members turn on V in a district where their gang holds or is attacking one of V's rackets.")
+    @runtimeProperty("ModSettings.description", "Gang members turn on V in a neighbourhood where their gang holds one of V's rackets, or is there to take one.")
     public let hostileTurf: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")

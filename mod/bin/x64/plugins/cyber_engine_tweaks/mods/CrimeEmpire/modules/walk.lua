@@ -48,7 +48,7 @@ return {
     -- ---- switches -------------------------------------------------------------------
     { id = "switch-page", part = "Racket switches", title = "The settings page",
       steps = { "Open Mod Settings, Crime Empire, and find the category Rackets." },
-      expect = "one switch for each of the 24 rackets, under its name, all on, each with a description you can read in full. Say in the note if the category sits in an odd place." },
+      expect = "one switch for each of the 39 rackets, under its name, all on, each with a description you can read in full. Say in the note if the category sits in an odd place." },
     { id = "switch-off", part = "Racket switches", title = "A racket switched off",
       steps = { "Give V the clinic first and note its level.", "In Mod Settings switch 'Little China chrome clinic' off (the button here does the same for this session only).", "Look for it: the Rackets tab of this window, the Endersité on a computer, the map." },
       expect = "it is nowhere: not in any list, no pin, and Watson counts one racket fewer. Nothing else about Watson's other rackets changed.",

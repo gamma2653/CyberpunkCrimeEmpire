@@ -508,11 +508,12 @@ public class CEStandingFeature extends CEFeature {
         m.sender = "gang:" + gang;
         if m.kind == CEStandingFeature.Offer() {
             if m.answered == 0 && CEStanding.IsAlly(sys, gang) { return false; }
-            m.text = CEAllyConfig.Line(gang, 0) + " (An alliance: E$" + CEFormat.Eddies(m.b) + " now, then " + IntToString(CEAllyConfig.Share()) + "% of a day's racket income every day.)";
+            m.text = CEAllyConfig.Line(gang, 0) + " (An alliance: E$" + CEFormat.Eddies(m.b) + " now, then " + IntToString(CEAllyConfig.Share()) + "% of a day's racket income every day, at least E$" + CEFormat.Eddies(sys.Grow(CEAllyConfig.ShareMin())) + ".)";
             m.days = CEAllyConfig.OfferWait();
             m.Reply("Allies", m.b);
             m.Reply("Not now", 0);
-            m.hint = "Allies: they leave you alone and help in your fights. Not now: it costs you nothing.";
+            // Their people only come with Codeware (FightBegan).
+            m.hint = "Allies: they leave you alone" + (CEHasWorld() ? ", and help in fights against their enemies or where they have ground" : "") + ". Their enemies like you less for it. Not now: it costs you nothing.";
             return true;
         }
         if m.kind == CEStandingFeature.News() {
@@ -829,6 +830,8 @@ public class CEStandingFeature extends CEFeature {
         sys.Check(!early && IsDefined(m), "ally: after three friendly days the boss offers it");
         if !IsDefined(m) { return; }
         sys.Check(m.costs[0] == CEAllyConfig.Cost() && Equals(m.sender, "gang:tyger"), "ally: at the usual price");
+        sys.Check(StrContains(m.text, "at least E$" + CEFormat.Eddies(CEAllyConfig.ShareMin())), "ally: and the offer names the least they take a day");
+        sys.Check(Equals(StrContains(m.hint, "help in fights"), CEHasWorld()), "ally: and promises help in fights only where there is any");
         let standing = CEStanding.Get(sys, "tyger");
         let money = sys.GetMoney();
         let why = CEPhone.Answer(sys, m.slot, 1);

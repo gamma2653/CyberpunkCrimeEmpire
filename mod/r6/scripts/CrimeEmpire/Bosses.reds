@@ -639,7 +639,8 @@ public class CEBossFeature extends CEFeature {
             m.days = CEBossConfig.TruceWait();
             m.Reply("Agreed", m.b);
             m.Reply("No", 0);
-            m.hint = "Agreed: no demands or attacks from them for " + CEFormat.Days(CEBossConfig.TruceDays()) + ", unless you hit them first. No, or no answer: they hold it against you.";
+            // Trouble.reds does not ask about a truce. With the setting at 0 there is none to warn of.
+            m.hint = "Agreed: for " + CEFormat.Days(CEBossConfig.TruceDays()) + " they make no demands and don't come to trash or take a racket, unless you hit them or back their enemy in a war." + (sys.GetSettings().troublePercent > 0 ? " A drive-by, sabotage, a kidnapping or a raid on the takings can still come." : "") + " No, or no answer: they hold it against you.";
             return true;
         }
         if m.kind == CEBossFeature.Vendetta() {
@@ -648,7 +649,7 @@ public class CEBossFeature extends CEFeature {
             m.days = CEBossConfig.VendettaWait();
             m.Reply("Blood money", m.b);
             m.Reply("Come and get me", 0);
-            m.hint = "Blood money: most of their grudge is gone. Come and get me, or no answer: their pressure goes up by " + IntToString(CEBossConfig.VendettaPressure()) + ", so an attack is closer.";
+            m.hint = "Blood money: their grudge drops by " + IntToString(CEBossConfig.BloodMoneyPaid()) + ". Come and get me, or no answer: their pressure goes up by " + IntToString(CEBossConfig.VendettaPressure()) + ", so an attack is closer.";
             return true;
         }
         if m.kind == CEBossFeature.War() {
@@ -1049,6 +1050,13 @@ public class CEBossFeature extends CEFeature {
 
         let m = CEPhone.Find(sys, truce, tyger);
         if !IsDefined(m) { return; }
+        let percent = s.troublePercent;
+        s.troublePercent = 100;
+        let told = CEPhone.Find(sys, truce, tyger);
+        s.troublePercent = 0;
+        let calm = CEPhone.Find(sys, truce, tyger);
+        s.troublePercent = percent;
+        sys.Check(IsDefined(told) && IsDefined(calm) && StrContains(told.hint, "can still come") && !StrContains(calm.hint, "can still come"), "bosses: the offer says what a truce does not cover, unless trouble is turned off");
         sys.SetFact("crew_brick", 1);
         sys.SetFact("strike_brick", tyger + 1);
         let money = sys.GetMoney();
@@ -1117,6 +1125,7 @@ public class CEBossFeature extends CEFeature {
         sys.Check(early == 0 && this.Count(sys, kind) == 1, "bosses: a vendetta is declared once, at 80");
         let m = CEPhone.Find(sys, kind, tyger);
         if !IsDefined(m) { return; }
+        sys.Check(StrContains(m.hint, "drops by " + IntToString(CEBossConfig.BloodMoneyPaid())), "bosses: the text says how much blood money settles");
         sys.SetFact("grudge_tyger", 90);
         let money = sys.GetMoney();
         let why = CEPhone.Answer(sys, m.slot, 0);

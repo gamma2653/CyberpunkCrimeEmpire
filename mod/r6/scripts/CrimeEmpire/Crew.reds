@@ -93,11 +93,21 @@ public abstract class CECrewRules {
 
     public static func PaidLine(id: String, eddies: String) -> String {
         switch id {
-            case "kenji": return "Gig's done. Nobody even got my plates. E$" + eddies + " is in with the takings.";
-            case "static": return "Gig's done. The logs say I was never there. E$" + eddies + " is in with the takings.";
-            case "june": return "Gig's done, and the client thinks it was their idea. E$" + eddies + " is in with the takings.";
+            case "kenji": return "Gig's done. Nobody even got my plates. E$" + eddies + " is in the bankroll, less your cut.";
+            case "static": return "Gig's done. The logs say I was never there. E$" + eddies + " is in the bankroll, less your cut.";
+            case "june": return "Gig's done, and the client thinks it was their idea. E$" + eddies + " is in the bankroll, less your cut.";
         }
-        return "Gig's done, nice and clean. E$" + eddies + " is in with the takings.";
+        return "Gig's done, nice and clean. E$" + eddies + " is in the bankroll, less your cut.";
+    }
+
+    // PaidLine() as it was recorded (voice/lines.json), from when job pay went to the takings.
+    public static func PaidSpoken(id: String) -> String {
+        switch id {
+            case "kenji": return "Gig's done. Nobody even got my plates. E$# is in with the takings.";
+            case "static": return "Gig's done. The logs say I was never there. E$# is in with the takings.";
+            case "june": return "Gig's done, and the client thinks it was their idea. E$# is in with the takings.";
+        }
+        return "Gig's done, nice and clean. E$# is in with the takings.";
     }
 
     public static func UnhappyLine(id: String) -> String {
@@ -372,7 +382,7 @@ public class CECrewFeature extends CEFeature {
             for c in crew {
                 if sys.IsHired(c.id) { ArrayPush(rows, this.MakeRow(sys, c, c.name + ": " + this.Where(sys, c.id))); }
             }
-        } else if Equals(page, "prompt") {
+        } else if Equals(page, "prompt") && !sys.IsSomebodyElse() {
             let c = sys.FindCrew(this.Beside(sys));
             if IsDefined(c) { ArrayPush(rows, this.MakeRow(sys, c, c.name + " (" + this.Mood(sys, c.id) + ")")); }
         }
@@ -410,6 +420,8 @@ public class CECrewFeature extends CEFeature {
             else if sys.IsInjured(id) { doing = "laid up, "; }
             return doing + CEFormat.Days(sys.CrewDaysLeft(id)) + " left";
         }
+        let post = sys.GetCrewPost(id);
+        if StrLen(post) > 0 && !sys.IsInPlay(post) { return "posted at the " + sys.PlaceName(post) + ", which is switched off"; }
         let b = sys.FindBusiness(CECrewRules.PlaceOf(sys, id));
         if !IsDefined(b) { return "around, but none of your rackets has a spot yet"; }
         let metres = sys.SpotDistance(b.id);

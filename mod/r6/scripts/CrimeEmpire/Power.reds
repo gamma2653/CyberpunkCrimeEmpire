@@ -34,7 +34,7 @@ public abstract class CEPowerConfig {
         let list: array<ref<CEUpgrade>>;
         ArrayPush(list, CEUpgrade.Make(1, "Friends at the precinct", "NCPD ignores what V does in districts V controls, and rackets there draw " + IntToString(CEPowerConfig.PrecinctHeatCut()) + "% less heat. A chase already on goes on.", CEPowerConfig.PrecinctPrice(), 0, CEPowerConfig.PrecinctDaily()));
         if CEPower.HasWorld() {
-            ArrayPush(list, CEUpgrade.Make(2, "A crew on call", "Three hired guns at every fight of yours, and anywhere in the city once a day when you call (Operations).", CEPowerConfig.CrewPrice(), 0, CEPowerConfig.CrewDaily()));
+            ArrayPush(list, CEUpgrade.Make(2, "A crew on call", "Three hired guns at every fight of yours, and anywhere in the city once a day when you call (Overview, or Home in the overlay).", CEPowerConfig.CrewPrice(), 0, CEPowerConfig.CrewDaily()));
         }
         ArrayPush(list, CEUpgrade.Make(3, "The neighbourhood discount", "Shops charge you " + IntToString(CEPowerConfig.ShopDiscount()) + "% less in districts you control, " + IntToString(CEPowerConfig.ShopDiscountLocked()) + "% where you have locked one down.", CEPowerConfig.ShopPrice(), 0, CEPowerConfig.ShopDaily()));
         return list;

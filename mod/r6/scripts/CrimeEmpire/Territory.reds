@@ -188,6 +188,43 @@ public abstract class CETerritory {
         return chain;
     }
 
+    // "RanchoCoronado" -> "Rancho Coronado": a district record's name as V reads it.
+    public static func NameOf(zone: String) -> String {
+        switch zone {
+            case "LittleChina": return "Little China";
+            case "ArasakaWaterfront": return "Arasaka Waterfront";
+            case "JapanTown": return "Japantown";
+            case "CharterHill": return "Charter Hill";
+            case "VistaDelRey": return "Vista del Rey";
+            case "Glen": return "the Glen";
+            case "SantoDomingo": return "Santo Domingo";
+            case "RanchoCoronado": return "Rancho Coronado";
+            case "WestWindEstate": return "West Wind Estate";
+            case "CityCenter": return "City Center";
+            case "CorpoPlaza": return "Corpo Plaza";
+            // No racket is there, but V may be.
+            case "NorthOaks": return "North Oaks";
+            case "MorroRock": return "Morro Rock";
+            case "LagunaBend": return "Laguna Bend";
+            case "NorthBadlands": return "the northern Badlands";
+            case "SouthBadlands": return "the southern Badlands";
+            case "Badlands": return "the Badlands";
+        }
+        return zone;
+    }
+
+    // "Arroyo SantoDomingo " -> "Arroyo, Santo Domingo". Without single places ("Glen_Embers"),
+    // and without the Badlands once it has said which.
+    public static func NamesOf(chain: String) -> String {
+        let zones = StrSplit(chain, " ");
+        let names = "";
+        for zone in zones {
+            let said = Equals(zone, "Badlands") && StrContains(names, "Badlands");
+            if StrLen(zone) > 0 && !StrContains(zone, "_") && !said { names += (StrLen(names) > 0 ? ", " : "") + CETerritory.NameOf(zone); }
+        }
+        return names;
+    }
+
     // "Santo Domingo" -> "SantoDomingo", the name the game's records use.
     public static func EnumOf(district: String) -> String {
         return StrReplaceAll(district, " ", "");

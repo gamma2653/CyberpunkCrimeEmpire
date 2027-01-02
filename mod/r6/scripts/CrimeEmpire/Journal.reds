@@ -8,11 +8,13 @@
 // as before. The entry has no marker of its own (a journal's marker is a fixed place in the
 // file), so the pin stays the thing to drive to.
 //
-//   defence   on while the racket is V's and under attack. Still V's afterwards: succeeded.
+//   defence   on while the racket is V's and under attack. Still V's afterwards, and not trashed: succeeded.
 //   retake    on while a gang holds it and it can be taken back. V's afterwards: succeeded.
 //   job       succeeded when done (even with the witness dead), failed when blown or dropped.
-//   trouble   failed when it is lost, succeeded otherwise (also when somebody else saw to it).
-//   errand    succeeded when V went and gave an answer, failed when V never came.
+//   trouble   on until it is settled, also when V leaves it to others. Failed when it is lost, succeeded when
+//             it is not; gone without a word when it just ends (the racket lost or off, the setting at 0).
+//   errand    succeeded when V went and gave an answer, or got them out of a kidnapping meanwhile,
+//             which counts as much. Failed when V never came.
 //
 // An entry is never tracked for V: what V follows is V's own choice.
 
@@ -61,7 +63,7 @@ public abstract class CEJournal {
 
     public static func Close(sys: ref<CrimeEmpireSystem>, key: String, won: Bool) -> Void {
         if CEJournal.State(sys, key) != 2 { return; }
-        CEJournal.Set(sys, key, won ? gameJournalEntryState.Succeeded : gameJournalEntryState.Failed, true);
+        CEJournal.Set(sys, key, won ? gameJournalEntryState.Succeeded : gameJournalEntryState.Failed, !sys.IsSomebodyElse());
         sys.Debug("journal: " + key + (won ? " succeeded" : " failed"));
     }
 
@@ -83,11 +85,14 @@ public abstract class CEJournal {
 
     public static func TroubleKey(sys: ref<CrimeEmpireSystem>) -> String {
         let kind = CETrouble.Kind(sys);
-        return kind >= 1 && kind <= 4 && sys.HasFightLocation("trouble") ? "trouble_" + IntToString(kind) : "";
+        if kind == 0 || CETrouble.IsMoot(sys) || !CETrouble.HasSpot(sys) { return ""; }
+        // A rescue starts with V's reply. The rest is on until it is settled, also by the guards.
+        return kind != 3 || CETrouble.IsTakenOn(sys) ? "trouble_" + IntToString(kind) : "";
     }
 
     public static func ErrandKey(sys: ref<CrimeEmpireSystem>) -> String {
-        return sys.HasFightLocation("errand") ? "errand" : "";
+        // Until V has given an answer there, not only until V arrives.
+        return IsDefined(CEErrands.Who(sys)) && sys.GetFact("err_step") >= 2 && sys.GetFact("err_set") > 0 ? "errand" : "";
     }
 }
 
@@ -112,7 +117,13 @@ public class CEJournalFeature extends CEFeature {
     // Compares the journal with what is on. Anything the journal has active that is not on
     // any more has ended; that is also how an entry left active in a save is closed.
     public func Look(sys: ref<CrimeEmpireSystem>) -> Void {
-        if !sys.IsQuiet() && CEJournal.IsThere(sys) { this.Sync(sys); }
+        // While somebody else is played it waits until V is back.
+        if !sys.IsQuiet() && !sys.IsSomebodyElse() && CEJournal.IsThere(sys) { this.Sync(sys); }
+    }
+
+    // A light attack nobody stopped: the racket is still V's, but it was not defended.
+    public func Heard(sys: ref<CrimeEmpireSystem>, event: String, id: String, amount: Int32) -> Void {
+        if Equals(event, "trashed") && !sys.IsQuiet() { CEJournal.Close(sys, "defend_" + id, false); }
     }
 
     private func Sync(sys: ref<CrimeEmpireSystem>) -> Void {
@@ -134,16 +145,16 @@ public class CEJournalFeature extends CEFeature {
         else { CEJournal.Close(sys, key, won); }
     }
 
-    // One of the three with a verdict of its own. Without one it ends as `kind` says.
-    private func One(sys: ref<CrimeEmpireSystem>, what: String, was: String, now: String, kind: Bool) -> String {
+    // One of the three with a verdict of its own. Without one it has failed, or with `quietly` is taken off without a word.
+    private func One(sys: ref<CrimeEmpireSystem>, what: String, was: String, now: String, quietly: Bool) -> String {
         if !this.m_seen && Equals(was, "") {
             // A save loaded with one active: whichever of its entries the journal has on.
             for key in this.Keys(what) { if CEJournal.State(sys, key) == 2 { was = key; } }
         }
         if !Equals(was, now) && StrLen(was) > 0 {
             let said = sys.GetFact("jr_" + what);
-            if !sys.GetSettings().journalEntries { CEJournal.Drop(sys, was); }
-            else { CEJournal.Close(sys, was, said == 0 ? kind : said == 1); }
+            if !sys.GetSettings().journalEntries || (quietly && said == 0) { CEJournal.Drop(sys, was); }
+            else { CEJournal.Close(sys, was, said == 1); }
         }
         if !Equals(was, now) { sys.SetFact("jr_" + what, 0); }
         if StrLen(now) > 0 { CEJournal.Open(sys, now); }
@@ -224,10 +235,23 @@ public class CEJournalFeature extends CEFeature {
                 this.Sync(sys);
                 t.Enter(6);
                 break;
-            default:
+            case 6:
                 t.Expect(CEJournal.State(sys, "retake_" + id) == 1, "journal: with the setting off it is gone from the journal, neither won nor lost");
                 sys.GetSettings().journalEntries = true;
                 sys.SetFact("retake_" + id, 0);
+                sys.TestOwn(id);
+                sys.SetFact("siege_" + id, 1);
+                this.Sync(sys);
+                t.Enter(7);
+                break;
+            case 7:
+                t.Expect(CEJournal.State(sys, key) == 2, "journal: V's again and attacked again, it is on (state " + IntToString(CEJournal.State(sys, key)) + ")");
+                sys.SetFact("siege_" + id, 0);
+                this.Heard(sys, "trashed", id, 0);
+                t.Enter(8);
+                break;
+            default:
+                t.Expect(CEJournal.State(sys, key) == 4, "journal: trashed by a few hotheads, it has failed though the racket is V's (state " + IntToString(CEJournal.State(sys, key)) + ")");
                 sys.TestOwn(id);
                 t.Next();
         }
@@ -243,6 +267,41 @@ public class CEJournalFeature extends CEFeature {
             CEJournal.Say(sys, "job", false);
             sys.Check(sys.GetFact("jr_job") == 2, "journal: one blown as lost");
             sys.SetFact("jr_job", 0);
+
+            sys.SetFact("lvl_kabuki_bd", 1);
+            sys.SetFact("posset_kabuki_bd", 1);
+            CETrouble.Stage(sys, 1, "kabuki_bd");
+            CETrouble.Reply(sys, 2);
+            sys.Check(!sys.HasFightLocation("trouble") && Equals(CEJournal.TroubleKey(sys), "trouble_1"), "journal: trouble left to the guards is on until they have settled it");
+            sys.TestForce(1);
+            CETrouble.Dice(sys);
+            sys.Check(Equals(CEJournal.TroubleKey(sys), "") && sys.GetFact("jr_trouble") == 2, "journal: they failed, and so has the entry");
+            sys.TestForce(2);
+            CETrouble.Stage(sys, 1, "kabuki_bd");
+            CETrouble.Dice(sys);
+            sys.Check(sys.GetFact("jr_trouble") == 1, "journal: they held, and it is won");
+            sys.SetFact("jr_trouble", 0);
+            CETrouble.Stage(sys, 1, "kabuki_bd");
+            sys.SetFact("held_kabuki_bd", 1);
+            let moot = CEJournal.TroubleKey(sys);
+            CETrouble.Clear(sys);
+            sys.Check(Equals(moot, "") && sys.GetFact("jr_trouble") == 0, "journal: with the racket lost it is over, neither won nor lost");
+
+            sys.SetFact("crew_brick", 1);
+            sys.SetFact("err_who", 1);
+            sys.SetFact("err_step", 2);
+            sys.SetFact("err_set", 1);
+            let going = CEJournal.ErrandKey(sys);
+            sys.SetFact("err_step", 3);
+            sys.Check(Equals(going, "errand") && Equals(CEJournal.ErrandKey(sys), "errand"), "journal: an errand is on until V has answered there");
+            CEErrands.Clear(sys);
+            sys.Check(Equals(CEJournal.ErrandKey(sys), ""), "journal: and then it is over");
+            sys.SetFact("err_who", 1);
+            sys.SetFact("err_step", 2);
+            sys.SetFact("err_set", 1);
+            sys.SetFact("jr_errand", 0);
+            sys.Emit("rescued", "brick", 0);
+            sys.Check(Equals(CEJournal.ErrandKey(sys), "") && sys.GetFact("jr_errand") == 1, "journal: getting them out of a gang's hands settles their errand as won");
         }
     }
 }

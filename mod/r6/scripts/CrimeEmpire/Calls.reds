@@ -545,7 +545,9 @@ public class CECallsFeature extends CEFeature {
             } else if !c.answers && this.m_time >= CECallsConfig.NoAnswer() {
                 this.Over(sys, true);
                 let member = sys.FindCrew(c.who);
-                sys.Notify(member.name + " isn't picking up. Back in " + CEFormat.Days(sys.CrewDaysLeft(c.who)) + ".");
+                // Nobody knows when a gang lets somebody go.
+                let why = CETrouble.IsHeld(sys, c.who) ? "A gang has them." : "Back in " + CEFormat.Days(sys.CrewDaysLeft(c.who)) + ".";
+                sys.Notify(member.name + " isn't picking up. " + why);
             }
             return;
         }

@@ -555,7 +555,9 @@ public class CEPhoneFeature extends CEFeature {
         if m.b >= 3 {
             m.text = g.name + " all over the " + b.name + ", and they came to stay. Get here today, or it's on whoever's holding the door.";
         } else {
-            m.text = (m.b == 2 ? "A " + g.name + " crew just rolled up" : "Couple of " + g.name + " gonks kicking off") + " at the " + b.name + (Equals(from, "brick") ? ". They'll trash the place if nobody flatlines them soon." : ". They'll trash the place if nobody flatlines them today.");
+            m.text = (m.b == 2 ? g.One() + " crew just rolled up" : "Couple of " + g.name + " gonks kicking off") + " at the " + b.name + (Equals(from, "brick") ? ". They'll trash the place if nobody flatlines them soon." : ". They'll trash the place if nobody flatlines them today.");
+            // The recordings know it as "A {gang} crew", whichever gang it is.
+            if m.b == 2 { m.spoken = CEVoices.Plain(sys, "A " + StrAfterFirst(m.text, " ")); }
         }
         return true;
     }
@@ -626,7 +628,7 @@ public class CEPhoneFeature extends CEFeature {
         m.Reply(this.JobLabel(1), 0);
         m.Reply(this.JobLabel(2), 0);
         if m.answered == 0 {
-            m.hint = (IsDefined(free) ? "Do it: " + free.name + " goes and is away " + CEFormat.Days(job.days) + ". " : "") + "Myself: it goes on your map, for E$" + CEFormat.Eddies(sys.MyJobPay(job)) + ". Pass: nothing lost."
+            m.hint = (IsDefined(free) ? "Do it: " + free.name + " goes and is away " + CEFormat.Days(job.days) + ". " : "") + "Myself: it goes on your map" + (job.payout > 0 ? ", for E$" + CEFormat.Eddies(sys.MyJobPay(job)) : "") + ". Pass: nothing lost."
                 + (this.JobOnBoard(sys, m) && job.payout > 0 ? " " + CECut.SplitLine(sys, job.slot) : "");
         }
         return true;
@@ -655,6 +657,7 @@ public class CEPhoneFeature extends CEFeature {
             m.text = CECrewRules.HurtLine(c.id);
         } else if m.b > 0 {
             m.text = CECrewRules.PaidLine(c.id, CEFormat.Eddies(m.b));
+            m.spoken = CECrewRules.PaidSpoken(c.id);
         } else {
             m.text = "Gig's done. Nobody's singing to the badges.";
         }
@@ -668,7 +671,7 @@ public class CEPhoneFeature extends CEFeature {
         m.text = CEBossConfig.Kept(b.gang, b.name);
         m.Reply("Buy it back (E$" + CEFormat.Eddies(sys.BuyBackCost(b)) + ")", 0);
         m.Reply("I'm coming for it", 0);
-        m.hint = "Buy it back: it is yours again right away. Coming for it: a fight to take it back goes on your map.";
+        m.hint = "Buy it back: it is yours again right away. Coming for it: " + (sys.HasLocation(b.id) ? "a fight to take it back goes on your map." : "it has no spot yet, so mark it on the Rackets page first.");
         return true;
     }
 
@@ -757,7 +760,7 @@ public class CEPhoneFeature extends CEFeature {
                 i += 1;
             }
         } else if Equals(page, "prompt") {
-            if !sys.GetSettings().phoneAnywhere || CEPhone.Reach(sys) < CEPhoneConfig.ReachAnywhere() { return rows; }
+            if sys.IsSomebodyElse() || !sys.GetSettings().phoneAnywhere || CEPhone.Reach(sys) < CEPhoneConfig.ReachAnywhere() { return rows; }
             let list = CEPhone.Messages(sys);
             for m in list {
                 if m.IsWaiting() {
@@ -1042,6 +1045,10 @@ public class CEPhoneFeature extends CEFeature {
         sys.Check(IsDefined(m) && ArraySize(m.replies) == 2, "phone: one lieutenant is not enough to send guards by text");
         prompt = this.Rows(sys, "prompt");
         sys.Check(ArraySize(prompt) == 1, "phone: but enough to answer from anywhere");
+        sys.TestElse(true);
+        prompt = this.Rows(sys, "prompt");
+        sys.TestElse(false);
+        sys.Check(ArraySize(prompt) == 0, "phone: but not while somebody else than V is played");
         sys.GetSettings().phoneAnywhere = false;
         prompt = this.Rows(sys, "prompt");
         sys.Check(ArraySize(prompt) == 0, "phone: unless that is turned off");
@@ -1076,7 +1083,10 @@ public class CEPhoneFeature extends CEFeature {
         m = CEPhone.Find(sys, CEPhoneFeature.Lost(), about);
         sys.Check(IsDefined(m) && Equals(m.sender, "gang:tyger") && !IsDefined(CEPhone.Find(sys, CEPhoneFeature.Attack(), about)), "phone: whoever takes a racket gloats");
         if !IsDefined(m) { return; }
+        sys.Check(StrContains(m.hint, "no spot yet"), "phone: without a spot the text says to mark one first");
         sys.SetFact("posset_kabuki_bd", 1);
+        let marked = CEPhone.Read(sys, m.slot);
+        sys.Check(IsDefined(marked) && StrContains(marked.hint, "on your map") && !StrContains(marked.hint, "no spot yet"), "phone: with one it promises a fight on the map");
         why = CEPhone.Answer(sys, m.slot, 1);
         sys.Check(Equals(why, "") && sys.IsRetaking("kabuki_bd"), "phone: V can say V is coming");
         sys.Emit("lost", "kabuki_bd", 0);
@@ -1137,6 +1147,11 @@ public class CEPhoneFeature extends CEFeature {
         sys.SetFact("crewback_brick", 0);
         said = CEPhone.Read(sys, other);
         sys.Check(IsDefined(said) && said.answered == 2 && Equals(said.replies[1], "Pass") && Equals(said.sender, "crew:brick") && !sys.IsJobTaken(job.a % 10), "phone: and passing is remembered as that");
+        // Day 3's first job is the witness, who pays nothing.
+        let unpaid = new CEMessage();
+        unpaid.kind = CEPhoneFeature.Job();
+        unpaid.a = 30;
+        sys.Check(sys.MakeJob(3, 0).payout == 0 && this.WriteJob(sys, unpaid) && StrContains(unpaid.hint, "it goes on your map. Pass") && !StrContains(unpaid.hint, "E$"), "phone: a job without pay names no amount");
         let why = CEPhone.Answer(sys, job.slot, 0);
         sys.Check(Equals(why, "") && sys.CrewDaysLeft("brick") > 0 && sys.IsJobTaken(job.a % 10), "phone: 'Do it' sends them on it");
         let board = sys.MakeJob(job.a / 10, job.a % 10);
