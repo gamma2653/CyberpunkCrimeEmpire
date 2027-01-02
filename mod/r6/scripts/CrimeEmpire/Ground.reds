@@ -803,7 +803,7 @@ public class CEGroundFeature extends CEFeature {
         let full = CEGround.Posts(sys, kabuki);
         sys.SetFact("lvl_kabuki_bd", 1);
         sys.Check(full == CEGroundConfig.Posts(2) && CEGround.Posts(sys, kabuki) == full - 1 && Equals(CEGround.HolderOf(sys, kabuki), "tyger"), "ground: a foothold costs the gang one post");
-        sys.SetFact("lvl_lc_clinic", 1);
+        sys.TestControlOf("Watson", 2);
         sys.Check(CEGround.IsVs(sys, kabuki) && Equals(CEGround.HolderOf(sys, kabuki), "") && Equals(CEGround.HolderName(sys, kabuki), "V") && CEGround.Posts(sys, kabuki) == 0, "ground: a district V controls is V's ground, without their guards");
         sys.Check(!CEGround.IsVs(sys, "JapanTown Westbrook ") && Equals(CEGround.HolderOf(sys, "JapanTown Westbrook "), "tyger"), "ground: the next district is still theirs");
         sys.SetFact("held_lc_clinic", 1);

@@ -532,7 +532,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
         let world = this.World();
         let name = "attack level " + IntToString(force) + ": ";
         // The den is indoors; the other place is by the road.
-        this.m_racket = force == 1 ? "kabuki_bd" : "waterfront_skim";
+        this.m_racket = force == 1 ? "kabuki_bd" : "nid_foundry";
         if this.m_phase == 0 {
             empire.TestOwn(this.m_racket);
             this.Enter(1);
@@ -606,7 +606,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
     private func RunStandDown(player: ref<PlayerPuppet>) -> Void {
         let empire = this.Empire();
         let world = this.World();
-        this.m_racket = "waterfront_skim";
+        this.m_racket = "nid_foundry";
         if this.m_phase == 0 {
             empire.TestOwn(this.m_racket);
             this.Enter(1);
@@ -652,7 +652,7 @@ public class CrimeEmpireTest extends ScriptableSystem {
     private func RunCallOff() -> Void {
         let empire = this.Empire();
         let world = this.World();
-        this.m_racket = "waterfront_skim";
+        this.m_racket = "nid_foundry";
         if this.m_phase == 0 {
             empire.TestOwn(this.m_racket);
             this.Enter(1);

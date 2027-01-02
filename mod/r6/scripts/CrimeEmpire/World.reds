@@ -310,6 +310,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_lastNotice: String;
     private let m_pins: array<NewMappinID>;
     private let m_pinKey: String;
+    private let m_preview: array<EntityID>;   // Debug > Spots: somebody on every post, to look at
+    private let m_previewMet: array<EntityID>;
     private let m_pinsThere: Int32;   // how many of m_pins the game had, last tick
     private let m_announced: Bool;
     private let m_wired: array<EntityID>;   // spawned entities whose attitudes are set
@@ -998,6 +1000,26 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     // The dead stay dead until V has been away. Those in a fight see it through,
     // though V may step back further than they are otherwise kept for.
     private func UpdateStanding(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>) -> Void {
+        // While the posts are shown for a look, only those shown stand there, all on V's side:
+        // V's own people on the same spots, or one of them taken for an enemy, hide what is to be seen.
+        if ArraySize(this.m_preview) > 0 {
+            if StrLen(this.m_standAt) > 0 {
+                this.DespawnTagged(n"CrimeEmpire.Standing");
+                ArrayClear(this.m_standing);
+                ArrayClear(this.m_greeted);
+                this.m_standAt = "";
+            }
+            for id in this.m_preview {
+                if !ArrayContains(this.m_previewMet, id) && this.IsIn(id) {
+                    let shown = this.Body(id) as ScriptedPuppet;
+                    if IsDefined(shown) {
+                        ArrayPush(this.m_previewMet, id);
+                        this.Befriend(shown, player);
+                    }
+                }
+            }
+            return;
+        }
         let here = player.GetWorldPosition();
         let on = empire.GetSettings().guardsOnStreet;
         if StrLen(this.m_standAt) > 0 {
@@ -1044,8 +1066,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let n = ArraySize(this.m_standing);
         let records = CEWorldConfig.GuardRecords();
         let pos = this.StandAt(this.m_standAt, center, n, 5, 3.0);
-        let outward = new Vector4(2.0 * pos.X - center.X, 2.0 * pos.Y - center.Y, pos.Z, 1.0);
-        let id = this.Spawn(records[n % ArraySize(records)], pos, outward, n"CrimeEmpire.Standing");
+        let id = this.Spawn(records[n % ArraySize(records)], pos, empire.GuardLook(this.m_standAt, n, pos, center), n"CrimeEmpire.Standing");
         // Counted even if refused, so a bad record is not retried every tick.
         ArrayPush(this.m_standing, id);
     }
@@ -2002,7 +2023,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     // Testing: somebody at every place marked for a racket's people, to look at, and which of
     // those places nobody can walk from to the door.
     public func DebugShowPosts(id: String) -> String {
-        this.DespawnTagged(n"CrimeEmpire.Preview");
+        this.DebugHidePosts();
         let empire = this.Empire();
         if !empire.HasLocation(id) { return "No spot on the map yet"; }
         if this.m_kind != 0 { return "A fight is on: end it first"; }
@@ -2017,7 +2038,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let bad = "";
         let i = 0;
         while i < count {
-            this.Spawn(records[i % ArraySize(records)], posts[i], center, n"CrimeEmpire.Preview");
+            // Facing as V's own people do there: the way marked, or away from the door.
+            let shown = this.Spawn(records[0], posts[i], empire.GuardLook(id, i, posts[i], center), n"CrimeEmpire.Preview");
+            if EntityID.IsDefined(shown) { ArrayPush(this.m_preview, shown); }
             if !this.Reachable(nav, posts[i]) { bad += " " + IntToString(i + 1); }
             i += 1;
         }
@@ -2028,6 +2051,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     public func DebugHidePosts() -> Void {
         this.DespawnTagged(n"CrimeEmpire.Preview");
+        ArrayClear(this.m_preview);
+        ArrayClear(this.m_previewMet);
     }
 
     // Where the n-th of those who stand at a racket goes: a place marked for them, or failing

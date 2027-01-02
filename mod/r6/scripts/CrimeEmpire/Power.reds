@@ -355,13 +355,16 @@ public class CEPowerFeature extends CEFeature {
 
     // V holds this many of a district's rackets.
     private func Hold(sys: ref<CrimeEmpireSystem>, district: String, count: Int32) -> Void {
+        // count: 0 nothing there, 1 a foothold, 2 the district is V's, 3 locked down.
         let list = sys.GetBusinesses();
+        let first = true;
         for b in list {
             if Equals(b.district, district) {
-                sys.SetFact("lvl_" + b.id, count > 0 ? 1 : 0);
-                count -= 1;
+                sys.SetFact("lvl_" + b.id, count > 0 && first ? 1 : 0);
+                first = false;
             }
         }
+        if count > 1 { sys.TestControlOf(district, count); }
     }
 
     public func Tests() -> array<ref<CETest>> {
