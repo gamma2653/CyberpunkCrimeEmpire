@@ -175,7 +175,7 @@ public class CESiteFeature extends CEFeature {
         sys.Check(Equals(CESite.Sender("The Animals"), "the Animals") && Equals(CESite.Sender("Your runners"), "your runners") && Equals(CESite.Sender("An NCPD sergeant"), "an NCPD sergeant") && Equals(CESite.Sender("Ines Varga"), "Ines Varga"), "site: an offer's sender reads well after 'from'");
         let story = s.storyEnabled;
         s.storyEnabled = false;
-        for id in ["bad_toll", "bad_run", "bad_wrecks"] { sys.SetFact("lvl_" + id, 1); }
+        sys.TestControlOf("Badlands", 3);
         let war = CESite.Page(sys, "war", "Watson", "", CESiteConfig.Width());
         s.storyEnabled = story;
         sys.Check(this.Says(war, "The Wraiths in the Badlands") && this.Offers(war, "storm:Badlands"), "site: a stronghold is in the Badlands, not in Badlands");
@@ -214,11 +214,17 @@ public class CESiteFeature extends CEFeature {
         let was = s.RacketOn("kabuki_bd");
         s.SetRacketOn("kabuki_bd", false);
         let post = CESite.Page(sys, "crew", "Watson", "", CESiteConfig.Width());
-        let fewer = CESite.Page(sys, "rackets", "Watson", "", CESiteConfig.Width());
         s.SetRacketOn("kabuki_bd", was);
         let den = sys.PlaceName("kabuki_bd");
         sys.Check(this.Says(post, "At the " + den + ", switched off") && this.Says(post, "posted at the " + den + ", which is switched off"), "site: one posted at a racket that is switched off is said to be there");
-        sys.Check(this.Says(fewer, "Its two rackets lock it down together.") && !this.Says(fewer, "all three"), "site: with one switched off, two lock the district down");
+        // City Center has three rackets, none of them V's here.
+        let three = CESite.Page(sys, "rackets", "City Center", "", CESiteConfig.Width());
+        was = s.RacketOn("dtn_loans");
+        s.SetRacketOn("dtn_loans", false);
+        let two = CESite.Page(sys, "rackets", "City Center", "", CESiteConfig.Width());
+        s.SetRacketOn("dtn_loans", was);
+        sys.Check(this.Says(three, "Two thirds of its rackets make it yours") && !this.Says(three, "Its two rackets"), "site: two thirds of three rackets make a district V's");
+        sys.Check(this.Says(two, "Its two rackets lock it down together.") && !this.Says(two, "Two thirds"), "site: with one of them switched off, two lock it down");
         this.Wipe(sys);
         s.crewInPerson = person;
     }

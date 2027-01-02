@@ -21,4 +21,5 @@ What you are told now matches what happens:
 - An alliance offer names the least an ally takes a day, which fights they help in (none without Codeware), and that their enemies like you less for it.
 - With the fixers set to Affects pay, a fixer's warning no longer says they may shut you out. With The Relic on Flavor only, texts no longer speak of trust gained or lost.
 - Without Codeware, a lieutenant's personal request no longer promises a place on your map.
+- The story's fourth chapter says that it takes two thirds of a district's rackets, not "most of a district".
 - With a racket switched off, the site says how many rackets really lock its district down and that a lieutenant posted there is at a place that is off, and a boosted car goes to the racket you are told. Wiping the empire wipes that racket too.

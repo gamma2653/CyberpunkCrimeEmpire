@@ -2537,7 +2537,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             case 3:
                 if !this.IsWarOn() { return "Wait for the next gang war, back a side and win it."; }
                 return !this.HasWarSide() ? "Pick a side in a war (City, War)." : "See your side through the war. Their fights are on your map.";
-            case 4: return "Get heat under " + IntToString(CEStory.CoolHeat()) + " (now " + IntToString(this.GetHeat()) + ") while running most of a district.";
+            case 4: return "Get heat under " + IntToString(CEStory.CoolHeat()) + " (now " + IntToString(this.GetHeat()) + ") while running two thirds of a district's rackets.";
         }
         if this.IsStrongholdOpen() { return "Storm the " + this.PlaceName("stronghold") + "."; }
         return this.BestControl() >= 3 ? "Open the assault on the stronghold (City, War)." : "Run every racket in one district, then storm the gang's stronghold there.";
