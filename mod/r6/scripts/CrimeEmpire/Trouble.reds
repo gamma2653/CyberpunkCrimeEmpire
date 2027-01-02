@@ -72,7 +72,7 @@ public abstract class CETrouble {
     public static func Racket(sys: ref<CrimeEmpireSystem>) -> String { return CETrouble.RacketFrom(sys, "trouble_at"); }
 
     private static func RacketFrom(sys: ref<CrimeEmpireSystem>, fact: String) -> String {
-        let list = sys.GetBusinesses();
+        let list = sys.AllBusinesses();
         let i = sys.GetFact(fact) - 1;
         return i >= 0 && i < ArraySize(list) ? list[i].id : "";
     }
@@ -531,6 +531,7 @@ public abstract class CETrouble {
     }
 
     private static func Lose(sys: ref<CrimeEmpireSystem>) -> Void {
+        CEJournal.Say(sys, "trouble", false);
         let kind = CETrouble.Kind(sys);
         let day = sys.GetDay();
         let gang = CETrouble.GangName(sys);

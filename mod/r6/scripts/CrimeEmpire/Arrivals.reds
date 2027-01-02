@@ -33,13 +33,18 @@ public abstract class CEArrivalConfig {
     public static func LostSeconds() -> Float { return 25.0; }    // out of it and still nowhere near V: others come instead
     public static func LeaveRange() -> Float { return 70.0; }     // their cars go when V is this far off
 
-    // A gang's own cars. The Animals have none.
+    // A gang's own cars. The Animals and the Scrappers have none.
     public static func Cars(gang: String) -> array<String> {
         if Equals(gang, "tyger") { return ["Vehicle.v_standard2_archer_quartz_tyger", "Vehicle.v_standard25_villefort_columbus_tyger"]; }
         if Equals(gang, "valentinos") { return ["Vehicle.v_standard2_thorton_colby_valentinos", "Vehicle.v_standard3_thorton_mackinaw_valentinos"]; }
         if Equals(gang, "sixth") { return ["Vehicle.v_standard2_chevalier_thrax_sixth_street", "Vehicle.v_standard2_archer_hella_sixth_street"]; }
         if Equals(gang, "voodoo") { return ["Vehicle.v_standard2_thorton_galena_voodoo_boys"]; }
         if Equals(gang, "barghest") { return ["Vehicle.v_standard2_archer_hella_kurtz"]; }
+        if Equals(gang, "maelstrom") { return ["Vehicle.v_standard2_chevalier_thrax_maelstrom", "Vehicle.v_standard2_thorton_galena_maelstrom"]; }
+        if Equals(gang, "mox") { return ["Vehicle.v_standard2_archer_quartz_mox", "Vehicle.v_sport2_villefort_alvarado_mox"]; }
+        if Equals(gang, "scavengers") { return ["Vehicle.v_standard2_archer_hella_scavengers", "Vehicle.v_standard25_villefort_columbus_scavengers"]; }
+        if Equals(gang, "wraiths") { return ["Vehicle.v_standard25_thorton_colby_nomad_wraith", "Vehicle.v_standard2_thorton_galena_nomad_wraith"]; }
+        if Equals(gang, "aldecaldos") { return ["Vehicle.v_standard25_thorton_colby_nomad", "Vehicle.v_standard2_thorton_galena_nomad"]; }
         return ["Vehicle.v_standard2_villefort_cortes_poor", "Vehicle.v_standard2_archer_hella_poor", "Vehicle.v_standard2_thorton_galena_poor"];
     }
 

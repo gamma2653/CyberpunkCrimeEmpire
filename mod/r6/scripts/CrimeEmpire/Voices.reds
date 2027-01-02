@@ -23,7 +23,8 @@ public abstract class CEVoices {
     // Append only: the Testing messages store the index.
     public static func People() -> array<String> {
         return ["brick", "tyger", "kenji", "static", "june", "valentinos", "sixth", "animals", "voodoo", "barghest", 
-            "regina", "wakako", "padre", "capitan", "hands", "dino", "dakota", "panam", "judy", "river", "kerry", "johnny", "lookout"];
+            "regina", "wakako", "padre", "capitan", "hands", "dino", "dakota", "panam", "judy", "river", "kerry", "johnny", "lookout",
+            "maelstrom", "mox", "scavengers", "wraiths", "aldecaldos", "scrappers"];
     }
 
     public static func SenderOf(who: String) -> String {
@@ -90,6 +91,12 @@ public abstract class CEVoices {
             case "animals": return settings.voiceAnimals;
             case "voodoo": return settings.voiceVoodoo;
             case "barghest": return settings.voiceBarghest;
+            case "maelstrom": return settings.voiceMaelstrom;
+            case "mox": return settings.voiceMox;
+            case "scavengers": return settings.voiceScavengers;
+            case "wraiths": return settings.voiceWraiths;
+            case "aldecaldos": return settings.voiceAldecaldos;
+            case "scrappers": return settings.voiceScrappers;
             case "regina": return settings.voiceRegina;
             case "wakako": return settings.voiceWakako;
             case "padre": return settings.voicePadre;
@@ -112,7 +119,7 @@ public abstract class CEVoices {
     public static func Plain(sys: ref<CrimeEmpireSystem>, text: String) -> String {
         let cut = StrFindFirst(text, " (");
         if cut > 0 { text = StrLeft(text, cut); }
-        let rackets = sys.GetBusinesses();
+        let rackets = sys.AllBusinesses();
         for b in rackets { text = StrReplaceAll(text, b.name, "{racket}"); }
         let gangs = sys.GetGangs();
         for g in gangs { text = StrReplaceAll(text, g.name, "{gang}"); }

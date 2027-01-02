@@ -270,7 +270,7 @@ local function debugSpots(v)
     local button = line()
     if button("1. Take V there", r.marked) then action = { kind = "go", id = id } end
     if button("2. The racket is HERE (its door)") then action = { kind = "anchor", id = id } end
-    if button("3. A guard stands HERE", r.marked and (r.posts or 0) < 6) then action = { kind = "post", id = id } end
+    if button("3. A guard stands HERE, facing as V does", r.marked and (r.posts or 0) < 6) then action = { kind = "post", id = id } end
     button = line()
     if button("Clear its guard posts", (r.posts or 0) > 0) then action = { kind = "clearPosts", id = id } end
     if button("Previous", UI.spot > 1) then UI.spot = UI.spot - 1 end
@@ -290,18 +290,72 @@ local function debugSpots(v)
     local mine = UI.verdicts[id]
     say(string.format("THE LOOK ROUND    %s.    So far: %d right, %d off, %d to see.", mine == "good" and "This one: looks right" or (mine and "This one: something is off" or "This one: not seen yet"), good, off, #list - good - off), mine == "good" and GOOD or (mine and BAD or WHITE))
     button = line()
-    if button("A. Show its people at their posts", (r.posts or 0) > 0) then action = { kind = "showPosts", id = id } end
-    if button("Take them away") then action = { kind = "hidePosts" } end
+    if button("A. Show its people at their posts", (r.posts or 0) > 0) then UI.shownPosts = id; action = { kind = "showPosts", id = id } end
+    if button("Take them away") then UI.shownPosts = nil; action = { kind = "hidePosts" } end
+    if button("The nearest one faces as V does", (r.posts or 0) > 0) then action = { kind = "turnPost", id = { id, UI.shownPosts == id } } end
     if button("B. The gang takes it (for a retake)", r.owned) then action = { kind = "lose", id = id } end
     if button("The gang gives it back", r.held) then action = { kind = "restore", id = id } end
     button = line()
     if button("C. Looks right") then UI.verdicts[id] = "good"; action = { kind = "verdict", id = { id, "good" } } end
     if button("C. Something is off") then UI.verdicts[id] = "off"; action = { kind = "verdict", id = { id, "off" } } end
-    say("A puts somebody on every post and says which posts nobody can walk from to the door. To fix one: Clear its guard posts and mark them again, above.", QUIET)
+    say("A puts somebody on every post and says which posts nobody can walk from to the door. Somebody facing the wrong way: stand by them, look the way they should, and press the third button. A post in the wrong place: Clear its guard posts and mark them again, above.", QUIET)
     ImGui.Separator()
     say("Anchoring clears that racket's posts, so anchor first. Every press is saved to spots.txt.", QUIET)
     button = line()
     if button("Write spots.txt again") then action = { kind = "exportSpots" } end
+    return action
+end
+
+-- The walk-through: what is new, one thing to look at after the other, each with the buttons
+-- that set it up and a verdict. Every press is saved to review.txt.
+local function debugWalk(v)
+    local action = nil
+    local list = require("modules/walk")
+    if not UI.reviews then
+        local ok, read = pcall(function() return require("modules/empire").reviews() end)
+        UI.reviews = ok and read or {}
+    end
+    UI.walk = math.max(1, math.min(UI.walk or 1, #list))
+    local c = list[UI.walk]
+    local good, off = 0, 0
+    for _, each in ipairs(list) do
+        local r = UI.reviews[each.id]
+        if r then if r.what == "good" then good = good + 1 else off = off + 1 end end
+    end
+    local mine = UI.reviews[c.id]
+    if UI.walkNoteFor ~= c.id then
+        UI.walkNoteFor = c.id
+        UI.walkNote = mine and mine.note or ""
+    end
+    say(string.format("%d of %d    %s", UI.walk, #list, c.title))
+    say(string.format("%s    So far: %d right, %d off, %d to see.", c.part, good, off, #list - good - off), QUIET)
+    say(mine == nil and "Not seen yet" or (mine.what == "good" and "Your verdict: looks right" or "Your verdict: something is off"), mine == nil and QUIET or (mine.what == "good" and GOOD or BAD))
+    ImGui.Separator()
+    for i, step in ipairs(c.steps) do say(string.format("%d. %s", i, step)) end
+    if c.expect then say("Right when: " .. c.expect, WARN) end
+    local button = line()
+    for _, b in ipairs(c.buttons or {}) do
+        if button(b[1]) then action = b[2] end
+    end
+    ImGui.Separator()
+    say("A note, if you like (what is off, or what you saw):", QUIET)
+    ImGui.PushItemWidth(-1)
+    UI.walkNote = ImGui.InputText("##walknote", UI.walkNote or "", 400)
+    ImGui.PopItemWidth()
+    button = line()
+    local function verdict(what)
+        UI.reviews[c.id] = { what = what, note = UI.walkNote }
+        action = { kind = "review", id = { c.id, what, UI.walkNote } }
+        if UI.walk < #list then UI.walk = UI.walk + 1 end
+    end
+    if button("Looks right, next") then verdict("good") end
+    if button("Something is off, next") then verdict("off") end
+    if button("Previous", UI.walk > 1) then UI.walk = UI.walk - 1 end
+    if button("Skip", UI.walk < #list) then UI.walk = UI.walk + 1 end
+    if button("First not seen") then
+        for i, each in ipairs(list) do if not UI.reviews[each.id] then UI.walk = i; break end end
+    end
+    say("Every verdict is saved to review.txt in the mod's CET folder as you press it; the latest for a check counts.", QUIET)
     return action
 end
 
@@ -394,6 +448,7 @@ local DEBUG = {
     { "Time and money", "time", debugTime },
     { "Rackets and fights", "rackets", debugRackets },
     { "Spots", "spots", debugSpots },
+    { "Walk-through", "walk", debugWalk },
     { "Gangs and crew", "people", debugPeople },
     { "Events", "events", function(v) return drawRows(v.rows.testing) end },
     { "Checks", "checks", debugChecks },
