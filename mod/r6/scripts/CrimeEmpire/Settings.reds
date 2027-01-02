@@ -744,9 +744,9 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Rackets")
     @runtimeProperty("ModSettings.category.order", "7")
-    @runtimeProperty("ModSettings.displayName", "Kabuki harvest den")
+    @runtimeProperty("ModSettings.displayName", "Northside harvest den")
     @runtimeProperty("ModSettings.description", "Watson. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
-    public let onKabHarvest: Bool = true;
+    public let onNidHarvest: Bool = true;
 
     @runtimeProperty("ModSettings.mod", "Crime Empire")
     @runtimeProperty("ModSettings.category", "Rackets")
@@ -848,7 +848,7 @@ public class CESettings extends IScriptable {
             case "nid_clinic": return this.onNidClinic;
             case "nid_press": return this.onNidPress;
             case "kab_coop": return this.onKabCoop;
-            case "kab_harvest": return this.onKabHarvest;
+            case "nid_harvest": return this.onNidHarvest;
             case "lc_mahjong": return this.onLcMahjong;
             case "rey_bookie": return this.onReyBookie;
             case "rey_bodyshop": return this.onReyBodyshop;
@@ -892,7 +892,7 @@ public class CESettings extends IScriptable {
             case "nid_clinic": return true;
             case "nid_press": return true;
             case "kab_coop": return true;
-            case "kab_harvest": return true;
+            case "nid_harvest": return true;
             case "lc_mahjong": return true;
             case "rey_bookie": return true;
             case "rey_bodyshop": return true;
@@ -937,7 +937,7 @@ public class CESettings extends IScriptable {
             case "nid_clinic": this.onNidClinic = on; break;
             case "nid_press": this.onNidPress = on; break;
             case "kab_coop": this.onKabCoop = on; break;
-            case "kab_harvest": this.onKabHarvest = on; break;
+            case "nid_harvest": this.onNidHarvest = on; break;
             case "lc_mahjong": this.onLcMahjong = on; break;
             case "rey_bookie": this.onReyBookie = on; break;
             case "rey_bodyshop": this.onReyBodyshop = on; break;

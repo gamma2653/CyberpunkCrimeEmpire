@@ -173,7 +173,7 @@ public abstract class CEConfig {
         ArrayPush(list, CEBusiness.Make("nid_clinic", "Northside chop clinic", "Watson", "maelstrom", 26000, 1350, 6, 11, "Northside", false));
         ArrayPush(list, CEBusiness.Make("nid_press", "Northside scrap press", "Watson", "maelstrom", 30000, 1550, 5, 12, "Northside", false));
         ArrayPush(list, CEBusiness.Make("kab_coop", "Kabuki joytoy co-op", "Watson", "mox", 16000, 850, 3, 7, "Kabuki", false));
-        ArrayPush(list, CEBusiness.Make("kab_harvest", "Kabuki harvest den", "Watson", "scavengers", 20000, 1050, 6, 9, "Kabuki", false));
+        ArrayPush(list, CEBusiness.Make("nid_harvest", "Northside harvest den", "Watson", "scavengers", 20000, 1050, 6, 9, "Northside", false));
         ArrayPush(list, CEBusiness.Make("lc_mahjong", "Little China mahjong house", "Watson", "tyger", 24000, 1250, 4, 11, "LittleChina", false));
         ArrayPush(list, CEBusiness.Make("rey_bookie", "Vista del Rey bookmaker", "Heywood", "valentinos", 26000, 1400, 4, 11, "VistaDelRey", false));
         ArrayPush(list, CEBusiness.Make("rey_bodyshop", "Vista del Rey body shop", "Heywood", "valentinos", 30000, 1600, 5, 13, "VistaDelRey", false));

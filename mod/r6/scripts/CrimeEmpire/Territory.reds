@@ -51,7 +51,8 @@ public abstract class CETerritory {
     }
 
     // Where each racket is: a place where the game itself stands that gang's people, read from
-    // the game's files (docs/GANG-GROUND.md). The door is still to be marked in a walk round.
+    // the game's files (docs/GANG-GROUND.md), outside every zone where no weapon can be drawn and
+    // clear of a gig's own people. The door is still to be marked in a walk round.
     public static func KnownPlace(id: String) -> Vector4 {
         if Equals(id, "kabuki_bd") { return new Vector4(-1124.0, 1848.2, 24.3, 1.0); }
         if Equals(id, "heywood_chop") { return new Vector4(-1616.9, -1210.5, 24.8, 1.0); }
@@ -59,7 +60,7 @@ public abstract class CETerritory {
         if Equals(id, "arroyo_clinic") { return new Vector4(-607.7, -1523.1, 9.0, 1.0); }
         if Equals(id, "pacifica_arms") { return new Vector4(-1125.6, -1790.2, 44.8, 1.0); }
         if Equals(id, "cvi_relay") { return new Vector4(-2416.9, -1800.4, 11.6, 1.0); }
-        if Equals(id, "dogtown_market") { return new Vector4(-1801.6, -2315.7, 39.5, 1.0); }
+        if Equals(id, "dogtown_market") { return new Vector4(-2081.0, -2505.8, 25.7, 1.0); }
         if Equals(id, "lc_clinic") { return new Vector4(-1578.2, 1525.6, 18.1, 1.0); }
         if Equals(id, "nid_foundry") { return new Vector4(-1847.8, 2521.8, 18.2, 1.0); }
         if Equals(id, "glen_garage") { return new Vector4(-1195.8, -1026.7, 12.9, 1.0); }
@@ -73,14 +74,14 @@ public abstract class CETerritory {
         if Equals(id, "downtown_club") { return new Vector4(-1726.5, 504.5, 7.5, 1.0); }
         if Equals(id, "dtn_loans") { return new Vector4(-2000.9, 501.3, 14.6, 1.0); }
         if Equals(id, "dogtown_salvage") { return new Vector4(-1600.9, -2622.7, 78.5, 1.0); }
-        if Equals(id, "dogtown_arena") { return new Vector4(-1395.8, -2038.0, 70.4, 1.0); }
-        if Equals(id, "bad_toll") { return new Vector4(1890.3, -551.7, 54.8, 1.0); }
-        if Equals(id, "bad_run") { return new Vector4(3430.5, -357.1, 134.0, 1.0); }
+        if Equals(id, "dogtown_arena") { return new Vector4(-1515.0, -2172.6, 61.8, 1.0); }
+        if Equals(id, "bad_toll") { return new Vector4(-268.3, -4896.2, 77.4, 1.0); }
+        if Equals(id, "bad_run") { return new Vector4(3355.5, -440.7, 128.8, 1.0); }
         if Equals(id, "bad_wrecks") { return new Vector4(2877.8, -1023.5, 68.4, 1.0); }
-        if Equals(id, "nid_clinic") { return new Vector4(-1339.6, 2755.7, 7.2, 1.0); }
+        if Equals(id, "nid_clinic") { return new Vector4(-1250.0, 2195.9, 10.4, 1.0); }
         if Equals(id, "nid_press") { return new Vector4(-708.6, 1973.8, 40.3, 1.0); }
-        if Equals(id, "kab_coop") { return new Vector4(-1194.7, 1563.5, 17.7, 1.0); }
-        if Equals(id, "kab_harvest") { return new Vector4(-1117.6, 2145.7, 13.4, 1.0); }
+        if Equals(id, "kab_coop") { return new Vector4(-1216.9, 1592.8, 23.0, 1.0); }
+        if Equals(id, "nid_harvest") { return new Vector4(-1113.8, 3331.7, 8.5, 1.0); }
         if Equals(id, "lc_mahjong") { return new Vector4(-1353.0, 1139.0, 17.1, 1.0); }
         if Equals(id, "rey_bookie") { return new Vector4(-828.8, -266.7, 7.5, 1.0); }
         if Equals(id, "rey_bodyshop") { return new Vector4(-1076.0, -185.1, 7.5, 1.0); }
