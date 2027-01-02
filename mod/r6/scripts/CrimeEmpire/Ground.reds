@@ -31,7 +31,7 @@ public abstract class CEGroundConfig {
         let list: array<ref<CEHold>>;
         ArrayPush(list, CEHold.Make("Kabuki", "Kabuki", "Watson", "tyger", 2));
         ArrayPush(list, CEHold.Make("LittleChina", "Little China", "Watson", "tyger", 1));
-        ArrayPush(list, CEHold.Make("ArasakaWaterfront", "Arasaka Waterfront", "Watson", "tyger", 1));
+        ArrayPush(list, CEHold.Make("ArasakaWaterfront", "Arasaka Waterfront", "Watson", "maelstrom", 1));
         ArrayPush(list, CEHold.Make("JapanTown", "Japantown", "Westbrook", "tyger", 3));
         ArrayPush(list, CEHold.Make("CharterHill", "Charter Hill", "Westbrook", "tyger", 1));
         ArrayPush(list, CEHold.Make("VistaDelRey", "Vista del Rey", "Heywood", "valentinos", 3));
@@ -42,8 +42,14 @@ public abstract class CEGroundConfig {
         ArrayPush(list, CEHold.Make("Coastview", "Coastview", "Pacifica", "voodoo", 3));
         ArrayPush(list, CEHold.Make("WestWindEstate", "West Wind Estate", "Pacifica", "animals", 2));
         ArrayPush(list, CEHold.Make("Dogtown", "Dogtown", "Dogtown", "barghest", 3));
+        ArrayPush(list, CEHold.Make("Northside", "Northside", "Watson", "maelstrom", 3));
+        ArrayPush(list, CEHold.Make("NorthBadlands", "the northern Badlands", "Badlands", "aldecaldos", 2));
+        ArrayPush(list, CEHold.Make("SouthBadlands", "the southern Badlands", "Badlands", "wraiths", 2));
         return list;
     }
+
+    // Gangs that hold no neighbourhood: they live on other gangs' streets.
+    public static func NoStreets() -> array<String> { return ["mox", "scavengers", "scrappers"]; }
 
     public static func Posts(strength: Int32) -> Int32 { return strength + 1; }   // places in the neighbourhood
     public static func Size(strength: Int32) -> Int32 { return strength + 2; }    // people at each; at most 5
@@ -715,12 +721,36 @@ public class CEGroundFeature extends CEFeature {
             CETest.Of("ground.betray.rules", "gangs"),
             CETest.Of("ground.off.rules", ""),
             CETest.Of("ground.blank.rules", ""),
+            CETest.Of("ground.remembers.rules", "gangs"),
+            CETest.Of("ground.spared.world", "gangs"),
             CETest.Of("ground.passive.world", "gangs"),
             CETest.Of("ground.enemy.world", "gangs fight"),
             CETest.Of("ground.linger.world", "gangs fight"),
             CETest.Of("ground.friend.world", "gangs"),
             CETest.Of("ground.ally.world", "gangs fight")
         ];
+    }
+
+    // Beside Night City Remembers: whose word counts on the street.
+    private func TestRemembers(sys: ref<CrimeEmpireSystem>) -> Void {
+        sys.Check(CERemembers.Street(false, 1, false) == 2, "remembers: where V runs the district the local gang is calmed");
+        sys.Check(CERemembers.Street(false, 1, true) == 0, "remembers: but not a gang Night City Remembers has hostile");
+        sys.Check(CERemembers.Street(true, 1, true) == 1 && CERemembers.Street(true, 0, false) == 1, "remembers: a gang hostile here is hostile either way");
+        sys.Check(CERemembers.Street(false, 0, false) == 0 && CERemembers.Street(false, 0, true) == 0, "remembers: and anyone else is left as they are");
+        let gangs = sys.GetGangs();
+        let seen: array<Int32>;
+        let kept = 0;
+        let twice = false;
+        for g in gangs {
+            let faction = CERemembers.Faction(g.id);
+            if faction >= 0 {
+                kept += 1;
+                if ArrayContains(seen, faction) { twice = true; }
+                ArrayPush(seen, faction);
+            }
+        }
+        sys.Check(kept == 11 && !twice && CERemembers.Faction("scrappers") < 0 && CERemembers.Faction("") < 0, "remembers: every gang but the Scrappers has a number of its own there");
+        sys.Check(!CERemembers.Hostile(sys.GetGameInstance(), "scrappers") && !CERemembers.Hostile(sys.GetGameInstance(), ""), "remembers: a gang it does not keep is never hostile there");
     }
 
     public func SelfTest(sys: ref<CrimeEmpireSystem>, name: String) -> Void {
@@ -737,6 +767,7 @@ public class CEGroundFeature extends CEFeature {
         else if Equals(name, "ground.betray.rules") { this.TestBetray(sys); }
         else if Equals(name, "ground.off.rules") { this.TestOff(sys); }
         else if Equals(name, "ground.blank.rules") { this.CheckBlank(sys, "ground"); }
+        else if Equals(name, "ground.remembers.rules") { this.TestRemembers(sys); }
         s.gangGuards = guards;
     }
 
@@ -755,14 +786,16 @@ public class CEGroundFeature extends CEFeature {
         sys.Check(sizes, "ground: at most four posts in each, of at most five");
         let gangs = sys.GetGangs();
         let homes = 0;
+        let without = CEGroundConfig.NoStreets();
         for g in gangs {
             let has = false;
             for h in holds { if Equals(h.gang, g.id) { has = true; } }
-            if has { homes += 1; }
+            // The Mox, the Scavengers and the Scrappers work other gangs' streets and hold none.
+            if NotEquals(has, ArrayContains(without, g.id)) { homes += 1; }
         }
-        sys.Check(homes == ArraySize(gangs), "ground: every gang holds somewhere");
+        sys.Check(homes == ArraySize(gangs), "ground: every gang holds somewhere, but the three without streets of their own");
         sys.Check(Equals(CEGround.HolderOf(sys, "Kabuki Watson "), "tyger") && Equals(CEGround.HolderName(sys, "Kabuki Watson "), "Tyger Claws") && Equals(CEGround.HolderOf(sys, "Glen_Embers Glen Heywood "), "valentinos"), "ground: found from the district names");
-        sys.Check(Equals(CEGround.HolderOf(sys, "Northside Watson "), "") && Equals(CEGround.HolderOf(sys, "CorpoPlaza CityCenter "), "") && Equals(CEGround.HolderOf(sys, ""), ""), "ground: and some of the city is nobody's");
+        sys.Check(Equals(CEGround.HolderOf(sys, "NorthOaks Westbrook "), "") && Equals(CEGround.HolderOf(sys, "CorpoPlaza CityCenter "), "") && Equals(CEGround.HolderOf(sys, "Northside Watson "), "maelstrom") && Equals(CEGround.HolderOf(sys, ""), ""), "ground: and some of the city is nobody's");
     }
 
     private func TestControl(sys: ref<CrimeEmpireSystem>) -> Void {
@@ -770,7 +803,7 @@ public class CEGroundFeature extends CEFeature {
         let full = CEGround.Posts(sys, kabuki);
         sys.SetFact("lvl_kabuki_bd", 1);
         sys.Check(full == CEGroundConfig.Posts(2) && CEGround.Posts(sys, kabuki) == full - 1 && Equals(CEGround.HolderOf(sys, kabuki), "tyger"), "ground: a foothold costs the gang one post");
-        sys.SetFact("lvl_lc_clinic", 1);
+        sys.TestControlOf("Watson", 2);
         sys.Check(CEGround.IsVs(sys, kabuki) && Equals(CEGround.HolderOf(sys, kabuki), "") && Equals(CEGround.HolderName(sys, kabuki), "V") && CEGround.Posts(sys, kabuki) == 0, "ground: a district V controls is V's ground, without their guards");
         sys.Check(!CEGround.IsVs(sys, "JapanTown Westbrook ") && Equals(CEGround.HolderOf(sys, "JapanTown Westbrook "), "tyger"), "ground: the next district is still theirs");
         sys.SetFact("held_lc_clinic", 1);
@@ -789,7 +822,7 @@ public class CEGroundFeature extends CEFeature {
         sys.SetFact("lvl_heywood_chop", 1);
         sys.Check(before && CEGround.ModeOf(sys, "tyger") == 2 && CEGround.KeepsPeace(sys, "tyger", japantown) && !CEGround.KeepsPeace(sys, "tyger", "Glen Heywood ") && !CEGround.KeepsPeace(sys, "valentinos", "Glen Heywood "), "ground: a friend's people keep the peace on their own ground");
         let row = this.Here(sys, japantown);
-        sys.Check(IsDefined(row) && row.tone == 1 && !IsDefined(this.Here(sys, "Northside Watson ")), "ground: the page says whose ground it is");
+        sys.Check(IsDefined(row) && row.tone == 1 && !IsDefined(this.Here(sys, "NorthOaks Westbrook ")), "ground: the page says whose ground it is");
     }
 
     private func TestLinger(sys: ref<CrimeEmpireSystem>) -> Void {

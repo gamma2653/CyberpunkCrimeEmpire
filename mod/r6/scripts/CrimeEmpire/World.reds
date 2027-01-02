@@ -39,6 +39,11 @@ public abstract class CEWorldUtil {
         if Equals(t, gamedataAffiliation.Animals) { return "animals"; }
         if Equals(t, gamedataAffiliation.VoodooBoys) { return "voodoo"; }
         if Equals(t, gamedataAffiliation.Barghest) { return "barghest"; }
+        if Equals(t, gamedataAffiliation.Maelstrom) { return "maelstrom"; }
+        if Equals(t, gamedataAffiliation.TheMox) { return "mox"; }
+        if Equals(t, gamedataAffiliation.Scavengers) { return "scavengers"; }
+        if Equals(t, gamedataAffiliation.Wraiths) { return "wraiths"; }
+        if Equals(t, gamedataAffiliation.Aldecaldos) { return "aldecaldos"; }
         return "";
     }
 
@@ -109,6 +114,11 @@ public class CEHostileTurfCheck extends DelayCallback {
             system.Debug("turf: made hostile: " + who);
             return;
         }
+        // Night City Remembers has this gang hostile for what V did to it: that stands.
+        if CERemembers.Street(hostile, respect, CERemembers.Hostile(game, gang)) == 0 {
+            system.Debug("turf: left hostile, as Night City Remembers has them: " + who);
+            return;
+        }
         // Never friendly: the game lets nobody raise a hand against a friend, whatever comes of it.
         CEWorldUtil.SetStance(npc, player, EAIAttitude.AIA_Neutral);
         system.Debug("turf: made neutral: " + who);
@@ -127,12 +137,37 @@ public static func CEIsPreGame() -> Bool { return false; }
 
 @wrapMethod(NPCPuppet)
 protected cb func OnGameAttached() -> Bool {
+    // Night City Remembers looks at whoever appears once this returns, whichever of the two
+    // wraps the other, and leaves quest people be: one of ours is one for that moment.
+    let spared = !CEIsPreGame() && CERemembers.Spares(this);
+    if spared { this.CEMarkQuest(true); }
     let result = wrappedMethod();
     if CEIsPreGame() { return result; }
+    if spared {
+        let over = new CESparedCheck();
+        over.npc = this;
+        GameInstance.GetDelaySystem(this.GetGame()).DelayCallback(over, 1.0, false);
+    }
     let check = new CEHostileTurfCheck();
     check.npc = this;
     GameInstance.GetDelaySystem(this.GetGame()).DelayCallback(check, 1.5, false);
     return result;
+}
+
+// The quest mark on somebody, which the game keeps to the object itself.
+@addMethod(NPCPuppet)
+public func CEMarkQuest(on: Bool) -> Void {
+    this.MarkAsQuest(on);
+    if !on { this.RequestHUDRefresh(); }
+}
+
+// Takes the quest mark off one of ours again, once Night City Remembers has looked.
+public class CESparedCheck extends DelayCallback {
+    public let npc: wref<NPCPuppet>;
+
+    public func Call() -> Void {
+        if IsDefined(this.npc) { this.npc.CEMarkQuest(false); }
+    }
 }
 
 // ---- fights at a racket ----------------------------------------------------
@@ -157,23 +192,36 @@ public abstract class CEWorldConfig {
     public static func SkirmishSeconds() -> Float { return 240.0; }
     public static func StrongholdWaves() -> Int32 { return 3; }
 
-    // Tougher members, mixed into the story's fights. Every record here and in
-    // BossRecord was checked against TweakDB by its full ID.
+    // Tougher members, mixed into the story's fights. The self-test asks the game for every record
+    // here, in BossRecord and in GangRecords (bosses.cast.rules): ten of the first set were not in it.
     public static func EliteRecords(gang: String) -> array<String> {
-        if Equals(gang, "tyger") { return ["Character.tyger_claws_gangster3_ranged3_sidewinder_ma", "Character.tyger_claws_biker3_shotgun2_tactician_wa", "Character.tyger_claws_grunt3_grenadier3_katana_ma_elite"]; }
-        if Equals(gang, "valentinos") { return ["Character.valentinos_grunt2_shotgun3_defender_wa_elite", "Character.valentinos_heavy3_gunner3_kongou_mba_rare", "Character.valentinos_elite2_fmelee3_kenshin_mba_rare"]; }
+        if Equals(gang, "tyger") { return ["Character.tyger_claws_gangster3_ranged3_sidewinder_ma", "Character.tyger_claws_biker3_shotgun2_tactician_wa", "Character.tyger_claws_kunoichi_fmelee3_katana_wa_elite"]; }
+        if Equals(gang, "valentinos") { return ["Character.valentinos_elite2_ranged3_dual_ma_rare", "Character.valentinos_machete_hmelee3_machete_mb_elite", "Character.valentinos_strong2_shotgun2_igla_ma_rare"]; }
         if Equals(gang, "sixth") { return ["Character.sixthstreet_veteran3_ranged2_ajax_ma", "Character.sixthstreet_patrol2_shotgun3_satara_ma_elite"]; }
-        if Equals(gang, "animals") { return ["Character.animals_elite3_shotgun3_carnage_mba_elite", "Character.animals_heavy3_gunner3_unity_mb_rare", "Character.animals_elite2_ranged3_burya_mba_rare"]; }
-        if Equals(gang, "voodoo") { return ["Character.voodooboys_biker3_gunner3_hmg_mba_rare", "Character.voodooboys_grunt1_fmelee2rare_baseball_ma_rare"]; }
-        return ["Character.high_kurtz_biker3_sniper3_nova_mba_rare", "Character.kurtz_biker3_ranged3_omaha_wa_elite"];
+        if Equals(gang, "animals") { return ["Character.animals_elite3_shotgun3_carnage_mba_elite", "Character.animals_grunt3_gunner2_defender_mb_rare", "Character.animals_elite2_ranged3_burya_mba_rare"]; }
+        if Equals(gang, "voodoo") { return ["Character.voodooboys_grunt3coat_shotgun3_zhuo_ma_elite", "Character.voodooboys_netrunner2_netrunner2_lexington_ma_rare", "Character.voodooboys_grunt1_fmelee2rare_baseball_ma_rare"]; }
+        // The six added later: every name is in the list Cyber Engine Tweaks ships for the game (tweakdbstr).
+        if Equals(gang, "maelstrom") { return ["Character.maelstrom_strong_gunner2_defender_mb_rare", "Character.maelstrom_fast_fmelee3_mantis_wa_elite", "Character.maelstrom_fast_sniper2_grad_ma"]; }
+        if Equals(gang, "mox") { return ["Character.the_mox_elite2_fmelee2_machete_wa_rare", "Character.the_mox_elite2_fmelee2_knife_wa_rare"]; }
+        if Equals(gang, "scavengers") { return ["Character.scavenger_strong3_gunner2_defender_mb_rare", "Character.scavenger_fast3_fmelee3_machete_wa_elite", "Character.scavenger_elite2_shotgun_tactician_ma"]; }
+        if Equals(gang, "wraiths") { return ["Character.wraiths_warrior3_shotgun3_satara_ma_elite", "Character.wraiths_warrior3_ranged3_quasar_wa_rare", "Character.wraiths_operator3_shotgun2_crusher_ma_rare"]; }
+        if Equals(gang, "aldecaldos") { return ["Character.aldecaldos_grunt2_sniper2_sor22_wa_elite"]; }
+        if Equals(gang, "scrappers") { return ["Character.scrappers_elite2_shotgun_igla_ma", "Character.scrappers_ranged2_ajax_wa"]; }
+        return ["Character.high_kurtz_elite3_shotgun3_shotgun_ma_elite", "Character.kurtz_recon_sniper2_achilles_ma_rare"];
     }
 
     public static func BossRecord(gang: String) -> String {
         if Equals(gang, "tyger") { return "Character.tyger_claws_biker3_shotgun3_zhuo_ma_elite"; }
-        if Equals(gang, "valentinos") { return "Character.valentinos_netrunner3_grenadier3_palica_wa_elite"; }
+        if Equals(gang, "valentinos") { return "Character.valentinos_elite3_ranged3_dual_ma_elite"; }
         if Equals(gang, "sixth") { return "Character.sixthstreet_officer_officer_overture_ma"; }
         if Equals(gang, "animals") { return "Character.animals_elite3_gunner3_hmg_mba_elite"; }
-        if Equals(gang, "voodoo") { return "Character.voodooboys_veteran3_grenadier3_satara_wa"; }
+        if Equals(gang, "voodoo") { return "Character.voodooboys_netrunner3_netrunner3_quasar_wa_elite"; }
+        if Equals(gang, "maelstrom") { return "Character.maelstrom_officer_officer_lexington_ma"; }
+        if Equals(gang, "mox") { return "Character.the_mox_elite3_fmelee3_mantis_wa_elite"; }
+        if Equals(gang, "scavengers") { return "Character.scavenger_butcher3_hmelee2_machete_mb_rare"; }
+        if Equals(gang, "wraiths") { return "Character.wraiths_strong_gunner3_hmg_mb_elite"; }
+        if Equals(gang, "aldecaldos") { return "Character.aldecaldos_grunt2_sniper2_sor22_wa_elite"; }
+        if Equals(gang, "scrappers") { return "Character.scrappers_elite2_shotgun_igla_ma"; }
         return "Character.bou_kurtz_elite3_gunner3_HMG_mb_elite";
     }
 
@@ -217,6 +265,24 @@ public abstract class CEWorldConfig {
         if Equals(gang, "voodoo") {
             return ["Character.voodooboys_grunt1_ranged2_saratoga_ma", "Character.voodooboys_grunt1_ranged2_sidewinder_wa", "Character.voodooboys_grunt1_fmelee2rare_baseball_ma_rare", "Character.voodooboys_grunt1coat_shotgun2_palica_ma"];
         }
+        if Equals(gang, "maelstrom") {
+            return ["Character.maelstrom_grunt1_melee1_wrench_ma", "Character.maelstrom_grunt1_ranged1_copperhead_ma", "Character.maelstrom_grunt1_ranged1_lexington_wa", "Character.maelstrom_grunt2_ranged2_ajax_ma"];
+        }
+        if Equals(gang, "mox") {
+            return ["Character.the_mox_1_melee2_baseball_wa", "Character.the_mox_1_ranged1_lexington_wa", "Character.the_mox_1_ranged1_pulsar_wa"];
+        }
+        if Equals(gang, "scavengers") {
+            return ["Character.scavenger_grunt1_melee1_tireiron_ma", "Character.scavenger_grunt1_ranged1_nova_ma", "Character.scavenger_grunt1_ranged1_pulsar_wa", "Character.scavenger_grunt2_ranged2_copperhead_ma"];
+        }
+        if Equals(gang, "wraiths") {
+            return ["Character.wraiths_grunt1_melee1_tireiron_ma", "Character.wraiths_grunt1_ranged1_nova_ma", "Character.wraiths_grunt1_ranged1_pulsar_wa", "Character.wraiths_grunt2_ranged2_copperhead_ma"];
+        }
+        if Equals(gang, "aldecaldos") {
+            return ["Character.aldecaldos_grunt2_melee2__ma", "Character.aldecaldos_grunt2_sniper2_sor22_wa_elite"];
+        }
+        if Equals(gang, "scrappers") {
+            return ["Character.scrappers_grunt1_melee1_pipewrench_ma", "Character.scrappers_grunt1_ranged1_nova_ma", "Character.scrappers_grunt1_ranged1_pulsar_wa", "Character.scrappers_ranged2_copperhead_ma"];
+        }
         return ["Character.bou_kurtz_grunt1_ranged1_handgun_ma", "Character.bou_kurtz_grunt1_ranged1_saratoga_ma", "Character.high_kurtz_grunt1_ranged1_saratoga_wa"];
     }
 
@@ -244,6 +310,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     private let m_lastNotice: String;
     private let m_pins: array<NewMappinID>;
     private let m_pinKey: String;
+    private let m_preview: array<EntityID>;   // Debug > Spots: somebody on every post, to look at
+    private let m_previewMet: array<EntityID>;
     private let m_pinsThere: Int32;   // how many of m_pins the game had, last tick
     private let m_announced: Bool;
     private let m_wired: array<EntityID>;   // spawned entities whose attitudes are set
@@ -385,6 +453,12 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         return n;
     }
 
+    // At once, for the map's own row: nothing ticks while the map is open.
+    public func RefreshPins() -> Void {
+        let empire = CrimeEmpireSystem.GetInstance(this.GetGameInstance());
+        if IsDefined(empire) { this.UpdatePins(empire); }
+    }
+
     private func UpdatePins(empire: ref<CrimeEmpireSystem>) -> Void {
         let wanted: array<String>;
         let sieges = empire.GetSieges();
@@ -403,13 +477,15 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         if empire.HasMyJob() { ArrayPush(wanted, "job"); }
         if empire.HasFightLocation("trouble") { ArrayPush(wanted, "trouble"); }
         if empire.HasFightLocation("errand") { ArrayPush(wanted, "errand"); }
+        let quiet = CEPins.Quiet(empire, wanted);
+        for id in quiet { ArrayPush(wanted, id); }
         // What each pin says and where it is, so that a racket's new spot, or the next
         // trouble under the same name, moves it. A job's goes to the drop once V has the ride.
         let key = "";
         for id in wanted {
             let at = empire.GetFightLocation(id);
             if Equals(id, "job") && this.m_driving { at = empire.GetMyJobDrop(); }
-            key += id + " (" + CEPins.Title(empire, id) + ") " + IntToString(RoundF(at.X)) + "," + IntToString(RoundF(at.Y)) + "," + IntToString(RoundF(at.Z)) + ";";
+            key += id + " (" + (ArrayContains(quiet, id) ? CEPins.QuietNote(empire, id) : CEPins.Title(empire, id)) + ") " + IntToString(RoundF(at.X)) + "," + IntToString(RoundF(at.Y)) + "," + IntToString(RoundF(at.Z)) + ";";
         }
         // Put back a pin something else took away. Only one that was there to
         // begin with, so a pin the game never lists is not made over and over.
@@ -433,7 +509,12 @@ public class CrimeEmpireWorld extends ScriptableSystem {
             data.active = true;
             data.visibleThroughWalls = true;
             let drop = Equals(id, "job") && this.m_driving;
-            data.debugCaption = CEPins.Caption(CEPins.Title(empire, id), CEPins.Note(empire, id), CEPins.Picture(empire, id));
+            if ArrayContains(quiet, id) {
+                data.visibleThroughWalls = false;
+                data.debugCaption = CEPins.Caption(empire.PlaceName(id), CEPins.QuietNote(empire, id), "black_market_vendor", empire.IsOwned(id) ? 1 : 2);
+            } else {
+                data.debugCaption = CEPins.Caption(CEPins.Title(empire, id), CEPins.Note(empire, id), CEPins.Picture(empire, id));
+            }
             ArrayPush(this.m_pins, mappins.RegisterMappin(data, drop ? empire.GetMyJobDrop() : CEPins.Aside(empire.GetFightLocation(id))));
         }
     }
@@ -919,6 +1000,26 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     // The dead stay dead until V has been away. Those in a fight see it through,
     // though V may step back further than they are otherwise kept for.
     private func UpdateStanding(empire: ref<CrimeEmpireSystem>, player: ref<PlayerPuppet>) -> Void {
+        // While the posts are shown for a look, only those shown stand there, all on V's side:
+        // V's own people on the same spots, or one of them taken for an enemy, hide what is to be seen.
+        if ArraySize(this.m_preview) > 0 {
+            if StrLen(this.m_standAt) > 0 {
+                this.DespawnTagged(n"CrimeEmpire.Standing");
+                ArrayClear(this.m_standing);
+                ArrayClear(this.m_greeted);
+                this.m_standAt = "";
+            }
+            for id in this.m_preview {
+                if !ArrayContains(this.m_previewMet, id) && this.IsIn(id) {
+                    let shown = this.Body(id) as ScriptedPuppet;
+                    if IsDefined(shown) {
+                        ArrayPush(this.m_previewMet, id);
+                        this.Befriend(shown, player);
+                    }
+                }
+            }
+            return;
+        }
         let here = player.GetWorldPosition();
         let on = empire.GetSettings().guardsOnStreet;
         if StrLen(this.m_standAt) > 0 {
@@ -965,8 +1066,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let n = ArraySize(this.m_standing);
         let records = CEWorldConfig.GuardRecords();
         let pos = this.StandAt(this.m_standAt, center, n, 5, 3.0);
-        let outward = new Vector4(2.0 * pos.X - center.X, 2.0 * pos.Y - center.Y, pos.Z, 1.0);
-        let id = this.Spawn(records[n % ArraySize(records)], pos, outward, n"CrimeEmpire.Standing");
+        let id = this.Spawn(records[n % ArraySize(records)], pos, empire.GuardLook(this.m_standAt, n, pos, center), n"CrimeEmpire.Standing");
         // Counted even if refused, so a bad record is not retried every tick.
         ArrayPush(this.m_standing, id);
     }
@@ -1137,9 +1237,20 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
         for pin in this.m_pins {
             let parts = CEPins.Parts(mappins.GetMappin(pin));
-            if ArraySize(parts) == 4 && Equals(parts[1], title) { return true; }
+            if ArraySize(parts) == 5 && Equals(parts[1], title) { return true; }
         }
         return false;
+    }
+
+    // How many pins of ours the game holds with this look (0 busy, 1 V's, 2 a gang's).
+    public func TestPinsLike(look: Int32) -> Int32 {
+        let mappins = GameInstance.GetMappinSystem(this.GetGameInstance());
+        let n = 0;
+        for pin in this.m_pins {
+            let parts = CEPins.Parts(mappins.GetMappin(pin));
+            if ArraySize(parts) == 5 && Equals(parts[4], IntToString(look)) { n += 1; }
+        }
+        return n;
     }
 
     public func TestKind() -> Int32 { return this.m_kind; }
@@ -1912,7 +2023,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     // Testing: somebody at every place marked for a racket's people, to look at, and which of
     // those places nobody can walk from to the door.
     public func DebugShowPosts(id: String) -> String {
-        this.DespawnTagged(n"CrimeEmpire.Preview");
+        this.DebugHidePosts();
         let empire = this.Empire();
         if !empire.HasLocation(id) { return "No spot on the map yet"; }
         if this.m_kind != 0 { return "A fight is on: end it first"; }
@@ -1927,7 +2038,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let bad = "";
         let i = 0;
         while i < count {
-            this.Spawn(records[i % ArraySize(records)], posts[i], center, n"CrimeEmpire.Preview");
+            // Facing as V's own people do there: the way marked, or away from the door.
+            let shown = this.Spawn(records[0], posts[i], empire.GuardLook(id, i, posts[i], center), n"CrimeEmpire.Preview");
+            if EntityID.IsDefined(shown) { ArrayPush(this.m_preview, shown); }
             if !this.Reachable(nav, posts[i]) { bad += " " + IntToString(i + 1); }
             i += 1;
         }
@@ -1938,6 +2051,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
 
     public func DebugHidePosts() -> Void {
         this.DespawnTagged(n"CrimeEmpire.Preview");
+        ArrayClear(this.m_preview);
+        ArrayClear(this.m_previewMet);
     }
 
     // Where the n-th of those who stand at a racket goes: a place marked for them, or failing
@@ -2452,4 +2567,5 @@ public class CrimeEmpireWorld extends ScriptableSystem {
     public func TakeLog() -> array<String> { let none: array<String>; return none; }
     public func DebugShowPosts(id: String) -> String { return "Needs Codeware"; }
     public func DebugHidePosts() -> Void {}
+    public func RefreshPins() -> Void {}
 }

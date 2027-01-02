@@ -225,6 +225,7 @@ tools/
   voices.py            checks, lists and makes the recordings (see Voices)
   record.py            a page for recording the lines yourself (record.html)
   portraits.py         draws and packs the lieutenants' pictures (see Portraits)
+  journal.py           makes the mod's journal entries from the racket table (see Journal entries)
 voice/                 the lines that are spoken, and a clip of each voice
 art/portraits/         the lieutenants' pictures, one file each
 mod/archive/pc/mod/    CrimeEmpire.archive: those pictures, as the game reads them
@@ -250,6 +251,10 @@ What people say follows [How people talk](STREETSLANG.md): the glossary, and who
 - Another person: also a clip per voice in `voice/refs`, and an entry in `CEVoices.People()` (at the end), `SenderOf()` and `IsHeard()` (`Voices.reds`), with a setting.
 - Never make a voice from a recording of the game or of its actors, or describe one as sounding like them.
 - Making them needs [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) and ffmpeg. The clips were invented by its VoiceDesign model from the descriptions; the Base model then speaks every line in the clip's voice.
+
+## Journal entries
+
+The game shows only journal entries that ship in a journal file, so `tools/journal.py pack --wolvenkit <WolvenKit.CLI>` makes every one there can be: for each racket a defence and a retake, for each kind of job and trouble one, and one for an errand (`tools/journal.py list`). It writes `CrimeEmpireJournal.archive` and the `.archive.xl` that has [ArchiveXL](https://github.com/psiberx/cp2077-archive-xl) add them to the game's journal, with their English text. **After a new racket, run it again**, or that racket has no entries; `journal.entries.world` fails on one that is missing. `Journal.reds` finds them by name (`quests/minor_quest/ce_<what>`) and switches them between active, succeeded and failed. An entry has no marker of its own: a journal's marker is a fixed place in the file, and ours move.
 
 ## Portraits
 
@@ -279,7 +284,10 @@ pwsh tools/autotest.ps1 -Tests trouble                       # one feature
 pwsh tools/autotest.ps1 -Tests trouble.driveby,jobs+world    # one thing, and the jobs in the street
 pwsh tools/autotest.ps1 -Tests fight -Skip car               # by tag, less another
 pwsh tools/autotest.ps1 -Playtest                            # the playtest setups, three days of each
+pwsh tools/autotest.ps1 -TestProfile "Crime Empire Test - NCR EDO" -Enable "Night City Remembers,Street Sense" -Disable "DigitalVixen Core"
 ```
+
+**Beside other mods** (the last line): `-TestProfile` names another test profile, a copy of "Crime Empire Test" made in MO2, and `-Enable` and `-Disable` switch mods on and off in it whatever the normal profile says. The test profile's mod list is written again from the normal one at every run, so a list changed by hand does not last. Look in the compile log of the run for the other mod's files: a run without them passes just as well. `tools/check-redscript.ps1` does not have the other mod, so a mistake in a part that only compiles beside it (`@if(ModuleExists(...))`) shows only in the game, as RedRequire's "versions that do not match"; `-Extra` with a folder holding a stand-in for the classes used catches it earlier.
 
 **The site's formatting** (`-Tests site`): the rules tests build every page with four empires behind it (blank, a first racket, everything V can have, everything going wrong) in every district, and fail when a text or button does not fit its column, the page's edge or the screen, or when a button does nothing. They go by an estimate of the font's widths. `site.look.world` draws each page over the screen, compares the estimate with the width the game reports, and takes a picture of every screen. `site.computer.world` opens the site on up to four real computers in and around V's home, checks that the page begins right under the computer's tabs, and takes a picture of each. The size of the browser's own frame is written to the log each time V opens the site.
 

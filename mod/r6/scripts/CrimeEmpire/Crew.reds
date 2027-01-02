@@ -172,7 +172,7 @@ public abstract class CECrewRules {
         sys.SetFact("with", 0);
         sys.SetFact("with_from", 0);
         let crew = sys.GetCrew();
-        let list = sys.GetBusinesses();
+        let list = sys.AllBusinesses();
         if i < 0 || i >= ArraySize(crew) || from <= 0 || from > ArraySize(list) { return; }
         let id = crew[i].id;
         if sys.IsHired(id) && sys.GetFact("crewpost_" + id) <= 0 && sys.IsOwned(list[from - 1].id) { sys.SetFact("crewpost_" + id, from); }

@@ -2,7 +2,7 @@
 
 [<< back to the front page](../README.md)
 
-These are calculated results, not played ones. `tools/simulate.py` reads the numbers from the `.reds` files, copies the formulas and plays the economy day by day. Nobody has played these numbers in game yet.
+These are calculated results, not played ones. `tools/simulate.py` reads the numbers from the `.reds` files, copies the formulas and plays the economy day by day. Nobody has played these numbers in game yet. The tables on this page were run with 21 rackets and six gangs: the three Badlands rackets and the six newer gangs came after, so a full set now takes longer than the figures below say.
 
 ## At the size of a city
 

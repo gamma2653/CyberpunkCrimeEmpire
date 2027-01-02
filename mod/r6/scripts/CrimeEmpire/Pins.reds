@@ -2,8 +2,13 @@
 // and a line of text, and never hidden behind another icon.
 //
 // A pin carries only a caption, so everything the drawing code needs is in it:
-// CrimeEmpire|title|text|picture. MappinData.debugCaption comes back from
+// CrimeEmpire|title|text|picture|look. MappinData.debugCaption comes back from
 // IMappin.GetDisplayName().
+//
+// Every racket with a place has a pin: V's own, a gang's, and red where something is going
+// on (an attack, one to take back, a gang's lieutenant, a war's fight). The map's list of
+// filters has a row for them, which shows all, V's, the gangs' or none; the red ones and
+// a stronghold are always there.
 //
 // Why they need this (read from the game's 2.51 scripts): the map groups icons
 // that are close together, and BaseWorldMapMappinController.
@@ -17,7 +22,59 @@ public abstract class CEPins {
     public static func Mark() -> String { return "CrimeEmpire"; }
 
     public static func Caption(title: String, text: String, picture: String) -> String {
-        return CEPins.Mark() + "|" + StrReplaceAll(title, "|", "/") + "|" + StrReplaceAll(text, "|", "/") + "|" + picture;
+        return CEPins.Caption(title, text, picture, 0);
+    }
+
+    // look: 0 something going on, 1 a racket of V's, 2 a gang's.
+    public static func Caption(title: String, text: String, picture: String, look: Int32) -> String {
+        return CEPins.Mark() + "|" + StrReplaceAll(title, "|", "/") + "|" + StrReplaceAll(text, "|", "/") + "|" + picture + "|" + IntToString(look);
+    }
+
+    // What the map's row shows of the quiet rackets: 0 all, 1 V's, 2 the gangs', 3 none.
+    public static func Filters() -> Int32 { return 4; }
+
+    public static func FilterName(filter: Int32) -> String {
+        switch filter {
+            case 1: return "Crime Empire: your rackets";
+            case 2: return "Crime Empire: the gangs' rackets";
+            case 3: return "Crime Empire: rackets hidden";
+        }
+        return "Crime Empire: all rackets";
+    }
+
+    public static func Shown(mine: Bool, filter: Int32) -> Bool {
+        return filter == 0 || (filter == 1 && mine) || (filter == 2 && !mine);
+    }
+
+    public static func GetFilter(sys: ref<CrimeEmpireSystem>) -> Int32 {
+        let filter = sys.GetFact("pin_filter");
+        return filter < 0 || filter >= CEPins.Filters() ? 0 : filter;
+    }
+
+    public static func NextFilter(sys: ref<CrimeEmpireSystem>) -> Int32 {
+        let filter = (CEPins.GetFilter(sys) + 1) % CEPins.Filters();
+        sys.SetFact("pin_filter", filter);
+        return filter;
+    }
+
+    // The quiet rackets to pin: those with a place that the filter lets through.
+    public static func Quiet(sys: ref<CrimeEmpireSystem>, busy: array<String>) -> array<String> {
+        let list: array<String>;
+        if !sys.GetSettings().racketPins { return list; }
+        let filter = CEPins.GetFilter(sys);
+        for b in sys.GetBusinesses() {
+            if sys.HasLocation(b.id) && !ArrayContains(busy, b.id) && CEPins.Shown(sys.IsOwned(b.id), filter) { ArrayPush(list, b.id); }
+        }
+        return list;
+    }
+
+    // Under a quiet racket's name: whose it is.
+    public static func QuietNote(sys: ref<CrimeEmpireSystem>, id: String) -> String {
+        let b = sys.FindBusiness(id);
+        if !IsDefined(b) { return ""; }
+        if sys.IsOwned(id) { return "Yours, " + b.district; }
+        let gang = sys.FindGang(b.gang);
+        return (IsDefined(gang) ? gang.name : "A gang") + ", " + b.district;
     }
 
     // The parts of the caption, or nothing if the pin isn't ours.
@@ -27,12 +84,19 @@ public abstract class CEPins {
         let caption = mappin.GetDisplayName();
         if !StrBeginsWith(caption, CEPins.Mark() + "|") { return none; }
         let parts = StrSplit(caption, "|");
-        return ArraySize(parts) == 4 ? parts : none;
+        return ArraySize(parts) == 5 ? parts : none;
     }
 
     public static func IsOurs(mappin: wref<IMappin>) -> Bool {
         let parts = CEPins.Parts(mappin);
-        return ArraySize(parts) == 4;
+        return ArraySize(parts) == 5;
+    }
+
+    // The colour of the diamond's edge.
+    public static func Edge(look: String) -> HDRColor {
+        if Equals(look, "1") { return new HDRColor(0.15, 0.95, 1.1, 1.0); }
+        if Equals(look, "2") { return new HDRColor(0.55, 0.5, 0.5, 1.0); }
+        return new HDRColor(1.1, 0.1, 0.12, 1.0);
     }
 
     // Names of pictures in the game's own mappin_icons atlas, as
@@ -95,7 +159,7 @@ public abstract class CEPins {
             edge = parent.GetWidgetByPathName(n"CrimeEmpireEdge");
             face = parent.GetWidgetByPathName(n"CrimeEmpireFace");
         }
-        if ArraySize(parts) != 4 {
+        if ArraySize(parts) != 5 {
             // The game reuses these for other pins.
             if IsDefined(edge) { edge.SetVisible(false); }
             if IsDefined(face) { face.SetVisible(false); }
@@ -106,7 +170,8 @@ public abstract class CEPins {
         image.UnbindProperty(n"tintColor");
         image.SetTintColor(new HDRColor(1.0, 0.92, 0.85, 1.0));
         if !IsDefined(parent) { return; }
-        if !IsDefined(edge) { edge = CEPins.Diamond(parent, image, n"CrimeEmpireEdge", 0.95, new HDRColor(1.1, 0.1, 0.12, 1.0), 0); }
+        if !IsDefined(edge) { edge = CEPins.Diamond(parent, image, n"CrimeEmpireEdge", 0.95, CEPins.Edge(parts[4]), 0); }
+        edge.SetTintColor(CEPins.Edge(parts[4]));
         if !IsDefined(face) { face = CEPins.Diamond(parent, image, n"CrimeEmpireFace", 0.82, new HDRColor(0.05, 0.01, 0.02, 1.0), 1); }
         edge.SetVisible(true);
         face.SetVisible(true);
@@ -162,9 +227,62 @@ protected func UpdateIcon() -> Void {
 public func SetData(const data: script_ref<WorldMapTooltipData>, menu: ref<WorldMapMenuGameController>) -> Void {
     wrappedMethod(data, menu);
     let parts = CEPins.Parts(Deref(data).mappin);
-    if ArraySize(parts) == 4 {
+    if ArraySize(parts) == 5 {
         inkTextRef.SetText(this.m_titleText, parts[1]);
         inkTextRef.SetText(this.m_descText, parts[2]);
         inkWidgetRef.SetVisible(this.m_descText, true);
     }
+}
+
+// ---- the row in the map's list of filters ----------------------------------------
+//
+// The game's filters are a fixed list the engine knows; ours is one more row of the same
+// widget, and does its own work: a click goes to the next of all, V's, the gangs', none.
+
+public class CEPinFilterRow extends IScriptable {}
+
+@addMethod(WorldMapFiltersListItem)
+public func CEShow(text: String, on: Bool) -> Void {
+    inkTextRef.SetText(this.m_filterName, text);
+    this.EnableFilter(on);
+}
+
+@addMethod(WorldMapMenuGameController)
+private func CEEmpire() -> ref<CrimeEmpireSystem> {
+    let player = this.GetPlayerControlledObject();
+    return IsDefined(player) ? CrimeEmpireSystem.GetInstance(player.GetGame()) : null;
+}
+
+@wrapMethod(WorldMapMenuGameController)
+private final func InitializeCustomFiltersList() -> Void {
+    wrappedMethod();
+    let sys = this.CEEmpire();
+    if IsDefined(sys) && sys.GetSettings().racketPins {
+        this.AsyncSpawnFromLocal(inkWidgetRef.Get(this.m_filtersList), n"FiltersListItem", this, n"OnCEFilterSpawned", new CEPinFilterRow());
+    }
+}
+
+@addMethod(WorldMapMenuGameController)
+protected cb func OnCEFilterSpawned(row: ref<inkWidget>, userData: ref<IScriptable>) -> Bool {
+    let sys = this.CEEmpire();
+    let item = row.GetController() as WorldMapFiltersListItem;
+    if !IsDefined(sys) || !IsDefined(item) { return false; }
+    let filter = CEPins.GetFilter(sys);
+    item.SetFilterState(n"Default");
+    item.CEShow(CEPins.FilterName(filter), filter != 3);
+    row.RegisterToCallback(n"OnRelease", this, n"OnCEFilterSwitched");
+    return true;
+}
+
+@addMethod(WorldMapMenuGameController)
+protected cb func OnCEFilterSwitched(evt: ref<inkPointerEvent>) -> Bool {
+    let sys = this.CEEmpire();
+    let item = evt.GetTarget().GetController() as WorldMapFiltersListItem;
+    if !IsDefined(sys) || !IsDefined(item) || !evt.IsAction(n"click") { return false; }
+    let filter = CEPins.NextFilter(sys);
+    item.CEShow(CEPins.FilterName(filter), filter != 3);
+    // The game stands still behind the map, and so does the tick that keeps the pins.
+    let world = CrimeEmpireWorld.GetInstance(sys.GetGameInstance());
+    if IsDefined(world) { world.RefreshPins(); }
+    return true;
 }

@@ -168,6 +168,48 @@
       "voices": {
         "a": "Young adult, about twenty, light hoarse voice, street kid keeping watch, American accent, nervous energy, quick and low as if not to be overheard."
       }
+    },
+    "maelstrom": {
+      "name": "Vesna \"Overclock\" Kade",
+      "ref": "I had my eyes taken out when I was nineteen. Best decision I ever made. You should see what you look like in infrared.",
+      "voices": {
+        "a": "Female, mid thirties, flat metallic low voice, heavily cybernetic gang leader, American accent, clipped and toneless, slightly hoarse, no emotion, unsettling calm."
+      }
+    },
+    "mox": {
+      "name": "Roxanne \"Mama Vex\" Duarte",
+      "ref": "Sit down, sweetheart, you look like you need it. Drink's on the house. The trouble you brought with you is not.",
+      "voices": {
+        "a": "Female, fifties, warm smoky alto, bar owner and den mother of a street gang, American accent, dry and sardonic, unhurried, kind on top and steel underneath."
+      }
+    },
+    "scavengers": {
+      "name": "Grigori \"Uncle Grisha\" Volkov",
+      "ref": "Come in, friend, come in. Mind the floor, it is wet. We had a delivery this morning and I have not finished the paperwork.",
+      "voices": {
+        "a": "Male, sixties, deep slow gravelly bass, black-market organ dealer, English with a heavy Russian accent, friendly and unhurried like a village butcher, quietly menacing."
+      }
+    },
+    "wraiths": {
+      "name": "Hollis \"Coyote\" Crane",
+      "ref": "You know what I like about the desert? Nobody hears a thing. You can scream all day out here and the only one who answers is me.",
+      "voices": {
+        "a": "Male, forties, raspy dry tenor, desert raider chief, American Southwest drawl, amused and lazy, a laugh always near, sun-cracked and dangerous."
+      }
+    },
+    "aldecaldos": {
+      "name": "Teodora \"Long Haul\" Marsh",
+      "ref": "I've driven every road between here and the border, and buried family beside most of them. So when I give you my word, you can build on it.",
+      "voices": {
+        "a": "Female, fifties, steady weathered mezzo, nomad clan elder and convoy driver, American Western accent, plain-spoken, patient, warm but unbending."
+      }
+    },
+    "scrappers": {
+      "name": "Ferris \"Tinman\" Okoye",
+      "ref": "Everything that falls in Dogtown ends up in my yard sooner or later. Drones, trucks, people. I weigh it, I price it, I sell it on.",
+      "voices": {
+        "a": "Male, fifties, dry even baritone, salvage-yard boss in a ruined city, English with a light West African accent, precise, matter-of-fact, a trader's patience."
+      }
     }
   },
   "lines": [
@@ -1831,6 +1873,600 @@
     {
       "who": "johnny",
       "text": "Here we are. End of the road, and you built a kingdom on the way. For a gonk with a bullet in the head? Kinda preem. Don't quote me."
+    },
+    {
+      "who": "maelstrom",
+      "text": "We opened your place up to see how it works. It does not work now."
+    },
+    {
+      "who": "maelstrom",
+      "text": "That racket is ours. We bolted it to the rest. It hums better already."
+    },
+    {
+      "who": "maelstrom",
+      "text": "Eddies received. Sensible. Meat that pays keeps its shape."
+    },
+    {
+      "who": "maelstrom",
+      "text": "You came yourself and broke my borgs. Fine chrome you carry. I want to see it from the inside."
+    },
+    {
+      "who": "maelstrom",
+      "text": "A few units lost. They were mostly meat anyway."
+    },
+    {
+      "who": "maelstrom",
+      "text": "You agreed, then you glitched. We do not patch a faulty part. We pull it."
+    },
+    {
+      "who": "maelstrom",
+      "text": "You fought on our side and did not flinch. Rare, for meat. Your signal is marked friendly."
+    },
+    {
+      "who": "maelstrom",
+      "text": "You armed the ones who came at us. We scrapped them. You are next in the queue."
+    },
+    {
+      "who": "maelstrom",
+      "text": "Too much noise, too few parts. Ten days of quiet. You pay for the coolant."
+    },
+    {
+      "who": "maelstrom",
+      "text": "Every optic I own has your face burned in. Pay in eddies, or we take it out of you in chrome."
+    },
+    {
+      "who": "maelstrom",
+      "text": "The Tyger Claws are on our grid. Plug in beside us, and you get a share of what we strip."
+    },
+    {
+      "who": "maelstrom",
+      "text": "The Mox are on our grid. Plug in beside us, and you get a share of what we strip."
+    },
+    {
+      "who": "maelstrom",
+      "text": "The Scavengers are on our grid. Plug in beside us, and you get a share of what we strip."
+    },
+    {
+      "who": "maelstrom",
+      "text": "All my units are dark. So this is the off switch. You found it, meat. Keep the noise down."
+    },
+    {
+      "who": "maelstrom",
+      "text": "You run clean, for meat. Link up with us: our borgs beside you, your eddies on the hour. Say yes."
+    },
+    {
+      "who": "maelstrom",
+      "text": "You unplugged properly, and said so first. No fault logged. The port stays open a while."
+    },
+    {
+      "who": "maelstrom",
+      "text": "No eddies came. A part that stops working gets pulled. The link is cut."
+    },
+    {
+      "who": "maelstrom",
+      "text": "You were on our grid and you burned it from inside. No machine does that. Only meat. We are coming for the meat."
+    },
+    {
+      "who": "maelstrom",
+      "text": "Look at the {racket} through your cameras. Red optics at the door. Those are mine.",
+      "say": "Look at your racket through your cameras. Red optics at the door. Those are mine."
+    },
+    {
+      "who": "maelstrom",
+      "text": "The {racket} runs on our grid. The grid takes its cut. Eddies in # day, or we strip the place for parts.",
+      "say": "Your racket runs on our grid. The grid takes its cut. Eddies in a few days, or we strip the place for parts."
+    },
+    {
+      "who": "maelstrom",
+      "text": "The {racket} is wired into us now. Want it back? Bring eddies, or bring chrome. We collect both.",
+      "say": "Your racket is wired into us now. Want it back? Bring eddies, or bring chrome. We collect both."
+    },
+    {
+      "who": "maelstrom",
+      "text": "They say the meat is failing you, and something else talks through your mouth. Good. Meat always fails. We will watch what is left."
+    },
+    {
+      "who": "maelstrom",
+      "text": "We have {crew}. E$# in # day. After that we start the upgrades, and we are not gentle surgeons.",
+      "say": "We have one of yours. Pay in time. After that we start the upgrades, and we are not gentle surgeons."
+    },
+    {
+      "who": "mox",
+      "text": "Sorry about the furniture, sweetheart. My girls get carried away when somebody forgets to pay."
+    },
+    {
+      "who": "mox",
+      "text": "That place is under Mox protection now. Funny how fast the staff stopped flinching."
+    },
+    {
+      "who": "mox",
+      "text": "Eddies came through. See? Nobody got hurt, and everybody keeps their teeth."
+    },
+    {
+      "who": "mox",
+      "text": "You walked in and put my people on the floor yourself. I patch up everyone you break. I keep count, too."
+    },
+    {
+      "who": "mox",
+      "text": "We took a knock. We have taken worse from better-dressed gonks."
+    },
+    {
+      "who": "mox",
+      "text": "You gave your word and broke it. I hear that from clients every night. You know what we do with those clients."
+    },
+    {
+      "who": "mox",
+      "text": "You stood up for us when nobody was paying you to. That makes you family, and family drinks free."
+    },
+    {
+      "who": "mox",
+      "text": "You paid the ones who came for my people. They are gone. Your tab is still open."
+    },
+    {
+      "who": "mox",
+      "text": "Everybody is tired and bleeding. Ten days, no trouble, a few eddies for the doc. Deal?"
+    },
+    {
+      "who": "mox",
+      "text": "I have run out of warnings, sweetheart. Pay what you owe, or every bat in Kabuki learns your name."
+    },
+    {
+      "who": "mox",
+      "text": "The Tyger Claws are leaning on my people. Stand with us, and the Mox will not forget it."
+    },
+    {
+      "who": "mox",
+      "text": "The Maelstrom are leaning on my people. Stand with us, and the Mox will not forget it."
+    },
+    {
+      "who": "mox",
+      "text": "So that is it. You beat the ones nobody else bothered to protect. Be kinder to them than we had to be."
+    },
+    {
+      "who": "mox",
+      "text": "You have been decent to my people, and that is rare. Let us make it official: we watch your doors, you chip in for the house."
+    },
+    {
+      "who": "mox",
+      "text": "Leaving, and you told me to my face. That is more than most. Door is open if you change your mind."
+    },
+    {
+      "who": "mox",
+      "text": "The eddies stopped, sweetheart. The house does not run on promises. We are done."
+    },
+    {
+      "who": "mox",
+      "text": "I let you in the back room. You know what that means to us, and you did it anyway. Run."
+    },
+    {
+      "who": "mox",
+      "text": "Take a look out front of the {racket}, sweetheart. My girls brought bats, and they did not come to dance.",
+      "say": "Take a look out front of your racket, sweetheart. My girls brought bats, and they did not come to dance."
+    },
+    {
+      "who": "mox",
+      "text": "The {racket} sits on a street we look after. Looking after costs. Eddies in # day, or we look after it ourselves.",
+      "say": "Your racket sits on a street we look after. Looking after costs. Eddies in a few days, or we look after it ourselves."
+    },
+    {
+      "who": "mox",
+      "text": "The {racket} is ours now, and the people in it finally get paid on time. Buy it back or take it back. Knock first.",
+      "say": "Your racket is ours now, and the people in it finally get paid on time. Buy it back or take it back. Knock first."
+    },
+    {
+      "who": "mox",
+      "text": "Word is you talk to the air and drop without a hand on you. I have seen that look on dolls who were run too long. We can wait, sweetheart."
+    },
+    {
+      "who": "mox",
+      "text": "{crew} is sitting in my back room. E$# in # day. After that I stop being a good hostess.",
+      "say": "One of yours is sitting in my back room. Pay in time. After that I stop being a good hostess."
+    },
+    {
+      "who": "scavengers",
+      "text": "We visited your place. Nothing personal, friend. We took what was loose and broke what was not."
+    },
+    {
+      "who": "scavengers",
+      "text": "That racket is ours. We measured it first. It will part out nicely."
+    },
+    {
+      "who": "scavengers",
+      "text": "The eddies came. Good. Paying customers we do not cut."
+    },
+    {
+      "who": "scavengers",
+      "text": "You killed my boys with your own hands. Good hands. I have a buyer for hands like that."
+    },
+    {
+      "who": "scavengers",
+      "text": "We lost a few. There are always more. That is the good thing about our business."
+    },
+    {
+      "who": "scavengers",
+      "text": "We had a deal, friend. You broke it. Now I do not need to be polite about your kidneys."
+    },
+    {
+      "who": "scavengers",
+      "text": "You helped us when the others spat. Uncle Grisha remembers. For you, family prices."
+    },
+    {
+      "who": "scavengers",
+      "text": "You bought guns for people who hunt us. They are on ice now. You I am saving."
+    },
+    {
+      "who": "scavengers",
+      "text": "Too much blood on the floor, and none of it for sale. Ten days of quiet. You pay for the ice."
+    },
+    {
+      "who": "scavengers",
+      "text": "I have your price written down, friend, part by part. Pay me in eddies, or I collect it the long way."
+    },
+    {
+      "who": "scavengers",
+      "text": "The Maelstrom are cutting into our trade. Help us cut back, and you get a share of what is left of them."
+    },
+    {
+      "who": "scavengers",
+      "text": "The Tyger Claws are cutting into our trade. Help us cut back, and you get a share of what is left of them."
+    },
+    {
+      "who": "scavengers",
+      "text": "The Animals are cutting into our trade. Help us cut back, and you get a share of what is left of them."
+    },
+    {
+      "who": "scavengers",
+      "text": "The Scrappers are cutting into our trade. Help us cut back, and you get a share of what is left of them."
+    },
+    {
+      "who": "scavengers",
+      "text": "No boys left, no vans, no ice. You are thorough, friend. I would have hired you."
+    },
+    {
+      "who": "scavengers",
+      "text": "You are good for business, friend. Let us be partners: my boys at your doors, your eddies every day. Yes?"
+    },
+    {
+      "who": "scavengers",
+      "text": "You leave, and you say so first. Clean cut. No hard feelings. The scalpel stays in the drawer."
+    },
+    {
+      "who": "scavengers",
+      "text": "No payment today. A partner who does not pay is only stock. We are finished."
+    },
+    {
+      "who": "scavengers",
+      "text": "You were at my table, and you put a knife in it. Good. Now I know where to start on you."
+    },
+    {
+      "who": "scavengers",
+      "text": "Look outside the {racket}, friend. My boys brought the van. The big one, with the ice.",
+      "say": "Look outside your racket, friend. My boys brought the van. The big one, with the ice."
+    },
+    {
+      "who": "scavengers",
+      "text": "The {racket} is on streets where we work. We take a share, like everybody. Eddies in # day, or we take the place and whoever is inside.",
+      "say": "Your racket is on streets where we work. We take a share, like everybody. Eddies in a few days, or we take the place and whoever is inside."
+    },
+    {
+      "who": "scavengers",
+      "text": "The {racket} is ours now. Good freezers. Pay for it, or come and get it. We always have room on the table.",
+      "say": "Your racket is ours now. Good freezers. Pay for it, or come and get it. We always have room on the table."
+    },
+    {
+      "who": "scavengers",
+      "text": "I hear you speak to nobody, and fall down with no reason. Sick meat sells cheap, friend. But the chrome keeps. We wait."
+    },
+    {
+      "who": "scavengers",
+      "text": "We have {crew}. E$# in # day, and they go home whole. Later than that, they go home in boxes, and not all the boxes.",
+      "say": "We have one of yours. Pay in time, and they go home whole. Later than that, they go home in boxes, and not all the boxes."
+    },
+    {
+      "who": "wraiths",
+      "text": "Rode through your place last night. Took the good stuff, torched the rest. Fine evening."
+    },
+    {
+      "who": "wraiths",
+      "text": "That racket's ours now. Finders keepers. That's the whole law out here."
+    },
+    {
+      "who": "wraiths",
+      "text": "Toll's paid. Drive on, city rat. This time."
+    },
+    {
+      "who": "wraiths",
+      "text": "You came out yourself and dropped my riders. Not bad for somebody who sleeps under a roof."
+    },
+    {
+      "who": "wraiths",
+      "text": "Lost a couple wheels. We've got more wheels."
+    },
+    {
+      "who": "wraiths",
+      "text": "We shook on it and you spat in my hand. Out here a liar gets left where the road ends."
+    },
+    {
+      "who": "wraiths",
+      "text": "You rode with us when the odds were ugly. You've got a seat at our fire, and that's not nothing."
+    },
+    {
+      "who": "wraiths",
+      "text": "You fuelled up the ones hunting us. They're buzzard feed. Guess who's on the menu next."
+    },
+    {
+      "who": "wraiths",
+      "text": "Too many wrecks, not enough loot. Ten days, nobody shoots. You cover the fuel."
+    },
+    {
+      "who": "wraiths",
+      "text": "I've got your name scratched on every hood we own. Pay the toll, or we run you down in the dirt."
+    },
+    {
+      "who": "wraiths",
+      "text": "The Aldecaldos are on our road. Ride with us and you get a cut of the wreckage."
+    },
+    {
+      "who": "wraiths",
+      "text": "The 6th Street are on our road. Ride with us and you get a cut of the wreckage.",
+      "say": "The Sixth Street are on our road. Ride with us and you get a cut of the wreckage."
+    },
+    {
+      "who": "wraiths",
+      "text": "No riders, no wheels, no fire. Road's yours, city rat. It eats everybody in the end."
+    },
+    {
+      "who": "wraiths",
+      "text": "You're tougher than you look, city rat. Ride with us: our guns on your road, your eddies in our tank. Deal?"
+    },
+    {
+      "who": "wraiths",
+      "text": "You're peeling off, and you said it to my face. Fair. No bad blood. Keep your tank full."
+    },
+    {
+      "who": "wraiths",
+      "text": "Tank's empty and so's your word. We don't carry dead weight. You're cut loose."
+    },
+    {
+      "who": "wraiths",
+      "text": "We shared a fire and you shot across it. Out here that's the one thing nobody walks away from."
+    },
+    {
+      "who": "wraiths",
+      "text": "Step outside the {racket} and listen. Hear those engines? That's us, circling.",
+      "say": "Step outside your racket and listen. Hear those engines? That's us, circling."
+    },
+    {
+      "who": "wraiths",
+      "text": "The {racket} sits on our road, and our road has a toll. Eddies in # day, or we ride in and strip it to the frame.",
+      "say": "Your racket sits on our road, and our road has a toll. Eddies in a few days, or we ride in and strip it to the frame."
+    },
+    {
+      "who": "wraiths",
+      "text": "The {racket} is ours now. Burns nice at night. Buy it back or come take it, road's open.",
+      "say": "Your racket is ours now. Burns nice at night. Buy it back or come take it, road's open."
+    },
+    {
+      "who": "wraiths",
+      "text": "Heard you jaw at thin air and fall over with nobody near you. Out here we leave the lame ones for the sun. We'll wait, city rat."
+    },
+    {
+      "who": "wraiths",
+      "text": "Got {crew} tied to a bumper. E$# in # day, or we see how far they drag.",
+      "say": "Got one of yours tied to a bumper. Pay in time, or we see how far they drag."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "The clan paid your place a visit. We took what we were owed and broke what stood in the way."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "That racket is the clan's now. It will put food in the camp. Don't take it personal."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "Your eddies came. The clan says thanks, and we mean it."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "You put my people down with your own hands. I'll be the one telling their families. They'll want your name."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "We took a loss. The family closes up and rolls on. It always has."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "You gave the clan your word and broke it. We don't do business twice with that kind."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "You stood with the family when it cost you. Out here that makes you one of ours."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "You put iron in the hands of people shooting at my family. They're gone. We haven't forgotten who paid."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "Both sides are burying people. Ten days of peace, and you cover our fuel and meds. What do you say?"
+    },
+    {
+      "who": "aldecaldos",
+      "text": "The whole clan knows your name now, and none of them say it kindly. Pay what you owe, or the family comes to collect."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "The Wraiths are hitting our convoys. Ride with the family on this, and the clan will owe you."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "The 6th Street are hitting our convoys. Ride with the family on this, and the clan will owe you.",
+      "say": "The Sixth Street are hitting our convoys. Ride with the family on this, and the clan will owe you."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "The camp is empty and the rigs are cold. You broke a family, outsider. Live with it."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "You've dealt straight with us, and the clan noticed. Ride as a friend of the family: our rifles with you, your share in the pot."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "You're moving on, and you said so like family would. Go well. There's a place at the fire if you come back."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "The pot came up short, and everybody in the camp pays in. You didn't. You're out."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "You ate at our fire and then you shot at it. The clan has one answer for that, and it's on its way."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "Look out the door of the {racket}. That dust is the clan, and we did not drive this far to talk.",
+      "say": "Look out the door of your racket. That dust is the clan, and we did not drive this far to talk."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "The {racket} stands on roads the clan keeps open. Everyone who uses them pays their share. Eddies in # day, or the clan takes it over.",
+      "say": "Your racket stands on roads the clan keeps open. Everyone who uses them pays their share. Eddies in a few days, or the clan takes it over."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "The {racket} belongs to the clan now, and it feeds our kids. Buy it back fair, or come for it. We will be there.",
+      "say": "Your racket belongs to the clan now, and it feeds our kids. Buy it back fair, or come for it. We will be there."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "Folks say you talk to someone who isn't there, and go down with no hand on you. The clan doesn't kick a sick dog. We can wait you out."
+    },
+    {
+      "who": "aldecaldos",
+      "text": "{crew} is with the clan. E$# in # day and they ride home. After that we leave them in the desert with one bottle of water.",
+      "say": "One of yours is with the clan. Pay in time and they ride home. After that we leave them in the desert with one bottle of water."
+    },
+    {
+      "who": "scrappers",
+      "text": "We went through your place. Most of it was junk. We took the copper and left you the walls."
+    },
+    {
+      "who": "scrappers",
+      "text": "That racket is in our yard now. Good steel in it. We will get a fair price."
+    },
+    {
+      "who": "scrappers",
+      "text": "Eddies counted. All there. Pleasure doing salvage with you."
+    },
+    {
+      "who": "scrappers",
+      "text": "You dropped my crew yourself. Shame. Good workers are hard to find in the ruins."
+    },
+    {
+      "who": "scrappers",
+      "text": "Some losses. We will strip their gear and carry on. Nothing goes to waste here."
+    },
+    {
+      "who": "scrappers",
+      "text": "We had a deal and you scrapped it. Fine. I know what to do with scrap."
+    },
+    {
+      "who": "scrappers",
+      "text": "You pulled us out when we were buried. I owe you, and a scrapper always pays by weight."
+    },
+    {
+      "who": "scrappers",
+      "text": "You sold iron to the ones who raided us. They are parts now. I am still pricing you."
+    },
+    {
+      "who": "scrappers",
+      "text": "This fight is costing more than it brings in. Ten days, nobody touches anybody. You pay the haulage."
+    },
+    {
+      "who": "scrappers",
+      "text": "I have an offer on everything you own, and on you. Pay up, or I start accepting it."
+    },
+    {
+      "who": "scrappers",
+      "text": "The Barghest are picking over our yard. Help us run them off, and you get first pick of what they leave."
+    },
+    {
+      "who": "scrappers",
+      "text": "The Scavengers are picking over our yard. Help us run them off, and you get first pick of what they leave."
+    },
+    {
+      "who": "scrappers",
+      "text": "Yard is empty. Crew is gone. You took us apart clean. I could not have done it better."
+    },
+    {
+      "who": "scrappers",
+      "text": "You know what things are worth. Let us work the ruins together: my crew at your doors, your eddies on the scale each day."
+    },
+    {
+      "who": "scrappers",
+      "text": "You are pulling out, and you gave notice. Tidy. No grudge. I will keep a shelf for you."
+    },
+    {
+      "who": "scrappers",
+      "text": "The scale came up light today. A partner who does not pay is dead weight. We are done."
+    },
+    {
+      "who": "scrappers",
+      "text": "You were inside the yard and you set fire to it. I am going to take you apart and sell every piece."
+    },
+    {
+      "who": "scrappers",
+      "text": "Have a look outside the {racket}. My crew brought cutters. We are here to take it apart.",
+      "say": "Have a look outside your racket. My crew brought cutters. We are here to take it apart."
+    },
+    {
+      "who": "scrappers",
+      "text": "The {racket} stands in our salvage yard, and everything in the yard has a price. Eddies in # day, or we haul it off as scrap.",
+      "say": "Your racket stands in our salvage yard, and everything in the yard has a price. Eddies in a few days, or we haul it off as scrap."
+    },
+    {
+      "who": "scrappers",
+      "text": "The {racket} is ours now. We have already weighed it. Buy it back by the kilo, or come and lift it yourself.",
+      "say": "Your racket is ours now. We have already weighed it. Buy it back by the kilo, or come and lift it yourself."
+    },
+    {
+      "who": "scrappers",
+      "text": "I hear you talk to nobody and fall over for no reason. Broken goods, then. We don't rush broken goods. They come to the yard on their own."
+    },
+    {
+      "who": "scrappers",
+      "text": "We pulled {crew} out of the wreckage. E$# in # day, finder's fee. After that we sell the chrome and bin the rest.",
+      "say": "We pulled one of yours out of the wreckage. Pay in time, finder's fee. After that we sell the chrome and bin the rest."
+    },
+    {
+      "who": "tyger",
+      "text": "The Maelstrom have forgotten whose streets these are. I would be grateful for your iron, and I am generous when grateful."
+    },
+    {
+      "who": "tyger",
+      "text": "The Mox have forgotten whose streets these are. I would be grateful for your iron, and I am generous when grateful."
+    },
+    {
+      "who": "tyger",
+      "text": "The Scavengers have forgotten whose streets these are. I would be grateful for your iron, and I am generous when grateful."
+    },
+    {
+      "who": "sixth",
+      "text": "We're in the field against the Wraiths. I need shooters, not spectators. You in or not?"
+    },
+    {
+      "who": "sixth",
+      "text": "We're in the field against the Aldecaldos. I need shooters, not spectators. You in or not?"
+    },
+    {
+      "who": "animals",
+      "text": "Big fight. Us and the Scavengers. Wanna run with the big meat, yeah?"
+    },
+    {
+      "who": "barghest",
+      "text": "Operations have begun against the Scrappers. I am hiring mercs. You know the terms."
     }
   ]
 }

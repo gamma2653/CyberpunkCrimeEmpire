@@ -188,6 +188,7 @@ public class CEErrandsFeature extends CEFeature {
         let e = CEErrands.Of(c.id);
         let i = CECrewRules.IndexOf(sys, c.id);
         sys.SetFact("err_done_" + c.id, choice + 1);
+        CEJournal.Say(sys, "errand", true);
         sys.AddLoyalty(c.id, choice == 0 ? e.yesLoyalty : e.noLoyalty);
         if choice == 1 && e.noHeat > 0 { sys.AddHeat(e.noHeat); }
         if Equals(c.id, "june") && choice == 0 { sys.SetFact("jobbonus", Max(sys.GetJobBonus(), 10)); }
