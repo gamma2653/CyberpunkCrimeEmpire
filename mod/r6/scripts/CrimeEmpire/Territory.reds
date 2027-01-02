@@ -50,177 +50,54 @@ public abstract class CETerritory {
         return list;
     }
 
-    // Places whose position is known for sure: marked at the door, in a walk round the city
-    // on 2027-01-01. Dogtown's three are still found by themselves.
+    // Where each racket is: a place where the game itself stands that gang's people, read from
+    // the game's files (docs/GANG-GROUND.md). The door is still to be marked in a walk round.
     public static func KnownPlace(id: String) -> Vector4 {
-        if Equals(id, "kabuki_bd") { return new Vector4(-1177.9, 2034.3, 20.0, 1.0); }
-        if Equals(id, "heywood_chop") { return new Vector4(-1848.3, -591.0, 7.6, 1.0); }
-        if Equals(id, "jpt_pachinko") { return new Vector4(-645.5, 853.0, 18.8, 1.0); }
-        if Equals(id, "arroyo_clinic") { return new Vector4(-1071.2, -1264.4, 11.3, 1.0); }
-        if Equals(id, "pacifica_arms") { return new Vector4(-1747.1, -1943.6, 61.4, 1.0); }
-        if Equals(id, "cc_databroker") { return new Vector4(-1508.0, 16.3, 16.3, 1.0); }
-        if Equals(id, "lc_clinic") { return new Vector4(-1541.6, 1210.0, 15.5, 1.0); }
-        if Equals(id, "waterfront_skim") { return new Vector4(-2158.6, 1993.1, 18.1, 1.0); }
-        if Equals(id, "glen_garage") { return new Vector4(-1348.1, -949.2, 12.3, 1.0); }
-        if Equals(id, "wells_cards") { return new Vector4(-2086.1, -1131.6, 36.9, 1.0); }
-        if Equals(id, "jpt_karaoke") { return new Vector4(-654.6, 924.9, 9.4, 1.0); }
-        if Equals(id, "charter_escort") { return new Vector4(-249.8, -55.6, 0.9, 1.0); }
-        if Equals(id, "arroyo_scrap") { return new Vector4(237.6, -1467.8, 9.5, 1.0); }
-        if Equals(id, "rancho_guns") { return new Vector4(569.0, -2196.7, 35.3, 1.0); }
-        if Equals(id, "coast_pit") { return new Vector4(-1276.7, -1700.1, 44.2, 1.0); }
-        if Equals(id, "westwind_lab") { return new Vector4(-1383.5, -1697.4, 44.1, 1.0); }
-        if Equals(id, "downtown_club") { return new Vector4(-1497.1, 633.6, 8.8, 1.0); }
-        if Equals(id, "corpo_skim") { return new Vector4(-1142.6, 139.6, 5.2, 1.0); }
+        if Equals(id, "kabuki_bd") { return new Vector4(-1124.0, 1848.2, 24.3, 1.0); }
+        if Equals(id, "heywood_chop") { return new Vector4(-1616.9, -1210.5, 24.8, 1.0); }
+        if Equals(id, "jpt_pachinko") { return new Vector4(-793.4, 1294.8, 39.7, 1.0); }
+        if Equals(id, "arroyo_clinic") { return new Vector4(-607.7, -1523.1, 9.0, 1.0); }
+        if Equals(id, "pacifica_arms") { return new Vector4(-1125.6, -1790.2, 44.8, 1.0); }
+        if Equals(id, "cvi_relay") { return new Vector4(-2416.9, -1800.4, 11.6, 1.0); }
+        if Equals(id, "dogtown_market") { return new Vector4(-1801.6, -2315.7, 39.5, 1.0); }
+        if Equals(id, "lc_clinic") { return new Vector4(-1578.2, 1525.6, 18.1, 1.0); }
+        if Equals(id, "nid_foundry") { return new Vector4(-1847.8, 2521.8, 18.2, 1.0); }
+        if Equals(id, "glen_garage") { return new Vector4(-1195.8, -1026.7, 12.9, 1.0); }
+        if Equals(id, "wells_cards") { return new Vector4(-2104.6, -1113.5, 8.5, 1.0); }
+        if Equals(id, "jpt_karaoke") { return new Vector4(-568.2, 510.9, 18.3, 1.0); }
+        if Equals(id, "nok_casino") { return new Vector4(-94.9, 1973.3, 100.9, 1.0); }
+        if Equals(id, "arroyo_scrap") { return new Vector4(4.0, -1061.3, 7.3, 1.0); }
+        if Equals(id, "rancho_guns") { return new Vector4(450.1, -724.8, 15.3, 1.0); }
+        if Equals(id, "wells_gym") { return new Vector4(-2046.9, -1312.5, 7.4, 1.0); }
+        if Equals(id, "westwind_lab") { return new Vector4(-2577.1, -2484.8, 23.0, 1.0); }
+        if Equals(id, "downtown_club") { return new Vector4(-1726.5, 504.5, 7.5, 1.0); }
+        if Equals(id, "dtn_loans") { return new Vector4(-2000.9, 501.3, 14.6, 1.0); }
+        if Equals(id, "dogtown_salvage") { return new Vector4(-1600.9, -2622.7, 78.5, 1.0); }
+        if Equals(id, "dogtown_arena") { return new Vector4(-1395.8, -2038.0, 70.4, 1.0); }
+        if Equals(id, "bad_toll") { return new Vector4(1890.3, -551.7, 54.8, 1.0); }
+        if Equals(id, "bad_run") { return new Vector4(3430.5, -357.1, 134.0, 1.0); }
+        if Equals(id, "bad_wrecks") { return new Vector4(2877.8, -1023.5, 68.4, 1.0); }
+        if Equals(id, "nid_clinic") { return new Vector4(-1339.6, 2755.7, 7.2, 1.0); }
+        if Equals(id, "nid_press") { return new Vector4(-708.6, 1973.8, 40.3, 1.0); }
+        if Equals(id, "kab_coop") { return new Vector4(-1194.7, 1563.5, 17.7, 1.0); }
+        if Equals(id, "kab_harvest") { return new Vector4(-1117.6, 2145.7, 13.4, 1.0); }
+        if Equals(id, "lc_mahjong") { return new Vector4(-1353.0, 1139.0, 17.1, 1.0); }
+        if Equals(id, "rey_bookie") { return new Vector4(-828.8, -266.7, 7.5, 1.0); }
+        if Equals(id, "rey_bodyshop") { return new Vector4(-1076.0, -185.1, 7.5, 1.0); }
+        if Equals(id, "rancho_still") { return new Vector4(1099.8, -998.0, 29.6, 1.0); }
+        if Equals(id, "cvi_freezer") { return new Vector4(-2348.7, -2269.1, 11.4, 1.0); }
+        if Equals(id, "cvi_harvest") { return new Vector4(-2108.2, -1899.5, 7.6, 1.0); }
+        if Equals(id, "wwd_strip") { return new Vector4(-2749.6, -2718.1, 22.6, 1.0); }
+        if Equals(id, "dogtown_parts") { return new Vector4(-2266.7, -2928.0, 111.5, 1.0); }
+        if Equals(id, "dogtown_breakers") { return new Vector4(-2108.7, -2966.6, 108.0, 1.0); }
+        if Equals(id, "bad_camp") { return new Vector4(-1495.0, -4688.2, 68.6, 1.0); }
         return Vector4.EmptyVector();
     }
 
     // Where the people who stand at a racket stand, marked by hand with the place itself.
+    // None yet for the table of real places: they stand around the spot until they are marked.
     public static func KnownPosts(id: String) -> array<Vector4> {
         let posts: array<Vector4>;
-        if Equals(id, "kabuki_bd") {
-            ArrayPush(posts, new Vector4(-1177.1, 2036.2, 20.0, 1.0));
-            ArrayPush(posts, new Vector4(-1180.2, 2035.2, 20.0, 1.0));
-            ArrayPush(posts, new Vector4(-1184.2, 2034.9, 20.0, 1.0));
-            ArrayPush(posts, new Vector4(-1186.0, 2035.4, 20.0, 1.0));
-            ArrayPush(posts, new Vector4(-1203.0, 2050.4, 20.0, 1.0));
-            ArrayPush(posts, new Vector4(-1163.3, 2052.8, 20.0, 1.0));
-        }
-        if Equals(id, "heywood_chop") {
-            ArrayPush(posts, new Vector4(-1852.6, -591.5, 7.9, 1.0));
-            ArrayPush(posts, new Vector4(-1853.1, -589.8, 7.9, 1.0));
-            ArrayPush(posts, new Vector4(-1849.9, -600.6, 7.9, 1.0));
-            ArrayPush(posts, new Vector4(-1852.6, -600.6, 7.9, 1.0));
-            ArrayPush(posts, new Vector4(-1851.1, -598.8, 7.9, 1.0));
-            ArrayPush(posts, new Vector4(-1852.8, -582.8, 7.9, 1.0));
-        }
-        if Equals(id, "jpt_pachinko") {
-            ArrayPush(posts, new Vector4(-643.5, 851.9, 18.9, 1.0));
-            ArrayPush(posts, new Vector4(-642.9, 848.7, 18.9, 1.0));
-            ArrayPush(posts, new Vector4(-642.4, 851.4, 18.9, 1.0));
-            ArrayPush(posts, new Vector4(-643.6, 862.8, 18.9, 1.0));
-            ArrayPush(posts, new Vector4(-630.6, 868.0, 19.9, 1.0));
-            ArrayPush(posts, new Vector4(-645.9, 874.7, 19.9, 1.0));
-        }
-        if Equals(id, "arroyo_clinic") {
-            ArrayPush(posts, new Vector4(-1073.1, -1263.6, 11.3, 1.0));
-            ArrayPush(posts, new Vector4(-1069.6, -1266.0, 11.3, 1.0));
-            ArrayPush(posts, new Vector4(-1068.2, -1267.0, 11.3, 1.0));
-            ArrayPush(posts, new Vector4(-1066.7, -1268.1, 11.3, 1.0));
-            ArrayPush(posts, new Vector4(-1060.6, -1264.3, 11.2, 1.0));
-            ArrayPush(posts, new Vector4(-1068.1, -1256.8, 12.2, 1.0));
-        }
-        if Equals(id, "pacifica_arms") {
-            ArrayPush(posts, new Vector4(-1746.6, -1952.9, 61.4, 1.0));
-            ArrayPush(posts, new Vector4(-1743.2, -1954.6, 61.4, 1.0));
-            ArrayPush(posts, new Vector4(-1741.1, -1955.6, 61.5, 1.0));
-            ArrayPush(posts, new Vector4(-1736.8, -1935.8, 61.5, 1.0));
-            ArrayPush(posts, new Vector4(-1727.5, -1936.6, 62.1, 1.0));
-            ArrayPush(posts, new Vector4(-1769.6, -1941.0, 56.4, 1.0));
-        }
-        if Equals(id, "cc_databroker") {
-            ArrayPush(posts, new Vector4(-1496.0, 13.9, 16.1, 1.0));
-            ArrayPush(posts, new Vector4(-1494.9, 11.9, 16.1, 1.0));
-            ArrayPush(posts, new Vector4(-1499.6, 6.1, 16.1, 1.0));
-            ArrayPush(posts, new Vector4(-1494.0, 14.4, 24.1, 1.0));
-            ArrayPush(posts, new Vector4(-1484.0, 20.6, 24.1, 1.0));
-            ArrayPush(posts, new Vector4(-1479.8, 0.8, 30.1, 1.0));
-        }
-        if Equals(id, "lc_clinic") {
-            ArrayPush(posts, new Vector4(-1551.1, 1193.4, 16.0, 1.0));
-            ArrayPush(posts, new Vector4(-1552.4, 1195.1, 16.1, 1.0));
-            ArrayPush(posts, new Vector4(-1552.8, 1178.8, 16.3, 1.0));
-            ArrayPush(posts, new Vector4(-1553.4, 1180.6, 16.3, 1.0));
-            ArrayPush(posts, new Vector4(-1533.6, 1190.9, 16.0, 1.0));
-            ArrayPush(posts, new Vector4(-1542.6, 1217.5, 16.4, 1.0));
-        }
-        if Equals(id, "waterfront_skim") {
-            ArrayPush(posts, new Vector4(-2185.3, 1969.8, 18.2, 1.0));
-            ArrayPush(posts, new Vector4(-2187.2, 1973.3, 18.2, 1.0));
-            ArrayPush(posts, new Vector4(-2189.3, 1977.4, 18.2, 1.0));
-            ArrayPush(posts, new Vector4(-2192.3, 1982.1, 18.2, 1.0));
-            ArrayPush(posts, new Vector4(-2195.4, 1987.3, 18.2, 1.0));
-            ArrayPush(posts, new Vector4(-2197.4, 1990.6, 18.2, 1.0));
-        }
-        if Equals(id, "glen_garage") {
-            ArrayPush(posts, new Vector4(-1351.1, -958.3, 12.3, 1.0));
-            ArrayPush(posts, new Vector4(-1359.8, -962.0, 12.3, 1.0));
-            ArrayPush(posts, new Vector4(-1348.2, -947.8, 12.3, 1.0));
-            ArrayPush(posts, new Vector4(-1361.5, -930.2, 16.3, 1.0));
-            ArrayPush(posts, new Vector4(-1354.8, -930.2, 16.3, 1.0));
-            ArrayPush(posts, new Vector4(-1374.2, -972.3, 12.2, 1.0));
-        }
-        if Equals(id, "wells_cards") {
-            ArrayPush(posts, new Vector4(-2094.4, -1131.8, 36.9, 1.0));
-            ArrayPush(posts, new Vector4(-2089.6, -1129.0, 36.9, 1.0));
-            ArrayPush(posts, new Vector4(-2087.2, -1143.5, 36.9, 1.0));
-            ArrayPush(posts, new Vector4(-2104.7, -1137.7, 36.9, 1.0));
-            ArrayPush(posts, new Vector4(-2116.1, -1116.5, 33.2, 1.0));
-            ArrayPush(posts, new Vector4(-2122.1, -1126.6, 33.8, 1.0));
-        }
-        if Equals(id, "jpt_karaoke") {
-            ArrayPush(posts, new Vector4(-660.8, 917.6, 10.7, 1.0));
-            ArrayPush(posts, new Vector4(-663.6, 917.7, 10.8, 1.0));
-            ArrayPush(posts, new Vector4(-659.7, 927.7, 10.7, 1.0));
-            ArrayPush(posts, new Vector4(-677.1, 919.6, 11.4, 1.0));
-            ArrayPush(posts, new Vector4(-672.7, 925.7, 11.4, 1.0));
-            ArrayPush(posts, new Vector4(-665.5, 918.2, 11.4, 1.0));
-        }
-        if Equals(id, "charter_escort") {
-            ArrayPush(posts, new Vector4(-241.3, -46.4, 0.7, 1.0));
-            ArrayPush(posts, new Vector4(-240.0, -43.9, 0.7, 1.0));
-            ArrayPush(posts, new Vector4(-252.1, -61.4, 0.7, 1.0));
-            ArrayPush(posts, new Vector4(-254.8, -75.6, 0.7, 1.0));
-            ArrayPush(posts, new Vector4(-245.1, -82.7, 0.7, 1.0));
-            ArrayPush(posts, new Vector4(-250.9, -56.8, 7.2, 1.0));
-        }
-        if Equals(id, "arroyo_scrap") {
-            ArrayPush(posts, new Vector4(247.4, -1471.8, 9.5, 1.0));
-            ArrayPush(posts, new Vector4(242.9, -1466.2, 9.5, 1.0));
-            ArrayPush(posts, new Vector4(244.1, -1464.3, 9.5, 1.0));
-            ArrayPush(posts, new Vector4(253.3, -1465.1, 9.5, 1.0));
-            ArrayPush(posts, new Vector4(255.0, -1465.7, 9.5, 1.0));
-            ArrayPush(posts, new Vector4(233.4, -1463.6, 9.5, 1.0));
-        }
-        if Equals(id, "rancho_guns") {
-            ArrayPush(posts, new Vector4(568.9, -2194.1, 35.1, 1.0));
-            ArrayPush(posts, new Vector4(564.8, -2188.4, 35.1, 1.0));
-            ArrayPush(posts, new Vector4(564.2, -2175.1, 38.0, 1.0));
-            ArrayPush(posts, new Vector4(558.7, -2200.6, 36.4, 1.0));
-            ArrayPush(posts, new Vector4(554.1, -2191.8, 29.2, 1.0));
-            ArrayPush(posts, new Vector4(579.3, -2185.1, 35.1, 1.0));
-        }
-        if Equals(id, "coast_pit") {
-            ArrayPush(posts, new Vector4(-1275.7, -1693.2, 44.2, 1.0));
-            ArrayPush(posts, new Vector4(-1280.0, -1683.4, 44.2, 1.0));
-            ArrayPush(posts, new Vector4(-1274.0, -1683.2, 44.2, 1.0));
-            ArrayPush(posts, new Vector4(-1282.9, -1704.2, 44.2, 1.0));
-            ArrayPush(posts, new Vector4(-1287.3, -1690.4, 44.2, 1.0));
-            ArrayPush(posts, new Vector4(-1279.3, -1673.7, 44.3, 1.0));
-        }
-        if Equals(id, "westwind_lab") {
-            ArrayPush(posts, new Vector4(-1382.4, -1695.1, 44.1, 1.0));
-            ArrayPush(posts, new Vector4(-1381.9, -1691.9, 44.1, 1.0));
-            ArrayPush(posts, new Vector4(-1381.3, -1686.0, 44.1, 1.0));
-            ArrayPush(posts, new Vector4(-1377.3, -1711.3, 44.1, 1.0));
-            ArrayPush(posts, new Vector4(-1363.6, -1720.4, 44.2, 1.0));
-            ArrayPush(posts, new Vector4(-1363.8, -1703.0, 44.1, 1.0));
-        }
-        if Equals(id, "downtown_club") {
-            ArrayPush(posts, new Vector4(-1497.3, 636.1, 8.8, 1.0));
-            ArrayPush(posts, new Vector4(-1497.3, 632.5, 8.8, 1.0));
-            ArrayPush(posts, new Vector4(-1497.4, 624.9, 8.8, 1.0));
-            ArrayPush(posts, new Vector4(-1499.5, 624.9, 8.8, 1.0));
-            ArrayPush(posts, new Vector4(-1497.4, 627.3, 8.8, 1.0));
-            ArrayPush(posts, new Vector4(-1501.6, 643.5, 8.9, 1.0));
-        }
-        if Equals(id, "corpo_skim") {
-            ArrayPush(posts, new Vector4(-1146.5, 135.3, 5.2, 1.0));
-            ArrayPush(posts, new Vector4(-1146.2, 139.8, 5.2, 1.0));
-            ArrayPush(posts, new Vector4(-1140.9, 139.9, 5.2, 1.0));
-            ArrayPush(posts, new Vector4(-1150.4, 150.5, 5.2, 1.0));
-            ArrayPush(posts, new Vector4(-1151.9, 152.9, 5.2, 1.0));
-            ArrayPush(posts, new Vector4(-1120.7, 142.8, 5.2, 1.0));
-        }
         return posts;
     }
 
@@ -234,16 +111,16 @@ public abstract class CETerritory {
         } else if Equals(id, "heywood_chop") || Equals(id, "glen_garage") || Equals(id, "arroyo_scrap") || Equals(id, "dogtown_salvage") {
             ArrayPush(kinds, gamedataMappinVariant.ServicePointJunkVariant);
             ArrayPush(kinds, gamedataMappinVariant.ServicePointTechVariant);
-        } else if Equals(id, "cc_databroker") {
+        } else if Equals(id, "cvi_relay") {
             ArrayPush(kinds, gamedataMappinVariant.ServicePointNetTrainerVariant);
             ArrayPush(kinds, gamedataMappinVariant.ServicePointTechVariant);
         } else if Equals(id, "wells_cards") || Equals(id, "jpt_karaoke") || Equals(id, "jpt_pachinko") || Equals(id, "downtown_club") {
             ArrayPush(kinds, gamedataMappinVariant.ServicePointBarVariant);
             ArrayPush(kinds, gamedataMappinVariant.ServicePointFoodVariant);
-        } else if Equals(id, "charter_escort") {
+        } else if Equals(id, "kab_coop") {
             ArrayPush(kinds, gamedataMappinVariant.ServicePointProstituteVariant);
             ArrayPush(kinds, gamedataMappinVariant.ServicePointBarVariant);
-        } else if Equals(id, "coast_pit") || Equals(id, "dogtown_arena") {
+        } else if Equals(id, "wells_gym") || Equals(id, "dogtown_arena") {
             ArrayPush(kinds, gamedataMappinVariant.ServicePointMeleeTrainerVariant);
         } else if Equals(id, "westwind_lab") {
             ArrayPush(kinds, gamedataMappinVariant.ServicePointMedsVariant);

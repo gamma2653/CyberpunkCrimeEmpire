@@ -139,39 +139,61 @@ public class CEOffer extends IScriptable {
 
 // Tuning. Ids are stable keys used in fact names; never rename them once saves use them.
 public abstract class CEConfig {
+    // Every racket is at a place where the game itself puts that gang's people (docs/GANG-GROUND.md).
+    // Append only: crew posts and inbox demands store the index. The table of 0.2 had 24; five of
+    // those stood on ground their gang is not on, and the first 24 here keep their places in the list
+    // with another racket in each of those five (Renamed, below).
     public static func Businesses() -> array<ref<CEBusiness>> {
         let list: array<ref<CEBusiness>>;
         ArrayPush(list, CEBusiness.Make("kabuki_bd", "Kabuki BD den", "Watson", "tyger", 12000, 700, 3, 5, "Kabuki", false));
-        ArrayPush(list, CEBusiness.Make("heywood_chop", "Heywood chop shop", "Heywood", "valentinos", 25000, 1400, 5, 10, "Heywood", false));
+        ArrayPush(list, CEBusiness.Make("heywood_chop", "Heywood chop shop", "Heywood", "valentinos", 25000, 1400, 5, 10, "Glen", false));
         ArrayPush(list, CEBusiness.Make("jpt_pachinko", "Japantown pachinko parlour", "Westbrook", "tyger", 40000, 2000, 4, 15, "JapanTown", false));
         ArrayPush(list, CEBusiness.Make("arroyo_clinic", "Arroyo back-alley clinic", "Santo Domingo", "sixth", 55000, 2700, 5, 20, "Arroyo", true));
-        ArrayPush(list, CEBusiness.Make("pacifica_arms", "Pacifica arms cache", "Pacifica", "animals", 80000, 3800, 8, 30, "Pacifica", false));
-        ArrayPush(list, CEBusiness.Make("cc_databroker", "City Center data broker", "City Center", "voodoo", 120000, 5200, 6, 40, "CityCenter", true));
+        ArrayPush(list, CEBusiness.Make("pacifica_arms", "Pacifica arms cache", "Pacifica", "animals", 80000, 3800, 8, 30, "Coastview", false));
+        ArrayPush(list, CEBusiness.Make("cvi_relay", "Coastview net relay", "Pacifica", "voodoo", 92000, 4250, 6, 34, "Coastview", true));
         ArrayPush(list, CEBusiness.Make("dogtown_market", "Dogtown black market", "Dogtown", "barghest", 150000, 6500, 9, 45, "Dogtown", true));
-        // Added with territory. Append only: crew posts and inbox demands store the index.
         ArrayPush(list, CEBusiness.Make("lc_clinic", "Little China chrome clinic", "Watson", "tyger", 18000, 950, 4, 8, "LittleChina", false));
-        ArrayPush(list, CEBusiness.Make("waterfront_skim", "Waterfront container skim", "Watson", "maelstrom", 30000, 1550, 5, 12, "ArasakaWaterfront", false));
+        ArrayPush(list, CEBusiness.Make("nid_foundry", "Northside chrome foundry", "Watson", "maelstrom", 22000, 1150, 5, 10, "Northside", false));
         ArrayPush(list, CEBusiness.Make("glen_garage", "Glen lowrider garage", "Heywood", "valentinos", 28000, 1500, 4, 12, "Glen", false));
         ArrayPush(list, CEBusiness.Make("wells_cards", "Wellsprings card room", "Heywood", "valentinos", 32000, 1700, 5, 14, "Wellsprings", false));
         ArrayPush(list, CEBusiness.Make("jpt_karaoke", "Japantown karaoke lounge", "Westbrook", "tyger", 45000, 2200, 4, 18, "JapanTown", false));
-        ArrayPush(list, CEBusiness.Make("charter_escort", "Charter Hill escort service", "Westbrook", "tyger", 60000, 2900, 5, 22, "CharterHill", false));
+        ArrayPush(list, CEBusiness.Make("nok_casino", "North Oak private casino", "Westbrook", "tyger", 70000, 3300, 5, 26, "NorthOaks", false));
         ArrayPush(list, CEBusiness.Make("arroyo_scrap", "Arroyo scrapyard", "Santo Domingo", "sixth", 48000, 2350, 4, 18, "Arroyo", false));
         ArrayPush(list, CEBusiness.Make("rancho_guns", "Rancho Coronado gun table", "Santo Domingo", "sixth", 62000, 3000, 6, 24, "RanchoCoronado", false));
-        ArrayPush(list, CEBusiness.Make("coast_pit", "Coastview pit fights", "Pacifica", "animals", 85000, 4000, 7, 32, "Coastview", false));
+        ArrayPush(list, CEBusiness.Make("wells_gym", "Wellsprings fight gym", "Heywood", "animals", 34000, 1800, 5, 15, "Wellsprings", false));
         ArrayPush(list, CEBusiness.Make("westwind_lab", "West Wind stim lab", "Pacifica", "voodoo", 95000, 4300, 8, 34, "WestWindEstate", false));
         ArrayPush(list, CEBusiness.Make("downtown_club", "Downtown members' club", "City Center", "animals", 110000, 5000, 6, 38, "Downtown", false));
-        ArrayPush(list, CEBusiness.Make("corpo_skim", "Corpo Plaza expense skim", "City Center", "voodoo", 130000, 5600, 5, 42, "CorpoPlaza", true));
+        ArrayPush(list, CEBusiness.Make("dtn_loans", "Downtown loan book", "City Center", "tyger", 115000, 5100, 5, 39, "Downtown", false));
         ArrayPush(list, CEBusiness.Make("dogtown_salvage", "Dogtown airdrop salvage", "Dogtown", "scrappers", 140000, 6200, 8, 44, "Dogtown", false));
         ArrayPush(list, CEBusiness.Make("dogtown_arena", "Dogtown fight arena", "Dogtown", "barghest", 160000, 6900, 9, 48, "Dogtown", false));
-        // Added with the other six gangs: the Badlands, a district of their own. Their zone is the whole of
-        // them: "NorthBadlands" and "SouthBadlands" both hold the word.
         ArrayPush(list, CEBusiness.Make("bad_toll", "Badlands highway toll", "Badlands", "wraiths", 36000, 1800, 6, 13, "Badlands", false));
         ArrayPush(list, CEBusiness.Make("bad_run", "Border smuggling run", "Badlands", "aldecaldos", 50000, 2450, 5, 19, "Badlands", false));
         ArrayPush(list, CEBusiness.Make("bad_wrecks", "Badlands wreck yard", "Badlands", "wraiths", 58000, 2800, 6, 22, "Badlands", false));
+        // Added with the table of real places.
+        ArrayPush(list, CEBusiness.Make("nid_clinic", "Northside chop clinic", "Watson", "maelstrom", 26000, 1350, 6, 11, "Northside", false));
+        ArrayPush(list, CEBusiness.Make("nid_press", "Northside scrap press", "Watson", "maelstrom", 30000, 1550, 5, 12, "Northside", false));
+        ArrayPush(list, CEBusiness.Make("kab_coop", "Kabuki joytoy co-op", "Watson", "mox", 16000, 850, 3, 7, "Kabuki", false));
+        ArrayPush(list, CEBusiness.Make("kab_harvest", "Kabuki harvest den", "Watson", "scavengers", 20000, 1050, 6, 9, "Kabuki", false));
+        ArrayPush(list, CEBusiness.Make("lc_mahjong", "Little China mahjong house", "Watson", "tyger", 24000, 1250, 4, 11, "LittleChina", false));
+        ArrayPush(list, CEBusiness.Make("rey_bookie", "Vista del Rey bookmaker", "Heywood", "valentinos", 26000, 1400, 4, 11, "VistaDelRey", false));
+        ArrayPush(list, CEBusiness.Make("rey_bodyshop", "Vista del Rey body shop", "Heywood", "valentinos", 30000, 1600, 5, 13, "VistaDelRey", false));
+        ArrayPush(list, CEBusiness.Make("rancho_still", "Rancho Coronado still", "Santo Domingo", "sixth", 52000, 2550, 5, 20, "RanchoCoronado", false));
+        ArrayPush(list, CEBusiness.Make("cvi_freezer", "Coastview cold storage", "Pacifica", "scavengers", 82000, 3900, 8, 31, "Coastview", false));
+        ArrayPush(list, CEBusiness.Make("cvi_harvest", "Coastview harvest den", "Pacifica", "scavengers", 88000, 4100, 8, 33, "Coastview", false));
+        ArrayPush(list, CEBusiness.Make("wwd_strip", "West Wind strip-out crew", "Pacifica", "scavengers", 90000, 4200, 7, 33, "WestWindEstate", false));
+        ArrayPush(list, CEBusiness.Make("dogtown_parts", "Dogtown parts freezer", "Dogtown", "scavengers", 145000, 6350, 8, 45, "Dogtown", false));
+        ArrayPush(list, CEBusiness.Make("dogtown_breakers", "Dogtown breakers' yard", "Dogtown", "scrappers", 150000, 6500, 8, 46, "Dogtown", false));
+        ArrayPush(list, CEBusiness.Make("bad_camp", "Badlands raider camp", "Badlands", "wraiths", 44000, 2150, 6, 17, "Badlands", false));
         return list;
     }
 
-    // Where a gang lives that has no racket on the list: the Mox in Kabuki, the Scavengers all over Watson.
+    // Rackets of 0.2 that are gone, each with the one that has its place in the list: what V had
+    // at the first is carried over to the second when an older save is loaded.
+    public static func Renamed() -> array<String> {
+        return ["cc_databroker", "cvi_relay", "waterfront_skim", "nid_foundry", "charter_escort", "nok_casino", "coast_pit", "wells_gym", "corpo_skim", "dtn_loans"];
+    }
+
+    // Where a gang lives when none of its rackets is in the game.
     public static func HomeOf(gang: String) -> String {
         if Equals(gang, "scrappers") { return "Dogtown"; }
         if Equals(gang, "wraiths") || Equals(gang, "aldecaldos") { return "Badlands"; }
@@ -966,6 +988,32 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     // True while the self-test runs: nothing may be shown or staged.
     public func IsQuiet() -> Bool { return this.m_quiet; }
+
+    // ---- a save from an older table of rackets -----------------------------------
+
+    // Once for a save: what V had at a racket that is gone is carried over to the one in its
+    // place, and whatever was marked by hand for the old addresses is let go, so that every
+    // racket goes to its real place. Fact "table": 0 is the table of 0.2, 2 the one of real places.
+    private func UpgradeTable() -> Void {
+        if this.GetFact("table") >= 2 { return; }
+        this.SetFact("table", 2);
+        let renamed = CEConfig.Renamed();
+        let i = 0;
+        while i + 1 < ArraySize(renamed) {
+            for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "force_", "weak_", "worn_"] {
+                let was = this.GetFact(prefix + renamed[i]);
+                if was != 0 {
+                    if this.GetFact(prefix + renamed[i + 1]) == 0 { this.SetFact(prefix + renamed[i + 1], was); }
+                    this.SetFact(prefix + renamed[i], 0);
+                }
+            }
+            i += 2;
+        }
+        for b in this.AllBusinesses() {
+            if this.GetFact("posset_" + b.id) == 1 { this.SetFact("posset_" + b.id, 0); }
+            this.SetFact("gpn_" + b.id, 0);
+        }
+    }
 
     // ---- lists -------------------------------------------------------------
 
@@ -3465,6 +3513,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     public func Tick() -> Void {
         if !this.InSession() { return; }
         this.TellListeners();
+        this.UpgradeTable();
         // Rackets without a spot get one soon after loading, then every half minute.
         if this.m_spotTicks % 15 == 2 { this.AutoLocate(); }
         this.m_spotTicks += 1;
@@ -4243,7 +4292,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             warSlot += 1;
         }
         for b in this.GetBusinesses() {
-            for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "force_", "weak_", "worn_", "posx_", "posy_", "posz_", "posset_", "turf_", "turfx_", "turfy_", "turfz_", "gpn_", "gp0x_", "gp0y_", "gp0z_", "gp1x_", "gp1y_", "gp1z_", "gp2x_", "gp2y_", "gp2z_", "gp3x_", "gp3y_", "gp3z_", "gp4x_", "gp4y_", "gp4z_", "gp5x_", "gp5y_", "gp5z_"] {
+            for prefix in ["lvl_", "closed_", "boost_", "upg_", "held_", "retake_", "threat_", "siege_", "force_", "weak_", "worn_", "posx_", "posy_", "posz_", "posset_", "turf_", "turfx_", "turfy_", "turfz_", "gpn_", "gp0x_", "gp0y_", "gp0z_", "gp1x_", "gp1y_", "gp1z_", "gp2x_", "gp2y_", "gp2z_", "gp3x_", "gp3y_", "gp3z_", "gp4x_", "gp4y_", "gp4z_", "gp5x_", "gp5y_", "gp5z_", "gp0fx_", "gp0fy_", "gp1fx_", "gp1fy_", "gp2fx_", "gp2fy_", "gp3fx_", "gp3fy_", "gp4fx_", "gp4fy_", "gp5fx_", "gp5fy_"] {
                 ArrayPush(keys, prefix + b.id);
             }
         }
@@ -4626,6 +4675,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             CETest.Of("rackets.spots.rules", ""),
             CETest.Of("rackets.pins.rules", ""),
             CETest.Of("rackets.switches.rules", ""),
+            CETest.Of("rackets.table.rules", ""),
             CETest.Of("mods.listen.rules", ""),
             CETest.Of("money.wash.rules", ""),
             CETest.Of("money.officials.rules", "heat"),
@@ -4812,6 +4862,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if Equals(name, "rackets.spots.rules") { this.TestSpots(); return true; }
         if Equals(name, "rackets.pins.rules") { this.TestPins(); return true; }
         if Equals(name, "rackets.switches.rules") { this.TestSwitches(); return true; }
+        if Equals(name, "rackets.table.rules") { this.TestTable(); return true; }
         if Equals(name, "mods.listen.rules") { this.TestListeners(); return true; }
         if Equals(name, "money.wash.rules") { this.TestWashing(); return true; }
         if Equals(name, "money.officials.rules") { this.TestOfficials(); return true; }
@@ -5518,7 +5569,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.FindPlaces();
         this.Check(this.IsRealPlace("kabuki_bd") && Vector4.Distance(this.GetLocation("kabuki_bd"), CETerritory.KnownPlace("kabuki_bd")) < 1.0, "the BD den is at its own address");
         let stood = this.GuardPosts("kabuki_bd");
-        this.Check(ArraySize(stood) == 6 && Vector4.Distance(stood[0], this.GetLocation("kabuki_bd")) < 40.0, "and its people have their places there");
+        this.Check(ArraySize(stood) == 0, "with no places marked there yet, its people stand around it");
         this.SetFact("gpn_kabuki_bd", 1);
         this.SetFact("gp0x_kabuki_bd", 10);
         stood = this.GuardPosts("kabuki_bd");
@@ -5575,6 +5626,48 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let sum = 0;
         for b in this.GetBusinesses() { if this.IsOwned(b.id) { sum += this.DayIncome(b); } }
         return sum;
+    }
+
+    private func TestTable() -> Void {
+        let all = this.AllBusinesses();
+        let nowhere = "";
+        let twice = "";
+        let i = 0;
+        while i < ArraySize(all) {
+            if Vector4.IsZero(CETerritory.KnownPlace(all[i].id)) { nowhere += " " + all[i].id; }
+            let j = i + 1;
+            while j < ArraySize(all) {
+                if Equals(all[i].id, all[j].id) || Vector4.Distance(CETerritory.KnownPlace(all[i].id), CETerritory.KnownPlace(all[j].id)) < 100.0 { twice += " " + all[i].id + "/" + all[j].id; }
+                j += 1;
+            }
+            i += 1;
+        }
+        this.Check(Equals(nowhere, ""), "table: every racket has a place of its own" + nowhere);
+        this.Check(Equals(twice, ""), "table: and no two of them are the same or on top of each other" + twice);
+        for g in this.GetGangs() {
+            let has = false;
+            for b in all { if Equals(b.gang, g.id) { has = true; } }
+            this.Check(has, "table: the " + g.name + " have a racket");
+        }
+        this.Check(this.BusinessIndex("nid_foundry") == 8 && this.BusinessIndex("cvi_relay") == 5 && this.BusinessIndex("kabuki_bd") == 0, "table: the ones in a gone racket's place have its number");
+        // A save of 0.2: V had the Waterfront skim at level 3, a hand-marked BD den with posts.
+        this.SetFact("table", 0);
+        this.SetFact("lvl_waterfront_skim", 3);
+        this.SetFact("upg_waterfront_skim", 5);
+        this.SetFact("posset_kabuki_bd", 1);
+        this.SetFact("gpn_kabuki_bd", 4);
+        this.SetFact("lvl_kabuki_bd", 2);
+        this.UpgradeTable();
+        this.Check(this.GetFact("lvl_nid_foundry") == 3 && this.GetFact("upg_nid_foundry") == 5 && this.GetFact("lvl_waterfront_skim") == 0, "table: what V had at a racket that is gone is at the one in its place");
+        this.Check(this.GetFact("posset_kabuki_bd") == 0 && this.GetFact("gpn_kabuki_bd") == 0 && this.GetFact("lvl_kabuki_bd") == 2, "table: marks for the old addresses are let go, what V built is not");
+        this.SetFact("lvl_nid_foundry", 1);
+        this.SetFact("lvl_waterfront_skim", 4);
+        this.UpgradeTable();
+        this.Check(this.GetFact("lvl_nid_foundry") == 1 && this.GetFact("lvl_waterfront_skim") == 4, "table: and it happens once");
+        this.SetFact("lvl_waterfront_skim", 0);
+        this.SetFact("lvl_nid_foundry", 0);
+        this.SetFact("upg_nid_foundry", 0);
+        this.SetFact("lvl_kabuki_bd", 0);
     }
 
     private func TestSwitches() -> Void {
