@@ -2039,7 +2039,9 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let bad = "";
         let i = 0;
         while i < count {
-            let shown = this.Spawn(records[0], posts[i], center, n"CrimeEmpire.Preview");
+            // Facing away from the door, as V's own people stand there.
+            let outward = new Vector4(2.0 * posts[i].X - center.X, 2.0 * posts[i].Y - center.Y, posts[i].Z, 1.0);
+            let shown = this.Spawn(records[0], posts[i], outward, n"CrimeEmpire.Preview");
             if EntityID.IsDefined(shown) { ArrayPush(this.m_preview, shown); }
             if !this.Reachable(nav, posts[i]) { bad += " " + IntToString(i + 1); }
             i += 1;
