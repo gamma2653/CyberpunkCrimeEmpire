@@ -1066,8 +1066,7 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let n = ArraySize(this.m_standing);
         let records = CEWorldConfig.GuardRecords();
         let pos = this.StandAt(this.m_standAt, center, n, 5, 3.0);
-        let outward = new Vector4(2.0 * pos.X - center.X, 2.0 * pos.Y - center.Y, pos.Z, 1.0);
-        let id = this.Spawn(records[n % ArraySize(records)], pos, outward, n"CrimeEmpire.Standing");
+        let id = this.Spawn(records[n % ArraySize(records)], pos, empire.GuardLook(this.m_standAt, n, pos, center), n"CrimeEmpire.Standing");
         // Counted even if refused, so a bad record is not retried every tick.
         ArrayPush(this.m_standing, id);
     }
@@ -2039,9 +2038,8 @@ public class CrimeEmpireWorld extends ScriptableSystem {
         let bad = "";
         let i = 0;
         while i < count {
-            // Facing away from the door, as V's own people stand there.
-            let outward = new Vector4(2.0 * posts[i].X - center.X, 2.0 * posts[i].Y - center.Y, posts[i].Z, 1.0);
-            let shown = this.Spawn(records[0], posts[i], outward, n"CrimeEmpire.Preview");
+            // Facing as V's own people do there: the way marked, or away from the door.
+            let shown = this.Spawn(records[0], posts[i], empire.GuardLook(id, i, posts[i], center), n"CrimeEmpire.Preview");
             if EntityID.IsDefined(shown) { ArrayPush(this.m_preview, shown); }
             if !this.Reachable(nav, posts[i]) { bad += " " + IntToString(i + 1); }
             i += 1;

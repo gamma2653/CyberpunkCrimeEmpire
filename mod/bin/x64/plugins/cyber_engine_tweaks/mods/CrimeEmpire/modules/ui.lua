@@ -270,7 +270,7 @@ local function debugSpots(v)
     local button = line()
     if button("1. Take V there", r.marked) then action = { kind = "go", id = id } end
     if button("2. The racket is HERE (its door)") then action = { kind = "anchor", id = id } end
-    if button("3. A guard stands HERE", r.marked and (r.posts or 0) < 6) then action = { kind = "post", id = id } end
+    if button("3. A guard stands HERE, facing as V does", r.marked and (r.posts or 0) < 6) then action = { kind = "post", id = id } end
     button = line()
     if button("Clear its guard posts", (r.posts or 0) > 0) then action = { kind = "clearPosts", id = id } end
     if button("Previous", UI.spot > 1) then UI.spot = UI.spot - 1 end
@@ -290,14 +290,15 @@ local function debugSpots(v)
     local mine = UI.verdicts[id]
     say(string.format("THE LOOK ROUND    %s.    So far: %d right, %d off, %d to see.", mine == "good" and "This one: looks right" or (mine and "This one: something is off" or "This one: not seen yet"), good, off, #list - good - off), mine == "good" and GOOD or (mine and BAD or WHITE))
     button = line()
-    if button("A. Show its people at their posts", (r.posts or 0) > 0) then action = { kind = "showPosts", id = id } end
-    if button("Take them away") then action = { kind = "hidePosts" } end
+    if button("A. Show its people at their posts", (r.posts or 0) > 0) then UI.shownPosts = id; action = { kind = "showPosts", id = id } end
+    if button("Take them away") then UI.shownPosts = nil; action = { kind = "hidePosts" } end
+    if button("The nearest one faces as V does", (r.posts or 0) > 0) then action = { kind = "turnPost", id = { id, UI.shownPosts == id } } end
     if button("B. The gang takes it (for a retake)", r.owned) then action = { kind = "lose", id = id } end
     if button("The gang gives it back", r.held) then action = { kind = "restore", id = id } end
     button = line()
     if button("C. Looks right") then UI.verdicts[id] = "good"; action = { kind = "verdict", id = { id, "good" } } end
     if button("C. Something is off") then UI.verdicts[id] = "off"; action = { kind = "verdict", id = { id, "off" } } end
-    say("A puts somebody on every post and says which posts nobody can walk from to the door. To fix one: Clear its guard posts and mark them again, above.", QUIET)
+    say("A puts somebody on every post and says which posts nobody can walk from to the door. Somebody facing the wrong way: stand by them, look the way they should, and press the third button. A post in the wrong place: Clear its guard posts and mark them again, above.", QUIET)
     ImGui.Separator()
     say("Anchoring clears that racket's posts, so anchor first. Every press is saved to spots.txt.", QUIET)
     button = line()

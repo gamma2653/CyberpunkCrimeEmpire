@@ -1674,6 +1674,68 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return out;
     }
 
+    // Where the one on post n looks: the way V faced when the post was marked, or failing
+    // that away from the door. A point to look at, a few steps off.
+    public func GuardLook(id: String, n: Int32, pos: Vector4, center: Vector4) -> Vector4 {
+        let count = Min(this.GetFact("gpn_" + id), CrimeEmpireSystem.MaxGuardPosts());
+        if count > 0 {
+            let k = IntToString(n % count);
+            let fx = this.GetFact("gp" + k + "fx_" + id);
+            let fy = this.GetFact("gp" + k + "fy_" + id);
+            if fx != 0 || fy != 0 {
+                return new Vector4(pos.X + Cast<Float>(fx) / 20.0, pos.Y + Cast<Float>(fy) / 20.0, pos.Z, 1.0);
+            }
+        }
+        return new Vector4(2.0 * pos.X - center.X, 2.0 * pos.Y - center.Y, pos.Z, 1.0);
+    }
+
+    // The way V faces, flat on the ground, in hundredths. Never nothing: that means "not marked".
+    private func FacingOf(player: ref<PlayerPuppet>) -> Vector4 {
+        let f = player.GetWorldForward();
+        let fx = RoundF(f.X * 100.0);
+        let fy = RoundF(f.Y * 100.0);
+        if fx == 0 && fy == 0 { fy = 1; }
+        return new Vector4(Cast<Float>(fx), Cast<Float>(fy), 0.0, 0.0);
+    }
+
+    // Testing: the post nearest V faces the way V faces. Posts that came with the address
+    // become V's own marks first, so that one of them can be turned.
+    public func DebugTurnPost(id: String) -> String {
+        let b = this.FindBusiness(id);
+        let player = this.Player();
+        if !IsDefined(b) || !IsDefined(player) { return this.Fail("Unknown business"); }
+        let posts = this.GuardPosts(id);
+        let count = ArraySize(posts);
+        if count == 0 { return this.Fail("No guard posts here yet"); }
+        if this.GetFact("gpn_" + id) == 0 {
+            let c = 0;
+            while c < count {
+                let ck = IntToString(c);
+                this.SetFact("gp" + ck + "x_" + id, RoundF(posts[c].X * 10.0));
+                this.SetFact("gp" + ck + "y_" + id, RoundF(posts[c].Y * 10.0));
+                this.SetFact("gp" + ck + "z_" + id, RoundF(posts[c].Z * 10.0));
+                this.SetFact("gp" + ck + "fx_" + id, 0);
+                this.SetFact("gp" + ck + "fy_" + id, 0);
+                c += 1;
+            }
+            this.SetFact("gpn_" + id, count);
+        }
+        let here = player.GetWorldPosition();
+        let best = 0;
+        let i = 1;
+        while i < count {
+            if Vector4.Distance(here, posts[i]) < Vector4.Distance(here, posts[best]) { best = i; }
+            i += 1;
+        }
+        if Vector4.Distance(here, posts[best]) > 15.0 { return this.Fail("Stand nearer the post you mean"); }
+        let way = this.FacingOf(player);
+        let k = IntToString(best);
+        this.SetFact("gp" + k + "fx_" + id, RoundF(way.X));
+        this.SetFact("gp" + k + "fy_" + id, RoundF(way.Y));
+        this.Notify("Post " + IntToString(best + 1) + " of the " + b.name + " faces this way now");
+        return "";
+    }
+
     // Testing: the racket is where V stands, wherever that is.
     public func DebugAnchor(id: String) -> String {
         let b = this.FindBusiness(id);
@@ -1699,8 +1761,11 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("gp" + k + "x_" + id, RoundF(pos.X * 10.0));
         this.SetFact("gp" + k + "y_" + id, RoundF(pos.Y * 10.0));
         this.SetFact("gp" + k + "z_" + id, RoundF(pos.Z * 10.0));
+        let way = this.FacingOf(player);
+        this.SetFact("gp" + k + "fx_" + id, RoundF(way.X));
+        this.SetFact("gp" + k + "fy_" + id, RoundF(way.Y));
         this.SetFact("gpn_" + id, n + 1);
-        this.Notify("Guard post " + IntToString(n + 1) + " of the " + b.name);
+        this.Notify("Guard post " + IntToString(n + 1) + " of the " + b.name + ", facing the way V does");
         return "";
     }
 
@@ -1709,7 +1774,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return "";
     }
 
-    // Testing: a racket's spot and posts on one line, "id|how|x,y,z|x,y,z;x,y,z", for the marking pass.
+    // Testing: a racket's spot and posts on one line, "id|how|x,y,z|x,y,z,fx,fy;x,y,z,fx,fy", for the
+    // marking pass. fx,fy: the way the one on that post faces, in hundredths; 0,0 is away from the door.
     public func DebugSpotLine(id: String) -> String {
         if !this.HasLocation(id) { return id + "|0||"; }
         let at = this.GetLocation(id);
@@ -1718,7 +1784,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let i = 0;
         while i < n {
             let k = IntToString(i);
-            text += (i > 0 ? ";" : "") + IntToString(this.GetFact("gp" + k + "x_" + id)) + "," + IntToString(this.GetFact("gp" + k + "y_" + id)) + "," + IntToString(this.GetFact("gp" + k + "z_" + id));
+            text += (i > 0 ? ";" : "") + IntToString(this.GetFact("gp" + k + "x_" + id)) + "," + IntToString(this.GetFact("gp" + k + "y_" + id)) + "," + IntToString(this.GetFact("gp" + k + "z_" + id)) + "," + IntToString(this.GetFact("gp" + k + "fx_" + id)) + "," + IntToString(this.GetFact("gp" + k + "fy_" + id));
             i += 1;
         }
         return text;
@@ -5457,6 +5523,16 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("gp0x_kabuki_bd", 10);
         stood = this.GuardPosts("kabuki_bd");
         this.Check(ArraySize(stood) == 1, "places V marks count before those it came with");
+        let door = new Vector4(0.0, 0.0, 0.0, 1.0);
+        let post = new Vector4(2.0, 0.0, 0.0, 1.0);
+        let look = this.GuardLook("kabuki_bd", 0, post, door);
+        this.Check(look.X > 3.9 && AbsF(look.Y) < 0.1, "one on a post with no facing marked looks away from the door");
+        this.SetFact("gp0fy_kabuki_bd", 100);
+        look = this.GuardLook("kabuki_bd", 0, post, door);
+        this.Check(AbsF(look.X - 2.0) < 0.1 && look.Y > 4.9, "with one marked, that way");
+        look = this.GuardLook("kabuki_bd", 1, post, door);
+        this.Check(look.Y > 4.9, "as does whoever stands beside them, past the last mark");
+        this.SetFact("gp0fy_kabuki_bd", 0);
         this.SetFact("gpn_kabuki_bd", 0);
         this.SetSpot("kabuki_bd", new Vector4(10.0, 10.0, 10.0, 1.0), 1);
         this.FindPlaces();

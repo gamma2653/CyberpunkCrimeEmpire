@@ -118,6 +118,7 @@ local actions = {
     review = function(a) return Empire.review(a[1], a[2], a[3]) end,
     anchor = Empire.anchor,
     post = Empire.post,
+    turnPost = function(a) return Empire.turnPost(a[1], a[2]) end,
     clearPosts = Empire.clearPosts,
     exportSpots = function() local ok, why = Empire.exportSpots(); return ok, why or "Written to spots.txt" end,
     facts = printFacts,

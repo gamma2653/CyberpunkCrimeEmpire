@@ -143,6 +143,13 @@ function E.review(id, what, note)
 end
 function E.anchor(id) local ok, why = result(system():DebugAnchor(id)); E.exportSpots(); return ok, why end
 function E.post(id) local ok, why = result(system():DebugAddPost(id)); E.exportSpots(); return ok, why end
+-- The post nearest V faces the way V faces; those shown for a look are stood again.
+function E.turnPost(id, shown)
+    local ok, why = result(system():DebugTurnPost(id))
+    E.exportSpots()
+    if ok and shown then E.showPosts(id) end
+    return ok, why
+end
 function E.clearPosts(id) local ok, why = result(system():DebugClearPosts(id)); E.exportSpots(); return ok, why end
 function E.facts() return system():DebugFacts() or {} end
 function E.lastMessage() return system():GetLastMessage() end
