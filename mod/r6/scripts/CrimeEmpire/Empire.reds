@@ -10,6 +10,7 @@ module CrimeEmpire
 
 import CrimeEmpire.Events.*
 import CrimeEmpire.Fights.*
+import CrimeEmpire.Rackets.*
 import CrimeEmpire.Api.*
 
 public class CEBusiness extends IScriptable {
@@ -510,7 +511,12 @@ public class CETestListener extends CrimeEmpireListener {
     public let lost: Int32;
     public let last: String;
     public let gang: String;
-    public func OnRacketTaken(racket: String) -> Void { this.taken += 1; this.last = racket; }
+    public let leaves: wref<CrimeEmpireSystem>;   // set: it stops listening at the first racket taken
+    public func OnRacketTaken(racket: String) -> Void {
+        this.taken += 1;
+        this.last = racket;
+        if IsDefined(this.leaves) { this.leaves.RemoveListener(this); }
+    }
     public func OnRacketLost(racket: String, gang: String) -> Void { this.lost += 1; this.last = racket; this.gang = gang; }
 }
 
@@ -539,11 +545,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
     private let m_featuresReady: Bool;
     // Other mods that asked to be told (ForMods/Events.reds), and what they were last told of.
     private let m_listeners: array<ref<CrimeEmpireListener>>;
+    private let m_toldTo: array<ref<CrimeEmpireListener>>;   // those who were there at the last look
     private let m_toldReady: Bool;
     private let m_toldFight: Bool;
     private let m_toldGang: String;
     private let m_toldWhere: String;
-    private let m_toldStates: array<Int32>;   // by racket: 0 not V's, 1 V's and running, 2 held by a gang
+    private let m_toldRackets: array<String>;   // the rackets there were at the last look, by id
+    private let m_toldStates: array<Int32>;   // for each of those: 0 not V's, 1 V's and running, 2 held by a gang
 
     // True with the given chance (0..1), unless the self-test forces the outcome.
     public func Roll(chance: Float) -> Bool {
@@ -572,6 +580,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
 
     public func RemoveListener(listener: ref<CrimeEmpireListener>) -> Void {
         ArrayRemove(this.m_listeners, listener);
+        ArrayRemove(this.m_toldTo, listener);
     }
 
     private func ToldState(id: String) -> Int32 {
@@ -579,20 +588,33 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         return this.IsOwned(id) ? 1 : 0;
     }
 
+    // By id, because a racket's place in the list moves when another leaves it or comes into it.
+    private func NoteRackets(rackets: array<ref<CEBusiness>>) -> Void {
+        ArrayClear(this.m_toldRackets);
+        ArrayClear(this.m_toldStates);
+        for b in rackets {
+            ArrayPush(this.m_toldRackets, b.id);
+            ArrayPush(this.m_toldStates, this.ToldState(b.id));
+        }
+    }
+
     // Looks at what has changed since the last look and tells them. The first look after somebody
-    // starts listening only takes note: nobody is told of what was already so.
+    // starts listening only takes note: nobody is told of what was already so. One of them may stop
+    // listening while being told, and then hears nothing more, so each is looked up before each call.
     public func TellListeners() -> Void {
         if ArraySize(this.m_listeners) == 0 {
+            ArrayClear(this.m_toldTo);
             this.m_toldReady = false;
             return;
         }
-        let listeners = this.m_listeners;
+        // Whoever came since the last look is told from the next one on, also when others listen already.
+        let listeners = this.m_toldTo;
+        this.m_toldTo = this.m_listeners;
         let rackets = this.GetBusinesses();
         let world = CrimeEmpireWorld.GetInstance(this.GetGameInstance());
         let fight = IsDefined(world) && world.Kind() != 0;
         if !this.m_toldReady {
-            ArrayClear(this.m_toldStates);
-            for b in rackets { ArrayPush(this.m_toldStates, this.ToldState(b.id)); }
+            this.NoteRackets(rackets);
             this.m_toldFight = fight;
             this.m_toldGang = fight ? CrimeEmpireFights.Gang(this.GetGameInstance()) : "";
             this.m_toldWhere = fight ? CrimeEmpireFights.Racket(this.GetGameInstance()) : "";
@@ -603,25 +625,46 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             if fight {
                 this.m_toldGang = CrimeEmpireFights.Gang(this.GetGameInstance());
                 this.m_toldWhere = CrimeEmpireFights.Racket(this.GetGameInstance());
-                for l in listeners { l.OnFightStarted(this.m_toldGang, this.m_toldWhere); }
+                for l in listeners {
+                    if ArrayContains(this.m_listeners, l) { l.OnFightStarted(this.m_toldGang, this.m_toldWhere); }
+                }
             } else {
-                for l in listeners { l.OnFightEnded(this.m_toldGang, this.m_toldWhere); }
+                for l in listeners {
+                    if ArrayContains(this.m_listeners, l) { l.OnFightEnded(this.m_toldGang, this.m_toldWhere); }
+                }
             }
             this.m_toldFight = fight;
         }
+        // A racket that was not in the list at the last look is only noted.
+        let knownRackets = this.m_toldRackets;
+        let knownStates = this.m_toldStates;
+        this.NoteRackets(rackets);
+        let states = this.m_toldStates;
         let i = 0;
         for b in rackets {
-            let now = this.ToldState(b.id);
-            if i < ArraySize(this.m_toldStates) && now != this.m_toldStates[i] {
-                this.m_toldStates[i] = now;
-                if now == 1 { for l in listeners { l.OnRacketTaken(b.id); } }
-                if now == 2 { for l in listeners { l.OnRacketLost(b.id, this.GangAt(b.id)); } }
+            let now = states[i];
+            let known = ArrayFindFirst(knownRackets, b.id);
+            if known >= 0 && now != knownStates[known] {
+                if now == 1 {
+                    for l in listeners {
+                        if ArrayContains(this.m_listeners, l) { l.OnRacketTaken(b.id); }
+                    }
+                }
+                if now == 2 {
+                    for l in listeners {
+                        if ArrayContains(this.m_listeners, l) { l.OnRacketLost(b.id, this.GangAt(b.id)); }
+                    }
+                }
             }
             i += 1;
         }
     }
 
     private func OnDetach() -> Void {
+        // Whoever listened did so for this save.
+        ArrayClear(this.m_listeners);
+        ArrayClear(this.m_toldTo);
+        this.m_toldReady = false;
         CECalls.Feature(this).Leave(this);
         if IsDefined(this.m_settings) {
             this.m_settings.Unregister();
@@ -1994,6 +2037,13 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if Equals(id, "errand") { return "Somebody is waiting for you"; }
         let b = this.FindAnyBusiness(id);
         return IsDefined(b) ? b.name : id;
+    }
+
+    // The racket a fight is about, by the name the world has for it: "" when it is not about one.
+    // Trouble goes by a name of its own, and all but a rescue is at a racket.
+    public func RacketOf(id: String) -> String {
+        if Equals(id, "trouble") { return CETrouble.Racket(this); }
+        return IsDefined(this.FindBusiness(id)) ? id : "";
     }
 
     public func GangAt(id: String) -> String {
@@ -4772,6 +4822,19 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         let savedPercents: array<Int32> = [s.incomePercent, s.pricePercent, s.wagePercent, s.heatPercent, s.gangPercent, s.offerChance];
         let savedFlags: array<Bool> = [s.raidsEnabled, s.gangHitsEnabled, s.ignoreStreetCred, s.takeoversEnabled, s.hostileTurf, s.heldFightBack, s.gangWars, s.storyEnabled, s.storyAnytime];
 
+        // Other mods that listen hear nothing of what the tests do.
+        let listeners = this.m_listeners;
+        let toldReady = this.m_toldReady;
+        let toldFight = this.m_toldFight;
+        let toldGang = this.m_toldGang;
+        let toldWhere = this.m_toldWhere;
+        let toldRackets = this.m_toldRackets;
+        let toldStates = this.m_toldStates;
+        let toldTo = this.m_toldTo;
+        ArrayClear(this.m_listeners);
+        ArrayClear(this.m_toldTo);
+        this.m_toldReady = false;
+
         this.m_quiet = true;
         for name in names {
             this.TestBlank();
@@ -4791,6 +4854,14 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             this.SetFact(keys[i], saved[i]);
             i += 1;
         }
+        this.m_listeners = listeners;
+        this.m_toldReady = toldReady;
+        this.m_toldFight = toldFight;
+        this.m_toldGang = toldGang;
+        this.m_toldWhere = toldWhere;
+        this.m_toldRackets = toldRackets;
+        this.m_toldStates = toldStates;
+        this.m_toldTo = toldTo;
         let moneyNow = this.GetPocket();
         if moneyNow > moneyBefore {
             this.TakePocket(moneyNow - moneyBefore);
@@ -5566,11 +5637,53 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.Check(Equals(this.BuyBack("kabuki_bd"), ""), "listen: bought back");
         this.TellListeners();
         this.Check(ear.taken == 1 && ear.lost == 1, "and of one that is V's again");
+        // A second mod begins to listen just after a racket is lost.
+        this.LoseRacket(this.FindBusiness("kabuki_bd"));
+        let late = new CETestListener();
+        CrimeEmpireEvents.Listen(game, late);
+        this.TellListeners();
+        this.Check(ear.lost == 2 && late.lost == 0, "a second one is not told of what came before it, and the first still is");
+        this.BuyBack("kabuki_bd");
+        this.TellListeners();
+        this.Check(ear.taken == 2 && late.taken == 1, "from then on both are told");
+        // As if the list had changed since the last look: one racket is gone from it, the pachinko
+        // parlour (V's) was not in it, and the BD den stood elsewhere and was still a gang's.
+        let knownRackets: array<String> = ["nowhere", "kabuki_bd"];
+        let knownStates: array<Int32> = [1, 2];
+        this.m_toldRackets = knownRackets;
+        this.m_toldStates = knownStates;
+        this.TellListeners();
+        this.Check(ear.taken == 3 && late.taken == 2 && Equals(ear.last, "kabuki_bd") && ear.lost == 2 && late.lost == 0, "a racket that comes into the list or leaves it is not told, and one that moves in it still is");
+        this.TellListeners();
+        this.Check(ear.taken == 3 && ear.lost == 2 && ArrayContains(this.m_toldRackets, "jpt_pachinko") && !ArrayContains(this.m_toldRackets, "nowhere"), "it is noted instead, and nothing is told twice");
+        CrimeEmpireEvents.Forget(game, late);
         CrimeEmpireEvents.Forget(game, ear);
         this.LoseRacket(this.FindBusiness("kabuki_bd"));
         this.TellListeners();
-        this.Check(ear.lost == 1 && ArraySize(this.m_listeners) == 0, "one that stopped listening hears no more");
-        this.Check(CrimeEmpireAPI.IsRunning(game) && !CrimeEmpireAPI.FightOn(game) && Equals(CrimeEmpireAPI.FightGang(game), "") && CrimeEmpireAPI.Standing(game, "nobody") == 0, "what mods asked in 0.2.1 is still answered");
+        this.Check(ear.lost == 2 && late.lost == 0 && ArraySize(this.m_listeners) == 0, "one that stopped listening hears no more");
+        let once = new CETestListener();
+        once.leaves = this;
+        CrimeEmpireEvents.Listen(game, once);
+        this.TellListeners();
+        this.SetFact("lvl_heywood_chop", 1);
+        this.SetFact("lvl_glen_garage", 1);
+        this.TellListeners();
+        this.Check(once.taken == 1 && ArraySize(this.m_listeners) == 0, "nor one that stops while it is being told");
+
+        // V may be in a fight while this runs: then there can be a gang.
+        this.Check(CrimeEmpireAPI.IsRunning(game) && (CrimeEmpireAPI.FightOn(game) || Equals(CrimeEmpireAPI.FightGang(game), "")) && CrimeEmpireAPI.Standing(game, "nobody") == 0, "what mods asked in 0.2.1 is still answered");
+
+        // The BD den is a gang's by now, and the pachinko parlour is V's.
+        this.SetFact("siege_jpt_pachinko", 1);
+        this.SetFact("siege_kabuki_bd", 1);
+        this.Check(CrimeEmpireRackets.IsUnderAttack(game, "jpt_pachinko") && !CrimeEmpireRackets.IsUnderAttack(game, "kabuki_bd") && CrimeEmpireRackets.IsHeld(game, "kabuki_bd"), "a racket is under attack only while it is V's");
+        this.Check(!CrimeEmpireRackets.IsOwned(game, "nowhere") && !CrimeEmpireRackets.IsUnderAttack(game, "nowhere") && !CrimeEmpireRackets.HasPlace(game, "nowhere") && Equals(CrimeEmpireRackets.Gang(game, "nowhere"), ""), "a racket nobody knows gets no for an answer");
+        this.SetFact("trouble", 1);
+        this.SetFact("trouble_at", this.BusinessIndex("jpt_pachinko") + 1);
+        this.Check(Equals(this.RacketOf("trouble"), "jpt_pachinko") && Equals(this.RacketOf("kabuki_bd"), "kabuki_bd"), "a fight over trouble at a racket is at that racket");
+        this.SetFact("trouble", 3);
+        this.SetFact("trouble_at", 0);
+        this.Check(Equals(this.RacketOf("trouble"), "") && Equals(this.RacketOf("stronghold"), "") && Equals(this.RacketOf("job"), ""), "a rescue, a stronghold and a job are not at one");
     }
 
     private func TestSpots() -> Void {

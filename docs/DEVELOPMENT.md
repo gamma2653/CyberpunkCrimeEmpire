@@ -45,7 +45,7 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 | `Tests()` | the names and tags of its tests, `CETest.Of("feature.thing.rules", "tag tag")` |
 | `SelfTest(sys, name)` | runs its rules test of that name, through `sys.Check()`, each feature on a blank empire (`sys.TestBlank()`, `sys.TestForce()`) |
 | `WorldTick(world, sys, player, dt)` | every tick of the world layer, about 2 seconds |
-| `FightBegan`, `FightEnded(world, sys, kind, id, ...)` | a fight at a racket, `"stronghold"` or `"job"`; `kind` as in `CrimeEmpireWorld.m_kind` |
+| `FightBegan`, `FightEnded(world, sys, kind, id, ...)` | a fight; `id` is the racket, `"stronghold"`, `"job"` or `"trouble"`; `kind` as in `CrimeEmpireWorld.m_kind`. In `FightBegan`, `sys.RacketOf(id)` is the racket it is at, if any. Note it there: trouble that was settled is forgotten by the time of `FightEnded` |
 | `AutoTest(t, name, player)` | its world tests for `tools/autotest.ps1`, one step per call |
 
 **Pages** for `Rows`: the site's pages `ops` (Overview), `story`, `ledger`, `rackets`, `fitout`, `network`, `base`, `money` (City power), `crew`, `jobs`, `fixers`, `districts`, `turf` (Gangs), `war`, `inbox` (Texts) and `offers`; `books` (V's cut: on the site's Books page, and on the Money page of the overlay and the terminals); `testing` (the overlay's **Debug > Events** tab); `inbox_glance` (the rows of `inbox` for whoever collects them without showing them: asking for `inbox` marks every text read); and `prompt` (offered as a choice prompt wherever V stands, with "Later" to put it off until its text changes). The overlay also shows `ops`, `crew`, `turf`, `jobs`, `fixers`, `inbox` and `money`; a terminal shows `inbox`, `crew`, `turf` and `money`. Build a row with `CERow.Make(text, note, tone).Button(label, command, enabled)`.
@@ -80,9 +80,9 @@ ArrayPush(this.m_features, new CEPhoneFeature());
 | `ally_left` | gang | 1 V ended it, 2 a share was missed |
 | `ally_betrayed` | gang | 3 |
 | `war_start` | gang A | index of gang B in `GetGangs()` |
-| `war_backed` | gang | 0 |
+| `war_backed` | gang | index of the gang it was backed against in `GetGangs()`, plus 1 (`sys.BackedAgainst(id, amount)`) |
 | `war_end` | winner | 1 V backed the winner, -1 the loser, 0 neither |
-| `broken` | gang | 0 |
+| `broken` | gang | 0; the rackets it held are V's again, without a `retaken` |
 | `rank` | `""` | the new rank, 0 to 4 |
 
 `Heard` runs in the middle of the day loop, where takings, heat and a gang's pressure are held in locals. A handler may send messages and set its own facts; it leaves takings, heat and pressure to its `RunDay`. Events also fire during the self-test (`sys.IsQuiet()`).
@@ -139,11 +139,11 @@ The rules for changing them:
 - They only answer and tell. Nothing in them changes the empire.
 - A file's functions keep their names and arguments. Do not add a function to a file that has been released: a mod calling it would stop every script from compiling for a player with the older Crime Empire. Something new to ask gets a new file and module, named for what it is about.
 - `CrimeEmpireListener` is the exception: a new `On...` with an empty body may be added, because a mod that writes one the installed version lacks still compiles and is simply not told.
-- Listeners are told from `CrimeEmpireSystem.TellListeners`, which compares with what it last saw every tick (about two seconds). So whatever way a racket changes hands, they hear of it, a little late.
+- Listeners are told from `CrimeEmpireSystem.TellListeners`, which compares with what it last saw every tick (about two seconds). So whatever way a racket becomes V's or a gang takes it, they hear of it, a little late. One that V sells is not told. What it last saw is kept by racket id, never by a place in `GetBusinesses()`: a racket that comes into that list is only noted, and one that leaves it is forgotten, without telling anybody. The first tick after a listener is added only takes note, so it is not told of what came before it. During the self-test they are put aside and hear nothing.
 
 `Api.reds` (`CrimeEmpire.Api`, `CrimeEmpireAPI`) is what 0.2.0 and 0.2.1 offered. It stays as it is and passes every question on to the files above.
 
-**CyberBane:** `Bane.reds` is the feature that works with [CyberBane](https://github.com/tfthushaar/CyberBane), through its extension API alone (`CyberbaneAPI`, its README's "For mod authors"). Every call sits in a function of `CEBane` that exists twice, with `@if(ModuleExists("Cyberbane.Api6"))` and without, so the rest of the feature is plain code. `BaneTexts.reds` holds the lines CyberBane shows (keys `CrimeEmpire-...`, with a dash, as it asks). What is shared is listed at the top of `Bane.reds` and in the guide. Each event the feature hears is also sent on as the signal `CrimeEmpire/<event>` (CyberBane's faction id, the event's amount) for whoever listens there. Nothing of CyberBane's is copied into this repository.
+**CyberBane:** `Bane.reds` is the feature that works with [CyberBane](https://github.com/tfthushaar/CyberBane), through its extension API alone (`CyberbaneAPI`, its README's "For mod authors"). Every call sits in a function of `CEBane` that exists twice, with `@if(ModuleExists("Cyberbane.Api6"))` and without, so the rest of the feature is plain code. `BaneTexts.reds` holds the lines CyberBane shows (keys `CrimeEmpire-...`, with a dash, as it asks). What is shared is listed at the top of `Bane.reds` and in the guide. Each event about a gang or a racket is also sent on as the signal `CrimeEmpire/<event>` (CyberBane's faction id, the event's amount) for whoever listens there. Nothing of CyberBane's is copied into this repository.
 
 To compile against it, clone CyberBane somewhere outside this repository and pass its scripts: `pwsh tools/check-redscript.ps1 -Extra <clone>\src\r6\scripts`. That is a fifth set beside the usual ones; all must pass.
 

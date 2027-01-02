@@ -1,6 +1,8 @@
 // For other mods: V's hold on a district. docs/DEVELOPMENT.md, "For other mods".
 // Guard a call with @if(ModuleExists("CrimeEmpire.Districts")). What is in this file stays as it is.
-// Districts are "Watson", "Westbrook", "Heywood", "Santo Domingo", "Pacifica", "City Center" and "Dogtown".
+// Districts go by names such as "Watson", "Westbrook", "Heywood", "Santo Domingo", "Pacifica",
+// "City Center" and "Dogtown": CrimeEmpireRackets.District gives the one a racket is in. A name it
+// does not know gets 0.
 
 module CrimeEmpire.Districts
 

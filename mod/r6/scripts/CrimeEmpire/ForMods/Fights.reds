@@ -6,7 +6,9 @@ module CrimeEmpire.Fights
 import CrimeEmpire.*
 
 public abstract class CrimeEmpireFights {
-    // A fight of Crime Empire's is on around V: an attack on a racket, a retake, a stronghold or a job.
+    // A fight of Crime Empire's is on around V: an attack on a racket, a racket being won back or its
+    // gang worn down, the story's lieutenant, a stronghold, a job, a street fight between two gangs,
+    // trouble such as a drive-by or a rescue.
     // A mod that sends people after V should wait for it to end.
     public static func IsOn(game: GameInstance) -> Bool {
         let world = CrimeEmpireWorld.GetInstance(game);
@@ -23,11 +25,12 @@ public abstract class CrimeEmpireFights {
         return IsDefined(sys.FindGang(gang)) ? gang : "";
     }
 
-    // The racket it is fought at, as CrimeEmpireRackets names them: "" when it is not at one.
+    // The racket it is fought at, as CrimeEmpireRackets names them: "" when it is not at one. A turf
+    // war is over a racket, and fought in a street near V.
     public static func Racket(game: GameInstance) -> String {
         let sys = CrimeEmpireSystem.GetInstance(game);
         let world = CrimeEmpireWorld.GetInstance(game);
         if !IsDefined(sys) || !IsDefined(world) || world.Kind() == 0 { return ""; }
-        return IsDefined(sys.FindBusiness(world.FightId())) ? world.FightId() : "";
+        return sys.RacketOf(world.FightId());
     }
 }

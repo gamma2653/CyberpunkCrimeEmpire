@@ -1,14 +1,14 @@
 // For other mods: the rackets, whose they are and where. docs/DEVELOPMENT.md, "For other mods".
 // Guard a call with @if(ModuleExists("CrimeEmpire.Rackets")). What is in this file stays as it is.
-// A racket goes by a name such as "kabuki_bd": All() lists them. A name it does not know gets
-// false, "" or nothing.
+// A racket goes by a name such as "kabuki_bd": All() lists those in the game now. That can change,
+// so ask again rather than keep the list. Any other name gets false, "" or nothing.
 
 module CrimeEmpire.Rackets
 
 import CrimeEmpire.*
 
 public abstract class CrimeEmpireRackets {
-    // V owns at least one racket in this playthrough.
+    // V is in the business in this playthrough: owns a racket, or a gang holds one of V's.
     public static func HasAny(game: GameInstance) -> Bool {
         let sys = CrimeEmpireSystem.GetInstance(game);
         return IsDefined(sys) && CEStanding.Started(sys);
@@ -34,7 +34,7 @@ public abstract class CrimeEmpireRackets {
         return IsDefined(b) ? b.gang : "";
     }
 
-    // V's, and running: not one a gang has taken from V.
+    // V's, and not one a gang has taken from V. It may be shut for a few days.
     public static func IsOwned(game: GameInstance, racket: String) -> Bool {
         return IsDefined(CrimeEmpireRackets.Find(game, racket)) && CrimeEmpireSystem.GetInstance(game).IsOwned(racket);
     }
@@ -44,13 +44,15 @@ public abstract class CrimeEmpireRackets {
         return IsDefined(CrimeEmpireRackets.Find(game, racket)) && CrimeEmpireSystem.GetInstance(game).IsHeld(racket);
     }
 
-    // A gang's people are outside it.
+    // A gang is attacking it now, to trash or to take it, and V can still get there. Not a drive-by,
+    // sabotage or a stash raid: CrimeEmpireFights tells of those once V is there.
     public static func IsUnderAttack(game: GameInstance, racket: String) -> Bool {
-        return IsDefined(CrimeEmpireRackets.Find(game, racket)) && CrimeEmpireSystem.GetInstance(game).IsUnderSiege(racket);
+        return CrimeEmpireRackets.IsOwned(game, racket) && CrimeEmpireSystem.GetInstance(game).IsUnderSiege(racket);
     }
 
-    // It has a place in the world in this playthrough. Most have one from the start; the rest get one
-    // once V has been to their part of the city.
+    // It has a place in the world in this playthrough. Most get one soon after a save is first loaded,
+    // the rest once V has been to their part of the city. With "Rackets find their own spots" turned
+    // off in the settings, only those that had one before or that V marked.
     public static func HasPlace(game: GameInstance, racket: String) -> Bool {
         return IsDefined(CrimeEmpireRackets.Find(game, racket)) && CrimeEmpireSystem.GetInstance(game).HasLocation(racket);
     }
