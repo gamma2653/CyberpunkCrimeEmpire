@@ -818,6 +818,13 @@ public class CESettings extends IScriptable {
     @runtimeProperty("ModSettings.description", "Badlands. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
     public let onBadCamp: Bool = true;
 
+    @runtimeProperty("ModSettings.mod", "Crime Empire")
+    @runtimeProperty("ModSettings.category", "Rackets")
+    @runtimeProperty("ModSettings.category.order", "7")
+    @runtimeProperty("ModSettings.displayName", "Corpo Plaza chrome drop")
+    @runtimeProperty("ModSettings.description", "City Center. Off, this racket is out of the game: not listed anywhere, no pin, no income, no fights, and it does not count in its district. What you had there is kept and comes back when you switch it on.")
+    public let onCpzDrop: Bool = true;
+
     // One switch for each racket in CEConfig.Businesses(); one without is on.
     public func RacketOn(id: String) -> Bool {
         switch id {
@@ -859,6 +866,7 @@ public class CESettings extends IScriptable {
             case "dogtown_parts": return this.onDogtownParts;
             case "dogtown_breakers": return this.onDogtownBreakers;
             case "bad_camp": return this.onBadCamp;
+            case "cpz_drop": return this.onCpzDrop;
         }
         return true;
     }
@@ -903,6 +911,7 @@ public class CESettings extends IScriptable {
             case "dogtown_parts": return true;
             case "dogtown_breakers": return true;
             case "bad_camp": return true;
+            case "cpz_drop": return true;
         }
         return false;
     }
@@ -948,6 +957,7 @@ public class CESettings extends IScriptable {
             case "dogtown_parts": this.onDogtownParts = on; break;
             case "dogtown_breakers": this.onDogtownBreakers = on; break;
             case "bad_camp": this.onBadCamp = on; break;
+            case "cpz_drop": this.onCpzDrop = on; break;
         }
     }
 

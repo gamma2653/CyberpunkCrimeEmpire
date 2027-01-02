@@ -184,6 +184,7 @@ public abstract class CEConfig {
         ArrayPush(list, CEBusiness.Make("dogtown_parts", "Dogtown parts freezer", "Dogtown", "scavengers", 145000, 6350, 8, 45, "Dogtown", false));
         ArrayPush(list, CEBusiness.Make("dogtown_breakers", "Dogtown breakers' yard", "Dogtown", "scrappers", 150000, 6500, 8, 46, "Dogtown", false));
         ArrayPush(list, CEBusiness.Make("bad_camp", "Badlands raider camp", "Badlands", "wraiths", 44000, 2150, 6, 17, "Badlands", false));
+        ArrayPush(list, CEBusiness.Make("cpz_drop", "Corpo Plaza chrome drop", "City Center", "maelstrom", 125000, 5400, 6, 41, "CorpoPlaza", false));
         return list;
     }
 
@@ -1903,6 +1904,14 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         if owned == 0 { return 0; }
         if owned == total { return 3; }
         return owned * 3 >= total * 2 ? 2 : 1;
+    }
+
+    // For the tests: V takes rackets of a district, from the top of the list, until it is
+    // V's to this degree (2 yours, 3 locked down).
+    public func TestControlOf(district: String, control: Int32) -> Void {
+        for b in this.GetBusinesses() {
+            if Equals(b.district, district) && this.GetControl(district) < control && this.GetFact("lvl_" + b.id) == 0 { this.SetFact("lvl_" + b.id, 1); }
+        }
     }
 
     public func BestControl() -> Int32 {
@@ -5312,7 +5321,9 @@ public class CrimeEmpireSystem extends ScriptableSystem {
             ArrayPush(ids, b.id);
         }
         let districts = this.GetDistricts();
-        this.Check(ArraySize(districts) == 8 && this.DistrictTotal("Watson") == 3 && this.DistrictTotal("Badlands") == 3, "three rackets in each of eight districts");
+        let thin = "";
+        for d in districts { if this.DistrictTotal(d) < 3 { thin += " " + d; } }
+        this.Check(ArraySize(districts) == 8 && Equals(thin, ""), "eight districts, at least three rackets in each" + thin);
     }
 
     private func TestControl() -> Void {
@@ -5322,19 +5333,17 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("lvl_kabuki_bd", 1);
         let alone = this.DayIncome(kabuki);
         this.Check(this.GetControl("Watson") == 1 && this.GangRespectIn("tyger", "Kabuki Watson ") == 0, "one racket is a foothold");
-        this.SetFact("lvl_lc_clinic", 1);
-        this.Check(this.GetControl("Watson") == 2 && this.DayIncome(kabuki) == alone + alone / 10, "two of three make it yours, +10% income");
+        this.TestControlOf("Watson", 2);
+        this.Check(this.GetControl("Watson") == 2 && this.DistrictOwned("Watson") * 3 >= this.DistrictTotal("Watson") * 2 && (this.DistrictOwned("Watson") - 1) * 3 < this.DistrictTotal("Watson") * 2 && this.DayIncome(kabuki) == alone + alone / 10, "two thirds of them make it yours, +10% income");
         this.Check(this.GangRespectIn("tyger", "Kabuki Watson ") == 1 && this.GangRespectIn("tyger", "Heywood ") == 0, "the local gang turns neutral there only");
-        this.SetFact("lvl_waterfront_skim", 1);
-        this.Check(this.GetControl("Watson") == 3 && this.DayIncome(kabuki) == alone + alone / 5 && this.GangRespectIn("tyger", "Kabuki Watson ") == 2, "all three lock it down");
+        this.TestControlOf("Watson", 3);
+        this.Check(this.GetControl("Watson") == 3 && this.DayIncome(kabuki) == alone + alone / 5 && this.GangRespectIn("tyger", "Kabuki Watson ") == 2, "all of them lock it down");
     }
 
     private func TestStreet() -> Void {
         this.GetSettings().takeoversEnabled = true;
         this.GetSettings().hostileTurf = true;
-        this.SetFact("lvl_kabuki_bd", 1);
-        this.SetFact("lvl_lc_clinic", 1);
-        this.SetFact("lvl_waterfront_skim", 1);
+        this.TestControlOf("Watson", 3);
         this.SetFact("siege_kabuki_bd", 5);
         this.Check(this.GangRespectIn("tyger", "Kabuki Watson ") == 0, "respect ends while they attack");
         this.SetFact("turf_kabuki_bd", 1);
@@ -5492,7 +5501,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetFact("heat", 0);
         this.StoryTick();
         this.Check(this.GetChapter() == 4, "low heat alone is not enough");
-        this.SetFact("lvl_lc_clinic", 1);
+        this.TestControlOf("Watson", 2);
         this.StoryTick();
         this.Check(this.GetChapter() == 5 && !this.IsCrackdown(), "with a district in hand it ends");
     }
@@ -5501,9 +5510,8 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.StageStory(5);
         this.SetFact("lvl_kabuki_bd", 1);
         this.SetFact("posset_kabuki_bd", 1);
-        this.SetFact("lvl_lc_clinic", 1);
         this.SetFact("stat_earned", 750000);
-        this.SetFact("lvl_waterfront_skim", 1);
+        this.TestControlOf("Watson", 3);
         this.Check(Equals(this.StrongholdTarget("Watson"), ""), "no assault before chapter 5 opens");
         this.StoryTick();
         this.Check(Equals(this.StrongholdTarget("Watson"), "tyger") && Equals(this.StrongholdTarget("Heywood"), ""), "a locked-down district exposes its gang");
@@ -5738,7 +5746,7 @@ public class CrimeEmpireSystem extends ScriptableSystem {
         this.SetClean(3 * CEConfig.BaseCost());
         this.SetFact("lvl_kabuki_bd", 1);
         this.Check(!Equals(this.FoundBase("kabuki_bd"), ""), "no headquarters without a district");
-        this.SetFact("lvl_lc_clinic", 1);
+        this.TestControlOf("Watson", 2);
         let before = this.GetDefense("kabuki_bd");
         this.Check(Equals(this.FoundBase("kabuki_bd"), "") && this.BaseLevel() == 1 && this.GetClean() == 2 * CEConfig.BaseCost() && this.GetDefense("kabuki_bd") == before + 15, "found a headquarters");
         this.Check(Equals(this.BuildBase(), "") && this.BaseLevel() == 2 && this.GetClean() == 0, "and build it up");

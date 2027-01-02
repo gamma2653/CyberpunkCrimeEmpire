@@ -26,7 +26,7 @@
 
 | | |
 |---|---|
-| **24 rackets, 8 districts** | BD dens, chrome clinics, gun tables. Own two of a district's three and it is yours. Own all three and it is locked down. |
+| **39 rackets, 8 districts** | BD dens, chrome clinics, gun tables, each where the game itself puts that gang. Own two thirds of a district's rackets and it is yours. Own all of them and it is locked down. |
 | **Crew with a pulse** | Four lieutenants stand at your doors, ride along to your fights and remember what you pay them. Under 30 loyalty, sleep lightly. |
 | **Gangs that come for you** | First hotheads, then a crew, then all of them. Lose the racket and you take it back in person, or buy it back and swallow it. |
 | **Bosses with grudges** | Twelve of them, one phone: yours. Taunts, truces, vendettas and blood money. |

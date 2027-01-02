@@ -92,6 +92,7 @@ public abstract class CETerritory {
         if Equals(id, "dogtown_parts") { return new Vector4(-2266.7, -2928.0, 111.5, 1.0); }
         if Equals(id, "dogtown_breakers") { return new Vector4(-2108.7, -2966.6, 108.0, 1.0); }
         if Equals(id, "bad_camp") { return new Vector4(-1495.0, -4688.2, 68.6, 1.0); }
+        if Equals(id, "cpz_drop") { return new Vector4(-1651.4, 42.1, 7.5, 1.0); }
         return Vector4.EmptyVector();
     }
 
